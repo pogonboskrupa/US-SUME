@@ -5285,3 +5285,6 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 ### Admin → Korisnici: kolege iz kartice, vodeći samo za projektante (v5.0.2)
 - U "Upravljaj" kartici korisnika dugme **🤝 Kolege — s kim se može povezati** otvara postojeći `_zadaneUredi(uid)` (isti uređivač kao u Grupama → Zadane), pa se zadane kolege (uklj. dvosmjerno) mogu dodati odmah, bez odlaska u Grupe.
 - Kvačica **Vodeći projektant** se prikazuje samo za projektante; terenski profil (`_jeTerenski`) je nema.
+
+### Ažuriranje kroz PackageInstaller sesiju, bez ponovnog PIN-a gdje sistem dozvoli (v5.0.3)
+- `UpdateBridge.instalirajApk` sad ide kroz `instalirajSesijom` (PackageInstaller) umjesto `ACTION_VIEW`; na API 31+ traži `USER_ACTION_NOT_REQUIRED`. Rezerva: `STATUS_PENDING_USER_ACTION` pokreće sistemski dijalog, a ako sesija ne prođe, pada se na stari `ACTION_VIEW`. Uputa i ograničenja: `docs/AZURIRANJE_APLIKACIJE.md`. Test strukture izvora: `tests/js/apk-tiha-instalacija.test.js`. **Traži pun CI build; tiho ponašanje potvrđuje samo pravi telefon.**
