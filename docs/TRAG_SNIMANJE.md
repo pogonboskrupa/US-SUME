@@ -106,9 +106,11 @@ odluka je iz v1.9.2 i nije mijenjana.
   izgubi. Ovo je isti razlog, jer je izlet tek dva puta veći od greške GPS-a.
 - **Kratak hod nazad se ne broji u dužinu** (vidi gore) osim zadnjeg dijela
   pri "Završi".
-- **Oporavak poslije ubijenog procesa usred povratka** završava trag na
-  okretu. Snimak (`_crashSaveTrag`) ne nosi stanje povratka, pa se kraj ne
-  dopisuje.
+- **Oporavak poslije ubijenog procesa usred povratka** (v5.0.5): snimak
+  (`_crashSaveTrag`) sada nosi `kraj` (`_tragKrajSnimka`: tačka na liniji ili
+  zadnji neupisani fiks), a `_crashCheck` ga dopisuje (`_tragKrajIzSnimka`) samo
+  ako je 1,5–100 m od zadnje tačke. Stanje povratka se ne obnavlja. Snimak je
+  star do 30 s, pa se zadnjih par metara može ipak izgubiti.
 
 ## Šta nije mijenjano (provjereno da je ispravno)
 

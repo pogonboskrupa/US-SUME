@@ -8932,6 +8932,40 @@ let _shareLiveTimer = null;
 let _sharedLocMarkers = {}; // odKorisnikId → { mk, circle, timer }
 let _shareChannelReady = false;
 
+// Globalni doznaka kanal (obavijest da je kolega dodao oznaku u odjel koji NIJE otvoren).
+// Filtrira se NA SERVERU po odjelima korisnika, bez trenutno otvorenog (njega pokriva
+// kanal po odjelu u _dozSubProject — bez izuzetka bi svaka oznaka stizala dvaput).
+// RLS (je_doz_clan) već ne pušta tuđe redove, ali Realtime bez filtera provjerava RLS za
+// SVAKU promjenu za SVAKOG pretplatnika; filter po odjelima to smanjuje na članove.
+// Spisak odjela se mijenja, pa se pretplata obnavlja (uz odgodu) kad se promijeni.
+let _dozGlobalAktivan = false, _dozGlobalSig = null, _dozGlobalTimer = null;
+function _dozGlobalSub(odmah) {
+  if (!_dozGlobalAktivan) return;
+  if (!odmah) { clearTimeout(_dozGlobalTimer); _dozGlobalTimer = setTimeout(() => _dozGlobalSub(true), 1500); return; }
+  if (!sb || !sbUser || sbUser._cachedStub) return;
+  let otvoren = null; try { otvoren = _dozSelId; } catch (e) {}
+  const ids = (_dozOdjeli || []).map(o => o && o.id).filter(id => typeof id === 'string' && /^[0-9a-f-]{36}$/i.test(id) && id !== otvoren);
+  const sig = ids.slice().sort().join(',');
+  if (sig === _dozGlobalSig && (_rtDozGlobalChannel || !ids.length)) return;
+  _dozGlobalSig = sig;
+  const stari = _rtDozGlobalChannel; _rtDozGlobalChannel = null;
+  try { if (stari) sb.removeChannel(stari); } catch (e) {}
+  if (!ids.length) return;
+  const cfg = { event: 'INSERT', schema: 'public', table: 'doz_area_markings' };
+  // Realtime podržava najviše 100 vrijednosti u in(...); preko toga ostaje bez filtera (staro ponašanje).
+  if (ids.length <= 100) cfg.filter = 'project_id=in.(' + ids.join(',') + ')';
+  _rtDozGlobalChannel = sb.channel('doznaka-rt-global-' + Date.now())
+    .on('postgres_changes', cfg, payload => {
+      const by = payload.new?.user_id || payload.new?.created_by;
+      const pid = payload.new?.project_id;
+      if (by && by !== sbUser?.id && pid && _dozOdjeli.some(o => o.id === pid)) {
+        _notifBump('doznaka');
+        if (pid !== _dozSelId) showToast('🌲 ' + _notifKolegaName(by) + ' je dodao/la oznaku na doznaci');
+      }
+    })
+    .subscribe();
+}
+
 function _sbRemoveRtChannels() {
   const stari = [_rtVlakeChannel, _rtOdjeliChannel, _rtFotosChannel, _rtClanoviChannel, _rtDozGlobalChannel, _rtShareChannel, window._rtPrimljeniChannel];
   window._rtPrimljeniChannel = null;
@@ -8942,6 +8976,7 @@ function _sbRemoveRtChannels() {
     try { if (ch) sb.removeChannel(ch); } catch(e) {}
   });
   _shareChannelReady = false;
+  _dozGlobalAktivan = false; _dozGlobalSig = null; clearTimeout(_dozGlobalTimer);
   // Dijeljenje se NE gasi: _sendLivePos preskače otkucaje dok novi kanal nije spreman.
 }
 
@@ -9845,20 +9880,9 @@ function sbStartRealtime() {
     })
     .subscribe();
 
-  // Doznaka realtime — per-project pretplata (efikasniji filter na serveru)
-  // Globalni fallback za obavijesti kad nijedan odjel nije otvoren
-  _rtDozGlobalChannel = sb.channel('doznaka-rt-global-' + Date.now())
-    .on('postgres_changes', {
-      event: 'INSERT', schema: 'public', table: 'doz_area_markings'
-    }, payload => {
-      const by = payload.new?.user_id || payload.new?.created_by;
-      const pid = payload.new?.project_id;
-      if (by && by !== sbUser?.id && pid && _dozOdjeli.some(o => o.id === pid)) {
-        _notifBump('doznaka');
-        if (pid !== _dozSelId) showToast('🌲 ' + _notifKolegaName(by) + ' je dodao/la oznaku na doznaci');
-      }
-    })
-    .subscribe();
+  // Doznaka realtime: globalni kanal za obavijesti dok odjel nije otvoren (vidi _dozGlobalSub).
+  _dozGlobalAktivan = true;
+  _dozGlobalSub(true);
 
   // Per-project kanal se (re)kreira u _dozSubProject kad korisnik otvori odjel
 
@@ -11367,7 +11391,26 @@ function _crashSaveVlaka(sila) {
 
 // Jedini oblik crash snimka traga — svi pisci (tajmer, oporavak, povratak u
 // prvi plan, uklanjanje tačaka) idu kroz ovo, da uređeni naziv/boja ne nestanu.
-function _crashTragTekst() { return JSON.stringify({ pts: _tragPts, ts: Date.now(), meta: _tragLiveMeta || null }); }
+// Crash snimak traga nosi i zadnju poznatu poziciju korisnika koja još nije u tragu
+// (tačka NA liniji dok hoda po snimljenom, inače zadnji neupisani fiks — isto što
+// _tragZavrsiVrh dopisuje pri "Završi"). Bez toga je trag poslije ubijenog procesa
+// usred povratka završavao na okretu, a korisnik je stajao 20 m dalje. Stanje se
+// samo čita — snimak ne smije poremetiti snimanje koje traje.
+function _tragKrajSnimka() {
+  const tip = _tragPts[_tragPts.length - 1];
+  const q = (_tragRetrace && _tragRetrace.zadnja) || _tragKand;
+  if (!q || !tip || dst(tip[0], tip[1], q[0], q[1]) < 1.5) return null;
+  return q.slice(0, 5);
+}
+// Tačka koju treba dodati oporavljenom tragu, ili null (nema je, neispravna je, ili je
+// nevjerovatno daleko od kraja — povratak je ograničen na 30 m, 100 m je gruba granica).
+function _tragKrajIzSnimka(snap, pts) {
+  const kr = snap && snap.kraj, tip = pts && pts[pts.length - 1];
+  if (!Array.isArray(kr) || kr.length < 2 || !isFinite(kr[0]) || !isFinite(kr[1]) || !tip) return null;
+  const d = dst(tip[0], tip[1], kr[0], kr[1]);
+  return d >= 1.5 && d <= 100 ? kr.slice(0, 5) : null;
+}
+function _crashTragTekst() { return JSON.stringify({ pts: _tragPts, ts: Date.now(), meta: _tragLiveMeta || null, kraj: _tragKrajSnimka() }); }
 function _crashSaveTrag(sila) {
   if (!_tragOn || (!sila && (_tragPaused || _tragPts.length < 2))) return;
   let tekst;
@@ -11569,6 +11612,7 @@ async function _crashCheck() {
   if (snapT) {
     try {
       _tragPts = snapT.pts;
+      { const kr = _tragKrajIzSnimka(snapT, _tragPts); if (kr) _tragPts.push(kr); }
       _tragLiveMeta = (snapT.meta && typeof snapT.meta === 'object') ? snapT.meta : {};
       if (_tragLine) { map.removeLayer(_tragLine); _tragLine = null; }
       _tragLiveClear();
@@ -36020,6 +36064,7 @@ async function dozLoadOdjeli() {
     const pending = _dozVratiNeposlane(_OL.load(_OL.DOZ_ODJELI)).filter(o => o._pendingSync && o.created_by === sbUser.id);
     _dozOdjeli = [...pending.filter(o => !(data || []).some(d => d.id === o.id)), ...(data || [])];
     if(_OL.save(_OL.DOZ_ODJELI, _dozOdjeli)===false)throw Error('Odjeli nisu sačuvani na telefonu');
+    try { _dozGlobalSub(); } catch (e) {}
     dozRenderOdjeli();
     _dozRenderOverview();
     return true;
@@ -36271,6 +36316,7 @@ function _dozLiveStop() {
 // ─── Per-project realtime subscription ───────────────────────────
 function _dozSubProject(projectId) {
   try { _dozLiveSub(projectId); } catch (e) {}
+  try { _dozGlobalSub(); } catch (e) {}
   if (_dozActiveChannel) { sb.removeChannel(_dozActiveChannel); _dozActiveChannel = null; }
   if (!projectId || !_mrezaProbaj(true)) return;
   _dozActiveChannel = sb.channel('doz-proj-' + projectId + '-' + Date.now())

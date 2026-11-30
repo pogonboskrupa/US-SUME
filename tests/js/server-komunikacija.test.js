@@ -369,6 +369,7 @@ function rtEnv(stanje) {
     removeChannel(ch) { ch.state = 'closed'; ch.cb && ch.cb('CLOSED'); },
   };
   const src = `let _rtVlakeChannel=null,_rtOdjeliChannel=null,_rtFotosChannel=null,_rtClanoviChannel=null,_rtDozGlobalChannel=null,_rtShareChannel=null,_shareChannelReady=false;
+  let _dozGlobalAktivan=false,_dozGlobalSig=null,_dozGlobalTimer=null; function _dozGlobalSub(){}
   let _rtObnovaT = null, _rtObnovaN = 0;
   function _mrezaProbaj(){return true;}
   function _stopShareLive(){} function _updSyncDot(){} function _schedKolegeFullSync(){} function _dozEnsureChannel(){} function _dozSchedCatchup(){}
