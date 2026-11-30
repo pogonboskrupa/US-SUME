@@ -118,7 +118,7 @@ const SRC_CRASH = [
   extractFn('_crashClearVlaka'),
   extractFn('_crashClearTrag'),
   extractFn('_crashCheck'),
-  extractFn('_tragKrajIzSnimka'),
+  extractFn('_tragKrajIzSnimka'), 'function _nativeJournalSiroce() { return false; }',
   extractFn('_recoverVlakaSnapshot'),
   extractFn('_saveLocalVlake'),
   extractFn('_nativeBufPotvrdi'),

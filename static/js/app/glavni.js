@@ -2060,6 +2060,7 @@ function _startupRestore() {
   // iz reda odmah — inače bi ih brojač/panel prikazivali dok se red ne pošalje.
   korak('syncBadge', () => { _redUkloni(op => _SERVER_SAMO_LOKALNO.has(op.type)); _updSyncBadge(); });
     }
+    korak('ostaci',    () => { _ostaciUklonjenihFunkcija(); });
     korak('msrReg',    () => _msrRegLoad());
     korak('refRepo',   () => _refRepoLoad());
     korak('tacke',     () => _restoreTacke());
@@ -11435,7 +11436,7 @@ async function _crashCheck() {
     showToast('⚠ GPS dnevnik doznake nije pročitan; sačuvani podaci nisu obrisani');return null;
   }) : null) ||
     (() => { try { const r = localStorage.getItem(_DOZ_LIVE_KEY); return r ? JSON.parse(r) : null; } catch { return null; } })();
-  if (!snapV && !snapT && !snapD) return;
+  if (!snapV && !snapT && !snapD) { _nativeJournalSiroce(); return; }
 
   // Snimci SA STARTA bez ijedne tačke (v3.0.1 piše snimak odmah pri startu): dijalog za njih nema
   // smisla, a ako je izlaz iz njega ikad izostao, vraćao se pri svakom pokretanju. Ako ni native
@@ -19542,6 +19543,60 @@ function _nativeRijetko(pts, minM) {
     if (!last || i === pts.length - 1 || Math.hypot((p.la - last.la) * k, (p.lo - last.lo) * k * Math.cos(p.la * Math.PI / 180)) >= minM) { out.push(p); last = p; }
   }
   return out;
+}
+// Stanje native GPS journala u localStorage-u (Debug → Lokalna pohrana). Journal je privremen:
+// _nativeBufUzmi ga puni, _nativeBufPotvrdi briše tek kad su sve tačke trajno spremljene. Terenski
+// snimak (v5.0.6) je pokazao 6,9 MB journala = 84 % cijele pohrane u aplikaciji koja ništa ne snima.
+function _nativeJournalStat() {
+  try {
+    const sirovo = localStorage.getItem('tvlake_native_journal');
+    if (!sirovo) return null;
+    const kb = Math.round(sirovo.length * 2 / 1024);
+    let b; try { b = JSON.parse(sirovo); } catch (e) { b = null; }
+    if (!Array.isArray(b)) return { kb, batches: 0, tacaka: 0, prvi: null, zadnji: null };
+    let tacaka = 0, prvi = null, zadnji = null;
+    for (const x of b) {
+      if (!x || typeof x.raw !== 'string') continue;
+      for (const line of x.raw.split('\n')) {
+        if (!line.trim()) continue;
+        tacaka++;
+        try { const t = JSON.parse(line).t; if (Number.isFinite(t)) { if (prvi === null || t < prvi) prvi = t; if (zadnji === null || t > zadnji) zadnji = t; } } catch (e) {}
+      }
+    }
+    return { kb, batches: b.length, tacaka, prvi, zadnji };
+  } catch (e) { return null; }
+}
+// Journal bez ikakvog snimka nedovršenog snimanja i bez aktivnog snimanja je siroče: _crashCheck
+// bi ga jedino mogao potrošiti kroz dijalog oporavka, a on se prikazuje samo uz snimak. Ranije je
+// rani izlaz iz _crashCheck-a (nema snimaka) ostavljao journal u localStorage-u zauvijek, pa je
+// rastao do kvote i počeo gutati upise koji čuvaju stvarne tragove. Svježi journal (< 6 h) se
+// zadržava; šta je odbačeno zapisuje se u Debug da se uzrok može istražiti.
+const _NATIVE_JOURNAL_SIROCE_MS = 6 * 3600 * 1000;
+function _nativeJournalSiroce() {
+  try {
+    if ((typeof recOn !== 'undefined' && recOn) || (typeof _tragOn !== 'undefined' && _tragOn) || (typeof _dozGpsOn !== 'undefined' && _dozGpsOn)) return false;
+    const st = _nativeJournalStat();
+    if (!st) return false;
+    if (st.zadnji && Date.now() - st.zadnji < _NATIVE_JOURNAL_SIROCE_MS) return false;
+    localStorage.removeItem('tvlake_native_journal');
+    try {
+      const f = t => t ? new Date(t).toISOString().slice(0, 16).replace('T', ' ') : '?';
+      _debugUpsert('native-journal-siroce', 'Odbačen osiroćen GPS journal', st.kb + ' KB, ' + st.batches + ' paketa, ' + st.tacaka + ' tačaka, ' + f(st.prvi) + ' → ' + f(st.zadnji), 'uspjeh');
+    } catch (e) {}
+    return true;
+  } catch (e) { return false; }
+}
+// Ostaci uklonjenih sekcija (Požari, v1.5.7) u localStorage-u APK-a: kod ih više ne čita, a
+// zauzimali su ~540 KB. SAMO u APK-u — origin je privatan za ovu aplikaciju; na webapp-u (GitHub
+// Pages) origin dijele i druge aplikacije iste organizacije, pa se tuđi zapisi ne smiju dirati.
+function _ostaciUklonjenihFunkcija() {
+  try {
+    if (typeof AndroidGps === 'undefined' && typeof AndroidUpdate === 'undefined') return 0;
+    const kljucevi = [];
+    for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.indexOf('tvlake_pozari_') === 0) kljucevi.push(k); }
+    kljucevi.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
+    return kljucevi.length;
+  } catch (e) { return 0; }
 }
 function _nativeBufPotvrdi() {
   // Call only after all active consumers have persisted their state.
@@ -38740,10 +38795,12 @@ function _lsRender() {
   const r = _lsRaspodjela(12);
   if (!r) { el.innerHTML = ''; return; }
   const pun = r.ukupnoKB > 4000;
+  const jr = _nativeJournalStat();
   const red = x => '<div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;line-height:1.5;color:#cbd5e1;"><span style="overflow-wrap:anywhere;">' + _escHtml(x.k) + '</span><span style="color:#94a3b8;white-space:nowrap;">' + x.kb + ' KB</span></div>';
   el.innerHTML = '<div style="font-weight:700;color:#cbd5e1;font-size:13px;margin-bottom:6px;">💾 Lokalna pohrana</div>' +
     '<div style="font-size:12.5px;font-weight:700;margin-bottom:6px;color:' + (pun ? '#f87171' : '#22c55e') + ';">' + r.ukupnoKB + ' KB u ' + r.broj + ' ključeva' + (pun ? ' — blizu kvote' : '') + '</div>' +
     '<div style="font-size:10.5px;color:#64748b;margin-bottom:4px;">Po porodici ključeva</div>' + r.porodice.map(red).join('') +
+    (jr ? '<div style="margin-top:8px;font-size:11px;line-height:1.5;color:' + (jr.kb > 500 ? '#fbbf24' : '#94a3b8') + ';">GPS journal: ' + jr.kb + ' KB · ' + jr.batches + ' paketa · ' + jr.tacaka + ' tačaka' + (jr.zadnji ? ' · zadnja ' + new Date(jr.zadnji).toISOString().slice(0, 16).replace('T', ' ') : '') + (jr.kb > 500 ? ' — privremen zapis, odbacuje se pri pokretanju kad ništa ne snima' : '') + '</div>' : '') +
     '<details style="margin-top:8px;"><summary style="font-size:11px;color:#94a3b8;cursor:pointer;">Najveći pojedinačni ključevi (' + r.redovi.length + ')</summary><div style="margin-top:4px;">' + r.redovi.map(red).join('') + '</div></details>' +
     '<div style="display:flex;gap:8px;margin-top:10px;"><button onclick="_lsRender()" style="flex:1;padding:9px;background:#0c4a6e;border:1px solid #38bdf8;border-radius:8px;color:#e0f2fe;font-size:12px;font-weight:700;">Osvježi</button>' +
     '<button onclick="_lsKopiraj()" style="flex:1;padding:9px;background:#14532d;border:1px solid #22c55e;border-radius:8px;color:#bbf7d0;font-size:12px;font-weight:700;">Kopiraj</button></div>';
