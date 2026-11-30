@@ -10,17 +10,33 @@ function bearing(a,b){const r=Math.PI/180,d=(b.lo-a.lo)*r;return norm(Math.atan2
  * Interakcije se vraćaju prije Pregleda karte. Ne mijenjamo Leaflet prototipe. */
 function perspective(p,pitch,depth){const c=Math.cos(pitch),s=Math.sin(pitch),k=1-p.y*s/depth;return {x:p.x/k,y:p.y*c/k};}
 function unperspective(p,pitch,depth){const c=Math.cos(pitch),s=Math.sin(pitch),y=p.y/(c+p.y*s/depth);return {x:p.x*(1-y*s/depth),y};}
-function camera(map){
+function camera(map,hooks){
  const container=map.getContainer(),originalSize=map.getSize,originalMouse=map.mouseEventToContainerPoint;
- let world=null,anchor=null,side=0,size=null,angle=0,dispAngle=0,handlers=[],changing=false,pitch=48*Math.PI/180,depth=900,revision=0;
- function transform(){if(world)world.style.transform='perspective('+depth+'px) rotateX(48deg) rotate('+(-dispAngle)+'deg)';}
+ let world=null,anchor=null,side=0,size=null,angle=0,dispAngle=0,handlers=[],changing=false,pitchDeg=48,pitch=48*Math.PI/180,depth=900,revision=0,gest=null,gestHandlers=[];
+ function transform(){if(world)world.style.transform='perspective('+depth+'px) rotateX('+pitchDeg+'deg) rotate('+(-dispAngle)+'deg)';}
  function measure(){size=originalSize.call(map);depth=Math.max(900,size.y*2.5);
   const corners=[[-size.x/2,-size.y/2],[size.x/2,-size.y/2],[-size.x/2,size.y/2],[size.x/2,size.y/2]];
   side=Math.ceil(2*Math.max(...corners.map(([x,y])=>{const p=unperspective({x,y},pitch,depth);return Math.hypot(p.x,p.y);}))+32);revision++;if(world){world.style.width=world.style.height=side+'px';world.style.left=(size.x-side)/2+'px';world.style.top=(size.y-side)/2+'px';transform();}}
  function block(e){if(e.target!==container&&!world?.contains(e.target))return;e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();}
+ // Okret prstima (samo lijevo/desno): jedan prst povlači vodoravno, ili dva prsta uvijaju.
+ // Pinch/dvostruki dodir NE zumiraju — zum je samo preko +/− (map.touchZoom je isključen).
+ const TURN_PER_PX=.4,toDeg=180/Math.PI;
+ const touchOk=e=>e.target===container||!!world?.contains(e.target);
+ function gestInit(t){gest=t.length>=2?{mode:2,a:Math.atan2(t[1].clientY-t[0].clientY,t[1].clientX-t[0].clientX)*toDeg}:t.length===1?{mode:1,x:t[0].clientX}:null;}
+ function gestStart(e){if(!touchOk(e))return;gestInit(e.touches);}
+ function gestMove(e){
+  if(!gest||!world)return;const t=e.touches;if((t.length>=2?2:1)!==gest.mode){gestInit(t);return;}
+  let d=0;
+  if(gest.mode===1){d=-(t[0].clientX-gest.x)*TURN_PER_PX;gest.x=t[0].clientX;}
+  else{const a=Math.atan2(t[1].clientY-t[0].clientY,t[1].clientX-t[0].clientX)*toDeg;d=-(((a-gest.a+540)%360)-180);gest.a=a;}
+  if(e.cancelable)e.preventDefault();if(d&&hooks?.turn)hooks.turn(d);
+ }
+ function gestEnd(e){if(e.touches&&e.touches.length)gestInit(e.touches);else gest=null;}
  const events=['click','dblclick','contextmenu','mousedown','touchstart','wheel'];
  return {
-  get active(){return !!world;},get changing(){return changing;},get angle(){return angle;},get revision(){return revision;},get size(){return size||originalSize.call(map);},
+  get active(){return !!world;},get pitchDeg(){return pitchDeg;},
+  setPitch(d){d=Math.max(20,Math.min(70,+d||48));if(d===pitchDeg)return;pitchDeg=d;pitch=d*Math.PI/180;if(world)this.resize();},
+get changing(){return changing;},get angle(){return angle;},get revision(){return revision;},get size(){return size||originalSize.call(map);},
   start(){
    if(world)return;
    const center=map.getCenter();map.stop();anchor=document.createComment('Explorer viewport');
@@ -30,7 +46,12 @@ function camera(map){
    map.getSize=function(){return root.L.point(side,side);};
    map.mouseEventToContainerPoint=function(e){const p=originalMouse.call(map,e),v=rotate(unperspective({x:p.x-size.x/2,y:p.y-size.y/2},pitch,depth),angle*Math.PI/180);return root.L.point(v.x+side/2,v.y+side/2);};
    handlers=['dragging','touchZoom','doubleClickZoom','scrollWheelZoom','boxZoom','keyboard'].map(k=>({h:map[k],enabled:!!map[k]?.enabled()}));
-   handlers.forEach(x=>x.h?.disable());events.forEach(e=>container.addEventListener(e,block,{capture:true,passive:false}));
+   handlers.forEach(x=>x.h?.disable());
+   // Prije block(): isti element i faza, pa se registrovani redoslijed poštuje (block zaustavlja propagaciju).
+   container.style.touchAction='none';
+   gestHandlers=[['touchstart',gestStart],['touchmove',gestMove],['touchend',gestEnd],['touchcancel',gestEnd]];
+   gestHandlers.forEach(([n,f])=>container.addEventListener(n,f,{capture:true,passive:false}));
+   events.forEach(e=>container.addEventListener(e,block,{capture:true,passive:false}));
    changing=true;try{map.setView(center,map.getZoom(),{animate:false,reset:true});}finally{changing=false;}
   },
   update(pos,heading,y,glideMs){
@@ -48,15 +69,19 @@ function camera(map){
    if(!world)return;
    const center=map.getCenter();map.stop();map.getSize=originalSize;map.mouseEventToContainerPoint=originalMouse;
    anchor.parentNode.insertBefore(map._mapPane,anchor);anchor.remove();world.remove();world=null;angle=0;dispAngle=0;
+   gestHandlers.forEach(([n,f])=>container.removeEventListener(n,f,true));gestHandlers=[];gest=null;container.style.touchAction='';
    events.forEach(e=>container.removeEventListener(e,block,true));handlers.forEach(x=>{if(x.enabled)x.h?.enable();});handlers=[];
    map.invalidateSize({animate:false,pan:false});map.setView(center,map.getZoom(),{animate:false,reset:true});
   }
  };
 }
 function create(options){
- const map=options.map,view=camera(map),g=id=>document.getElementById(id);
+ const map=options.map,g=id=>document.getElementById(id);
+ let yaw=0,baseAngle=0;
+ const view=camera(map,{turn:d=>{yaw=norm(yaw+d);lastView=0;schedule();}});
  let target=null,follow=true,visible=true,timer=null,goal=null,course=null,previous=null,lastView=0,lastCamera=null,lastPosT=0,lastPosEnd=0,lastGlide=0,pending=null,deferred=null,session=0,blocked=false,chrome=null,fieldRoom=0,overlays=[];
- const preferenceKey='tvlake_explorer_view_v1';
+ const preferenceKey='tvlake_explorer_view_v1',tiltKey='tvlake_explorer_tilt_v1',TILTS=[35,48,62];
+ function savedTilt(){try{const v=+root.localStorage.getItem(tiltKey);return v>=20&&v<=70?v:48;}catch(e){return 48;}}
  function preference(){try{return root.localStorage.getItem(preferenceKey)!=='false';}catch(e){return true;}}
  const ui=(id,text)=>{const el=g(id);if(el&&el.textContent!==String(text))el.textContent=text;};
  function heading(now){const c=options.getCompass();if(c&&finite(c.value)&&now-c.ts<5000)return {value:norm(c.value),source:'Kompas'};if(course&&now-course.ts<12000)return {value:course.value,source:'Smjer kretanja'};return null;}
@@ -139,7 +164,7 @@ function create(options){
   // Tada je kamera na trenutnoj karti; nema lažnog markera/udaljenosti/dolaska.
   const center=map.getCenter(),cameraPos=gps&&fresh&&valid?pos:lastCamera||{la:center.lat,lo:center.lng};
   if(usable&&follow&&now-lastView>=250){
-   lastView=now;const angle=h?.value??view.angle;
+   lastView=now;if(h)baseAngle=h.value;const angle=norm(baseAngle+yaw);
    const changed=!view.active||!lastCamera||lastCamera.revision!==view.revision||distance(cameraPos,lastCamera)>=1||Math.abs((angle-lastCamera.angle+540)%360-180)>=1.5||lastCamera.zoom!==map.getZoom()||Math.abs(lastCamera.y-y)>1;
    if(changed){
     const dm=lastCamera?distance(cameraPos,lastCamera):0,sameView=view.active&&lastCamera&&lastCamera.revision===view.revision&&lastCamera.zoom===map.getZoom()&&Math.abs(lastCamera.y-y)<=1;
@@ -153,12 +178,13 @@ function create(options){
    deferred=root.setTimeout(()=>{deferred=null;render();},Math.max(1,250-(now-lastView)));
   }
   const you=g('explorer-you');if(you){you.hidden=!(usable&&fieldRoom>=20&&follow&&fresh&&valid&&gps&&view.active);if(!you.hidden){const p=view.screenPoint([pos.la,pos.lo]),r=map.getContainer().getBoundingClientRect();you.style.transition=lastGlide>0?'left '+Math.round(lastGlide)+'ms linear,top '+Math.round(lastGlide)+'ms linear':'none';you.style.left=(r.left+p.x)+'px';you.style.top=(r.top+p.y)+'px';you.dataset.heading=h?'known':'none';}}
-  if(g('ex-north'))g('ex-north').style.transform='rotate('+(-view.angle)+'deg)';
+  if(g('ex-north')){g('ex-north').style.transform='rotate('+(-view.angle)+'deg)';g('ex-north').parentElement?.classList.toggle('ex-yaw',yaw!==0);}
+  ui('ex-tilt-val',view.pitchDeg+'°');
  }
  function schedule(){if(target&&pending==null)pending=root.requestAnimationFrame(render);}
  function stop(){
   session++;if(timer)root.clearInterval(timer);timer=null;if(pending!=null)root.cancelAnimationFrame(pending);pending=null;if(deferred!=null)root.clearTimeout(deferred);deferred=null;
-  view.stop();lastCamera=null;if(goal){map.removeLayer(goal);goal=null;}target=null;course=null;previous=null;
+  view.stop();lastCamera=null;yaw=0;baseAngle=0;if(goal){map.removeLayer(goal);goal=null;}target=null;course=null;previous=null;
   document.body.classList.remove('explorer-follow','explorer-nav','explorer-crowded','explorer-free');chrome=null;
   if(g('tacka-nav-panel'))g('tacka-nav-panel').style.display='none';if(g('explorer-top'))g('explorer-top').hidden=true;
   if(g('explorer-you'))g('explorer-you').hidden=true;
@@ -170,7 +196,7 @@ function create(options){
   get active(){return !!target;},get following(){return !!target&&follow&&visible&&!blocked;},get angle(){return view.angle;},get destination(){return target;},get free(){return !!target?.free;},get session(){return session;},screenPoint:ll=>view.screenPoint(ll),
   start(t){
    if(!t||!finite(t.la)||!finite(t.lo)||Math.abs(t.la)>90||Math.abs(t.lo)>180)return false;
-   stop();document.body.classList.toggle('explorer-free',!!t.free);if(g('tnp-elev')){g('tnp-elev').style.display='none';g('tnp-elev').textContent='';}map.invalidateSize({animate:false,pan:false});target={...t};follow=preference();visible=true;lastView=0;session++;
+   stop();view.setPitch(savedTilt());document.body.classList.toggle('explorer-free',!!t.free);if(g('tnp-elev')){g('tnp-elev').style.display='none';g('tnp-elev').textContent='';}map.invalidateSize({animate:false,pan:false});target={...t};follow=preference();visible=true;lastView=0;session++;
    if(!t.free)goal=root.L.circleMarker([t.la,t.lo],{radius:9,color:'#fff',weight:3,fillColor:'#16a34a',fillOpacity:1,interactive:false}).addTo(map);
    document.body.classList.add('explorer-nav');syncOverlays();
    if(map.getZoom()<16||map.getZoom()>19)map.setZoom(17,{animate:false});
@@ -198,6 +224,9 @@ function create(options){
    catch(e){if(token===session)options.toast?.('Kompas nije dostupan; kreni da GPS odredi smjer.');}
    schedule();
   },
+  compassTap(){if(yaw!==0){yaw=0;lastView=0;schedule();options.toast?.('Smjer karte vraćen na smjer kretanja.');return;}api.requestCompass();},
+  tilt(){const i=TILTS.findIndex(v=>v>=view.pitchDeg-.5),n=TILTS[(i+1)%TILTS.length];view.setPitch(n);try{root.localStorage.setItem(tiltKey,String(n));}catch(e){}lastView=0;lastCamera=null;schedule();},
+  get yaw(){return yaw;},get tiltDeg(){return view.pitchDeg;},
   zoom(d){map.setZoom(Math.max(14,Math.min(20,map.getZoom()+d)),{animate:false});lastView=0;render();},
   overview(){if(target.free){inspect();return;}inspect();const p=options.getPosition();if(p&&finite(p.la)&&finite(p.lo))map.fitBounds(root.L.latLngBounds([[p.la,p.lo],[target.la,target.lo]]),{padding:[40,80],maxZoom:17});else map.setView([target.la,target.lo],17);},
   refresh:render

@@ -2177,3 +2177,8 @@ html[data-field-theme=day] .inst-mem-row>button{color:#b91c1c;border-color:#fca5
  radial-gradient(ellipse 30% 24% at 72% 70%,#3d6b34 0 58%,transparent 60%),
  linear-gradient(118deg,transparent 46%,#c9b98f 46.5% 49%,transparent 49.5%),
  linear-gradient(28deg,#6f7d4a 0 30%,#4d6a39 30% 55%,#8a8a5c 55% 72%,#3f5c33 72%)}
+
+/* Explorer 3D: nagib kamere i okret prstima */
+#explorer-top>#ex-tilt{font:700 12px system-ui}
+#explorer-top>button.ex-yaw{border-color:#fbbf24;color:#fbbf24}
+html[data-field-theme=day] #explorer-top>button.ex-yaw{border-color:#b45309;color:#b45309}
