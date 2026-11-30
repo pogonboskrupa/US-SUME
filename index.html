@@ -2293,6 +2293,9 @@ body.popup-otvoren #main:not(.drawing-active) #map-center-dot { visibility:hidde
   animation:bl 0.8s infinite;
 }
 #mcd-dist {
+  /* Apsolutno ispod tačke: kao flex-dijete povećavao je kontejner pa je translate(-50%,-50%)
+     pomjerao SAMU tačku ~12 px gore od centra karte (2-3 m na 1:2 500), čim se pokaže "0 m". */
+  position:absolute; top:100%; left:50%; margin-top:4px; transform:translateX(-50%);
   display:none;
   background:rgba(10,17,35,0.82); border:1px solid rgba(255,255,255,0.18);
   border-radius:5px; padding:2px 7px;
@@ -5912,7 +5915,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v5.0.7';
+const APP_VER = 'v5.0.8';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
