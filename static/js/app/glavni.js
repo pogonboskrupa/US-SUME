@@ -3111,6 +3111,7 @@ function _adminDebugRender() {
   try { _netDebugRender(); } catch(e) {}
   try { _perfDiagRender(); } catch(e) {}
   try { _gpsLiveRender(); } catch(e) {}
+  try { _migrRender(); } catch(e) {}
   const el = document.getElementById('admin-debug-list');
   if (!el) return;
   if (!sbProfile?.is_admin) { el.innerHTML = ''; return; }
@@ -39704,6 +39705,133 @@ function _perfDiagRender(elId) {
     '<button onclick="_perfKopiraj()" style="flex:1;padding:9px;background:#14532d;border:1px solid #22c55e;border-radius:8px;color:#bbf7d0;font-size:12px;font-weight:700;">Kopiraj izvještaj</button>' +
     '<button onclick="_perfReset()" style="flex:1;padding:9px;background:#1e293b;border:1px solid #475569;border-radius:8px;color:#cbd5e1;font-size:12px;font-weight:700;">Resetuj</button></div>';
   el.innerHTML = h;
+}
+
+// ── Provjera migracija (samo admin, Debug) ─────────────────────────────────
+// Migracije se pokreću RUČNO u SQL Editoru, pa se zaboravljena otkrije tek kad
+// funkcija tiho ne radi. Ovdje se svaka migracija provjerava BEZ nuspojava:
+//  • tabela/kolona: select ... limit 0 (nedostaje = 42P01/PGRST205 / 42703)
+//  • rpc (samo čitanje): poziv sa pravim argumentima (nedostaje = PGRST202)
+//  • rpc-tip: poziv sa NEISPRAVNOM vrijednošću argumenta nenumeričkog tipa — Postgres
+//    odbije pretvaranje tipa (22P02) PRIJE izvršenja funkcije, pa se ništa ne desi,
+//    a PGRST202 znači da funkcija sa tim imenima argumenata ne postoji.
+// Migracije koje mijenjaju samo tijelo funkcije (isti potpis) odavde se ne mogu
+// razlikovati od starije verzije — navedene su zasebno kao "ne može se provjeriti".
+const _MIGR_PROVJERE = [
+  { mig: '20261009_app_user_activity', opis: 'aktivnost korisnika', tip: 'tabela', t: 'app_user_activity' },
+  { mig: '20261101_karte_katalog_admin', opis: 'katalog karata (admin)', tip: 'tabela', t: 'karte_katalog' },
+  { mig: '20261101_karte_katalog_admin', opis: 'admin_set_karta_katalog', tip: 'rpc-tip', fn: 'admin_set_karta_katalog', args: { p_kljuc: 'x', p_sakriveno: 'x', p_naziv: 'x', p_opis: 'x', p_redoslijed: 'x' } },
+  { mig: '20261106_primljeni_podaci', opis: 'primljeni podaci', tip: 'tabela', t: 'primljeni_podaci' },
+  { mig: '20261107_primljeni_sifrom', opis: 'šifre za preuzimanje', tip: 'tabela', t: 'podaci_sifre' },
+  { mig: '20261108_verzija_aplikacije', opis: 'verzija aplikacije po korisniku', tip: 'kolona', t: 'app_user_activity', k: 'app_version' },
+  { mig: '20261108_verzija_aplikacije', opis: 'app_record_activity_ver', tip: 'rpc-tip', fn: 'app_record_activity_ver', args: { p_user_id: 'x', p_observed_at: 'x', p_app_ver: 'x', p_platforma: 'x' } },
+  { mig: '20261110_promjena_imena', opis: 'promjena imena', tip: 'rpc-tip', fn: 'promijeni_svoje_ime', args: { p_ime: '', p_prezime: '' } },
+  { mig: '20261112_kontakti', opis: 'kontakti', tip: 'tabela', t: 'kontakti' },
+  { mig: '20261112_kontakti', opis: 'kontakti_moji', tip: 'rpc', fn: 'kontakti_moji', args: {} },
+  { mig: '20261113_admin_svima', opis: 'slanje svima', tip: 'rpc-tip', fn: 'posalji_podatke_svima', args: { p_vrsta: 'nepoznata', p_naziv: '', p_sadrzaj: '' } },
+  { mig: '20261115_grupe_kolega', opis: 'grupe kolega', tip: 'tabela', t: 'kolege_grupe' },
+  { mig: '20261115_grupe_kolega', opis: 'admin_grupe_lista', tip: 'rpc', fn: 'admin_grupe_lista', args: {} },
+  { mig: '20261116_zadane_kolege', opis: 'zadane kolege', tip: 'tabela', t: 'kolege_zadane' },
+  { mig: '20261116_zadane_kolege', opis: 'admin_zadane_lista', tip: 'rpc', fn: 'admin_zadane_lista', args: {} },
+  { mig: '20261117_zadane_dvosmjerno', opis: 'dvosmjerne zadane kolege', tip: 'rpc-tip', fn: 'admin_zadane_spremi', args: { p_korisnik: 'x', p_kolege: 'x', p_dvosmjerno: 'x' } },
+  { mig: '20261118_admin_promijeni_ime', opis: 'admin mijenja ime', tip: 'rpc-tip', fn: 'admin_promijeni_ime', args: { p_user: 'x', p_ime: 'x', p_prezime: 'x' } },
+  { mig: '20261119_admin_korisnik_dijeljenje', opis: 's kim korisnik dijeli', tip: 'rpc', fn: 'admin_korisnik_dijeljenje', args: () => ({ p_user: sbUser?.id }) },
+  { mig: '20261120_gospodarske_jedinice', opis: 'gospodarske jedinice', tip: 'tabela', t: 'gospodarske_jedinice' },
+  { mig: '20261121_obavijest_azuriranje', opis: 'obavijest o ažuriranju', tip: 'rpc-tip', fn: 'admin_posalji_azuriranje', args: { p_korisnici: 'x', p_verzija: 'x', p_link: 'x' } },
+  { mig: '20261123_pripadnost_sumarija', opis: 'pripadnost terenskog profila', tip: 'kolona', t: 'korisnici', k: 'pripadnost' },
+  { mig: '20261123_pripadnost_sumarija', opis: 'admin_pripadnost_lista', tip: 'rpc', fn: 'admin_pripadnost_lista', args: {} },
+  { mig: '20261124_radno_mjesto', opis: 'spisak radnih mjesta', tip: 'tabela', t: 'radna_mjesta' },
+  { mig: '20261124_radno_mjesto', opis: 'radno mjesto korisnika', tip: 'kolona', t: 'korisnici', k: 'radno_mjesto' },
+  { mig: '20261124_radno_mjesto', opis: 'admin_radna_mjesta_lista', tip: 'rpc', fn: 'admin_radna_mjesta_lista', args: {} },
+];
+// Isti potpis kao ranije izdanje — ne može se razlikovati od starije verzije.
+const _MIGR_NEPROVJERIVE = [
+  ['20261108_sifra_vise_preuzimanja', 'preuzimanje šifrom više puta'],
+  ['20261109_admin_salje_svima', 'admin izuzet od satnog ograničenja'],
+  ['20261111_sifra_kratka', 'kraća šifra'],
+  ['20261114_kontakt_poziv_vise', 'poziv za kontakt više puta'],
+  ['20261122_obavijest_azuriranje_bez_regexa', 'obavijest o ažuriranju bez regularnih izraza (ako piše "invalid repetition count" — pokreni)'],
+];
+const _MIGR_NEMA = { PGRST202: 1, PGRST205: 1, PGRST204: 1, '42883': 1, '42P01': 1, '42703': 1 };
+
+// Ishod jedne provjere: 'ok' | 'fali' | 'nepoznato' (mreža/vrijeme isteklo).
+async function _migrProbaj(p) {
+  let r;
+  try {
+    if (p.tip === 'tabela') r = await _withTimeout(sb.from(p.t).select('*').limit(0), 12000);
+    else if (p.tip === 'kolona') r = await _withTimeout(sb.from(p.t).select(p.k).limit(0), 12000);
+    else {
+      const args = typeof p.args === 'function' ? p.args() : p.args;
+      r = await _withTimeout(sb.rpc(p.fn, args), 12000);
+    }
+  } catch (e) { return { st: 'nepoznato', poruka: String(e?.message || e) }; }
+  const err = r && r.error;
+  if (!err) return { st: 'ok' };
+  if (!err.code && /fetch|network|timeout/i.test(String(err.message || ''))) return { st: 'nepoznato', poruka: String(err.message) };
+  if (_MIGR_NEMA[err.code]) return { st: 'fali', poruka: String(err.message || err.code) };
+  return { st: 'ok' }; // postoji, a odbila je provjera pristupa/vrijednosti
+}
+
+let _migrRez = null, _migrRadi = false;
+async function _migrProvjeri() {
+  if (!sbProfile?.is_admin || _migrRadi) return;
+  if (!sb || !sbUser || sbUser._cachedStub) { showToast('Treba internet i prijava'); return; }
+  _migrRadi = true; _migrRender();
+  try { if (typeof _mrezaSila === 'function') _mrezaSila(); } catch (e) {}
+  const rez = [];
+  for (let i = 0; i < _MIGR_PROVJERE.length; i += 6) {
+    const dio = _MIGR_PROVJERE.slice(i, i + 6);
+    const o = await Promise.all(dio.map(p => _migrProbaj(p)));
+    dio.forEach((p, k) => rez.push(Object.assign({ p }, o[k])));
+  }
+  _migrRez = { at: Date.now(), rez };
+  _migrRadi = false; _migrRender();
+}
+// Sažetak po migraciji: fali ako i jedna njena provjera fali.
+function _migrSazetak(rez) {
+  const po = {};
+  rez.forEach(x => {
+    const m = po[x.p.mig] || (po[x.p.mig] = { mig: x.p.mig, fali: [], nepoznato: 0, ok: 0 });
+    if (x.st === 'fali') m.fali.push(x.p.opis); else if (x.st === 'nepoznato') m.nepoznato++; else m.ok++;
+  });
+  return Object.values(po).sort((a, b) => a.mig < b.mig ? -1 : 1);
+}
+function _migrTekst() {
+  if (!_migrRez) return '';
+  const sz = _migrSazetak(_migrRez.rez), fali = sz.filter(m => m.fali.length);
+  let t = 'Provjera migracija — ' + new Date(_migrRez.at).toLocaleString('bs') + '\n';
+  t += fali.length ? 'NEDOSTAJE (' + fali.length + '):\n' + fali.map(m => ' • ' + m.mig + '.sql — ' + m.fali.join(', ')).join('\n') + '\n'
+                   : 'Sve provjerive migracije su pokrenute.\n';
+  t += 'Ne može se provjeriti (isti potpis):\n' + _MIGR_NEPROVJERIVE.map(n => ' • ' + n[0] + '.sql — ' + n[1]).join('\n');
+  return t;
+}
+function _migrRender() {
+  const el = document.getElementById('migr-card');
+  if (!el) return;
+  if (!sbProfile?.is_admin) { el.innerHTML = ''; return; }
+  let h = '<div style="font-weight:700;color:#cbd5e1;font-size:13px;margin-bottom:6px;">🗄 Provjera migracija</div>' +
+    '<div style="font-size:10.5px;color:#64748b;margin-bottom:8px;">Provjera ne mijenja ništa u bazi. Migracije se i dalje pokreću ručno u SQL Editoru.</div>';
+  if (_migrRadi) h += '<div style="font-size:12px;color:#fbbf24;">⏳ Provjeravam…</div>';
+  else if (_migrRez) {
+    const sz = _migrSazetak(_migrRez.rez), fali = sz.filter(m => m.fali.length), nep = sz.filter(m => !m.fali.length && m.nepoznato).length;
+    if (fali.length) {
+      h += '<div style="font-size:12.5px;font-weight:700;color:#f87171;margin-bottom:6px;">⛔ Nedostaje ' + fali.length + ' ' + (fali.length === 1 ? 'migracija' : 'migracija') + '</div>';
+      fali.forEach(m => { h += '<div style="margin-bottom:5px;padding:6px 9px;border-left:3px solid #ef4444;border-radius:4px;font-size:11px;line-height:1.45;color:#cbd5e1;"><b>' + _escHtml(m.mig) + '.sql</b><br><span style="color:#94a3b8;">' + _escHtml(m.fali.join(', ')) + '</span></div>'; });
+      h += '<div style="font-size:10.5px;color:#94a3b8;margin:6px 0;">Pokreni ih redom u Supabase SQL Editoru. Ako si je upravo pokrenuo, a i dalje piše da fali, pokreni <code>NOTIFY pgrst, \'reload schema\';</code> i provjeri ponovo.</div>';
+    } else h += '<div style="font-size:12.5px;font-weight:700;color:#22c55e;margin-bottom:6px;">✅ Sve provjerive migracije su pokrenute</div>';
+    if (nep) h += '<div style="font-size:11px;color:#fbbf24;margin-bottom:6px;">⚠ ' + nep + ' provjera nije uspjela (veza). Pokušaj ponovo.</div>';
+    h += '<details style="margin-top:6px;"><summary style="font-size:11px;color:#94a3b8;cursor:pointer;">Ne može se provjeriti (' + _MIGR_NEPROVJERIVE.length + ')</summary><div style="font-size:10.5px;color:#64748b;line-height:1.5;margin-top:4px;">' +
+      _MIGR_NEPROVJERIVE.map(n => _escHtml(n[0]) + '.sql — ' + _escHtml(n[1])).join('<br>') + '</div></details>' +
+      '<div style="font-size:10px;color:#475569;margin-top:6px;">Zadnja provjera: ' + new Date(_migrRez.at).toLocaleTimeString('bs') + '</div>';
+  } else h += '<div style="font-size:11.5px;color:#94a3b8;">Još nije provjereno u ovoj sesiji.</div>';
+  h += '<div style="display:flex;gap:8px;margin-top:10px;"><button onclick="_migrProvjeri()" ' + (_migrRadi ? 'disabled ' : '') + 'style="flex:1;padding:9px;background:#0c4a6e;border:1px solid #38bdf8;border-radius:8px;color:#e0f2fe;font-size:12px;font-weight:700;">Provjeri migracije</button>' +
+    (_migrRez ? '<button onclick="_migrKopiraj()" style="flex:1;padding:9px;background:#14532d;border:1px solid #22c55e;border-radius:8px;color:#bbf7d0;font-size:12px;font-weight:700;">Kopiraj spisak</button>' : '') + '</div>';
+  el.innerHTML = h;
+}
+async function _migrKopiraj() {
+  const t = _migrTekst(); if (!t) return;
+  try { await navigator.clipboard.writeText(t); showToast('✓ Spisak kopiran'); }
+  catch (e) { try { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); showToast('✓ Spisak kopiran'); } catch (e2) { showToast('Kopiranje nije uspjelo'); } }
 }
 function _perfReset() {
   _PERF.lt = []; _PERF.ltUk = 0; _PERF.ltN = 0; _PERF.ltMax = 0; _PERF.lag = []; _PERF.fn = {}; _PERF.tabLt = {}; _PERF.start = Date.now();

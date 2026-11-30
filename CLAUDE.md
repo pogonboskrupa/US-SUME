@@ -5288,3 +5288,8 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 
 ### Ažuriranje kroz PackageInstaller sesiju, bez ponovnog PIN-a gdje sistem dozvoli (v5.0.3)
 - `UpdateBridge.instalirajApk` sad ide kroz `instalirajSesijom` (PackageInstaller) umjesto `ACTION_VIEW`; na API 31+ traži `USER_ACTION_NOT_REQUIRED`. Rezerva: `STATUS_PENDING_USER_ACTION` pokreće sistemski dijalog, a ako sesija ne prođe, pada se na stari `ACTION_VIEW`. Uputa i ograničenja: `docs/AZURIRANJE_APLIKACIJE.md`. Test strukture izvora: `tests/js/apk-tiha-instalacija.test.js`. **Traži pun CI build; tiho ponašanje potvrđuje samo pravi telefon.**
+
+### Debug → Provjera migracija (v5.0.4)
+- Kartica `#migr-card` (samo admin, `_migrProvjeri`/`_migrRender`, spisak `_MIGR_PROVJERE`) provjerava BEZ nuspojava koje migracije su pokrenute: tabela/kolona preko `select … limit 0` (nedostaje = 42P01/PGRST205/42703), funkcije za čitanje pravim pozivom, a ostale funkcije pozivom sa NEISPRAVNIM argumentom netekstualnog tipa (Postgres odbije tip, 22P02, prije izvršenja; PGRST202 = funkcija sa tim imenima argumenata ne postoji). Mrežna greška je "nepoznato", nikad "fali".
+- **Ne može se provjeriti** migracija koja mijenja samo tijelo funkcije (isti potpis): 20261108_sifra_vise, 20261109, 20261111, 20261114, 20261122 — navedene su u kartici. Nova migracija koja dodaje tabelu/kolonu/potpis funkcije MORA dobiti red u `_MIGR_PROVJERE`; test `tests/js/migracije-provjera.test.js` čita SQL i provjerava imena argumenata i da nijedna provjera ne izvršava funkciju.
+- Odmah poslije ručnog pokretanja migracije PostgREST keš može kasniti pa kartica lažno javi "fali" — `NOTIFY pgrst, 'reload schema';`.
