@@ -42,7 +42,7 @@ async def main():
     path=ROOT/url.split('fixture.test/',1)[1];await r.fulfill(status=200,content_type=mimetypes.guess_type(path)[0] or 'application/javascript',body=path.read_bytes())
    else:external.append(url);await r.abort()
   await page.route('**/*',route);await page.goto('http://fixture.test/');await page.wait_for_function('!!window.Explorer')
-  assert not await page.locator('#tacka-nav-panel').is_visible()
+  assert not await page.locator('#ex-fab').is_visible()
   # Oba ulaza koriste stvarni Explorer, bez dodavanja cilja u listu tačaka.
   await page.evaluate('showGuideChoice()');await page.locator('.guide-choice').first.click()
   assert await page.evaluate('_guideOn&&_guideExplorerPick')
@@ -55,11 +55,11 @@ async def main():
    for w,h in [(320,568),(390,800),(568,320),(800,600)]:
     await page.set_viewport_size({'width':w,'height':h});await page.evaluate('(t)=>document.documentElement.dataset.fieldTheme=t',theme)
     await page.evaluate('tick(35)');await page.wait_for_timeout(300);await page.evaluate('tick(35)')
-    for sel in ['#explorer-top','#tacka-nav-panel']:
+    for sel in ['#explorer-top','#ex-fab']:
      r=await page.locator(sel).bounding_box();assert r and r['x']>=0 and r['y']>=0 and r['x']+r['width']<=w+1 and r['y']+r['height']<=h+1,(sel,w,h,r)
-    assert await page.evaluate('document.getElementById("tacka-nav-panel").scrollWidth<=document.getElementById("tacka-nav-panel").clientWidth')
-    heights=await page.locator('#explorer-top button,#tacka-nav-panel button').evaluate_all('(bs)=>bs.filter(b=>b.getClientRects().length).map(b=>b.getBoundingClientRect().height)');assert min(heights)>=44,heights
-    toggle=await page.locator('.ex-toggle').bounding_box();assert toggle['height']>=44;assert await page.locator('#ex-follow').is_checked()
+    assert await page.evaluate('document.getElementById("ex-fab").scrollWidth<=document.getElementById("ex-fab").clientWidth')
+    heights=await page.locator('#explorer-top button,#ex-fab button').evaluate_all('(bs)=>bs.filter(b=>b.getClientRects().length).map(b=>b.getBoundingClientRect().height)');assert min(heights)>=36,heights
+    toggle=await page.locator('.ex-toggle').bounding_box();assert toggle['height']>=38;assert await page.locator('#ex-follow').is_checked()
     assert 'GPS ±6 m' in await page.locator('#ex-gps').inner_text()
     await page.screenshot(path=str(out/f'explorer-236-{theme}-{w}x{h}.png'))
   await page.set_viewport_size({'width':390,'height':800})
@@ -93,8 +93,8 @@ async def main():
   assert await page.evaluate('map.distance(clicked,map.containerPointToLatLng(L.point(110,170)))<.1')
   await page.evaluate('stopTackaNav();vodiMeDoTacke(0)');assert not await page.locator('#ex-follow').is_checked();assert not await page.evaluate('Explorer.following');assert await page.evaluate('Explorer.active')
   await page.locator('#ex-follow').check();assert await page.evaluate('Explorer.following');assert await page.evaluate('localStorage.getItem("tvlake_explorer_view_v1")')=='true'
-  await page.evaluate('switchTab("projekat")');assert not await page.locator('#tacka-nav-panel').is_visible();assert not await page.evaluate('!!document.querySelector(".ex-world")')
-  await page.evaluate('switchTab("karta");tick(20)');assert await page.locator('#tacka-nav-panel').is_visible()
+  await page.evaluate('switchTab("projekat")');assert not await page.locator('#ex-fab').is_visible();assert not await page.evaluate('!!document.querySelector(".ex-world")')
+  await page.evaluate('switchTab("karta");tick(20)');assert await page.locator('#ex-fab').is_visible()
   await page.evaluate('stopTackaNav()');assert await page.evaluate('map.dragging.enabled() && !Explorer.active')
   assert not await page.locator('#explorer-you').is_visible()
   await page.evaluate('_guideExploreRoute("r")');assert await page.evaluate('Explorer.active && _guideResultLayer.length===4')

@@ -2182,3 +2182,46 @@ html[data-field-theme=day] .inst-mem-row>button{color:#b91c1c;border-color:#fca5
 #explorer-top>#ex-tilt{font:700 12px system-ui}
 #explorer-top>button.ex-yaw{border-color:#fbbf24;color:#fbbf24}
 html[data-field-theme=day] #explorer-top>button.ex-yaw{border-color:#b45309;color:#b45309}
+
+/* Explorer 3D v5.0.10: kompaktna gornja traka, bez donjeg panela, upravljanje dolje desno, mala oznaka pozicije */
+html body #tacka-nav-panel,html body.explorer-nav #tacka-nav-panel,html body.explorer-crowded #tacka-nav-panel {display:none!important}
+html #explorer-top {gap:6px;padding:5px 6px 5px 11px;border-radius:14px;background:var(--field-card);box-shadow:0 2px 14px #0205174d}
+body.explorer-crowded #explorer-top {display:flex!important}
+#explorer-top>.ex-info {flex:1;min-width:0}
+#ex-mode {font:800 8px/1.3 system-ui;letter-spacing:1.2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ex-gps {font:700 11px/1.3 system-ui;margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ex-chip {display:flex;align-items:center;gap:5px;flex-shrink:0;padding:3px 8px 3px 10px;border-radius:10px;background:var(--field-bg);border:1px solid var(--field-border)}
+#ex-chip[hidden] {display:none}
+#ex-top-air {font:800 15px/1 system-ui;color:#7dd3fc;font-variant-numeric:tabular-nums;white-space:nowrap}
+html[data-field-theme=day] #ex-top-air {color:#075985}
+#ex-top-arrow {width:20px;height:20px;color:#38bdf8;transition:transform .25s linear}
+html[data-field-theme=day] #ex-top-arrow {color:#0369a1}
+html #explorer-top>button {width:36px;height:36px;border-radius:10px;font-size:19px}
+html #explorer-top>button:last-child {color:#f87171;border-color:#f8717155}
+html[data-field-theme=day] #explorer-top>button:last-child {color:#b91c1c;border-color:#b91c1c66}
+#ex-fab {position:fixed;z-index:1800;display:none;flex-direction:column;align-items:flex-end;gap:8px}
+body.explorer-chrome #ex-fab {display:flex}
+#ex-fab>button,#ex-fab .ex-toggle {width:44px;height:44px;min-height:44px;padding:0;border-radius:14px;border:1px solid var(--field-border);background:var(--field-card);color:var(--field-ink);box-shadow:0 3px 12px #02061755;display:flex;align-items:center;justify-content:center;cursor:pointer;box-sizing:border-box}
+#ex-fab>button svg {width:22px;height:22px}
+#ex-fab #ex-gps-start {width:auto;padding:0 14px;font:700 12px system-ui;background:#0369a1;color:#fff;border-color:#38bdf8}
+#ex-fab #ex-gps-start[hidden] {display:none}
+#ex-fab .ex-toggle {position:relative;font:800 13px system-ui;letter-spacing:.5px}
+#ex-fab .ex-toggle input {position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+#ex-fab .ex-toggle:has(input:checked) {background:#0369a1;border-color:#38bdf8;color:#fff}
+#ex-fab .ex-zoom {display:flex;flex-direction:column;gap:0;margin:0;border-radius:14px;overflow:hidden;border:1px solid var(--field-border);background:var(--field-card);box-shadow:0 3px 12px #02061755}
+#ex-fab .ex-zoom button {width:44px;height:46px;min-height:46px;border:0;border-radius:0;background:none;color:var(--field-ink);font:600 26px/1 system-ui;cursor:pointer}
+#ex-fab .ex-zoom button+button {border-top:1px solid var(--field-border)}
+#ex-fab button:focus-visible,#ex-fab .ex-toggle:focus-within {outline:3px solid #38bdf8;outline-offset:-3px}
+/* Oznaka pozicije: mala plava tačka sa bijelim prstenom, blagi puls i konus smjera (bez natpisa "TI") */
+#explorer-you span {width:16px;height:16px;border:2.5px solid #fff;background:#2563eb;box-shadow:0 0 0 5px #3b82f633,0 2px 6px #0006;animation:exPuls 2.4s ease-out infinite}
+#explorer-you b {display:none}
+#explorer-you[data-heading=known] span:before {left:50%;top:auto;bottom:100%;width:34px;height:30px;margin:0 0 3px -17px;background:linear-gradient(to top,#3b82f6aa,#3b82f600);border:0;transform:none;clip-path:polygon(50% 100%,0 0,100% 0);border-radius:0}
+@keyframes exPuls {0%{box-shadow:0 0 0 0 #3b82f666,0 2px 6px #0006}70%,100%{box-shadow:0 0 0 12px #3b82f600,0 2px 6px #0006}}
+@media(prefers-reduced-motion:reduce){#explorer-you span{animation:none}}
+@media(max-height:480px){#ex-fab{gap:6px;flex-direction:row;align-items:flex-end}#ex-fab .ex-zoom{flex-direction:row}#ex-fab .ex-zoom button+button{border-top:0;border-left:1px solid var(--field-border)}#ex-fab>button,#ex-fab .ex-toggle{width:38px;height:38px;min-height:38px;border-radius:12px}#ex-fab .ex-zoom button{width:38px;height:40px;min-height:40px;font-size:23px}}
+body.explorer-crowded #explorer-top {padding:3px 4px 3px 9px;gap:5px}
+body.explorer-crowded #explorer-top>button {width:30px;height:30px;font-size:16px}
+body.explorer-crowded #ex-chip {padding:2px 6px 2px 8px}
+body.explorer-crowded #ex-mode {display:none}
+body.explorer-crowded #ex-fab>button,body.explorer-crowded #ex-fab .ex-toggle {width:34px;height:34px;min-height:34px}
+body.explorer-crowded #ex-fab .ex-zoom button {width:34px;height:34px;min-height:34px;font-size:20px}

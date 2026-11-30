@@ -45,15 +45,15 @@ async def main():
   # Stari getClientRects uslov pogrešno bi blokirao ovu zatvorenu potvrdu.
   assert await page.evaluate('(()=>{const e=document.getElementById("dlg-sheet");return e.getClientRects().length>0&&getComputedStyle(e).visibility!=="hidden"&&e.getBoundingClientRect().top>=innerHeight-1})()')
   await page.evaluate('vodiMeDoTacke(0)');await page.wait_for_function('!!document.querySelector(".ex-world")',timeout=2000)
-  assert await page.locator('#tacka-nav-panel').is_visible()
+  assert await page.locator('#ex-fab').is_visible()
   assert 'ČEKAM GPS' in await page.locator('#ex-mode').inner_text()
   assert await page.locator('#tnp-air').inner_text()=='—';assert not await page.locator('#explorer-you').is_visible()
   assert 'rotateX(48deg)' in await page.locator('.ex-world').get_attribute('style')
   await page.screenshot(path=str(out/'explorer-239-cijela-app-ceka-gps.png'))
   for w,h in [(390,800),(320,568),(568,320),(800,600)]:
    await page.set_viewport_size({'width':w,'height':h});await page.evaluate('lastP={la:44.9,lo:16,ac:6,al:510};tick(35)');await page.wait_for_timeout(350)
-   assert await page.locator('#tacka-nav-panel').is_visible()
-   rect=await page.locator('#tacka-nav-panel').bounding_box();assert rect['x']>=0 and rect['x']+rect['width']<=w+1 and rect['y']>=0 and rect['y']+rect['height']<=h+1,rect
+   assert await page.locator('#ex-fab').is_visible()
+   rect=await page.locator('#ex-fab').bounding_box();assert rect['x']>=0 and rect['x']+rect['width']<=w+1 and rect['y']>=0 and rect['y']+rect['height']<=h+1,rect
    assert await page.locator('#ex-follow').is_checked()
    assert await page.evaluate('!!document.querySelector(".ex-world")&&!map.dragging.enabled()')
    point=await page.evaluate('(()=>{const p=Explorer.screenPoint([lastP.la,lastP.lo]),r=map.getContainer().getBoundingClientRect();return {x:p.x+r.left,y:p.y+r.top}})()')
@@ -62,13 +62,13 @@ async def main():
   await page.set_viewport_size({'width':390,'height':800});await page.evaluate('tick(35)');target=await page.evaluate('Explorer.destination')
   # Stvarni animirani dialog zatvara kameru, pa je vraća PO završetku tranzicije.
   await page.evaluate('document.getElementById("dlg-sheet").classList.add("show");document.getElementById("dlg-overlay").classList.add("show")');await page.wait_for_timeout(350)
-  assert not await page.locator('#tacka-nav-panel').is_visible();assert not await page.evaluate('!!document.querySelector(".ex-world")')
+  assert not await page.locator('#ex-fab').is_visible();assert not await page.evaluate('!!document.querySelector(".ex-world")')
   await page.evaluate('document.getElementById("dlg-sheet").classList.remove("show");document.getElementById("dlg-overlay").classList.remove("show")')
   await page.wait_for_function('!!document.querySelector(".ex-world")',timeout=2000)
   assert await page.evaluate('Explorer.destination')==target
   # Naknadno kreiran modal (npr. ažuriranje) mora jednako suspendovati prikaz.
   await page.evaluate('window.dynamicDialog=document.createElement("div");dynamicDialog.setAttribute("role","dialog");dynamicDialog.style="position:fixed;inset:0;z-index:1000000;background:white";document.body.appendChild(dynamicDialog)')
-  await page.wait_for_function('!document.querySelector(".ex-world")');assert not await page.locator('#tacka-nav-panel').is_visible()
+  await page.wait_for_function('!document.querySelector(".ex-world")');assert not await page.locator('#ex-fab').is_visible()
   await page.evaluate('dynamicDialog.remove()');await page.wait_for_function('!!document.querySelector(".ex-world")')
   # Izgubljen GPS ne vraća neprimjetno standardnu kartu i ne lažira dolazak.
   await page.evaluate('tick(35,30000)');assert await page.locator('#tnp-air').inner_text()=='—';assert not await page.locator('#explorer-you').is_visible();assert await page.evaluate('!!document.querySelector(".ex-world")')

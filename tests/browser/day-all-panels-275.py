@@ -166,7 +166,7 @@ async def main():
     ('photo-popup',"_locFotoMarkers[0].openPopup()",'.leaflet-popup-content','map.closePopup()'),
     ('photo-share',"openShareFotoDlg(_locFotos[0].ts)",'#share-foto-box','closeShareFotoDlg()'),
     ('route-popup',"showVlakaPopup(0,map.getCenter())",'#vlaka-popup','closeVlakaPopup()'),
-    ('explorer',"Explorer.start({la:44.904,lo:16.001,name:'Odjel 105'});Explorer.setExplorerEnabled(false)",'#tacka-nav-panel','Explorer.stop()'),
+    ('explorer',"Explorer.start({la:44.904,lo:16.001,name:'Odjel 105'});Explorer.setExplorerEnabled(false)",'#ex-fab','Explorer.stop()'),
     ('elevation-profile',"showElevProfile(0)",'#profil-box','closeProfilModal()')
    ]
    for role in ['projektant','admin']:

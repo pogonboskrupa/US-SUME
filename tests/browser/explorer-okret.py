@@ -50,10 +50,10 @@ async def main():
   # dodir na kompas vraća smjer kretanja
   await page.evaluate('Explorer.compassTap()');await page.wait_for_timeout(500)
   e=await page.evaluate(INFO);assert abs(ugao(e['rot'])-35)<1.5 and e['yaw']==0,e
-  # nagib kamere kruži 48 -> 62 -> 35 -> 48 i pamti se
+  # nagib kamere kruži 48 -> 56 -> 32 -> 48 i pamti se (62° je tražilo ~2500 px svijeta = sive pločice)
   await page.evaluate('Explorer.tilt()');await page.wait_for_timeout(300)
-  f=await page.evaluate(INFO);assert f['pitch']==62,f
-  assert await page.evaluate('localStorage.getItem("tvlake_explorer_tilt_v1")')=='62'
+  f=await page.evaluate(INFO);assert f['pitch']==56,f
+  assert await page.evaluate('localStorage.getItem("tvlake_explorer_tilt_v1")')=='56'
   await page.evaluate('Explorer.tilt()');await page.evaluate('Explorer.tilt()');await page.wait_for_timeout(300)
   g=await page.evaluate(INFO);assert g['pitch']==48,g
   # dodatak: +/− i dalje zumira

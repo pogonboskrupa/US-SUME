@@ -5915,7 +5915,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v5.0.9';
+const APP_VER = 'v5.0.10';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -7933,7 +7933,8 @@ function _loadLocalVlake() {
 
 <!-- Tačka navigacioni panel -->
 <div id="explorer-top" hidden>
-  <div><span id="ex-mode">EXPLORER 3D · PRATI ME</span><b id="ex-gps">Tražim GPS signal</b></div>
+  <div class="ex-info"><span id="ex-mode">EXPLORER 3D · PRATI ME</span><b id="ex-gps">Tražim GPS signal</b></div>
+  <div id="ex-chip" aria-live="off"><b id="ex-top-air">—</b><svg id="ex-top-arrow" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 27V5M6 15L16 5l10 10" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   <button type="button" onclick="Explorer.compassTap()" aria-label="Kompas — dodir vraća smjer kretanja" title="Okreni prstima lijevo/desno; dodir vraća smjer kretanja"><span id="ex-north" aria-hidden="true">↑</span><small>S</small></button>
   <button id="ex-tilt" type="button" onclick="Explorer.tilt()" aria-label="Nagib kamere" title="Nagib kamere"><span id="ex-tilt-val">48°</span></button>
   <button id="ex-relief" type="button" aria-pressed="false" onclick="_exReljef()" aria-label="Sjenčenje reljefa" title="Reljef: sjenčenje terena">⛰</button>
@@ -7946,7 +7947,12 @@ function _loadLocalVlake() {
   <div class="ex-guidance"><div><div id="tnp-air">—</div><small id="ex-distance-label">Do cilja · zračna udaljenost</small></div><div class="ex-direction"><svg id="ex-direction-arrow" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 27V5M6 15L16 5l10 10" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></div></div>
   <div class="ex-live"><b id="ex-instruction">Čekam GPS signal</b><span id="ex-heading">Smjer nije dostupan</span></div>
   <div id="tnp-road" hidden></div><div id="tnp-elev" style="display:none;"></div>
-  <div class="ex-actions"><label class="ex-toggle" for="ex-follow"><input id="ex-follow" type="checkbox" checked onchange="Explorer.setExplorerEnabled(this.checked)"><span>Explorer 3D</span></label><button id="ex-overview" type="button" onclick="Explorer.overview()" aria-label="Pregled cijelog puta do cilja">Pregled</button><button id="ex-gps-start" type="button" hidden onclick="startGPS();Explorer.refresh()">Uključi GPS</button><button id="ex-stop-compact" type="button" onclick="stopTackaNav()" aria-label="Završi navigaciju">×</button><div class="ex-zoom"><button type="button" onclick="Explorer.zoom(-1)" aria-label="Umanji kartu">−</button><button type="button" onclick="Explorer.zoom(1)" aria-label="Uvećaj kartu">+</button></div></div>
+</div>
+<div id="ex-fab" role="group" aria-label="Upravljanje 3D prikazom">
+  <button id="ex-gps-start" type="button" hidden onclick="startGPS();Explorer.refresh()">Uključi GPS</button>
+  <button id="ex-overview" type="button" onclick="Explorer.overview()" aria-label="Pregled cijelog puta do cilja" title="Pregled puta"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <label class="ex-toggle" for="ex-follow" title="Explorer 3D uključen/isključen"><input id="ex-follow" type="checkbox" checked onchange="Explorer.setExplorerEnabled(this.checked)"><span>3D</span></label>
+  <div class="ex-zoom"><button type="button" onclick="Explorer.zoom(1)" aria-label="Uvećaj kartu">+</button><button type="button" onclick="Explorer.zoom(-1)" aria-label="Umanji kartu">−</button></div>
 </div>
 
 <!-- Tačka modal — unos naziva -->
