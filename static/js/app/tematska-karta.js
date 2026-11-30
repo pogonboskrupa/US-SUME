@@ -340,7 +340,6 @@ function _temStatus(text) {
   const el = document.getElementById('tem-load-status');
   if (el) el.textContent = text;
 }
-function _gpkgLoadFile(file) { return _gpkgLoadFiles(file ? [file] : []); }
 function _gpkgLoadFiles(files) {
   const list = Array.from(files || []);
   if (!list.length) return Promise.resolve();

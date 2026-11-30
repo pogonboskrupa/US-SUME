@@ -410,6 +410,25 @@ function _lsZauzetoKB() {
     return Math.round(n * 2 / 1024);   // UTF-16: 2 bajta po znaku
   } catch(e) { return null; }
 }
+// Raspodjela localStorage po ključevima (Debug → "Lokalna pohrana"). Čista funkcija:
+// vraća ukupno u KB i `n` najvećih ključeva. Ključ sa prefiksom `tvlake_` se grupiše i
+// po porodici (npr. tvlake_doz_*), jer jedan zapis rijetko puni kvotu — porodica često.
+function _lsRaspodjela(n) {
+  try {
+    const redovi = [], por = {};
+    let uk = 0;
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i), kb = Math.round((k.length + (localStorage.getItem(k) || '').length) * 2 / 102.4) / 10;
+      uk += kb; redovi.push({ k, kb });
+      const p = /^(tvlake_[a-z]+|dendro_[a-z]+|[a-z]+)/i.exec(k);
+      const f = p ? p[1] : k;
+      por[f] = (por[f] || 0) + kb;
+    }
+    redovi.sort((a, b) => b.kb - a.kb);
+    const porodice = Object.keys(por).map(k => ({ k, kb: Math.round(por[k] * 10) / 10 })).sort((a, b) => b.kb - a.kb);
+    return { ukupnoKB: Math.round(uk), broj: redovi.length, redovi: redovi.slice(0, n || 12), porodice: porodice.slice(0, 8) };
+  } catch (e) { return null; }
+}
 
 function _localSetKriticno(key, vrijednost, opis) {
   try { localStorage.setItem(key, vrijednost); return true; }
@@ -662,8 +681,6 @@ async function _syncQueueClearAll() {
   openSyncQueuePanel();
 }
 
-// Stari naziv ("Sync sada") — sad je to isto što i "Pošalji na server".
-function _syncQueueFlushNow() { return serverPosalji(); }
 
 function _serverZadnje() {
   try { return Number(localStorage.getItem(_SERVER_ZADNJE_KEY)) || 0; } catch(e) { return 0; }
@@ -3098,8 +3115,6 @@ async function _exportFieldRecovery() {
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
 }
 
-// --- Admin (legacy stub — tab se koristi umjesto modala) ---
-function showAdminModal() { switchTab('admin'); }
 function closeAdminModal() {}
 
 // ── Centralni DEBUG (samo admin) ────────────────────────────────────────────
@@ -3112,6 +3127,7 @@ function _adminDebugRender() {
   try { _perfDiagRender(); } catch(e) {}
   try { _gpsLiveRender(); } catch(e) {}
   try { _migrRender(); } catch(e) {}
+  try { _lsRender(); } catch(e) {}
   const el = document.getElementById('admin-debug-list');
   if (!el) return;
   if (!sbProfile?.is_admin) { el.innerHTML = ''; return; }
@@ -3244,38 +3260,6 @@ function _netDebugRender() {
   el.innerHTML = h;
 }
 
-// Jedini zahtjev koji ova sekcija sama napravi — i to tek na izričit klik.
-// Mjeri STVARAN put kojim ide sinkronizacija (Supabase kroz reliableFetch), ne
-// zaseban "ping" na tuđi server koji ne dokazuje ništa o sync-u.
-async function _netTestSada() {
-  if (!sbProfile?.is_admin) return;
-  const btn = document.getElementById('btn-net-test');
-  if (btn) { btn.disabled = true; btn.textContent = '⏳ Testiram…'; }
-  const t0 = Date.now();
-  let ishod;
-  try {
-    if (!sb) throw new Error('Supabase klijent nije napravljen');
-    _mrezaSila();   // pravi test — vrata transporta ga ne smiju odbiti na osnovu starih uzoraka
-    const { error } = await sb.from('korisnici').select('id').limit(1);
-    const ms = Date.now() - t0;
-    ishod = error
-      ? '❌ Server je odgovorio greškom nakon ' + ms + ' ms: ' + (error.message || error)
-      : '✅ Prošlo za ' + ms + ' ms' + (ms > _NET_SPORO_MS ? ' (sporo — slab signal)' : '');
-  } catch (e) {
-    const ms = Date.now() - t0;
-    // reliableFetch presijeca na 15 s; istek i odbijanje su različiti problemi.
-    ishod = (e && e.name === 'TimeoutError')
-      ? '⛔ Nema odgovora ni nakon ' + ms + ' ms — veza visi (slab ili mrtav signal)'
-      : '⛔ Odbijeno nakon ' + ms + ' ms: ' + (e?.message || e);
-  }
-  if (btn) { btn.disabled = false; btn.textContent = '📶 Testiraj vezu sada'; }
-  _debugUpsert('net-test', 'Test veze (ručni)',
-    ishod + '\nIzmjereno stanje: ' + _netKvalitet() + '\nnavigator.onLine: ' + navigator.onLine +
-    '\nU redu za sync: ' + _netQueueDubina(),
-    ishod.startsWith('✅') ? 'uspjeh' : 'aktivno');
-  _netDebugRender();
-  showToast(ishod);
-}
 
 async function _adminDebugCopy(id) {
   if (!sbProfile?.is_admin) return;
@@ -4598,9 +4582,6 @@ function _npGjChange(sel) {
   else { cust.style.display = 'none'; cust.value = ''; }
 }
 
-// Fiksna GJ lista (dropdown) vrijedi samo za Šumariju Bos. Krupa — ostale
-// šumarije nemaju unaprijed definisan spisak GJ-ova pa ih projektant upisuje ručno.
-function _npIsKrupa() { return (sbProfile?.sumarija || '') === 'ŠUMARIJA BOS.KRUPA'; }
 
 // Padajući spisak GJ za novi projekat: GJ šumarije (admin) + one koje je korisnik ranije sam upisao +
 // "Druga GJ (upiši)…". Bez ijedne ponuđene GJ odmah se prikazuje polje za upis.
@@ -6682,8 +6663,6 @@ async function ukloniKolVlakeZaProjekat(projektId) {
   showToast('Vlake kolega uklonjene.');
 }
 
-// Legacy compat
-async function sbLoadProj() { return sbLoadProjekti(); }
 async function sbSaveProj() { /* handled by saveNovProjekt */ }
 
 // ─── VLAKE ───────────────────────────────────────────────────────────────────
@@ -7586,16 +7565,6 @@ async function sbLoadLog() {
   _applyLogRows(rows);
 }
 
-async function sbClearLog() {
-  if (!sbUser || !sbProfile) return;
-  try {
-    const { error } = await sb.from('dnevni_log')
-      .delete()
-      .eq('korisnik_id', sbUser.id)
-      .eq('sumarija', sbProfile.sumarija || '');
-    if (error) showToast('⚠ Brisanje dnevnika nije uspjelo: ' + error.message);
-  } catch(e) { showToast('📴 Brisanje dnevnika nije uspjelo — nema veze'); }
-}
 
 // ─── KOLEGE (iz korisnici tabele) ────────────────────────────────────────────
 let kolegeMap = {}; // korisnik_id -> { ime, color }
@@ -7752,9 +7721,6 @@ function _tačkaIcon(n, nm) {
   });
 }
 
-function _escSvg(s) {
-  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-}
 
 // ── Modal ──
 // Podnaslov modala: koja je ovo tačka po redu i stanje GPS-a — da se vidi PRIJE izbora da "Moja pozicija"
@@ -7781,21 +7747,7 @@ function _tackaCancelModal() {
   document.getElementById('tacka-nm-input').value = '';
 }
 
-function _tackaAddAtGPS() {
-  const nm = document.getElementById('tacka-nm-input').value.trim();
-  _tackaCancelModal();
-  if (!lastP) { showToast('Nema GPS signala'); return; }
-  _createTacka(lastP.la, lastP.lo, nm);
-}
 
-function _tackaAddOnMap() {
-  const nm = document.getElementById('tacka-nm-input').value.trim();
-  _tackaCancelModal();
-  _tackaPlaceNm   = nm;
-  _tackaPlaceMode = true;
-  document.getElementById('tacka-place-banner').style.display = 'block';
-  map.getContainer().style.cursor = 'crosshair';
-}
 
 function _tackaExitPlaceMode() {
   _tackaPlaceMode = false;
@@ -10144,25 +10096,6 @@ function _trnChipsRender() {
 const _TRN_VOZILO_NM = 'Vozilo';
 function _trnVoziloIdx() { return _tacke.findIndex(t => t && t.nm === _TRN_VOZILO_NM); }
 
-function _trnVoziloRender() {
-  const info = document.getElementById('trn-voz-info');
-  const kad = document.getElementById('trn-voz-kad');
-  const vodi = document.getElementById('trn-voz-vodi');
-  if (!info) return;
-  const i = _trnVoziloIdx();
-  if (i < 0) {
-    info.textContent = 'Označi gdje si ostavio vozilo — kompas te vraća do njega i bez signala.';
-    if (kad) kad.textContent = '';
-    if (vodi) { vodi.disabled = true; vodi.style.opacity = '0.45'; }
-    return;
-  }
-  const t = _tacke[i];
-  if (kad) kad.textContent = 'označeno ' + _trnKad(t.ts);
-  if (vodi) { vodi.disabled = false; vodi.style.opacity = ''; }
-  if (!lastP) { info.textContent = 'Uključi GPS da vidiš udaljenost i smjer do vozila.'; return; }
-  const b = Math.round(_bearing(lastP.la, lastP.lo, t.la, t.lo));
-  info.innerHTML = '<b>' + _fmtDist(_haversine(lastP.la, lastP.lo, t.la, t.lo)) + '</b> &nbsp;smjer ' + b + '° ' + _azimutSmjer(b);
-}
 
 async function terenVoziloOznaci() {
   if (!lastP) { showToast('Nema GPS signala — uključi GPS'); return; }
@@ -10180,13 +10113,6 @@ async function terenVoziloOznaci() {
   terenRender();
 }
 
-function terenVoziloVodi() {
-  const i = _trnVoziloIdx();
-  if (i < 0) { showToast('Prvo označi vozilo'); return; }
-  vodiMeDoTacke(i);
-  if (!lastP) showToast('Uključi GPS — strelica na kompasu pokazuje put do vozila');
-  terenRender();
-}
 
 // ── Teren: dnevno svjetlo (izlazak/zalazak/mrak) ────────────────────────────
 // Algoritam iz "Almanac for Computers" (US Naval Observatory), tačnost ~1–2 min
@@ -12448,11 +12374,6 @@ const _TERR_CACHE  = 'tvlake-terr-v1';
 const CachedElev  = makeCachedTileLayer(_ELEV_CACHE);
 const CachedSlope = makeCachedTileLayer(_SLOPE_CACHE);
 
-// ── DEM Canvas helpers ────────────────────────────────────────────────────────
-function _hsl2rgb(h, s, l) {
-  const f = (n, k=(n+h/30)%12) => l - s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1));
-  return [Math.round(f(0)*255), Math.round(f(8)*255), Math.round(f(4)*255)];
-}
 // 8 visinskih pojaseva — kontrastne boje da susjedni pojasevi budu lako razlikovani
 const _NV_BANDS = [
   [   0, [ 34, 197,  94, 190]],  // 0–200 m    zelena
@@ -13495,11 +13416,6 @@ async function mapFavRename(i) {
   if (name?.trim()) { fav.name = name.trim(); _mapFavSave(); _mapFavRender(); }
 }
 
-function mapFavDel(i) {
-  _mapFavs.splice(i, 1);
-  _mapFavSave();
-  _mapFavRender();
-}
 
 // Automatski omiljeni. Redoslijed: karta sa servera (1.), Google satelit (2.), pa kombinacije
 // server karta + nagib / ekspozicija. Obrisani se ne vraćaju (zastavice po koraku).
@@ -14147,10 +14063,6 @@ function setActiveTool(tool) {
   if (tb) tb.style.display = (tool !== 'select' || _mapFullScreen) ? '' : 'none';
 }
 
-function mtSelect() {
-  setActiveTool('select');
-  document.getElementById('draw-banner').classList.remove('show');
-}
 
 function mtAddLine() {
   // Auto-kreiraj vlaku ako nema odabrane — jedan klik za početi crtanje
@@ -14262,11 +14174,6 @@ function _stopAddLine(fromUser) {
   }
 }
 
-function mtAddPoint() {
-  if (actI === null) { showToast('⚠ Prvo odaberi vlaku!'); return; }
-  setActiveTool('addpoint');
-  showToast('📍 Klikni na kartu za tačku/waypoint');
-}
 
 // ─── Edit vlake — moderni bottom panel (Pomjeri / Obriši / Undo / Završi) ────
 let _edDelMode = false;     // ✂ Obriši mod — tap na tačku je briše
@@ -14392,19 +14299,6 @@ function _stopEdit(fromUser) {
   }
 }
 
-function mtDeleteNode() {
-  if (actI === null) { showToast('⚠ Odaberi vlaku!'); return; }
-  if (vlake[actI].pts.length === 0) { showToast('⚠ Vlaka nema tačaka!'); return; }
-  setActiveTool('delnode');
-  editOn = true;
-  map.doubleClickZoom.disable();
-  buildEditHandles(actI);
-  document.getElementById('draw-banner').classList.add('show');
-  document.getElementById('draw-nm').textContent = vlake[actI].nm + ' ✂';
-  document.getElementById('draw-stats').textContent = 'Klikni čvor · ESC';
-  document.getElementById('draw-row2').style.display = 'none';
-  showToast('✂ Klikni na čvor (bijeli krug) da ga obrišeš');
-}
 
 function mtUndo() {
   if (activeTool !== 'addline') { showToast('Undo dostupan samo u crtanju linije'); return; }
@@ -15434,16 +15328,6 @@ async function _lagerZauzeti() {
 }
 
 
-function flipVlakaDir() {
-  if (actI === null) return;
-  const v = vlake[actI];
-  if (!v || v.pts.length < 2) { showToast('Nema dovoljno tačaka za okret'); return; }
-  v.pts.reverse();
-  v.poly.setLatLngs(v.pts.map(p => [p.la, p.lo]));
-  updateVlakaLabel(actI);
-  scheduleVlakaSave(actI);
-  showToast('↔ Smjer promijenjen — pts[0] sad je drugi kraj');
-}
 
 function selI(i) {
   actI = i;
@@ -15983,10 +15867,6 @@ function _setFreeView(val) {
   } else {
     btn.innerHTML = '<svg class="ic"><use href="#ic-otkljucaj"/></svg><span class="rb-lbl">Slobodan pogled</span>'; btn.style.background = '';
   }
-}
-function toggleRecFreeView() {
-  _setFreeView(!_recFreeView);
-  if (!_recFreeView && lastP) map.panTo([lastP.la, lastP.lo], { animate: true, duration: 0.5 });
 }
 
 function _krajVlake() {
@@ -16926,11 +16806,6 @@ function _clearGpsGapMarkers() {
 // 8–15m pa puna zaštita (5) ostaje automatski.
 function _gpsMedN(ac)  { return _forestMode ? ((ac != null && ac <= 6) ? 3 : 5) : 3; }
 function _gpsDistMul() { return _forestMode ? 0.5 : 0.35; }
-// D3-S: krakovi vlaka skreću i pod 90°+ — prag mora biti IZNAD pravog ugla (uz GPS
-// šum ~90° čita se do ~105°) da se legitiman oštar okret ne odbaci kao multipath.
-// Odbacuju se samo near-reversali (>prag, tj. skoro-U-okret = multipath potpis).
-function _gpsMaxTurn() { return _forestMode ? 105 : 115; }
-function _gpsKfNoise() { return _forestMode ? 0.5 : 1.0; }
 
 // ─── KALMAN FILTER ───────────────────────────────────────────────────────────────────
 const KF_MIN_R     = 2.5;
@@ -16958,20 +16833,7 @@ let _pendingJumpFix = null;  // fix odbačen kao mogući spike — čeka potvrdu
 // Čuva zadnja _gpsMedN() prihvatljiva mjerenja i vraća MEDIJANU.
 let _gpsBuf = [];   // [{la, lo, ac}]
 
-function _gpsBufReset() { _gpsBuf = []; }
 
-function _gpsMedianPt(la, lo, ac) {
-  const N = _gpsMedN(ac);
-  _gpsBuf.push({ la, lo, ac });
-  while (_gpsBuf.length > N) _gpsBuf.shift();
-  if (_gpsBuf.length < N) return null;
-  const m = Math.floor(N / 2);
-  return {
-    la: [..._gpsBuf].sort((a, b) => a.la - b.la)[m].la,
-    lo: [..._gpsBuf].sort((a, b) => a.lo - b.lo)[m].lo,
-    ac: _gpsBuf.reduce((s, p) => s + p.ac, 0) / _gpsBuf.length
-  };
-}
 
 function _kfReset() { _kf = null; _gpsBuf = []; _altEma = null; _lastFixRaw = null; _pendingJumpFix = null; }
 
@@ -17008,65 +16870,6 @@ function _clearRecPreview() {
   if (_recPrevLine) { try { map.removeLayer(_recPrevLine); } catch(e) {} _recPrevLine = null; }
 }
 
-function _kfStep(la, lo, ac, tMs) {
-  const R     = Math.max(KF_MIN_R, ac);
-  const mpdLo = MPDEG * Math.cos(la * Math.PI / 180);
-
-  // Inicijalizacija — medijana daje pouzdan polazni položaj
-  if (!_kf) {
-    _kf = { la, lo, vla: 0, vlo: 0,
-            Pla: (R / MPDEG)  ** 2,
-            Plo: (R / mpdLo)  ** 2,
-            t: tMs };
-    return { la, lo };  // prva snimljena tačka = prva medijana
-  }
-
-  const dt = Math.min(10, Math.max(0.05, (tMs - _kf.t) / 1000));
-  _kf.t = tMs;
-
-  // Predict
-  const predLa = _kf.la + _kf.vla * dt;
-  const predLo = _kf.lo + _kf.vlo * dt;
-  const qPos   = (_gpsKfNoise() * dt * dt * 0.5) ** 2;
-  const Pla    = _kf.Pla + qPos / (MPDEG  * MPDEG);
-  const Plo    = _kf.Plo + qPos / (mpdLo  * mpdLo);
-
-  // Ostatni multipath backstop — median nije uhvatio 2+ uzastopna spikea
-  const predDistM = dst(predLa, predLo, la, lo);
-  if (predDistM > Math.max(GPS_MAX_JUMP * 0.5, ac * 2.0)) {
-    _kf.Pla = Math.min(_kf.Pla * 2, (15 / MPDEG) ** 2);
-    _kf.Plo = Math.min(_kf.Plo * 2, (15 / mpdLo) ** 2);
-    return null;
-  }
-
-  // Update
-  const Rla = (R / MPDEG)  ** 2;
-  const Rlo = (R / mpdLo)  ** 2;
-  const Kla = Pla / (Pla + Rla);
-  const Klo = Plo / (Plo + Rlo);
-
-  const newLa = predLa + Kla * (la - predLa);
-  const newLo = predLo + Klo * (lo - predLo);
-
-  const alpha = Math.min(1, dt / KF_VEL_TAU);
-  _kf.vla = (1 - alpha) * _kf.vla + alpha * (newLa - _kf.la) / dt;
-  _kf.vlo = (1 - alpha) * _kf.vlo + alpha * (newLo - _kf.lo) / dt;
-
-  const vMs = Math.sqrt((_kf.vla * MPDEG) ** 2 + (_kf.vlo * mpdLo) ** 2);
-  if (vMs > GPS_MAX_SPEED) {
-    const sc = GPS_MAX_SPEED / vMs;
-    _kf.vla *= sc;  _kf.vlo *= sc;
-  } else if (vMs < GPS_STILL_SPD) {
-    // Hodač je stao — nuliraj inerciju da ne nastane luk kad krene u drugu stranu
-    _kf.vla = 0;  _kf.vlo = 0;
-  }
-
-  _kf.la  = newLa;  _kf.lo  = newLo;
-  _kf.Pla = (1 - Kla) * Pla;
-  _kf.Plo = (1 - Klo) * Plo;
-
-  return { la: _kf.la, lo: _kf.lo };
-}
 
 // ─── EMA FILTAR ZA NADMORSKU VISINU ──────────────────────────────────────────────
 let _altEma = null;
@@ -17078,15 +16881,6 @@ function _filteredAlt(al) {
   return Math.round(_altEma * 10) / 10;
 }
 
-// Bearing (smjer) između dvije GPS tačke u stepenima (0–360)
-function _gpsBearing(la1, lo1, la2, lo2) {
-  const dLo = (lo2 - lo1) * Math.PI / 180;
-  const lat1 = la1 * Math.PI / 180;
-  const lat2 = la2 * Math.PI / 180;
-  const y = Math.sin(dLo) * Math.cos(lat2);
-  const x = Math.cos(lat1) * Math.sin(lat2) - Math.sin(lat1) * Math.cos(lat2) * Math.cos(dLo);
-  return ((Math.atan2(y, x) * 180 / Math.PI) + 360) % 360;
-}
 
 // ─── POST-SNIMANJE IZGLAĐIVANJE (Douglas-Peucker) ──────────────────────────────
 // Kalman/medijan filter tokom snimanja uklanja pojedinačne spike-ove, ali rezidualni
@@ -17881,10 +17675,6 @@ async function _nativeRecAction(action) {
   }
 }
 
-function centerMap() {
-  if (lastP) map.setView([lastP.la,lastP.lo],18);
-  else startGPS();
-}
 
 // ── GPS FAB ───────────────────────────────────────────────────────────────────
 let _fabOpen = false;
@@ -19870,16 +19660,6 @@ function addPt(i, la, lo, al, gap) {
     drawBuffers();
   }
 }
-function addWP() {
-  if (actI===null||!lastP) { showToast('⚠ GPS signal + odabrana vlaka!'); return; }
-  if (recOn && recPaused) { showToast('⏸ Snimanje je pauzirano'); return; }
-  const v=vlake[actI];
-  addPt(actI,lastP.la,lastP.lo,lastP.al);
-  const ico=L.divIcon({className:'',iconSize:[12,12],iconAnchor:[6,6],
-    html:`<div style="width:12px;height:12px;border-radius:50%;background:${v.color};border:2px solid #fff;"></div>`});
-  const m=L.marker([lastP.la,lastP.lo],{icon:ico}).addTo(map);
-  m.bindTooltip(_escHtml(`${v.nm} WP${v.wpts.length+1}`),{opacity:0.9}); v.wpts.push(m);
-}
 function updBan() {
   if(typeof VlakaDirection!=='undefined')VlakaDirection.refreshRecording();
   if (actI === null) return;
@@ -20365,13 +20145,6 @@ function _distToSegPx(p, p1, p2) {
   return Math.hypot(p.x - (p1.x + t*dx), p.y - (p1.y + t*dy));
 }
 
-function _activateVlakaEdit(idx) {
-  _vpJustOpened = true;
-  setTimeout(() => { _vpJustOpened = false; }, 80);
-  selI(idx);
-  switchTab('vlake');
-  // Samo selektuj i prikaži u listi — toolbar se otvara samo kroz Nacrtaj vlaku
-}
 
 let _lastVlakaClickTs = 0;
 function attachPolyClick(poly, colleagueKey) {
@@ -20529,10 +20302,6 @@ function vpDelete() {
   dlV(i);
 }
 
-function vpIzravnaj() {
-  if (_vpIdx === null) return;
-  izravnajVlaku(_vpIdx);
-}
 
 // ── Krak "završava na putu" ──────────────────────────────────────────────────
 // Kvačica (popup na karti + Vlake lista) koja obilježava krak koji izlazi na
@@ -20644,24 +20413,6 @@ function _rdpSimplify(pts, tolM) {
   return rdp(pts, tolM);
 }
 
-function izravnajVlaku(idx) {
-  const v = vlake[idx];
-  if (!v || v.pts.length < 3) { showToast('Premalo tačaka za izravnavanje'); return; }
-  const TOL = 4; // 4 metra tolerancija
-  const before = v.pts.length;
-  const simplified = _rdpSimplify([...v.pts], TOL);
-  if (simplified.length >= before) { showToast('Vlaka je već optimalna'); return; }
-  drawUndoStack.push(v.pts.map(p => ({...p})));
-  v.pts = simplified;
-  v.poly.setLatLngs(v.pts.map(p => [p.la, p.lo]));
-  v.wpts.forEach(m => map.removeLayer(m));
-  v.wpts = [];
-  scheduleVlakaSave(idx);
-  _saveLocalVlake();
-  rndList();
-  closeVlakaPopup();
-  showToast(`✅ ${before - simplified.length} tačaka uklonjeno (${before} → ${simplified.length})`);
-}
 
 // === VLAKA LABELE ===
 // Brojevi labela po vlaci/kraku. Krak dobije jednu labelu (dugačak dvije) — krakova ima
@@ -22072,9 +21823,6 @@ async function refKartaRunDetect() {
 
 let _refDetectedLines = [];
 
-function _colorDistRGB(r1, g1, b1, r2, g2, b2) {
-  return Math.sqrt((r1-r2)**2 + (g1-g2)**2 + (b1-b2)**2);
-}
 
 async function _refKartaDoDetect(threshold,minLen,mode,targetColor,colorTol,boldPasses,joinPx) {
   await ReferenceVlake.detect({threshold,minLength:minLen,mode,color:targetColor,tolerance:colorTol,bold:boldPasses,join:joinPx});
@@ -22862,10 +22610,6 @@ function _kmlPopFindIdx(uid) {
   return -1;
 }
 
-function _kmlPopEditName(uid, el) {
-  _kmlPopEditStart(uid);
-  setTimeout(() => document.getElementById(uid + '-name-in')?.focus(), 50);
-}
 
 // Podprikaz popupa: dok je otvoren Naziv i opis ili Stil fajla, osnovni podaci (naziv, mjere,
 // atributi, akcije) se sakriju — vidi se samo taj dio, sa "Nazad" na vrhu.
@@ -22980,23 +22724,7 @@ function _kmlGrpHasPolygon(i) {
   walk(kmlLs[i]?.grp);return has;
 }
 
-function _kpSetCol(uid, i, c)    { setKmlColor(i, c);   _kpRefreshStyle(uid, i); }
-function _kpSetDash(uid, i, d)   { setKmlDash(i, d);    _kpRefreshStyle(uid, i); }
-function _kpSetWeight(uid, i, w) { setKmlWeight(i, parseFloat(w)); _kpRefreshStyle(uid, i); }
-function _kpSetFill(uid, i, on)  {
-  kmlLs[i].fill = on;
-  const opts = document.getElementById(uid + '-fill-opts');
-  if (opts) opts.style.display = on ? '' : 'none';
-  applyKmlStyle(i); saveKmlStyles();
-}
-function _kpSetFillCol(uid, i, c) { kmlLs[i].fillCol = c; applyKmlStyle(i); saveKmlStyles(); _kpRefreshStyle(uid, i); }
-function _kpSetFillPat(uid, i, p) { kmlLs[i].fillPattern = p; applyKmlStyle(i); saveKmlStyles(); _kpRefreshStyle(uid, i); }
-function _kpSetFillOp(uid, i, v)  { kmlLs[i].fillOpacity = parseFloat(v); applyKmlStyle(i); saveKmlStyles(); }
 
-function _kpRefreshStyle(uid, i) {
-  const el = document.getElementById(uid + '-style');
-  if (el && el.style.display !== 'none') el.innerHTML = _kmlPopStylePanel(uid, null, i);
-}
 
 // Centroid niza [lat,lng] koordinata (prosti prosjek — dovoljno za labele)
 function _coordsCentroid(cs) {
@@ -23430,9 +23158,6 @@ function _ensureKmlPattern(i) {
 }
 
 function setKmlColor(i, col)    { kmlLs[i].col = col;               applyKmlStyle(i); saveKmlStyles(); rndGraniceModal(); }
-function setKmlDash(i, dash)    { kmlLs[i].dash = dash;             applyKmlStyle(i); saveKmlStyles(); rndGraniceModal(); }
-function setKmlWeight(i, w)     { kmlLs[i].weight = w;              applyKmlStyle(i); saveKmlStyles(); rndGraniceModal(); }
-function setKmlOpacity(i, val)  { kmlLs[i].opacity = parseFloat(val); applyKmlStyle(i); saveKmlStyles(); rndGraniceModal(); }
 function togK(i) {
   const k = kmlLs[i];
   if (!k.grp) return;   // server placeholder (nije preuzeto) — nema sloja za prikaz
@@ -23488,17 +23213,6 @@ function rndKml() {
 // ── Oznake panel ──────────────────────────────────────────────────────────────
 const _ozCollapsed = new Set(['local','foto']);
 
-function _kmlCalcLen(grp) {
-  if (!grp) return 0;   // server placeholder (nije preuzeto) — nema sloja
-  let d = 0;
-  grp.eachLayer(l => {
-    if (!l.getLatLngs) return;
-    const lls = l.getLatLngs();
-    const flat = Array.isArray(lls[0]) ? lls.flat(Infinity) : lls;
-    for (let i = 1; i < flat.length; i++) d += flat[i-1].distanceTo(flat[i]);
-  });
-  return d;
-}
 
 function _kmlFeatureCount(grp) {
   if (!grp) return 0;   // server placeholder (nije preuzeto)
@@ -23526,10 +23240,6 @@ function closeOznakePanel() {
   _kmlEditIdx = -1;
 }
 
-function togOzSec(sec) {
-  _ozCollapsed.has(sec) ? _ozCollapsed.delete(sec) : _ozCollapsed.add(sec);
-  _rndOznakePanel();
-}
 
 function _rndOznakePanel() {
   if(typeof _libraryRender==='function')_libraryRender();
@@ -23750,55 +23460,12 @@ function _ozKmlToggleEdit(i) {
 
 function _renderKmlEditor(i) { return _layerEditorHtml(i); }
 
-function _ozBucketToggleGroup(gj) {
-  _ozBucketExpanded.has(gj) ? _ozBucketExpanded.delete(gj) : _ozBucketExpanded.add(gj);
-  _rndOznakePanel();
-}
 
-function _ozBucketToggleGroupVis(indices) {
-  const allVis = indices.every(i => kmlLs[i]?.vis);
-  indices.forEach(i => {
-    if (!kmlLs[i] || !kmlLs[i].grp) return;
-    kmlLs[i].vis = !allVis;
-    allVis ? map.removeLayer(kmlLs[i].grp) : kmlLs[i].grp.addTo(map);
-  });
-  saveKmlStyles(); _localKmlSaveAll(false); rndGraniceModal();
-  _rndOznakePanel();
-}
 
-function _ozSetSearch(val) {
-  _ozLocalSearch = val;
-  _rndOznakePanel();
-}
 
-function _ozCycleSort() {
-  const order = ['recent','name','proximity'];
-  _ozLocalSort = order[(order.indexOf(_ozLocalSort) + 1) % order.length];
-  _rndOznakePanel();
-}
 
-function _kmlDistFromPos(k, pos) {
-  try { const b = k.grp.getBounds(); if (b.isValid()) return map.distance(pos, b.getCenter()); } catch(e) {}
-  return Infinity;
-}
 
-function _kmlRenameStart(i, btn) {
-  const wrap = btn.closest('.oz-row-name-wrap');
-  const k = kmlLs[i];
-  wrap.innerHTML = `<input class="oz-inline-input" value="${_escHtml(k.name)}"
-    onkeydown="if(event.key==='Enter')this.blur();if(event.key==='Escape'){this.dataset.cancel='1';this.blur();}"
-    onblur="_kmlRenameDone(${i},this)">`;
-  const inp = wrap.querySelector('input');
-  inp.focus(); inp.select();
-}
 
-function _kmlRenameDone(i, input) {
-  if (!input.dataset.cancel) {
-    const val = input.value.trim();
-    if (val && val !== kmlLs[i]?.name) _kmlSetNameR(i, val);
-  }
-  _rndOznakePanel();
-}
 
 function _kmlSaveTag(i, val) {
   if (!kmlLs[i]) return;
@@ -23807,62 +23474,13 @@ function _kmlSaveTag(i, val) {
   _rndOznakePanel();
 }
 
-function _kmlSetFill(i, on) {
-  if (!kmlLs[i]) return;
-  kmlLs[i].fill = on;
-  applyKmlStyle(i); saveKmlStyles(); _localKmlSaveAll(false); rndGraniceModal();
-  _rndOznakePanel();
-}
 
-function _kmlSetFillCol(i, col) {
-  if (!kmlLs[i]) return;
-  kmlLs[i].fillCol = col;
-  applyKmlStyle(i); saveKmlStyles(); _localKmlSaveAll(false);
-  _rndOznakePanel();
-}
 
-function _kmlFillColLive(i, col) {
-  if (!kmlLs[i]) return;
-  kmlLs[i].fillCol = col;
-  applyKmlStyle(i);
-}
 
-function _kmlSetFillPattern(i, pat) {
-  if (!kmlLs[i]) return;
-  kmlLs[i].fillPattern = pat;
-  applyKmlStyle(i); saveKmlStyles(); _localKmlSaveAll(false);
-  _rndOznakePanel();
-}
 
-function _kmlFillOpacityLive(i, pct) {
-  if (!kmlLs[i]) return;
-  kmlLs[i].fillOpacity = pct / 100;
-  applyKmlStyle(i);
-  const lbl = document.getElementById('oz-fop-lbl-' + i);
-  if (lbl) lbl.textContent = pct + '%';
-}
 
-function _kmlSetFillOpacity(i, val) {
-  if (!kmlLs[i]) return;
-  kmlLs[i].fillOpacity = parseFloat(val);
-  applyKmlStyle(i); saveKmlStyles(); _localKmlSaveAll(false); rndGraniceModal();
-}
 
-function _kmlColorLive(i, col) {
-  if (!kmlLs[i]) return;
-  kmlLs[i].col = col;
-  applyKmlStyle(i);
-  const sw = document.getElementById('oz-kml-sw-' + i);
-  if (sw) sw.style.background = col;
-}
 
-function _kmlOpacityLive(i, pct) {
-  if (!kmlLs[i]) return;
-  kmlLs[i].opacity = pct / 100;
-  applyKmlStyle(i);
-  const lbl = document.getElementById('oz-op-lbl-' + i);
-  if (lbl) lbl.textContent = pct + '%';
-}
 
 function _kmlSetNameR(i, val) {
   if (!kmlLs[i]) return;
@@ -23872,31 +23490,8 @@ function _kmlSetNameR(i, val) {
   _rndOznakePanel();
 }
 
-function _kmlSetColR(i, col) {
-  setKmlColor(i, col);
-  _localKmlSaveAll(false);
-  _rndOznakePanel();
-}
 
-function _kmlSetOpR(i, val) {
-  if (!kmlLs[i]) return;
-  kmlLs[i].opacity = parseFloat(val);
-  applyKmlStyle(i);
-  saveKmlStyles();
-  _localKmlSaveAll(false);
-  rndGraniceModal();
-}
 
-function _ozTogTrag(id) {
-  const t = (typeof _tragRegistry !== 'undefined') ? _tragRegistry.find(x => x.id === id) : null;
-  if (!t) return;
-  const layer = (typeof _tragLayers !== 'undefined') ? _tragLayers[id] : null;
-  const nowVis = typeof _tvTrackVisible==='function'?_tvTrackVisible(t):t.visible!==false;
-  if(typeof _tvTrackSet==='function')_tvTrackSet(t,!nowVis);else t.visible=!nowVis;
-  if (layer) { nowVis ? map.removeLayer(layer) : layer.addTo(map); }
-  if (typeof _tragRegSave === 'function') _tragRegSave();
-  _rndOznakePanel();
-}
 
 // ── Layer sheet sub-tab switcher ──────────────────────────────────────────────
 function _lsTab(name) {
@@ -24170,23 +23765,6 @@ function mkKML() {
   return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2">\n<Document>\n  <n>Traktorske Vlake</n>\n${pms}\n</Document>\n</kml>`;
 }
 
-// === PANEL MOBILE ===
-function togglePanel(){
-  const pproj=document.getElementById('proj-panel');
-  const pmjtrg2=document.getElementById('mjtrg-panel');
-  if (pproj.style.display==='flex' || pmjtrg2.style.display==='flex') { switchTab('vlake'); return; }
-  const p=document.getElementById('panel');
-  const showing = p.style.display==='flex';
-  p.style.display = showing ? 'none' : 'flex';
-  _mapFullScreen = showing;
-  if (showing) {
-    // Ulazak u full-screen: toolbar vidljiv ako se crta
-    _setMapUIVisible(activeTool !== 'select', true);
-  } else {
-    // Izlazak iz full-screen: toolbar samo ako se crta
-    _setMapUIVisible(activeTool !== 'select', false);
-  }
-}
 function chkMob(){const el=document.getElementById('mbtn');if(el){const m=window.innerWidth<580;el.style.display=m?'block':'none';}}
 chkMob(); window.addEventListener('resize',chkMob);
 
@@ -24589,42 +24167,7 @@ function hideSnapRing(){
   if(snapRingMk){map.removeLayer(snapRingMk);snapRingMk=null;}
 }
 
-// === MERGE (SPAJANJE) ===
-function startMergeMode(){
-  if (recOn) stopRec();
-  if (vlake.length < 2) { showToast('⚠ Trebate najmanje 2 vlake za spajanje!'); return; }
-  setActiveTool('merge');
-  editOn = true;
-  map.doubleClickZoom.disable();
-  document.getElementById('draw-banner').classList.add('show');
-  document.getElementById('draw-nm').textContent = '🔗 Spajanje vlaka';
-  document.getElementById('draw-stats').textContent = 'Klikni krajnju tačku...';
-  document.getElementById('draw-row2').style.display = 'none';
-  mergeMode = true; mergeFirst = null;
-  document.getElementById('merge-sec').style.display = 'block';
-  document.getElementById('merge-status').textContent = 'Klikni na krajnju tačku prve vlake...';
-  clearEditHandles();
-  vlake.forEach((_,vi) => buildAllEditHandles(vi));
-  showToast('🔗 Klikni krajnju tačku prve vlake za spajanje');
-}
 
-function buildAllEditHandles(vi){
-  // lightweight: just endpoint markers for merge picking
-  const v=vlake[vi];
-  if(v.pts.length<1) return;
-  [[0,'first'],[v.pts.length-1,'last']].forEach(([pi,end])=>{
-    const pt=v.pts[pi];
-    const cls=end==='first'?'edit-node first':'edit-node last';
-    const ico=L.divIcon({className:'',iconSize:[14,14],iconAnchor:[7,7],
-      html:`<div class="${cls}" style="width:14px;height:14px;"></div>`});
-    const mk=L.marker([pt.la,pt.lo],{icon:ico,draggable:false,zIndexOffset:650}).addTo(map);
-    mk.on('click',function(e){
-      L.DomEvent.stopPropagation(e);
-      handleMergeClick(vi,end);
-    });
-    editNodeMks.push(mk);
-  });
-}
 
 function _cancelMergeInternal() {
   mergeMode = false; mergeFirst = null;
@@ -24982,10 +24525,6 @@ function saveProj() {
   debouncedSaveOdjel();
 }
 
-function onOdjelChange() {
-  // Reload colleague vlake filtered to new odjel
-  sbLoadKolegeVlake();
-}
 
 // p-ime puni profil sa servera ili aktiviranje projekta; pri offline ulazu na
 // kešu (_ulazNaKesu) ga ništa ne puni, pa su Terenske statistike pisale
@@ -26538,22 +26077,6 @@ function exportSTDtxt() {
   }
 }
 
-// === KOLEGE ===
-function addKolega() {
-  const el = document.getElementById('p-kolega-ime');
-  const ime = el.value.trim();
-  if (!ime) return;
-  if (kolege.find(k=>k.ime.toLowerCase()===ime.toLowerCase())) { showToast('⚠ Projektant već postoji!'); return; }
-  kolege.push({ ime, color: KPAL[kolege.length % KPAL.length] });
-  el.value='';
-  localStorage.setItem('tvlake_kolege', JSON.stringify(kolege));
-  rndKolege(); rndKolegeVlakeList();
-}
-function delKolega(i) {
-  kolege.splice(i,1);
-  localStorage.setItem('tvlake_kolege', JSON.stringify(kolege));
-  rndKolege(); rndKolegeVlakeList();
-}
 function rndKolege() {
   const el = document.getElementById('kolege-list');
   const myIme = sbProfile ? (sbProfile.ime + ' ' + sbProfile.prezime) : getIme();
@@ -27447,12 +26970,6 @@ function _msrSetMode(m) {
   }
 }
 
-function _msrSetColor(c, el) {
-  _msrColor = c;
-  document.querySelectorAll('.msr-swatch').forEach(s => s.classList.remove('on'));
-  if (el) el.classList.add('on');
-  _msrRedraw();
-}
 
 function msrAddCenter() {
   if (!_msrOn) return;
@@ -27504,13 +27021,6 @@ function _mjtrgTab(t) {
 
 function _msrFmt(m) {
   return Math.round(m) + ' m'; // dužine uvijek u metrima, bez decimala
-}
-function _msrBearing(lat1, lng1, lat2, lng2) {
-  const toR = Math.PI/180;
-  const dL = (lng2 - lng1) * toR;
-  const y = Math.sin(dL) * Math.cos(lat2*toR);
-  const x = Math.cos(lat1*toR)*Math.sin(lat2*toR) - Math.sin(lat1*toR)*Math.cos(lat2*toR)*Math.cos(dL);
-  return ((Math.atan2(y,x)*180/Math.PI) + 360) % 360;
 }
 function _msrHaversine(lat1,lng1,lat2,lng2) {
   const R=6371000, toR=Math.PI/180;
@@ -28855,16 +28365,6 @@ function saveTextLabels(labels = textLabels) {
   return true;
 }
 
-function loadTextLabels() {
-  try {
-    const data = JSON.parse(localStorage.getItem('tvlake_textlabels') || '[]');
-    data.forEach(d => {
-      const lbl = { ...d };
-      lbl.marker = createTextMarker(lbl);
-      textLabels.push(lbl);
-    });
-  } catch(e) {}
-}
 
 function escHtml(s) {
   return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
@@ -29592,15 +29092,6 @@ function lngLatToTile(lat, lng, z) {
   return { x, y };
 }
 
-function countTiles(bounds, zMin, zMax) {
-  let total = 0;
-  for (let z = zMin; z <= zMax; z++) {
-    const sw = lngLatToTile(bounds.getSouth(), bounds.getWest(), z);
-    const ne = lngLatToTile(bounds.getNorth(), bounds.getEast(), z);
-    total += (Math.abs(ne.x - sw.x) + 1) * (Math.abs(sw.y - ne.y) + 1);
-  }
-  return total;
-}
 
 // Popuni {s}/{x}/{y}/{z} u URL šablonu sloja (radi za sve — OSM/Topo {z}/{x}/{y},
 // ArcGIS {z}/{y}/{x}, Google mt{s}.../vt?x=&y=&z=). Zamjena po imenu tokena je
@@ -29642,37 +29133,6 @@ function buildTileUrls(bounds, zMin, zMax) {
   return urls;
 }
 
-function showOfflineModal() {
-  const sel = document.getElementById('offline-area');
-  // Sačuvaj trenutnu opciju
-  const prev = sel.value;
-  // Popuni odjele
-  while (sel.options.length > 1) sel.remove(1);
-  graniceOdjeli.forEach((o, i) => {
-    const opt = document.createElement('option');
-    opt.value = 'odjel:' + i;
-    opt.textContent = o.name;
-    sel.appendChild(opt);
-  });
-  // Auto-odabir odjela iz projekta
-  const projOdjel = getOdjel().trim().toLowerCase();
-  if (projOdjel) {
-    let best = -1, bestScore = 0;
-    graniceOdjeli.forEach((o, i) => {
-      const kml = o.name.toLowerCase();
-      let score = kml === projOdjel ? 100 : (kml.includes(projOdjel)||projOdjel.includes(kml)) ? 50 : 0;
-      if (!score) {
-        const pw = projOdjel.split(/\s+/), kw = kml.split(/\s+/);
-        score = pw.filter(w => w.length>1 && kw.some(k=>k.includes(w)||w.includes(k))).length * 10;
-      }
-      if (score > bestScore) { bestScore = score; best = i; }
-    });
-    if (best >= 0 && bestScore >= 10) sel.value = 'odjel:' + best;
-  }
-  document.getElementById('offline-modal').classList.add('show');
-  updateOfflineEstimate();
-  showCacheInfo();
-}
 
 function closeOfflineModal() {
   document.getElementById('offline-modal').classList.remove('show');
@@ -30444,13 +29904,6 @@ async function _demFetchGridOpenMeteo(bounds, res) {
   return { grid: elevArr, rows, cols, south: s, west: w, step, north: n, east: e };
 }
 
-function _demGetElev(dem, lat, lon) {
-  const r = (lat - dem.south) / dem.step;
-  const c = (lon - dem.west) / dem.step;
-  const ri = Math.max(0, Math.min(dem.rows - 1, Math.round(r)));
-  const ci = Math.max(0, Math.min(dem.cols - 1, Math.round(c)));
-  return dem.grid[ri * dem.cols + ci];
-}
 
 function _demBilinearElev(dem, lat, lon) {
   return DemQuality.bilinear(dem.grid,dem.cols,dem.rows,(lon-dem.west)/dem.step,(lat-dem.south)/dem.step);
@@ -30470,16 +29923,6 @@ async function _demForOdjel(odjelName) {
   return null;
 }
 
-async function _demDownloadForOdjel(odjelName) {
-  const odjel = findGraniceOdjel(odjelName);
-  if (!odjel?.bounds) throw new Error('Nema granice odjela');
-  const dem = await _demFetchGrid(odjel.bounds.pad(0.1), _DEM_RES);
-  _demCache[odjelName] = dem;
-  const toStore = { ...dem, _gridArr: Array.from(dem.grid) };
-  delete toStore.grid;
-  await _kmlcSave(_DEM_IDB_PREFIX + odjelName, JSON.stringify(toStore));
-  return dem;
-}
 
 async function _demForBounds(bounds) {
   for (const name of Object.keys(_demCache)) {
@@ -30516,21 +29959,6 @@ _fetchProfileElev = async function(rawPts) {
   return null;
 };
 
-// UI za preuzimanje DEM-a za aktivni odjel
-async function demDownloadUi() {
-  const odjel = typeof getOdjel === 'function' ? getOdjel() : '';
-  if (!odjel) { showToast('Nema aktivnog odjela'); return; }
-  const match = findGraniceOdjel(odjel);
-  if (!match) { showToast('Nema KML granice za odjel ' + odjel); return; }
-  const existing = await _demForOdjel(match.name);
-  if (existing) { showToast('✅ DEM za ' + match.name + ' već postoji offline'); return; }
-  if (!await _mrezaZaPreuzimanje('Preuzimanje modela terena')) return;
-  showToast('⏳ Preuzimam model terena za ' + match.name + '…');
-  try {
-    const dem = await _demDownloadForOdjel(match.name);
-    showToast(`✅ DEM sačuvan: ${dem.rows}×${dem.cols} tačaka (${match.name})`);
-  } catch(e) { showToast('⚠ Greška: ' + e.message); }
-}
 
 // ─── PRIJEDLOG TRASE (A* po DEM gridu) ───────────────────────────────────────
 let _routeLayer = null;
@@ -30545,16 +29973,6 @@ function _routeClean() {
   _routeStartLL = null;
 }
 
-function routeSuggestStart() {
-  if (_routeMode) { routeSuggestCancel(); return; }
-  _routeMode = true;
-  _routeClean();
-  showToast('📍 Klikni na kartu: odaberi POČETAK trase');
-  map.getContainer().style.cursor = 'crosshair';
-  map.once('click', _routeOnStartClick);
-  const btn = document.getElementById('route-suggest-btn');
-  if (btn) btn.classList.add('active');
-}
 
 function routeSuggestCancel() {
   _routeMode = false;
@@ -31836,31 +31254,6 @@ function _sqlWCallWorker(msg, transfers, timeoutMs) {
 function _opfsAvail() {
   return typeof navigator?.storage?.getDirectory === 'function';
 }
-async function _opfsStream(filename, file) {
-  const root = await navigator.storage.getDirectory();
-  let mainOk = false;
-  try {
-    const fh = await root.getFileHandle(filename, {create:true});
-    const w = await fh.createWritable();          // baca na Android WebView
-    await file.stream().pipeTo(w);
-    mainOk = true;
-  } catch(e) {
-    // Android WebView: createWritable() nije podržan na main threadu → Worker (SyncAccessHandle)
-    const r = await _sqlWCall({type:'opfs-copy', opfsName:filename, file:file}, [], 600000);
-    if (!r || !r.ok) throw new Error('opfs-copy: ' + (r?.error || 'fail'));
-  }
-  // Verifikacija — OPFS fajl mora postojati i imati tačnu veličinu
-  try {
-    const vfh = await (await navigator.storage.getDirectory()).getFileHandle(filename);
-    const vf = await vfh.getFile();
-    if (vf.size !== file.size) throw new Error('opfs veličina ' + vf.size + ' ≠ ' + file.size);
-  } catch(ve) {
-    throw new Error('opfs verifikacija: ' + (ve.message || ve));
-  }
-}
-async function _opfsDel(filename) {
-  try { await (await navigator.storage.getDirectory()).removeEntry(filename); } catch(e){}
-}
 
 // ── IDB helpers (main thread) ─────────────────────────────────────────────────
 function _sqlIdbOpen() {
@@ -31997,321 +31390,13 @@ function showSqlMapModal() {
 function closeSqlMapModal() {
   document.getElementById('sqlmap-modal').classList.remove('show');
 }
-function sqlmapShowDebug() {
-  const zoom = map.getZoom();
-  const c = map.getCenter();
-  const bounds = map.getBounds();
-  let t = `=== KARTA DEBUG INFO ===\n`;
-  t += `Zoom: ${zoom} | Lat: ${c.lat.toFixed(5)} Lng: ${c.lng.toFixed(5)}\n`;
-  t += `Viewport: N${bounds.getNorth().toFixed(4)} S${bounds.getSouth().toFixed(4)} E${bounds.getEast().toFixed(4)} W${bounds.getWest().toFixed(4)}\n`;
-  t += `BMP cache: ${_sqlTileBmpCache.size}/${_SQL_TILE_BMP_MAX}\n`;
-  t += `SQLite reads: aktivno=${_mainTileActive} queue=${_mainTileQueue.length} gen=${_mainTileGen}\n\n`;
-  if (!_sqlLayers.length) {
-    t += '⚠️ Nema učitanih SQLite karata!\n';
-  } else {
-    _sqlLayers.forEach(sl => {
-      const m = sl.meta || {};
-      const minZ = m.minzoom != null ? parseInt(m.minzoom) : '?';
-      const maxZ = m.maxzoom != null ? parseInt(m.maxzoom) : '?';
-      const inRange = (minZ === '?' || zoom >= minZ) && (maxZ === '?' || zoom <= maxZ);
-      t += `📦 ${sl.name}\n`;
-      t += `  Format: ${sl.fmt} | OPFS: ${sl.opfs ? 'da' : 'ne'}\n`;
-      t += `  Zoom: ${minZ}–${maxZ} | Trenutni: ${zoom} ${inRange ? '✅' : '⚠️ VAN OPSEGA'}\n`;
-      if (m.bounds) {
-        const b = String(m.bounds).split(',').map(Number);
-        t += `  Bounds: W${b[0]?.toFixed(3)} S${b[1]?.toFixed(3)} E${b[2]?.toFixed(3)} N${b[3]?.toFixed(3)}\n`;
-        if (b.length === 4) {
-          const inBounds = c.lat >= b[1] && c.lat <= b[3] && c.lng >= b[0] && c.lng <= b[2];
-          t += `  Centar mape: ${inBounds ? '✅ unutar granica' : '⚠️ VAN GRANICA karte'}\n`;
-        }
-      }
-      if (m.center) t += `  Center meta: ${m.center}\n`;
-      if (m.description) t += `  Opis: ${m.description}\n`;
-      t += '\n';
-    });
-  }
-  const el = document.getElementById('sqlmap-debug-out');
-  el.textContent = t;
-  el.style.display = el.style.display === 'none' ? 'block' : 'none';
-}
 
-// 🐞 DEBUG PRO — ispituje SVAKU pločicu vidljivog SQLite sloja: prazna li je (uzorkovanjem
-// piksela), je li u BMP cache-u, smatra li je Leaflet učitanom, i (za prazne) ima li
-// podataka u bazi (live read). Daje tačan presjek gdje render puca.
-function _cvBlank(cv) {
-  try {
-    const cx = cv.getContext('2d');
-    const w = cv.width || 256, h = cv.height || 256;
-    // Gust sken cijelog canvasa (svaki 8. piksel) — usklađen s _canvasOpaque. Raniji uzorak
-    // od 7 tačaka je lažno prijavljivao rijetke pločice (tanka linija) kao prazne.
-    const data = cx.getImageData(0, 0, w, h).data;
-    for (let i = 0; i < data.length; i += 32) {
-      if (data[i+3] === 0) continue;   // proziran piksel
-      const bgGreen = Math.abs(data[i]-45)<10 && Math.abs(data[i+1]-58)<10 && Math.abs(data[i+2]-46)<10;
-      if (!bgGreen) return false;      // našao pravi sadržaj → NIJE prazna
-    }
-    return true;                       // sve prozirno ili pozadinska zelena → prazna
-  } catch(e) { return null; } // npr. tainted canvas — ne može se očitati
-}
-// Udio neprozirnih (ne-pozadinskih) piksela [0..1] — "koliko je pločica STVARNO puna".
-// Pločica može imati par piksela sadržaja (prolazi _cvBlank) ali izgledati prazno.
-function _cvCoverage(cv) {
-  try {
-    const cx = cv.getContext('2d'); const w = cv.width||256, h = cv.height||256;
-    const d = cx.getImageData(0,0,w,h).data; let op=0, tot=0;
-    for (let i=0;i<d.length;i+=32){ tot++; if(d[i+3]===0)continue;
-      const g=Math.abs(d[i]-45)<10&&Math.abs(d[i+1]-58)<10&&Math.abs(d[i+2]-46)<10; if(!g)op++; }
-    return tot ? op/tot : 0;
-  } catch(e){ return -1; }
-}
-async function sqlmapDebugPro() {
-  const el = document.getElementById('sqlmap-debug-out');
-  el.style.display = 'block';
-  el.textContent = '🐞 Debug PRO — analiziram pločice...';
-  const sl = _sqlLayers.find(l => l.visible) || _sqlLayers[0];
-  if (!sl) { el.textContent = '⚠️ Nema vidljivog SQLite sloja.'; return; }
-  const layer = sl.layer;
-  const name = sl.name;
-  const useMain = !!_mainMiniDbs[name];
-  const z = Math.round(map.getZoom());
-  let t = `=== DEBUG PRO ${APP_VER} ===\n`;
-  t += `Karta: ${name} (${sl.fmt}, OPFS:${sl.opfs?'da':'ne'}, eng:${useMain?'main':'worker'})\n`;
-  t += `Zoom: ${z} | meta zoom: ${sl.meta?.minzoom}-${sl.meta?.maxzoom}\n`;
-  t += `Cache: sql=${_sqlTileBmpCache.size}/${_SQL_TILE_BMP_MAX}\n`;
-  t += `Throttle: wActive=${_wTileActive} wStack=${_wTileStack.length} | mainActive=${_mainTileActive} mainQueue=${_mainTileQueue.length}\n`;
 
-  const tiles = layer && layer._tiles ? Object.keys(layer._tiles) : [];
-  t += `Leaflet pločica u sloju: ${tiles.length}\n`;
-  if (!tiles.length) { el.textContent = t + '\n⚠️ Sloj nema pločica (_tiles prazan).'; return; }
-
-  let blank = 0, content = 0, unreadable = 0, blankLoaded = 0, blankCached = 0;
-  let covSum = 0, covN = 0, lowCov = 0, visible = 0;
-  const _mElV = document.getElementById('map');
-  const _mrV = _mElV ? _mElV.getBoundingClientRect() : { left:0, top:0, right:0, bottom:0 };
-  const blankList = [];
-  for (const key of tiles) {
-    const tile = layer._tiles[key];
-    const cv = tile && tile.el;
-    if (!cv) continue;
-    const coords = tile.coords || {};
-    // Je li pločica STVARNO vidljiva na ekranu (presjek s #map)?
-    const rr = cv.getBoundingClientRect();
-    if (rr.right > _mrV.left && rr.left < _mrV.right && rr.bottom > _mrV.top && rr.top < _mrV.bottom && rr.width > 1) visible++;
-    // D2-7: <img> pločice — "prazna" = nije učitana / bez slike. Canvas — uzorkovanje piksela.
-    let isBlank;
-    if (cv.tagName === 'IMG') isBlank = !(cv.complete && cv.naturalWidth > 0);
-    else if (cv.tagName === 'CANVAS') isBlank = _cvBlank(cv);
-    else continue;
-    if (isBlank === null) { unreadable++; continue; }
-    if (isBlank) {
-      blank++;
-      if (tile.loaded) blankLoaded++;
-      const ck = name + '/' + coords.z + '/' + coords.x + '/' + coords.y;
-      const inCache = _sqlTileBmpCache.has(ck);
-      if (inCache) blankCached++;
-      if (blankList.length < 6) blankList.push({x:coords.x, y:coords.y, z:coords.z, loaded:!!tile.loaded, cache:inCache});
-    } else {
-      content++;
-      if (cv.tagName === 'CANVAS') { const cov = _cvCoverage(cv); if (cov >= 0) { covSum += cov; covN++; if (cov < 0.05) lowCov++; } }
-    }
-  }
-  const _vSize = map.getSize();
-  const _vExpected = (Math.ceil(_vSize.x/256)+1) * (Math.ceil(_vSize.y/256)+1);
-  t += `\nStanje pločica:\n`;
-  t += `  ✅ s sadržajem: ${content}  (prosj. popunjenost ${covN ? (covSum/covN*100).toFixed(0) : '-'}%, slabe<5%: ${lowCov})\n`;
-  t += `  ⬛ PRAZNE: ${blank}  (od toga: Leaflet-loaded=${blankLoaded}, u cache=${blankCached})\n`;
-  t += `  👁 vidljivih na ekranu: ${visible}/${tiles.length}  (treba~${_vExpected})${visible < _vExpected - 2 ? ' ⚠️ PREMALO VIDLJIVIH' : ''}\n`;
-  if (unreadable) t += `  ❓ nečitljive (tainted): ${unreadable}\n`;
-
-  // Pozicije i veličine pločica na ekranu — otkriva skaliranje (retained tiles s drugog
-  // zooma se prikazuju sitno) ili klasteriranje (pogrešan pixel origin/transform).
-  const _mEl = document.getElementById('map');
-  const _mr = _mEl ? _mEl.getBoundingClientRect() : { left: 0, top: 0 };
-  // Stanje tile-pane-a (možda nevidljiv: opacity/visibility/transform)
-  const pane = map.getPane && map.getPane('tilePane');
-  if (pane) {
-    const ps = getComputedStyle(pane);
-    t += `\nTile-pane: opacity=${ps.opacity} vis=${ps.visibility} display=${ps.display}\n  transform=${(pane.style.transform||ps.transform||'').slice(0,40)}\n`;
-  }
-  t += `--- Pločice (prvih 8): poz | veličina | opacity | uDOM ---\n`;
-  let _shown = 0;
-  for (const key of tiles) {
-    if (_shown >= 8) break;
-    const tile = layer._tiles[key];
-    const cv = tile && tile.el; if (!cv || (cv.tagName !== 'CANVAS' && cv.tagName !== 'IMG')) continue;
-    const r = cv.getBoundingClientRect(); const c = tile.coords || {};
-    const op = cv.style.opacity || getComputedStyle(cv).opacity;
-    t += `  z${c.z}/${c.x}/${c.y} @(${(r.left - _mr.left) | 0},${(r.top - _mr.top) | 0}) ${r.width | 0}x${r.height | 0} op=${op} dom=${cv.isConnected ? 'da' : 'NE'}\n`;
-    _shown++;
-  }
-
-  // Live read za nekoliko praznih — ima li podataka u bazi?
-  if (blankList.length) {
-    t += `\n--- Live read praznih pločica ---\n`;
-    for (const bt of blankList) {
-      let info;
-      try {
-        let data;
-        if (useMain) data = await _mainMiniDbs[name].mini.tile(bt.z, bt.x, bt.y);
-        else { const r = await _sqlWCall({type:'tile', name, z:bt.z, x:bt.x, y:bt.y}); data = r?.data; }
-        info = (data && data.length) ? `read=OK(${(data.length/1024|0)}KB)` : `read=PRAZNO`;
-      } catch(e) { info = 'read=GREŠKA'; }
-      t += `  z${bt.z}/${bt.x}/${bt.y}: loaded=${bt.loaded?'DA':'ne'} cache=${bt.cache?'DA':'ne'} ${info}\n`;
-    }
-    t += `\nZAKLJUČAK: ako prazne pločice imaju read=OK i loaded=DA → render bug\n`;
-    t += `(podaci postoje, Leaflet misli da je gotova, a canvas prazan).\n`;
-  } else if (blank === 0) {
-    t += `\n✅ Nema praznih pločica u ovom trenutku.\n`;
-  }
-
-  // SKEN SVIH keširanih bitmapa — koliko ih je prazno (use-after-close / loš decode)?
-  try {
-    const tc = document.createElement('canvas'); tc.width = tc.height = 6;
-    const tcx = tc.getContext('2d');
-    let total = 0, badLow = 0, badHigh = 0, err = 0, isBmp = 0, isCanvas = 0;
-    const badKeys = [];
-    for (const [k, v] of _sqlTileBmpCache) {
-      total++;
-      if (v && v.tagName === 'CANVAS') isCanvas++; else isBmp++;
-      try {
-        // Ista provjera kao kod keširanja (_canvasOpaque): 5 tačaka preko PUNE rezolucije.
-        // Grubi 6x6 downscale je lažno označavao rijetke/rubne (uglavnom providne) pločice.
-        const blank = (v && v.tagName === 'CANVAS') ? !_canvasOpaque(v) : false;
-        if (blank) {
-          const parts = k.split('/'); const zz = +parts[parts.length - 3];
-          if (zz < 10) badLow++; else { badHigh++; if (badKeys.length < 5) badKeys.push(parts.slice(-3).join('/')); }
-        }
-      } catch(e) { err++; }
-    }
-    t += `\n--- SKEN CACHE-a (${total} bitmapa) ---\n`;
-    t += `  tip: canvas=${isCanvas} bitmap=${isBmp}\n`;
-    t += `  prazni (niski zoom z<10, NORMALNO): ${badLow}\n`;
-    t += `  PRAZNI na radnom zoomu (≥10, PROBLEM): ${badHigh}  greška(zatvorenih): ${err}\n`;
-    if (badKeys.length) t += `  primjeri problematičnih: ${badKeys.join(', ')}\n`;
-    if (badHigh === 0 && err === 0) t += `  ✅ keš zdrav na radnim zoomovima\n`;
-  } catch(e) { t += `\nSKEN CACHE-a: GREŠKA ${e.message}\n`; }
-
-  // PROFILACIJA — gdje ide vrijeme (čitanje vs dekodiranje vs red čekanja)
-  const p = _tileProf;
-  const avg = (s, n) => n ? (s / n).toFixed(0) : '0';
-  const dur = ((_now() - p.t0) / 1000).toFixed(0);
-  t += `\n--- PROFILACIJA (zadnjih ${dur}s) ---\n`;
-  t += `Pločice: kreirano=${p.created} gotovo=${p.done} timeout=${p.timeout} null=${p.nullData} err=${p.err}\n`;
-  t += `Red čekanja: avg=${avg(p.qWaitSum, p.qWaitN)}ms max=${p.qWaitMax | 0}ms\n`;
-  t += `Čitanje (worker SQLite/OPFS): n=${p.reads} avg=${avg(p.readSum, p.reads)}ms max=${p.readMax | 0}ms\n`;
-  t += `Dekodiranje (PNG→canvas): n=${p.decodes} avg=${avg(p.decSum, p.decodes)}ms max=${p.decMax | 0}ms praznih→Image=${p.decBlank}\n`;
-  t += `UKUPNO po pločici (createTile→done): avg=${avg(p.totalSum, p.totalN)}ms max=${p.totalMax | 0}ms\n`;
-  t += `Najsporija: ${p.slowest || '-'}\n`;
-  t += `(za svjež profil: ♻ Reset profila, pa skrolaj/zumiraj 10s, pa Debug PRO)\n`;
-
-  t += `\n${APP_VER}`;
-  el.textContent = t;
-}
-
-// 📋 Kopiraj sadržaj Debug PRO / Debug info u clipboard (lakše slanje umjesto screenshot-a)
-async function sqlmapCopyDebug() {
-  const el = document.getElementById('sqlmap-debug-out');
-  const txt = (el && el.textContent || '').trim();
-  if (!txt) { showToast('⚠ Prvo pokreni Debug PRO ili Debug info'); return; }
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      await navigator.clipboard.writeText(txt);
-    } else {
-      const ta = document.createElement('textarea');
-      ta.value = txt; ta.style.cssText = 'position:fixed;left:-9999px;';
-      document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove();
-    }
-    showToast('📋 Debug kopiran — zalijepi gdje treba');
-  } catch(e) { showToast('⚠ Kopiranje nije uspjelo: ' + (e.message || e)); }
-}
 
 // 📊 LIVE HUD — stalni prikaz na ekranu koji se uživo ažurira (na svaki zoom/pomak +
 // svakih 1.5s). Pokazuje koliko je pločica prazno BAŠ U TRENUTKU dok se pojave, da
 // korisnik može slikati prazne pločice + brojač zajedno. Crveni okvir = ima praznih.
 let _dbgHudEl = null, _dbgHudTimer = null;
-function _bmpBlank(bmp) {
-  try {
-    const tc = document.createElement('canvas'); tc.width = tc.height = 8;
-    const cx = tc.getContext('2d'); cx.drawImage(bmp, 0, 0, 8, 8);
-    const px = cx.getImageData(0, 0, 8, 8).data;
-    for (let i = 3; i < px.length; i += 4) if (px[i] !== 0) return false;
-    return true;
-  } catch(e) { return true; }
-}
-function _dbgHudUpdate() {
-  if (!_dbgHudEl) return;
-  const sl = _sqlLayers.find(l => l.visible);
-  if (!sl) { _dbgHudEl.textContent = 'Live HUD: nema vidljivog SQLite sloja'; return; }
-  const layer = sl.layer;
-  const z = Math.round(map.getZoom());
-  const tiles = (layer && layer._tiles) ? Object.values(layer._tiles) : [];
-  let blank = 0, content = 0, unread = 0, blankCache = 0, blankCacheBad = 0, blankLoaded = 0;
-  const zCount = {};
-  for (const tile of tiles) {
-    const cv = tile && tile.el;
-    if (!cv || cv.tagName !== 'CANVAS') continue;
-    const b = _cvBlank(cv);
-    if (b === null) { unread++; continue; }
-    if (b) {
-      blank++;
-      const c = tile.coords || {};
-      zCount[c.z] = (zCount[c.z] || 0) + 1;
-      if (tile.loaded) blankLoaded++;
-      const cb = _sqlTileBmpCache.get(sl.name + '/' + c.z + '/' + c.x + '/' + c.y);
-      if (cb) { blankCache++; if (_bmpBlank(cb)) blankCacheBad++; }
-    } else content++;
-  }
-  const zStr = Object.keys(zCount).map(k => `z${k}:${zCount[k]}`).join(' ');
-  const size = map.getSize();
-  const expected = (Math.ceil(size.x / 256) + 1) * (Math.ceil(size.y / 256) + 1);
-  const tooFew = tiles.length < expected - 2;
-  // Stvarna veličina #map elementa iz DOM-a (vs Leaflet getSize) + koliko je pločica
-  // STVARNO vidljivo na ekranu (presjek s viewport-om). Otkriva: (a) stale veličinu
-  // (DOM≠getSize), (b) pločice pozicionirane van ekrana (ima:N ali vidljivih:0).
-  const mEl = document.getElementById('map');
-  const mr = mEl ? mEl.getBoundingClientRect() : { left:0, top:0, right:0, bottom:0, width:0, height:0 };
-  let visible = 0;
-  for (const tile of tiles) {
-    const cv = tile && tile.el; if (!cv) continue;
-    const r = cv.getBoundingClientRect();
-    if (r.right > mr.left && r.left < mr.right && r.bottom > mr.top && r.top < mr.bottom && r.width > 1) visible++;
-  }
-  const sizeStale = Math.abs((mr.height|0) - size.y) > 4 || Math.abs((mr.width|0) - size.x) > 4;
-  _dbgHudEl.textContent =
-    `${APP_VER}  zoom ${z}  (native≤${sl.meta?.maxzoom})\n` +
-    `ekran(innerH)=${window.innerHeight} #map=${mr.width|0}x${mr.height|0} Leaflet=${size.x}x${size.y}${sizeStale ? ' ⚠️STALE' : ''}\n` +
-    `treba~${expected} ima:${tiles.length} vidljivih:${visible}${tooFew ? ' ⚠️PREMALO' : ''}\n` +
-    `s sadržajem ✅${content}  prazne ⬛${blank}${unread ? ` ❓${unread}` : ''}\n` +
-    (blank ? `PRAZNE: ${zStr} loaded=${blankLoaded} uCache=${blankCache} lošaBmp=${blankCacheBad}\n` : '') +
-    `cache ${_sqlTileBmpCache.size}/${_SQL_TILE_BMP_MAX}  wAct=${_wTileActive} wStk=${_wTileStack.length}`;
-  _dbgHudEl.style.borderColor = (blank || tooFew || sizeStale) ? '#ef4444' : '#22c55e';
-}
-function sqlmapForceResize() {
-  try { map.invalidateSize({ pan: false }); } catch(e) {}
-  const sl = _sqlLayers.find(l => l.visible);
-  if (sl && sl.layer && sl.layer.redraw) sl.layer.redraw();
-  closeSqlMapModal();
-  showToast('🔄 Karta osvježena (invalidateSize). Provjeri jesu li praznine nestale.');
-}
-function sqlmapToggleLiveHud() {
-  if (_dbgHudEl) {
-    _dbgHudEl.remove(); _dbgHudEl = null;
-    if (_dbgHudTimer) { clearInterval(_dbgHudTimer); _dbgHudTimer = null; }
-    map.off('moveend zoomend', _dbgHudUpdate);
-    showToast('📊 Live HUD isključen');
-    return;
-  }
-  _dbgHudEl = document.createElement('div');
-  _dbgHudEl.style.cssText = 'position:fixed;top:96px;left:6px;z-index:99998;background:rgba(15,23,42,0.92);' +
-    'color:#a5f3fc;font:11px/1.45 monospace;padding:6px 9px;border:2px solid #22c55e;border-radius:8px;' +
-    'white-space:pre;pointer-events:none;max-width:70vw;box-shadow:0 2px 10px rgba(0,0,0,0.5);';
-  document.body.appendChild(_dbgHudEl);
-  map.on('moveend zoomend', _dbgHudUpdate);
-  _dbgHudTimer = setInterval(_dbgHudUpdate, 1500);
-  _dbgHudUpdate();
-  closeSqlMapModal();
-  showToast('📊 Live HUD UKLJUČEN — odzumiraj i gledaj brojač ⬛ PRAZNE');
-}
 function sqlmapHandleDrop(e) {
   e.preventDefault();
   document.getElementById('sqlmap-drop-zone').classList.remove('drag-over');
@@ -32555,10 +31640,6 @@ function _mainTileSchedule(fn, gen, pri) {
     run._pri = pri; run._odustani = () => resolve(null);
     if (_mainTileActive < _MAIN_TILE_MAX_INFLIGHT) run(); else _mainTileQueue.push(run);
   });
-}
-function _mainTileFlush() {
-  _mainTileGen++;
-  _mainTileQueue.length = 0;
 }
 
 // ── Globalni throttle za worker tile čitanja ──────────────────────────────────
@@ -33158,63 +32239,6 @@ function _tileMime(data) {
   return 'image/png';
 }
 
-// Nacrtaj raw byte tile na canvas — robusno za WebView:
-// blob DOBIJA MIME tip, a ako createImageBitmap pukne padamo na Image().
-function _drawTileBytes(ctx, data, canvas, done, sz) {
-  sz = sz || 256;
-  const blob = new Blob([data], { type: _tileMime(data) });
-  const useImg = () => {
-    const u = URL.createObjectURL(blob);
-    const img = new Image();
-    img.onload = () => { ctx.drawImage(img, 0, 0, sz, sz); URL.revokeObjectURL(u); done(null, canvas); };
-    img.onerror = () => { URL.revokeObjectURL(u); done(null, canvas); };
-    img.src = u;
-  };
-  if ('createImageBitmap' in window) {
-    createImageBitmap(blob)
-      .then(bmp => { ctx.drawImage(bmp, 0, 0, sz, sz); bmp.close(); done(null, canvas); })
-      .catch(useImg); // WebView često ima createImageBitmap ali pukne → Image fallback
-  } else {
-    useImg();
-  }
-}
-function _sqlDrawParentPlaceholder(ctx, cache, name, x, y, z) {
-  ctx.imageSmoothingEnabled = false;
-
-  // 1) Roditeljski smjer (z-1, z-2, z-3) — JEDAN tile, upscale, uvijek puno pokriće.
-  //    Ključno za zoom-out: prewarm puni niže zoomove (z<=12) pa su roditelji u
-  //    cache-u i pri udaljavanju, što daje potpunu sliku umjesto krpanja iz djece.
-  for (let dz = 1; dz <= 3; dz++) {
-    const pz = z - dz; if (pz < 0) break;
-    const scale = 1 << dz;                 // 2, 4, 8
-    const bmp = cache.get(name + '/' + pz + '/' + (x >> dz) + '/' + (y >> dz));
-    if (bmp) {
-      const tile = 256 / scale;            // dio roditelja koji pokriva ovu pločicu
-      const sx = (x % scale) * tile, sy = (y % scale) * tile;
-      ctx.drawImage(bmp, sx, sy, tile, tile, 0, 0, 256, 256);
-      return true;
-    }
-  }
-
-  // 2) Djeca (z+1) — kad niži zoomovi nisu u cache-u (npr. prije prewarma)
-  let found = 0;
-  for (let qy = 0; qy < 2; qy++) {
-    for (let qx = 0; qx < 2; qx++) {
-      const bmp = cache.get(name + '/' + (z + 1) + '/' + (x * 2 + qx) + '/' + (y * 2 + qy));
-      if (bmp) { ctx.drawImage(bmp, 0, 0, 256, 256, qx * 128, qy * 128, 128, 128); found++; }
-    }
-  }
-  if (found > 0) return true;
-
-  // 3) Unuci (z+2) — grublje, ali bolje nego prazno
-  for (let qy = 0; qy < 4; qy++) {
-    for (let qx = 0; qx < 4; qx++) {
-      const bmp = cache.get(name + '/' + (z + 2) + '/' + (x * 4 + qx) + '/' + (y * 4 + qy));
-      if (bmp) { ctx.drawImage(bmp, 0, 0, 256, 256, qx * 64, qy * 64, 64, 64); found++; }
-    }
-  }
-  return found > 0;
-}
 
 // Pre-učitaj tile-ove zadanog područja na nižim zoom razinama u BMP cache —
 // daje placeholder piramidu za gladak zoom-out. Engine-agnostičan (worker ili main).
@@ -33398,48 +32422,6 @@ function _decodeToCanvas(blob, sz) {
   }
   return viaImg();
 }
-function _drawTileBytesC(ctx, data, canvas, done, cacheKey, sz) {
-  sz = sz || 256;
-  const blob = new Blob([data], { type: _tileMime(data) });
-  let _fin = false;
-  const finish = () => { if (_fin) return; _fin = true; clearTimeout(_safety); done(null, canvas); _compositeNudge(canvas); };
-  const _safety = setTimeout(finish, 8000);  // sigurnosni okidač
-  // Image() fallback (pouzdaniji u ovom WebView-u). KLJUČNO: ako je i preko Image() rezultat
-  // PRAZAN, NE crtamo ga (zadržavamo upscale-an roditeljski placeholder umjesto da ga
-  // prebrišemo praznim) i NE keširamo ga — inače bi prazna pločica ostala zaglavljena u
-  // cache-u i vraćala se prazna na svaki cache-hit (uzrok "praznih pločica" na z15/z13).
-  const drawViaImg = () => {
-    const u = URL.createObjectURL(blob); const img = new Image();
-    img.onload = () => {
-      URL.revokeObjectURL(u);
-      const oc = _srcToCanvas(img, sz);
-      if (_canvasOpaque(oc)) {
-        ctx.drawImage(oc, 0, 0, sz, sz);
-        if (cacheKey) { _bmpCacheSet(_sqlTileBmpCache, cacheKey, oc); _sqlTileBmpEvict(); }
-      } else {
-        _tileProf.decBlank++;   // ostalo prazno i preko Image() → zadrži placeholder, ne keširaj
-      }
-      finish();
-    };
-    img.onerror = () => { URL.revokeObjectURL(u); finish(); };
-    img.src = u;
-  };
-  const onSrc = (src) => {
-    const oc = _srcToCanvas(src, sz);
-    // D1-24: createImageBitmap u ovom WebView-u zna dati PRAZNU sliku → ako je dekodirano
-    // sve providno, ponovi preko Image() (pouzdanije). Inače crtaj iz već-dekodiranog canvasa.
-    if (!_canvasOpaque(oc)) { drawViaImg(); return; }
-    ctx.drawImage(oc, 0, 0, sz, sz);                   // na vidljivu tile canvas
-    if (cacheKey) { _bmpCacheSet(_sqlTileBmpCache, cacheKey, oc); _sqlTileBmpEvict(); }
-    finish();
-  };
-  if ('createImageBitmap' in window) {
-    const _d0 = _now();
-    createImageBitmap(blob).then(bmp => { const dt=_now()-_d0; _tileProf.decodes++; _tileProf.decSum+=dt; if(dt>_tileProf.decMax)_tileProf.decMax=dt; onSrc(bmp); if (bmp.close) bmp.close(); }).catch(drawViaImg);
-  } else {
-    drawViaImg();
-  }
-}
 
 function _sqlmapCreateLayerW(name, fmt, meta) {
   const { minNative, maxNative } = _zoomBounds(meta);
@@ -33604,80 +32586,6 @@ function sqlmapToggle(i) {
   _sqlmapRenderLayers(); _lsRenderSqlite();
 }
 
-// Dijagnostika: testira čitanje tile-a za trenutni centar karte
-async function _sqlmapTestTile(i) {
-  const sl = _sqlLayers[i];
-  if (!sl) return;
-  // Zoom unutar native opsega karte
-  const minZ = sl.meta?.minzoom != null ? parseInt(sl.meta.minzoom,10) : 0;
-  const maxZ = sl.meta?.maxzoom != null ? parseInt(sl.meta.maxzoom,10) : 18;
-  let z = Math.round(map.getZoom());
-  z = Math.max(minZ, Math.min(maxZ, z));
-  const c = map.getCenter();
-  const n = Math.pow(2, z);
-  const x = Math.floor((c.lng + 180) / 360 * n);
-  const latR = c.lat * Math.PI / 180;
-  const y = Math.floor((1 - Math.log(Math.tan(latR) + 1/Math.cos(latR)) / Math.PI) / 2 * n);
-  _sqlmapStatus('🔬 Testiram tile z'+z+' x'+x+' y'+y+'...');
-  let report;
-  try {
-    const useMain = !!_mainMiniDbs[sl.name];
-    let data;
-    if (useMain) {
-      data = await _mainMiniDbs[sl.name].mini.tile(z, x, y);
-    } else {
-      const res = await _sqlWCall({type:'tile', name: sl.name, z, x, y});
-      data = res?.data;
-    }
-    const eng = useMain ? 'main' : 'worker';
-    const fmtL = sl.fmt==='mbtiles'?'MBTiles':sl.fmt==='gpkg'?'GeoPackage':sl.fmt==='rmaps'?'SQLiteDB':sl.fmt||'?';
-    const mFmt = sl.meta?.format ? String(sl.meta.format) : '?';
-    const vecHint = _sqlmapVectorFmt(sl.meta) ? '  ⚠ VEKTORSKA (PBF) — nije podržano!' : '';
-    if (!data || !data.length) {
-      report = `❌ NEMA PODATAKA\nFormat: ${fmtL} (meta.format: ${mFmt})${vecHint}\nTile z${z} x${x} y${y} (${eng})\nqueryTile vratio prazno.\n\nMeta: zoom ${sl.meta?.minzoom||'?'}–${sl.meta?.maxzoom||'?'}\nDijagnostika:\n${sl.meta?._d || 'n/a'}`;
-      // DUBINSKA PROVJERA: koji zoom ima podatke na ovom centru + ima li susjeda (otkriva
-      // sparse zoomove / rupe u pokrivenosti vs stvarni bug koordinata).
-      const _rd = async (pz, px, py) => {
-        try { return useMain ? await _mainMiniDbs[sl.name].mini.tile(pz, px, py)
-                             : (await _sqlWCall({type:'tile', name: sl.name, z:pz, x:px, y:py}))?.data; }
-        catch(e) { return null; }
-      };
-      const _xy = (lng, lat, pz) => { const nn=Math.pow(2,pz); const r=lat*Math.PI/180;
-        return [Math.floor((lng+180)/360*nn), Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*nn)]; };
-      const zHits = [];
-      for (let pz = minZ; pz <= maxZ; pz++) { const [px,py]=_xy(c.lng,c.lat,pz); const d2=await _rd(pz,px,py); if (d2&&d2.length) zHits.push(pz); }
-      let nb = 0, firstHit = '';
-      for (let dy=-3; dy<=3; dy++) for (let dx=-3; dx<=3; dx++) { const d3=await _rd(z, x+dx, y+dy); if (d3&&d3.length) { nb++; if(!firstHit) firstHit=`dx=${dx} dy=${dy}`; } }
-      report += `\n\n--- DUBINSKA PROVJERA (centar ${c.lat.toFixed(4)},${c.lng.toFixed(4)}) ---\n`;
-      report += `Zoomovi s podatkom NA CENTRU: ${zHits.length?zHits.join(','):'NIJEDAN'}\n`;
-      report += `Susjedi (±3) na z${z}: ${nb}/49 s podatkom${firstHit?(' (najbliži '+firstHit+')'):''}\n`;
-      report += nb===0 && zHits.length===0
-        ? 'ZAKLJUČAK: centar je IZVAN stvarne pokrivenosti (bounds širi od podataka).\n'
-        : (zHits.length && zHits.indexOf(z)<0 ? 'ZAKLJUČAK: ovaj zoom NEMA pločice (rijetki zoomovi); postoje na: '+zHits.join(',')+'.\n' : 'ZAKLJUČAK: ima podataka u blizini — provjeri rupe/poravnanje.\n');
-    } else {
-      const mime = _tileMime(data);
-      let dec;
-      try {
-        const bmp = await createImageBitmap(new Blob([data], {type:mime}));
-        dec = '✅ OK '+bmp.width+'×'+bmp.height; bmp.close();
-      } catch(e) {
-        try {
-          await new Promise((res,rej)=>{ const u=URL.createObjectURL(new Blob([data],{type:mime})); const im=new Image(); im.onload=()=>{URL.revokeObjectURL(u);res();}; im.onerror=()=>{URL.revokeObjectURL(u);rej(new Error('img'));}; im.src=u; });
-          dec = '⚠ createImageBitmap FAIL, Image() OK ('+e.message+')';
-        } catch(e2) {
-          dec = '❌ DECODE FAIL: '+e.message;
-        }
-      }
-      report = `✅ TILE PRONAĐEN\nFormat: ${fmtL} (meta.format: ${mFmt})${vecHint}\nz${z} x${x} y${y} (${eng})\nBajtova: ${data.length}\nMIME: ${mime}\nDekodiranje: ${dec}`;
-    }
-  } catch(e) {
-    report = '❌ GREŠKA: '+(e.message||e);
-  }
-  _sqlmapStatus('');
-  report += `\nBounds: ${sl.meta?.bounds || '—'}\nCenter: ${sl.meta?.center || '—'}`;
-  report += '\n\n— ' + APP_VER + ' —';
-  await _dlgConfirm(report, { title:'🔬 Test — '+sl.name, okLabel:'OK' });
-}
 function sqlmapSetOpacity(i, val) {
   const sl = _sqlLayers[i];
   if(!_sqlMapSetOpacity(sl,val))return;
@@ -34197,18 +33105,6 @@ async function _loadmapShow(name) {
   }catch(e){_loadmapStatus('❌ Karta se nije otvorila. Pokušaj ponovo.');return false;}finally{_loadmapOpening=false;}
 }
 async function _loadmapRecentTap(i) { const m=_loadmapRecentShown[i];if(m)await _loadmapShow(m.name); }
-async function _loadmapRecentDel(i) {
-  const m = _loadmapRecentShown[i]; if (!m) return;
-  if (!await _dlgConfirm('Obrisati kartu iz povijesti "' + m.name + '"?', { danger: true })) return;
-  try {
-  const idx = _sqlLayers.findIndex(l => l.name === m.name);
-  if (idx >= 0) await sqlmapRemove(idx);
-  else { await _sqlIdbDeleteDirect(m.name);await _sqlImportDeleteFile(m.opfsName || m.name+'.sqlmap').catch(()=>{}); }
-  }catch(e){showToast('Karta nije obrisana: '+e.message);return;}
-  try { localStorage.removeItem('lm_thumb_' + m.name);localStorage.removeItem('lm_thumb_v2_' + m.name);localStorage.removeItem('lm_thumb_v3_' + m.name); } catch (e) {}
-  showToast('🗑 Obrisano: ' + m.name);
-  _loadmapRenderRecent(); _loadmapRenderManage();
-}
 
 // ── UPRAVLJANJE (sve karte: aktiviraj/deaktiviraj/info/obriši + prozirnost + z-index) ──
 // Redoslijed liste "Moje karte": prikazane prve su uvijek na vrhu (da se vidi šta je sada na karti), pa izabrani sort.
@@ -34520,15 +33416,6 @@ function _updateNotice(latest, id = 'ver-banner') {
   b.append(action,close); document.body.appendChild(b);
 }
 
-function applyUpdate() {
-  navigator.serviceWorker.ready.then(reg => {
-    if (reg.waiting) {
-      reg.waiting.postMessage('skipWaiting');
-    } else {
-      window.location.reload();
-    }
-  });
-}
 
 // Ručna akcija iz menija: na webu aktivira novi Service Worker i osvježi
 // aplikaciju. APK ne može sam sebe zamijeniti u letu (Android to namjerno
@@ -35353,11 +34240,6 @@ function _geojsonToggleVis(val) {
   _lsRenderGranice();
 }
 
-function _geojsonSetOpacity(val) {
-  _geojsonOpacity = parseFloat(val);
-  if (_geojsonLayer) _geojsonLayer.setStyle({ opacity: _geojsonOpacity, fillOpacity: _geojsonOpacity * 0.04 });
-  try { localStorage.setItem('tvlake_granice_opacity', String(_geojsonOpacity)); } catch(e) {}
-}
 
 function _lsRenderGranice() {
   if(typeof window!=='undefined'&&window.GithubLayers){window.GithubLayers.render();return;}
@@ -35613,16 +34495,6 @@ async function _kmlcDownloadGroup(items) {
   return saved;
 }
 
-// Delete cached files for a group from IDB
-async function _kmlcDeleteGroup(items) {
-  for (const {k} of items) {
-    await _kmlcDelete('file:' + k._key);
-    if (/\.shp$/i.test(k._key)) {
-      const base = k._key.replace(/\.shp$/i, '');
-      for (const ext of ['.dbf', '.prj']) await _kmlcDelete('file:' + base + ext);
-    }
-  }
-}
 
 // Samo već preuzeti server fajlovi: obnovi iz IDB bez listinga i mrežnih poziva.
 async function _serverKmlRestore() {
@@ -35665,9 +34537,6 @@ function _registerServerPlaceholder(bucketName, file, opts, extractOdjeli) {
     tag: '', _loadedAt: Date.now() });
 }
 
-// _key nizovi se prosljeđuju kroz onclick kao base64(JSON) — izbjegava lomljenje HTML
-// atributa navodnicima iz putanja fajlova. Prima i sirov niz (interni pozivi).
-function _b64keys(arr) { return btoa(unescape(encodeURIComponent(JSON.stringify(arr)))); }
 function _srvDecodeKeys(arg) {
   if (Array.isArray(arg)) return arg;
   try { return JSON.parse(decodeURIComponent(escape(atob(arg)))); }
@@ -39299,20 +38168,7 @@ function dozCancelKmlSel() { return DoznakaProjectBoundary.cancel(); }
 
 function _dozKmlSelToggle(layer) { return DoznakaProjectBoundary.toggle(layer); }
 
-function _dozKmlSelUpdateInfo() { return DoznakaProjectBoundary.update(); }
 
-function _dozKmlLayerToGeoJSON(layer) {
-  if (typeof layer.toGeoJSON === 'function') return layer.toGeoJSON();
-  if (layer.getLatLngs) {
-    const rings = layer.getLatLngs();
-    const toCoords = ring => (Array.isArray(ring[0]) ? ring : [ring]).map(r =>
-      (Array.isArray(r) ? r : [r]).map(p => [p.lng ?? p[1], p.lat ?? p[0]])
-    );
-    const coords = toCoords(rings);
-    return { type: 'Feature', geometry: { type: 'Polygon', coordinates: coords } };
-  }
-  return null;
-}
 
 function dozConfirmKmlSel() { return DoznakaProjectBoundary.confirm(); }
 
@@ -39873,6 +38729,29 @@ function _migrRender() {
   h += '<div style="display:flex;gap:8px;margin-top:10px;"><button onclick="_migrProvjeri()" ' + (_migrRadi ? 'disabled ' : '') + 'style="flex:1;padding:9px;background:#0c4a6e;border:1px solid #38bdf8;border-radius:8px;color:#e0f2fe;font-size:12px;font-weight:700;">Provjeri migracije</button>' +
     (_migrRez ? '<button onclick="_migrKopiraj()" style="flex:1;padding:9px;background:#14532d;border:1px solid #22c55e;border-radius:8px;color:#bbf7d0;font-size:12px;font-weight:700;">Kopiraj spisak</button>' : '') + '</div>';
   el.innerHTML = h;
+}
+function _lsTekst() {
+  const r = _lsRaspodjela(15); if (!r) return '';
+  return 'localStorage: ' + r.ukupnoKB + ' KB u ' + r.broj + ' ključeva\nPorodice:\n' + r.porodice.map(x => ' ' + x.kb + ' KB  ' + x.k).join('\n') + '\nNajveći ključevi:\n' + r.redovi.map(x => ' ' + x.kb + ' KB  ' + x.k).join('\n');
+}
+function _lsRender() {
+  const el = document.getElementById('ls-card');
+  if (!el) return;
+  const r = _lsRaspodjela(12);
+  if (!r) { el.innerHTML = ''; return; }
+  const pun = r.ukupnoKB > 4000;
+  const red = x => '<div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;line-height:1.5;color:#cbd5e1;"><span style="overflow-wrap:anywhere;">' + _escHtml(x.k) + '</span><span style="color:#94a3b8;white-space:nowrap;">' + x.kb + ' KB</span></div>';
+  el.innerHTML = '<div style="font-weight:700;color:#cbd5e1;font-size:13px;margin-bottom:6px;">💾 Lokalna pohrana</div>' +
+    '<div style="font-size:12.5px;font-weight:700;margin-bottom:6px;color:' + (pun ? '#f87171' : '#22c55e') + ';">' + r.ukupnoKB + ' KB u ' + r.broj + ' ključeva' + (pun ? ' — blizu kvote' : '') + '</div>' +
+    '<div style="font-size:10.5px;color:#64748b;margin-bottom:4px;">Po porodici ključeva</div>' + r.porodice.map(red).join('') +
+    '<details style="margin-top:8px;"><summary style="font-size:11px;color:#94a3b8;cursor:pointer;">Najveći pojedinačni ključevi (' + r.redovi.length + ')</summary><div style="margin-top:4px;">' + r.redovi.map(red).join('') + '</div></details>' +
+    '<div style="display:flex;gap:8px;margin-top:10px;"><button onclick="_lsRender()" style="flex:1;padding:9px;background:#0c4a6e;border:1px solid #38bdf8;border-radius:8px;color:#e0f2fe;font-size:12px;font-weight:700;">Osvježi</button>' +
+    '<button onclick="_lsKopiraj()" style="flex:1;padding:9px;background:#14532d;border:1px solid #22c55e;border-radius:8px;color:#bbf7d0;font-size:12px;font-weight:700;">Kopiraj</button></div>';
+}
+async function _lsKopiraj() {
+  const t = _lsTekst(); if (!t) return;
+  try { await navigator.clipboard.writeText(t); showToast('✓ Raspodjela kopirana'); }
+  catch (e) { try { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); showToast('✓ Raspodjela kopirana'); } catch (e2) { showToast('Kopiranje nije uspjelo'); } }
 }
 async function _migrKopiraj() {
   const t = _migrTekst(); if (!t) return;
