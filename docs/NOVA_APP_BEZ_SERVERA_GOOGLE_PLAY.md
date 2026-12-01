@@ -18,9 +18,9 @@ pisanja.
 |---|---|---|
 | Novi repozitorij | **Da**, ne grana ovog | Firma ne smije biti vezana: ime, logo, package id, historija commit-ova sa firminim podacima, Supabase ključevi u historiji. |
 | Package id (applicationId) | Novi, npr. `com.tvojnaziv.terenmap` | Ne može se mijenjati poslije objave. Ne koristiti `ba.*`/firmin domen. |
-| Tehnologija | **Zadržati WebView + JS** (Leaflet), ili Capacitor | Već radi offline; Capacitor daje čist build, plugine (GPS u pozadini, fajlovi, billing) i lakše ažuriranje. |
-| Prodaja | Besplatna + jednokratna "Pro" kupovina (Play Billing) | Bez servera: Play sam čuva ko je platio. |
-| Korisnički računi | **Nema** | Bez servera nema prijave, PIN-a, admina, dozvola. To je i prednost za privatnost. |
+| Tehnologija | **Zadržati WebView + JS** (Leaflet), ili Capacitor | Već radi offline; Capacitor daje čist build, plugine (GPS u pozadini, fajlovi) i lakše ažuriranje. |
+| Prodaja | **Plaćena aplikacija na Playu** (kupiš = skineš = imaš sve) | Bez servera, bez naloga i bez provjere licence u aplikaciji. |
+| Korisnički računi | **Nema** | Nema prijave, PIN-a, registracije ni admina. Aplikacija se otvara odmah poslije instalacije. To je i prednost za privatnost. |
 | Podaci | Samo na uređaju + izvoz/uvoz fajlova | Backup korisnik radi sam (KML/GPX/GeoJSON/ZIP). |
 
 ---
@@ -53,7 +53,7 @@ zadržati samo ako ciljate šumare; za "svakoga" dolaze generičke tačke/tragov
 ### Server i nalozi
 - Supabase klijent, `reliable-fetch.js`, `_OL` red za slanje (`offline-layer.js`),
   Meni → Server, realtime kanali, sandučić `primljeni_podaci`, `share_codes`.
-- Prijava/registracija/PIN/odobrenje, `korisnici`, uloge, admin panel, grupe,
+- Cijeli ekran za prijavu (login), registracija, PIN, odobrenje, `korisnici`, uloge, admin panel, grupe,
   radna mjesta, pripadnost šumariji, `user-activity.js`.
 - Cijela `supabase/migrations/` mapa i svi `tests/sql/*`.
 - "Dijeljenje kretanja uživo" (Realtime broadcast) — traži server. Ili ukloniti, ili
@@ -267,8 +267,8 @@ zadržavanje obavijesti o autorskom pravu.
 **Faza 3 — proizvod (2–3 sedmice)**
 1. Onboarding: objašnjenje dozvola (prominent disclosure), izbor jedinica, jezika.
 2. i18n (bs/en), tamna/dnevna tema (već postoji), ekran "O aplikaciji / Licence".
-3. Billing (Pro): Play Billing Library preko native mosta; offline provjera
-   licence iz keša Play servisa; bez vlastitog servera.
+3. Bez prijave: aplikacija se odmah otvara na karti (ukloniti `#auth-screen`,
+   `initAuth`, sigurnosnu mrežu za login i offline-first provjeru profila).
 4. Pregled performansi na slabom uređaju (lite profil već postoji).
 
 **Faza 4 — Play (2–4 sedmice, dio paralelno)**
@@ -283,18 +283,21 @@ postojeći kod kao polazna tačka.
 
 ## 9. Model zarade bez servera
 
-1. **Besplatno + Pro jednokratno** (preporuka): besplatna verzija — snimanje traga,
-   tačke, osnovne mjere; Pro — offline karte, DEM paket, KML/GPX izvoz, štampa,
-   Explorer 3D. Play Billing (`INAPP` proizvod) čuva kupovinu; aplikacija pri startu
-   provjeri `queryPurchases` i **kešira rezultat lokalno** da radi bez signala.
-2. **Pretplata** — ima smisla samo ako postoji stalni trošak (licencirane pločice
-   s ključem). Bez servera ne možete lično provjeravati pretplatu, pa se oslonite
-   na Play.
-3. **Oglasi** — loše za terenski alat (dodatne dozvole, privatnost, Data safety).
-   Ne preporučuje se.
-4. Niko ne može "skinuti" Pro prekopiranjem APK-a ako se provjera radi kroz Play
-   Billing, ali lokalna zaštita nije neprobojna; prihvatiti taj rizik ili dodati
-   osnovnu obfuskaciju (R8/ProGuard za Java dio).
+**Plaćena aplikacija na Playu: kupiš, skineš, imaš sve.** Nema prijave, naloga,
+ključa ni provjere licence unutar aplikacije — pristup je to što je aplikacija
+instalirana. Cijenu i države postavlja Play Console (traži merchant profil), a
+Google vodi plaćanje, povrat novca i ponovno preuzimanje na drugom uređaju.
+
+- Nema Play Billing biblioteke, nema `queryPurchases`, nema "Pro" nivoa i nema
+  zaključanih funkcija: sve je u aplikaciji od prvog starta, i radi bez interneta.
+- Cijena se kasnije može mijenjati u Play Console; akcije/popusti su moguće.
+- Ograničenje: plaćena aplikacija ne može poslije postati besplatna (i obrnuto —
+  besplatna ne može postati plaćena). Odluku donijeti prije prve objave. Ako se
+  želi probna verzija, objaviti **zasebnu besplatnu "Lite"** aplikaciju s drugim
+  `applicationId` (npr. samo snimanje traga i tačke).
+- Zaštita od kopiranja APK-a nije neprobojna; prihvatiti taj rizik. R8/ProGuard
+  obfuskacija Java dijela je dovoljna razumna mjera.
+- Oglase ne koristiti (dodatne dozvole, privatnost, Data safety).
 
 Ako kasnije ipak zatreba server (dijeljenje uživo, cloud backup): dodati kao
 **opcioni, zasebni** modul i prijaviti u Data safety — ne miješati u v1.
@@ -342,5 +345,5 @@ Ako kasnije ipak zatreba server (dijeljenje uživo, cloud backup): dodati kao
 - [ ] Ekran "Licence" + `THIRD_PARTY_LICENSES.md`
 - [ ] Pravno riješeno vlasništvo nad kodom
 - [ ] Zatvoreno testiranje: 12 testera × 14 dana (ako lični račun)
-- [ ] Billing testiran s licencnim testerima
+- [ ] Cijena i države postavljene u Play Console (plaćena app, merchant profil); odluka plaćena/besplatna je konačna
 - [ ] Testirano na slabom uređaju, Xiaomi/Samsung i Androidu 14/15
