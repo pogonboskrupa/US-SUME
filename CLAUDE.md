@@ -5333,3 +5333,9 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 - Pozadine fab-a i trake su NEPROZIRNE (`var(--field-card)`): kontrast-provjera Dnevnog moda (`day-all-panels-275`) ne računa providne pozadine/`backdrop-filter`, pa je `color-mix(…, transparent)` davao lažan pad.
 - **Oznaka pozicije** (`#explorer-you`): 16 px plava tačka s bijelim prstenom, blagi puls (gasi se uz `prefers-reduced-motion`) i konus smjera kad je smjer poznat; natpis "TI" je sakriven (CSS), element ostaje.
 - Testovi: `explorer-236`/`explorer-239`/`overlays-237`/`day-all-panels-275` sada gledaju `#ex-fab` umjesto `#tacka-nav-panel`; `explorer-okret.py` provjerava nagib 48→56→32→48.
+
+### Explorer 3D — lakše na slabom uređaju + vlastito sjenčenje reljefa (v5.0.11)
+- **Puls oznake pozicije** više ne animira `box-shadow` (repaint svakog frejma, zauvijek) nego `::after` prsten sa `transform`/`opacity` (compositor). Gasi se na `html.render-lite` i uz `prefers-reduced-motion`.
+- **Reljef (⛰)** je sada VLASTITO sjenčenje (`DemSjena`, `_hillshadeTile`) iz istog Terrarium DEM-a (`_getTerrariumTile`, isti keš kao Nagib/Konture) — radi offline čim je teren preuzet, umjesto Esri hillshade (online, ravno osvjetljenje). Svjetlo sa sjeverozapada, vertikalno pretjerivanje 2,6×, tamno/svijetlo kao providnost preko podloge (ne prekriva boje karte). Na lite profilu računa se na pola rezolucije (4× manje piksela). Sloj je dodan SAMO dok je Explorer aktivan (`explorer-chrome`; `onStop` ga skida), stanje u `tvlake_ex_reljef`. Esri `_OVL.elev` i dalje postoji u Slojevima karte, nije dirnut.
+- **Izmaglica** (`body.explorer-follow #map:after`, gradijent gore 22 %): daje dubinu na horizontu bez ijedne dodatne pločice. Nagib i dalje najviše 56°.
+- Test: `tests/js/explorer-reljef.test.js` (smjer svjetla, ravan teren, lite, NaN). Na stvarnom (slabom) telefonu NIJE mjereno — treba terenska potvrda da je glađe i da sjenčenje izgleda 3D.

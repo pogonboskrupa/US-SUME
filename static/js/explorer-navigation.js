@@ -192,6 +192,7 @@ function create(options){
   document.body.classList.remove('explorer-follow','explorer-chrome','explorer-nav','explorer-crowded','explorer-free');chrome=null;
   if(g('explorer-top'))g('explorer-top').hidden=true;
   if(g('explorer-you'))g('explorer-you').hidden=true;
+  try{options.onStop?.();}catch(e){}
  }
  function inspect(){if(!target)return;follow=false;view.stop();paint();render();}
  const api={

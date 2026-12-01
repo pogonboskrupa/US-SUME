@@ -12,7 +12,7 @@ assert(/dm<80/.test(ex) && /sameView/.test(ex), 'veliki skok, zum i resize ostaj
 assert(/resize\(\)\{if\(!world\)return;world\.classList\.remove\('ex-glide'\)/.test(ex), 'resize bez klizanja');
 assert(!/setInterval\([^)]*glide/i.test(ex) && !/requestAnimationFrame\([^)]*glide/i.test(ex), 'nema JS petlje po frejmu za klizanje');
 assert(/id="ex-relief"[^>]*onclick="_exReljef\(\)"/.test(html) && html.indexOf('id="ex-relief"') < html.indexOf('id="explorer-you"'), 'dugme Reljef u gornjoj traci Explorera (ne širi donji panel)');
-assert(/function _exReljef\(\)\s*\{\s*_instToggle\('elev', !_ovlState\.elev\)/.test(src), 'Reljef koristi postojeći sloj elev');
-assert(/isRelief: \(\) => !!_ovlState\.elev/.test(src), 'stanje dugmeta prati sloj');
-assert(/_ovlState = \{ elev: false/.test(src), 'sjenčenje je zadano isključeno (bez troška)');
+assert(/function _exReljef\(\)\s*\{\s*_exReljefOn = !_exReljefOn/.test(src), 'Reljef koristi vlastito sjenčenje iz DEM-a (v5.0.11)');
+assert(/isRelief: \(\) => \{ _exReljefPrimijeni\(\); return !!_exReljefOn; \}/.test(src), 'stanje dugmeta prati sloj');
+assert(/let _exReljefSloj = null, _exReljefOn = false;/.test(src), 'sjenčenje je zadano isključeno (bez troška)');
 console.log('OK explorer glide + reljef');

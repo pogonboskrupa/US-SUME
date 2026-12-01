@@ -12058,7 +12058,8 @@ window.Explorer = ExplorerNavigation.create({
   getPosition: () => lastP ? {...lastP,ts:_onPLastFixTs || 0} : null,
   getCompass: () => ({value:_compassHeading == null ? null : (_compassHeading + (screen.orientation?.angle || window.orientation || 0) + 360) % 360,ts:_compassLastUpdT}),
   isGpsOn: () => gpsOn,
-  isRelief: () => !!_ovlState.elev,
+  isRelief: () => { _exReljefPrimijeni(); return !!_exReljefOn; },
+  onStop: () => _exReljefPrimijeni(),
   onBearing: value => { _navLastBrng=value; if (_activeTab==='teren') _updateNavArrows(); },
   toast: showToast
 });
@@ -12496,6 +12497,52 @@ function _makeDemCanvasLayer(mode) {
       return canvas;
     }
   });
+}
+
+// Explorer reljef: vlastito sjenčenje iz istog Terrarium DEM-a (radi offline čim je pločica keširana).
+// Svjetlo sa sjeverozapada, vertikalno pretjerivanje; tamno/svijetlo se crta providnošću preko podloge.
+// Na lite profilu računa se na pola rezolucije (4× manje piksela), pa se razvlači.
+function _hillshadeTile(elev, metres, lite) {
+  const K = lite ? 2 : 1, N = 256 / K, EX = 2.6;
+  const az = 315 * Math.PI / 180, zen = 40 * Math.PI / 180;
+  const lx = Math.sin(zen) * Math.sin(az), ly = Math.sin(zen) * Math.cos(az), lz = Math.cos(zen);
+  const out = new Uint8ClampedArray(N * N * 4), h = (x, y) => elev[Math.min(255, Math.max(0, y)) * 256 + Math.min(255, Math.max(0, x))];
+  const cell = metres * K;
+  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
+    const px = x * K, py = y * K;
+    const dzdx = (h(px + K, py) - h(px - K, py)) / (2 * cell) * EX, dzdy = (h(px, py + K) - h(px, py - K)) / (2 * cell) * EX;
+    const i = (y * N + x) * 4;
+    if (!Number.isFinite(dzdx + dzdy)) continue;
+    const nl = Math.sqrt(dzdx * dzdx + dzdy * dzdy + 1);
+    const sh = (-dzdx * lx + dzdy * ly + lz) / nl;   // 0..1, ravno ≈ cos(zenit)
+    const d = sh - Math.cos(zen);
+    if (d < 0) { out[i + 3] = Math.min(190, -d * 520); }
+    else { out[i] = out[i + 1] = out[i + 2] = 255; out[i + 3] = Math.min(120, d * 300); }
+  }
+  return { data: out, n: N };
+}
+const DemSjena = L.GridLayer.extend({
+  createTile(coords, done) {
+    const canvas = document.createElement('canvas'); canvas.width = canvas.height = 256;
+    _getTerrariumTile(coords.z, coords.x, coords.y).then(async src => {
+      if (!src) { done(null, canvas); return; }
+      await _demPredah();
+      const elev = (() => { try { return _terrariumDecodeTile(src); } finally { if (src.close) src.close(); } })();
+      const sm = DemQuality.smoothFor ? DemQuality.smoothFor(elev, Math.cos(_tile2lat(coords.y + 0.5, coords.z) * Math.PI / 180) * 156543.03392 / 2 ** coords.z) : elev;
+      const r = _hillshadeTile(sm, Math.cos(_tile2lat(coords.y + 0.5, coords.z) * Math.PI / 180) * 156543.03392 / 2 ** coords.z, !!_renderCfg.lite);
+      const ctx = canvas.getContext('2d'), img = new ImageData(r.data, r.n, r.n);
+      if (r.n === 256) ctx.putImageData(img, 0, 0);
+      else { const t = document.createElement('canvas'); t.width = t.height = r.n; t.getContext('2d').putImageData(img, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(t, 0, 0, 256, 256); }
+      done(null, canvas);
+    }).catch(() => done(null, canvas));
+    return canvas;
+  }
+});
+let _exReljefSloj = null, _exReljefOn = false;
+try { _exReljefOn = localStorage.getItem('tvlake_ex_reljef') === '1'; } catch (e) {}
+function _exReljefPrimijeni() {
+  if (_exReljefOn && document.body.classList.contains('explorer-chrome')) { if (!_exReljefSloj) _exReljefSloj = new DemSjena({ pane: 'demOverlay', maxNativeZoom: 14, maxZoom: 22, opacity: 1, attribution: '', keepBuffer: _renderCfg.overlayBuffer }); if (!map.hasLayer(_exReljefSloj)) _exReljefSloj.addTo(map); }
+  else if (_exReljefSloj && map.hasLayer(_exReljefSloj)) map.removeLayer(_exReljefSloj);
 }
 const DemNV    = _makeDemCanvasLayer('nv');
 const DemEkspo = _makeDemCanvasLayer('ekspo');
@@ -23581,7 +23628,7 @@ function _instToggle(id, on) {
 }
 
 // Explorer: sjenčenje terena (postojeći sloj 'elev') daje utisak reljefa na nagnutoj 3D karti. Ugašeno zadano, bez troška dok je isključeno.
-function _exReljef() { _instToggle('elev', !_ovlState.elev); try { window.Explorer?.refresh(); } catch (e) {} }
+function _exReljef() { _exReljefOn = !_exReljefOn; try { localStorage.setItem('tvlake_ex_reljef', _exReljefOn ? '1' : '0'); } catch (e) {} _exReljefPrimijeni(); try { window.Explorer?.refresh(); } catch (e) {} }
 function _demLegMin() { try { const m = JSON.parse(localStorage.getItem(_DEM_LEG_MIN_KEY) || '{}'); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; } }
 function _demLegMinToggle(id) { const m = _demLegMin(); m[id] = !m[id]; try { localStorage.setItem(_DEM_LEG_MIN_KEY, JSON.stringify(m)); } catch (e) {} _demLegendUpdate(); }
 function _demLegX(id) { _instToggle(id, false); }

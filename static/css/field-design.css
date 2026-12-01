@@ -2213,11 +2213,16 @@ body.explorer-chrome #ex-fab {display:flex}
 #ex-fab .ex-zoom button+button {border-top:1px solid var(--field-border)}
 #ex-fab button:focus-visible,#ex-fab .ex-toggle:focus-within {outline:3px solid #38bdf8;outline-offset:-3px}
 /* Oznaka pozicije: mala plava tačka sa bijelim prstenom, blagi puls i konus smjera (bez natpisa "TI") */
-#explorer-you span {width:16px;height:16px;border:2.5px solid #fff;background:#2563eb;box-shadow:0 0 0 5px #3b82f633,0 2px 6px #0006;animation:exPuls 2.4s ease-out infinite}
+#explorer-you span {width:16px;height:16px;border:2.5px solid #fff;background:#2563eb;box-shadow:0 0 0 5px #3b82f633,0 2px 6px #0006;position:relative}
+#explorer-you span:after {content:'';position:absolute;left:-2.5px;top:-2.5px;right:-2.5px;bottom:-2.5px;border-radius:50%;background:#3b82f666;transform:scale(1);opacity:.9;animation:exPuls 2.4s ease-out infinite;will-change:transform,opacity;pointer-events:none}
 #explorer-you b {display:none}
 #explorer-you[data-heading=known] span:before {left:50%;top:auto;bottom:100%;width:34px;height:30px;margin:0 0 3px -17px;background:linear-gradient(to top,#3b82f6aa,#3b82f600);border:0;transform:none;clip-path:polygon(50% 100%,0 0,100% 0);border-radius:0}
-@keyframes exPuls {0%{box-shadow:0 0 0 0 #3b82f666,0 2px 6px #0006}70%,100%{box-shadow:0 0 0 12px #3b82f600,0 2px 6px #0006}}
-@media(prefers-reduced-motion:reduce){#explorer-you span{animation:none}}
+@keyframes exPuls {0%{transform:scale(1);opacity:.8}70%,100%{transform:scale(2.6);opacity:0}}
+@media(prefers-reduced-motion:reduce){#explorer-you span:after{animation:none;display:none}}
+html.render-lite #explorer-you span:after{animation:none;display:none}
+/* Dubina: izmaglica na horizontu (jeftin gradijent, bez dodatnih pločica) */
+body.explorer-follow #map:after{content:'';position:absolute;left:0;right:0;top:0;height:22%;z-index:450;pointer-events:none;background:linear-gradient(to bottom,rgba(148,163,184,.92),rgba(148,163,184,.55) 45%,rgba(148,163,184,0))}
+html[data-field-theme=day] body.explorer-follow #map:after{background:linear-gradient(to bottom,rgba(226,232,240,.95),rgba(226,232,240,.55) 45%,rgba(226,232,240,0))}
 @media(max-height:480px){#ex-fab{gap:6px;flex-direction:row;align-items:flex-end}#ex-fab .ex-zoom{flex-direction:row}#ex-fab .ex-zoom button+button{border-top:0;border-left:1px solid var(--field-border)}#ex-fab>button,#ex-fab .ex-toggle{width:38px;height:38px;min-height:38px;border-radius:12px}#ex-fab .ex-zoom button{width:38px;height:40px;min-height:40px;font-size:23px}}
 body.explorer-crowded #explorer-top {padding:3px 4px 3px 9px;gap:5px}
 body.explorer-crowded #explorer-top>button {width:30px;height:30px;font-size:16px}
