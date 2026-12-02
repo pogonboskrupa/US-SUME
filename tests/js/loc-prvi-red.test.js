@@ -1,0 +1,14 @@
+const fs = require('fs');
+const css = fs.readFileSync(__dirname + '/../../static/css/field-design.css', 'utf8');
+const i = css.indexOf('v5.0.13 — Moja lokacija');
+const blok = i >= 0 ? css.slice(i) : '';
+let ok = 0, fail = 0;
+const t = (n, c) => { if (c) ok++; else { fail++; console.log('FAIL', n); } };
+t('blok postoji', !!blok);
+t('Prati me/Centriraj 60x48', /\.abp-hb \{width:60px;height:48px;\}/.test(blok));
+t('prekidač 54x30 sa tirkiznim obrisom', /\.gps-switch \{[^}]*width:54px;height:30px[^}]*border:2px solid #2dd4bf/.test(blok));
+t('uključen prekidač tirkiz', /\.gps-switch\.on \{background:#14b8a6;border-color:#5eead4/.test(blok));
+t('dnevna tema tamniji obris', /data-field-theme=day\] #ab-loc-popup \.gps-switch \{[^}]*border-color:#0f766e/.test(blok));
+t('naslov manji', /\.abp-title \{font-size:13px;\}/.test(blok));
+console.log(ok + ' prošlo, ' + fail + ' palo');
+process.exit(fail ? 1 : 0);

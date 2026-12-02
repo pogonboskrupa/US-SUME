@@ -2281,3 +2281,21 @@ html .ls-sql-dugme{display:flex;align-items:center;justify-content:center;gap:8p
 @media(max-width:380px){html #ls-render-mode{flex-wrap:wrap}html #ls-render-mode select{flex:1 1 100%}}
 html #ls-render-mode label small{white-space:normal;line-height:1.35}
 html #ls-render-mode select{flex:0 0 118px;min-width:0}
+
+/* v5.0.13 — Moja lokacija: prvi red. Manji lijevi blok, veće kontrole, prekidač sa tirkiznim obrisom */
+html #ab-loc-popup .abp-head {gap:8px;}
+html #ab-loc-popup .abp-title {font-size:13px;}
+html #ab-loc-popup .abp-sub {font-size:11px;}
+html #ab-loc-popup .abp-dot {width:9px;height:9px;box-shadow:0 0 0 2px rgba(100,116,139,.25);}
+html #ab-loc-popup .abp-hb {width:60px;height:48px;}
+html #ab-loc-popup .abp-hb .ic {width:21px;height:21px;}
+html #ab-loc-popup .abp-hb span {font-size:11px;}
+html #ab-loc-popup .gps-switch {box-sizing:border-box;width:54px;height:30px;border-radius:15px;background:#1e293b;border:2px solid #2dd4bf;}
+html #ab-loc-popup .gps-switch .gps-switch-knob {top:2px;left:2px;width:22px;height:22px;background:#e2e8f0;}
+html #ab-loc-popup .gps-switch.on {background:#14b8a6;border-color:#5eead4;box-shadow:0 0 0 3px rgba(45,212,191,.25);}
+html #ab-loc-popup .gps-switch.on .gps-switch-knob {left:26px;background:#fff;}
+html:not([data-field-theme=day]) .ab-pop#ab-loc-popup .gps-switch:not(.on) {background:#1e293b;}
+html[data-field-theme=day] #ab-loc-popup .gps-switch {background:#e2e8f0;border-color:#0f766e;}
+html[data-field-theme=day] #ab-loc-popup .gps-switch .gps-switch-knob {background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);}
+html[data-field-theme=day] #ab-loc-popup .gps-switch.on {background:#0d9488;border-color:#0f766e;box-shadow:0 0 0 3px rgba(13,148,136,.22);}
+@media (prefers-reduced-motion:reduce) {html #ab-loc-popup .gps-switch,html #ab-loc-popup .gps-switch-knob {transition:none;}}
