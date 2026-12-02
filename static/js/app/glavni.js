@@ -13012,8 +13012,30 @@ function _openLayerSheet() {
     const el = document.getElementById(map2id[active] || '');
     if (el) el.classList.add('active');
   }
+  _lsPrikazanoSync(active);
   _lsRenderGranice();
   _lsRenderCache();
+}
+
+// Zaglavlje kaže šta je SADA na karti. Kad je prikazana offline karta, nijedna online kartica
+// nije označena — bez ovoga korisnik ne vidi šta je uključeno; kartica vodi na tab Offline.
+function _lsPrikazanoSync(active) {
+  const sub = document.getElementById('ls-prikazano'), off = document.getElementById('ls-aktivna-off');
+  let tekst = '', offIme = '';
+  if (active && active.startsWith('_sqlite_')) {
+    const sl = typeof _sqlLayers !== 'undefined' ? _sqlLayers[parseInt(active.replace('_sqlite_', ''), 10)] : null;
+    offIme = sl ? sl.name : 'offline karta';
+    tekst = 'Prikazano: ' + offIme;
+  } else {
+    const el = document.querySelector('#layer-sheet .layer-opt.active');
+    if (el) {
+      const ime = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent.trim()).join(' ').trim();
+      const izvor = el.querySelector('.lopt-sub')?.textContent.trim() || '';
+      tekst = 'Prikazano: ' + ime + (izvor ? ' · ' + izvor : '');
+    }
+  }
+  if (sub) { const sp = sub.querySelector('span'); if (sp) sp.textContent = tekst || 'Podloge i slojevi'; sub.classList.toggle('na', !!tekst); }
+  if (off) { off.hidden = !offIme; const b = document.getElementById('ls-aktivna-off-ime'); if (b) b.textContent = offIme; }
 }
 
 // Prikaz zauzeća memorije online karata (keširane pločice) + brisanje — u modalu karte
@@ -13027,8 +13049,9 @@ async function _lsRenderCache() {
   if (navigator.storage && navigator.storage.estimate) {
     try { const est = await navigator.storage.estimate(); mbTxt = ` · ≈ ${Math.round((est.usage || 0) / 1048576)} MB ukupno`; } catch(e) {}
   }
+  const broj = typeof _stpBroj === 'function' ? _stpBroj(count) : String(count);
   el.innerHTML = `
-    <div class="lsc-row"><span>💾 Sačuvano za offline: <b>${count.toLocaleString()}</b> pločica${mbTxt}</span>
+    <div class="lsc-row"><span class="lsc-ico"><svg class="ic"><use href="#ic-sacuvaj"/></svg></span><span><b>Sačuvano za offline</b><small>${broj} pločica${mbTxt.replace(' ukupno', ' na uređaju')}</small></span>
       <button type="button" onclick="showCacheMgr()">Upravljaj</button></div>
     <button type="button" class="lsc-teren" onclick="nvDemPreuzmiUi()"><svg class="ic"><use href="#ic-uvezi"/></svg> Preuzmi teren za offline (N.V., nagib, konture)</button>`;
   const box = document.getElementById('ls-cache-box');
@@ -23607,9 +23630,6 @@ function _lsTab(name) {
     const active = p === name;
     btn.setAttribute('aria-selected',String(active));
     pane.style.display = active ? '' : 'none';
-    btn.style.background  = active ? '#1e3a5f' : '#0f172a';
-    btn.style.borderColor = active ? '#334155' : '#1e293b';
-    btn.style.color       = active ? '#e2e8f0' : '#64748b';
   });
   if (name === 'inst') _instUpdateStats();
   if (name === 'offline') _lsRenderSqlite();

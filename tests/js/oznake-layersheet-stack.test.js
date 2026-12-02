@@ -71,6 +71,7 @@ function makeEnv() {
     _activeLayerKey: () => null,
     TL: {},
     _lsRenderGranice: noop,
+    _lsPrikazanoSync: noop,
     _lsRenderCache: noop,
     _lsRenderTem: noop,
     _geojsonLayer: null,

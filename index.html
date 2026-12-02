@@ -5915,7 +5915,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v5.0.11';
+const APP_VER = 'v5.0.12';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -8029,22 +8029,13 @@ function _loadLocalVlake() {
 <!-- Layer switcher bottom sheet -->
 <div id="layer-sheet-bg" onclick="closeLayerSheet()"></div>
 <div id="layer-sheet">
-  <header class="catalog-head"><div><small>Podloge i slojevi</small><h2>Karte na jednom mjestu</h2></div><button type="button" onclick="closeLayerSheet()" aria-label="Zatvori karte">✕</button></header>
+  <header class="catalog-head ls-head"><div><h2>Karte na jednom mjestu</h2><small id="ls-prikazano"><i></i><span>Podloge i slojevi</span></small></div><button type="button" onclick="closeLayerSheet()" aria-label="Zatvori karte">✕</button></header>
   <!-- Sub-tab bar -->
-  <div id="ls-tabs" style="display:flex;gap:4px;margin-bottom:14px;">
-    <button id="ls-tab-karte" onclick="_lsTab('karte')"
-      style="flex:1;padding:7px 4px;background:#1e3a5f;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:13px;font-weight:600;cursor:pointer;">
-      <svg class="ic"><use href="#ic-karta"/></svg> Karte
-    </button>
-    <button type="button" id="ls-tab-offline" onclick="_lsTab('offline')"><svg class="ic"><use href="#ic-arhiva"/></svg> Offline</button>
-    <button id="ls-tab-inst" onclick="_lsTab('inst')"
-      style="flex:1;padding:7px 4px;background:#0f172a;border:1px solid #1e293b;border-radius:6px;color:#64748b;font-size:13px;font-weight:600;cursor:pointer;">
-      <svg class="ic"><use href="#ic-podloga"/></svg> Instalirane
-    </button>
-    <button id="ls-tab-granice" onclick="_lsTab('granice')"
-      style="flex:1;padding:7px 4px;background:#0f172a;border:1px solid #1e293b;border-radius:6px;color:#64748b;font-size:13px;font-weight:600;cursor:pointer;">
-      <svg class="ic"><use href="#ic-slojevi"/></svg> Granice
-    </button>
+  <div id="ls-tabs" role="tablist">
+    <button type="button" id="ls-tab-karte" role="tab" onclick="_lsTab('karte')"><svg class="ic"><use href="#ic-karta"/></svg> Karte</button>
+    <button type="button" id="ls-tab-offline" role="tab" onclick="_lsTab('offline')"><svg class="ic"><use href="#ic-arhiva"/></svg> Offline</button>
+    <button type="button" id="ls-tab-inst" role="tab" onclick="_lsTab('inst')"><svg class="ic"><use href="#ic-podloga"/></svg> Instalirane</button>
+    <button type="button" id="ls-tab-granice" role="tab" onclick="_lsTab('granice')"><svg class="ic"><use href="#ic-slojevi"/></svg> Granice</button>
   </div>
 
   <div id="ls-pane-offline" style="display:none;">
@@ -8055,6 +8046,8 @@ function _loadLocalVlake() {
   </div>
   <!-- Tab: Karte -->
   <div id="ls-pane-karte">
+    <button type="button" id="ls-aktivna-off" class="ls-aktivna-off" hidden onclick="_lsTab('offline')"><span class="ls-ao-ico"><svg class="ic"><use href="#ic-arhiva"/></svg></span><span class="ls-ao-txt"><small>Prikazana offline karta</small><b id="ls-aktivna-off-ime"></b></span><span class="ls-ao-go">Offline ›</span></button>
+    <div class="ls-sec-t">Podloga <span>online, sa kešom</span></div>
     <div class="layer-grid" id="ls-basemap-grid">
       <button class="layer-opt" id="lo-topo" onclick="setLayer('⛰ Topo')">
         <span class="layer-ico"><svg class="ic"><use href="#ic-podloga"/></svg></span>Topo<span class="lopt-sub">OpenTopoMap</span>
@@ -8072,20 +8065,6 @@ function _loadLocalVlake() {
         <span class="layer-ico"><svg class="ic"><use href="#ic-uglomjer"/></svg></span>Nagib<span class="lopt-sub">Topo + nagibi</span>
       </button>
     </div>
-    <p class="ls-online-note">Bez interneta online podloge prikazuju samo ranije pregledane dijelove — za cijelo područje koristi tab <b>Offline</b>.</p>
-    <!-- Zauzeće memorije online karata — ispod podloga, jer se rijetko gleda -->
-    <div id="ls-cache-box" hidden>
-      <div id="ls-cache-info"></div>
-    </div>
-    <!-- Prikaz za slabije telefone: lagani prikaz gasi blur pozadine i animacije, manji tile budžet -->
-    <div id="ls-render-mode" style="margin-top:12px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-      <label for="render-mode-sel" style="font-size:12px;color:#94a3b8;">⚡ Brzina prikaza</label>
-      <select id="render-mode-sel" onchange="DendroRender.setMode(this.value)" style="flex:1;min-width:150px;min-height:44px;padding:6px 10px;background:#0f172a;border:1px solid #374151;border-radius:8px;color:#e2e8f0;font-size:13px;">
-        <option value="auto">Automatski (prati trzanje)</option>
-        <option value="lite">Lagani — za slabiji telefon</option>
-        <option value="full">Puni prikaz</option>
-      </select>
-    </div>
     <!-- Granice odjela — sakriven dok nema podataka -->
     <div id="ls-granice-row" style="display:none;margin-top:10px;">
       <div class="layer-grid" style="grid-template-columns:1fr;">
@@ -8095,13 +8074,25 @@ function _loadLocalVlake() {
       </div>
     </div>
 
-    <!-- Učitaj offline kartu -->
-    <div style="margin-top:14px;">
-      <button onclick="closeLayerSheet();showSqlMapModal();"
-        style="width:100%;padding:10px;background:#1e3a5f;border:1px dashed #334155;border-radius:8px;color:#94a3b8;font-size:12px;cursor:pointer;">
-        <svg class="ic"><use href="#ic-folder"/></svg> Dodaj / upravljaj offline kartama
-      </button>
+    <p class="ls-online-note"><svg class="ic"><use href="#ic-arhiva"/></svg><span>Bez interneta online podloge prikazuju samo ranije pregledane dijelove — za cijelo područje koristi tab <b>Offline</b>.</span></p>
+    <div class="ls-sec-t">Na uređaju</div>
+    <!-- Zauzeće memorije online karata — ispod podloga, jer se rijetko gleda -->
+    <div id="ls-cache-box" hidden>
+      <div id="ls-cache-info"></div>
     </div>
+    <!-- Prikaz za slabije telefone: lagani prikaz gasi blur pozadine i animacije, manji tile budžet -->
+    <div id="ls-render-mode">
+      <label for="render-mode-sel"><svg class="ic"><use href="#ic-brzo"/></svg><span><b>Brzina prikaza</b><small>Lagani štedi baterije i slabiji telefon</small></span></label>
+      <select id="render-mode-sel" onchange="DendroRender.setMode(this.value)">
+        <option value="auto">Automatski</option>
+        <option value="lite">Lagani</option>
+        <option value="full">Puni prikaz</option>
+      </select>
+    </div>
+    <!-- Učitaj offline kartu -->
+    <button type="button" class="ls-sql-dugme" onclick="closeLayerSheet();showSqlMapModal();">
+      <svg class="ic"><use href="#ic-folder"/></svg> Dodaj ili upravljaj offline kartama
+    </button>
 
 
   </div>

@@ -12,7 +12,7 @@ code+="\nconst APP_VER='v"+APP_VERSION+"';"
 code+='''
 let pickerClicks=0;
 const _openVlakaPicker=()=>{pickerClicks++},_schedKolegeFullSync=()=>{};
-const _ovlState={},_wbOn=false,_instUpdateStats=()=>{},_lsRenderSqlite=()=>{},_activeLayerKey=()=>'',_lsRenderGranice=()=>{},_lsRenderCache=()=>{},_lsRenderTem=()=>{};
+const _ovlState={},_wbOn=false,_instUpdateStats=()=>{},_lsRenderSqlite=()=>{},_activeLayerKey=()=>'',_lsRenderGranice=()=>{},_lsPrikazanoSync=()=>{},_lsRenderCache=()=>{},_lsRenderTem=()=>{};
 function uiProjectShow(){document.querySelector('#fixture-project').style.display='block';}
 window.fixtureReady=(async()=>{
  _OL.loadQueue=()=>[]; // izolovan projekat bez reda slanja iz osnovnog Server testa
