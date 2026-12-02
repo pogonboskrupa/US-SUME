@@ -477,7 +477,7 @@ public class MainActivity extends Activity {
 
     class UpdateBridge {
         private static final String RELEASES_URL =
-                "https://api.github.com/repos/pogonboskrupa/US-SUME/releases?per_page=1";
+                "https://api.github.com/repos/pogonboskrupa/US-SUME/releases?per_page=20";
         // Rezerva kad API odbije: github.com web feed nije pod API limitom
         // (60 zahtjeva/h po IP-u bez prijave — na mobilnoj mreži IP dijeli mnogo
         // korisnika, pa API zna vratiti 403 iako veza radi). Uključuje i prerelease.
@@ -774,9 +774,24 @@ public class MainActivity extends Activity {
                     int n;
                     while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
                 }
-                // /releases (lista) vraća JSON NIZ — uzmi prvi (najnoviji) element.
+                // /releases (lista) vraća JSON NIZ. Redoslijed liste NIJE pouzdan
+                // (draft i stariji release znaju doći prvi, a svježe objavljen kasniti
+                // u keširanom odgovoru) pa se bira NAJVIŠA verzija, ne prvi element.
                 org.json.JSONArray arr = new org.json.JSONArray(bos.toString("UTF-8"));
-                return arr.length() > 0 ? arr.getJSONObject(0) : null;
+                org.json.JSONObject najbolji = null;
+                String najboljaVer = "";
+                for (int i = 0; i < arr.length(); i++) {
+                    org.json.JSONObject r = arr.getJSONObject(i);
+                    if (r.optBoolean("draft", false)) continue;
+                    String t = r.optString("tag_name", "");
+                    if (t.startsWith("v")) t = t.substring(1);
+                    if (t.isEmpty()) continue;
+                    if (najbolji == null || jeNovija(t, najboljaVer)) {
+                        najbolji = r;
+                        najboljaVer = t;
+                    }
+                }
+                return najbolji;
             } finally {
                 c.disconnect();
             }

@@ -5350,3 +5350,9 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 
 ### Moja lokacija — prvi red kompaktniji, prekidač sa tirkiznim obrisom (v5.0.13)
 - Na zahtjev: lijevi blok (tačka, naslov 13 px, status 11 px) je manji i sam se skuplja (`min-width:0`), Prati me i Centriraj su 60×48 (bilo 54×44), a GPS prekidač je 54×30 sa 2 px tirkiznim obrisom (`#2dd4bf`) i u isključenom stanju (tamna ispuna) i u uključenom (ispuna `#14b8a6`, sjaj). Dnevna tema koristi tamniji tirkiz (`#0f766e`/`#0d9488`) zbog kontrasta. Samo CSS na kraju `field-design.css`; ID-jevi i handleri isti. Izmjereno na 360/390 px: nijedan element ne prelazi rub reda. Test: `tests/js/loc-prvi-red.test.js`. Na stvarnom telefonu nije gledano.
+
+### Ažuriranje nije vidjelo novu verziju — bira se najviša, ne prva (v5.0.14)
+- Prijava: telefon na v5.0.12 piše "nema nove verzije" iako je v5.0.13 objavljen (APK `uploaded`, `releases/latest` = v5.0.13). `UpdateBridge` je čitao `/releases?per_page=1` i uzimao PRVI element, a redoslijed te liste nije pouzdan: u repou postoje stari draftovi (`v4.8.5`, `v4.6.4`) koji dolaze prvi, a svježe objavljen release zna kasniti u keširanom odgovoru. Uzrok na telefonu NIJE potvrđen (ne vidi se šta je njegov odgovor vratio), ali čitanje "prvi element = najnoviji" je pogrešna pretpostavka.
+- Sad: `per_page=20`, draftovi se preskaču, bira se NAJVIŠA verzija preko `jeNovija`. JS provjera u `glavni.js` (`_checkLatestVersion`) i feed/stalni link rezerve nisu mijenjani.
+- **Telefon na ≤ v5.0.13 ima stari kod** i ovo ne vidi: jednom ručno preuzeti APK preko stalnog linka (`https://github.com/pogonboskrupa/US-SUME/releases/latest/download/app-debug.apk`, Meni → Preuzmi APK fajl ili pregledniku), od v5.0.14 nadalje ažuriranje radi kroz aplikaciju.
+- Test: `tests/js/apk-provjera-najviša-verzija.test.js` (struktura izvora; Java se iz sandboxa ne kompajlira — CI je jedini kompajler).

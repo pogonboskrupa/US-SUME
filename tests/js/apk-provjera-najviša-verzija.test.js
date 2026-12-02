@@ -1,0 +1,10 @@
+const fs = require('fs');
+const j = fs.readFileSync(__dirname + '/../../android/app/src/main/java/ba/spd/uss/vlake/MainActivity.java', 'utf8');
+let ok = 0, fail = 0;
+const t = (n, c) => { if (c) ok++; else { fail++; console.log('FAIL', n); } };
+t('traži 20 objava, ne jednu', /releases\?per_page=20"/.test(j));
+t('preskače draft', /optBoolean\("draft", false\)\) continue;/.test(j));
+t('bira najvišu verziju preko jeNovija', /jeNovija\(t, najboljaVer\)/.test(j));
+t('ne uzima slijepo prvi element', !/arr\.length\(\) > 0 \? arr\.getJSONObject\(0\) : null/.test(j));
+console.log(ok + ' prošlo, ' + fail + ' palo');
+process.exit(fail ? 1 : 0);
