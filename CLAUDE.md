@@ -5360,3 +5360,6 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 ### Dodaj fajl → SHP: izbornik fajlova zasivljavao .shp/.prj (v5.0.15)
 - Prijava: "dodaj shapefile ne radi". Čitanje (`_layerReadShp`, shapefile 0.6.6, proj4) je provjereno u Nodeu i prolazi (`meni-kamera-shp.test.js`), pa uzrok nije u konverziji. Sumnja (NA UREĐAJU NEPOTVRĐENO): `<input accept=".shp,.dbf,.prj,…">` — Android WebView `createIntent()` pretvara ekstenzije u MIME filtere, a `.shp`/`.prj` nemaju MIME tip, pa ih sistemski izbornik prikaže zasivljene. KML radi jer ima poznat MIME.
 - Sad SHP input nema `accept`; vrstu provjerava JS (traži `.shp`, poruka "Izaberi .shp zajedno s pratećim fajlovima"). Ako i dalje ne radi, tačnu poruku greške čitati iz statusa u prozoru "Dodaj fajl na kartu". Test: `tests/js/shp-bez-accept.test.js`.
+
+### Verzije — nastavak od v5.2.0 (dogovor 2026-12-03)
+- Sljedeće izdanje je **v5.2.0** (v5.0.15 je bila greška šeme: trebalo je v5.1.0). Dalje važi isto pravilo: treća cifra raste 0→9, pa se druga poveća za 1 i treća vrati na 0 (v5.2.9 → v5.3.0). `versionCode` ostaje +1 (sljedeći 889).
