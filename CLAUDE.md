@@ -5356,3 +5356,7 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 - Sad: `per_page=20`, draftovi se preskaču, bira se NAJVIŠA verzija preko `jeNovija`. JS provjera u `glavni.js` (`_checkLatestVersion`) i feed/stalni link rezerve nisu mijenjani.
 - **Telefon na ≤ v5.0.13 ima stari kod** i ovo ne vidi: jednom ručno preuzeti APK preko stalnog linka (`https://github.com/pogonboskrupa/US-SUME/releases/latest/download/app-debug.apk`, Meni → Preuzmi APK fajl ili pregledniku), od v5.0.14 nadalje ažuriranje radi kroz aplikaciju.
 - Test: `tests/js/apk-provjera-najviša-verzija.test.js` (struktura izvora; Java se iz sandboxa ne kompajlira — CI je jedini kompajler).
+
+### Dodaj fajl → SHP: izbornik fajlova zasivljavao .shp/.prj (v5.0.15)
+- Prijava: "dodaj shapefile ne radi". Čitanje (`_layerReadShp`, shapefile 0.6.6, proj4) je provjereno u Nodeu i prolazi (`meni-kamera-shp.test.js`), pa uzrok nije u konverziji. Sumnja (NA UREĐAJU NEPOTVRĐENO): `<input accept=".shp,.dbf,.prj,…">` — Android WebView `createIntent()` pretvara ekstenzije u MIME filtere, a `.shp`/`.prj` nemaju MIME tip, pa ih sistemski izbornik prikaže zasivljene. KML radi jer ima poznat MIME.
+- Sad SHP input nema `accept`; vrstu provjerava JS (traži `.shp`, poruka "Izaberi .shp zajedno s pratećim fajlovima"). Ako i dalje ne radi, tačnu poruku greške čitati iz statusa u prozoru "Dodaj fajl na kartu". Test: `tests/js/shp-bez-accept.test.js`.
