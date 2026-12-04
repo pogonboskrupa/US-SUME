@@ -112,11 +112,13 @@ t('most se pita SAMO JEDNOM po pozivu (paket ostaje pending do ack-a)', () => {
 console.log('_crashCheck — dopuna oporavljenog snimanja iz native bafera:');
 
 const SRC_CRASH = [
+  extractFn('dst'),
   extractFn('_nativeBufUzmi'),
   extractFn('_nativeRijetko'),
   extractFn('_crashClearVlaka'),
   extractFn('_crashClearTrag'),
   extractFn('_crashCheck'),
+  extractFn('_tragKrajIzSnimka'), 'function _nativeJournalSiroce() { return false; }',
   extractFn('_recoverVlakaSnapshot'),
   extractFn('_saveLocalVlake'),
   extractFn('_nativeBufPotvrdi'),

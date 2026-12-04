@@ -89,15 +89,6 @@ async function _fieldMakeBackup() {
   const stable=JSON.parse(JSON.stringify(data));
   return {data:stable,sha256:await _fieldChecksum(stable)};
 }
-async function fieldExportBackup() {
-  try {
-    const copy=await _fieldMakeBackup(),a=document.createElement('a');
-    a.href=URL.createObjectURL(new Blob([JSON.stringify(copy)],{type:'application/json'}));
-    a.download='US-SUME-projekat-'+copy.data.scope.id+'-'+Date.now()+'.json';a.click();
-    setTimeout(()=>URL.revokeObjectURL(a.href),30000);
-    showToast('✓ Kopija pripremljena — sačuvaj fajl izvan aplikacije');
-  }catch(e){showToast('⚠ Izvoz nije uspio: '+e.message);}
-}
 async function _fieldValidateBackup(copy) {
   const d=copy?.data;
   if(d?.format!=='US-SUME-project-backup' || d.schema!==1 || d.uid!==sbUser?.id || !d.scope?.id || d.scope.project?.id!==d.scope.id)

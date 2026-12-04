@@ -38,38 +38,38 @@ async def main():
     await page.set_viewport_size({'width':w,'height':h});await page.evaluate('(t)=>document.documentElement.dataset.fieldTheme=t',theme)
     for state in ['normal','record','paused']:
      await page.evaluate('(s)=>{document.getElementById("rec-banner").classList.toggle("show",s!=="normal");document.getElementById("rec-banner").classList.toggle("paused",s==="paused");tick(35)}',state);await page.wait_for_timeout(350)
-     nav=await page.locator('#tacka-nav-panel').bounding_box();ab=await page.locator('#action-bar').bounding_box()
+     nav=await page.locator('#ex-fab').bounding_box();ab=await page.locator('#action-bar').bounding_box()
      assert nav and nav['y']>=54 and nav['y']+nav['height']<=ab['y']-6,(w,h,state,nav,ab)
      if state!='normal':
       rec=await page.locator('#rec-banner').bounding_box();assert nav['y']+nav['height']<=rec['y']-6,(w,h,state,nav,rec)
      if await page.locator('#explorer-top').is_visible():
       top=await page.locator('#explorer-top').bounding_box();assert top['y']+top['height']+6<=nav['y'],(w,h,state,top,nav)
-     assert await page.evaluate('document.getElementById("tacka-nav-panel").scrollWidth<=document.getElementById("tacka-nav-panel").clientWidth')
+     assert await page.evaluate('document.getElementById("ex-fab").scrollWidth<=document.getElementById("ex-fab").clientWidth')
      await page.locator('#ab-pauza').click();assert await page.evaluate('calls.includes("record-pause")')
      await page.screenshot(path=str(out/f'overlays-237-{theme}-{w}x{h}-{state}.png'))
   await page.set_viewport_size({'width':390,'height':800});await page.evaluate('tick(20)');target=await page.evaluate('Explorer.destination')
   # Nitiži modal mora dobiti čitav dodirni sloj; kamera/cilj se vraćaju tek po zatvaranju.
   for name in ['ab-loc-popup','ab-izmjeri-menu','mjtrg-dropdown','krak-izbor','trag-quick-meta','guide-choice-modal']:
    await page.evaluate('(id)=>document.getElementById(id).style.display="flex"',name);await page.wait_for_timeout(100)
-   assert not await page.locator('#tacka-nav-panel').is_visible(),name
+   assert not await page.locator('#ex-fab').is_visible(),name
    assert not await page.locator('#explorer-top').is_visible(),name
    assert not await page.evaluate('!!document.querySelector(".ex-world")'),name
    assert await page.evaluate('Explorer.destination')==target
    assert await page.evaluate('map.dragging.enabled()'),name
    await page.evaluate('(id)=>document.getElementById(id).style.display="none"',name);await page.wait_for_timeout(350)
-   assert await page.locator('#tacka-nav-panel').is_visible(),name
+   assert await page.locator('#ex-fab').is_visible(),name
    assert await page.evaluate('Explorer.following'),name
   # Dva otvorena/nested prozora: zatvaranje prvog ne otkriva Explorer ispod drugog.
   await page.evaluate('document.getElementById("krak-izbor").style.display="block";showGuideChoice()');await page.wait_for_timeout(100)
-  await page.evaluate('closeGuideChoice()');await page.wait_for_timeout(100);assert not await page.locator('#tacka-nav-panel').is_visible()
-  await page.evaluate('_krakIzborClose()');await page.wait_for_timeout(350);assert await page.locator('#tacka-nav-panel').is_visible()
+  await page.evaluate('closeGuideChoice()');await page.wait_for_timeout(100);assert not await page.locator('#ex-fab').is_visible()
+  await page.evaluate('_krakIzborClose()');await page.wait_for_timeout(350);assert await page.locator('#ex-fab').is_visible()
   # Tab/stop ili checkbox ne smiju biti pregazeni zakašnjelim zatvaranjem modala.
-  await page.evaluate('showGuideChoice();switchTab("projekat");closeGuideChoice()');await page.wait_for_timeout(350);assert not await page.locator('#tacka-nav-panel').is_visible()
+  await page.evaluate('showGuideChoice();switchTab("projekat");closeGuideChoice()');await page.wait_for_timeout(350);assert not await page.locator('#ex-fab').is_visible()
   await page.evaluate('switchTab("karta");Explorer.setExplorerEnabled(false);showGuideChoice();closeGuideChoice()');await page.wait_for_timeout(350)
   assert not await page.locator('#ex-follow').is_checked();assert not await page.evaluate('Explorer.following');assert await page.evaluate('map.dragging.enabled()')
-  await page.evaluate('showGuideChoice();stopTackaNav();closeGuideChoice()');await page.wait_for_timeout(350);assert not await page.locator('#tacka-nav-panel').is_visible()
+  await page.evaluate('showGuideChoice();stopTackaNav();closeGuideChoice()');await page.wait_for_timeout(350);assert not await page.locator('#ex-fab').is_visible()
   # Explorer se ne aktivira bez Vodi me; trag ne dobiva lažne tačke/izmjene.
-  await page.evaluate('Explorer.setExplorerEnabled(true)');assert not await page.evaluate('Explorer.active');assert not await page.locator('#tacka-nav-panel').is_visible()
+  await page.evaluate('Explorer.setExplorerEnabled(true)');assert not await page.evaluate('Explorer.active');assert not await page.locator('#ex-fab').is_visible()
   await page.evaluate('_tragRegistry=[{id:"nav",name:"Terenski trag",pts:[[44.89,16],[44.9,16],[44.905,16.01]],visible:false}];window.traceBefore=JSON.stringify(_tragRegistry);_tragRegVodi("nav")');await page.wait_for_timeout(350)
   assert await page.evaluate('Explorer.destination.la===44.9&&Explorer.destination.lo===16&&_tacke.length===2&&JSON.stringify(_tragRegistry)===traceBefore')
   await page.evaluate('stopTackaNav();lastP=null;_tragRegVodi("nav")');assert await page.evaluate('Explorer.destination.la===44.89')

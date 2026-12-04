@@ -57,7 +57,8 @@ public class MapDownloadsTest {
  }
 
  private android.app.Notification waitNotice(Context c,String content) throws Exception {
-  long end=System.currentTimeMillis()+10000;String last="";
+  // Hladan CI emulator zna zadržati obavijest u "Pripremam preuzimanje…" duže od 30 s (v5.0.12: pao samo tu, prošao na v5.0.11 sa istim kodom).
+  long end=System.currentTimeMillis()+75000;String last="";
   do{last="";for(android.service.notification.StatusBarNotification n:c.getSystemService(android.app.NotificationManager.class).getActiveNotifications()){
    String text=String.valueOf(n.getNotification().extras.getCharSequence(android.app.Notification.EXTRA_TEXT));last+=n.getId()+":"+text+"; ";
    if(n.getId()==MapDownloadService.NOTICE&&text.contains(content))return n.getNotification();}

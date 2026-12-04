@@ -8,6 +8,7 @@ import android.app.Notification;
 import android.app.PendingIntent;
 import android.content.ContentValues;
 import android.content.Intent;
+import android.content.pm.PackageInstaller;
 import android.content.pm.PackageManager;
 import android.net.Uri;
 import android.os.Build;
@@ -52,6 +53,7 @@ import android.content.IntentFilter;
 import java.io.BufferedReader;
 import java.io.ByteArrayOutputStream;
 import java.io.File;
+import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.FileReader;
 import java.io.IOException;
@@ -475,7 +477,7 @@ public class MainActivity extends Activity {
 
     class UpdateBridge {
         private static final String RELEASES_URL =
-                "https://api.github.com/repos/pogonboskrupa/US-SUME/releases?per_page=1";
+                "https://api.github.com/repos/pogonboskrupa/US-SUME/releases?per_page=20";
         // Rezerva kad API odbije: github.com web feed nije pod API limitom
         // (60 zahtjeva/h po IP-u bez prijave — na mobilnoj mreži IP dijeli mnogo
         // korisnika, pa API zna vratiti 403 iako veza radi). Uključuje i prerelease.
@@ -772,9 +774,24 @@ public class MainActivity extends Activity {
                     int n;
                     while ((n = is.read(buf)) > 0) bos.write(buf, 0, n);
                 }
-                // /releases (lista) vraća JSON NIZ — uzmi prvi (najnoviji) element.
+                // /releases (lista) vraća JSON NIZ. Redoslijed liste NIJE pouzdan
+                // (draft i stariji release znaju doći prvi, a svježe objavljen kasniti
+                // u keširanom odgovoru) pa se bira NAJVIŠA verzija, ne prvi element.
                 org.json.JSONArray arr = new org.json.JSONArray(bos.toString("UTF-8"));
-                return arr.length() > 0 ? arr.getJSONObject(0) : null;
+                org.json.JSONObject najbolji = null;
+                String najboljaVer = "";
+                for (int i = 0; i < arr.length(); i++) {
+                    org.json.JSONObject r = arr.getJSONObject(i);
+                    if (r.optBoolean("draft", false)) continue;
+                    String t = r.optString("tag_name", "");
+                    if (t.startsWith("v")) t = t.substring(1);
+                    if (t.isEmpty()) continue;
+                    if (najbolji == null || jeNovija(t, najboljaVer)) {
+                        najbolji = r;
+                        najboljaVer = t;
+                    }
+                }
+                return najbolji;
             } finally {
                 c.disconnect();
             }
@@ -862,17 +879,113 @@ public class MainActivity extends Activity {
                 } catch (Exception ignored) {}
                 return;
             }
+            // Instalacija kroz PackageInstaller sesiju: na Androidu 12+ sistem smije preskočiti
+            // potvrdu (USER_ACTION_NOT_REQUIRED) kad je ova aplikacija instalater prethodne verzije.
+            // To je samo ZAHTJEV — sistem/proizvođač smije i dalje tražiti potvrdu (vidi primac).
             try {
-                Uri uri = FileProvider.getUriForFile(MainActivity.this,
-                        getPackageName() + ".fileprovider", apk);
-                Intent intent = new Intent(Intent.ACTION_VIEW);
-                intent.setDataAndType(uri, "application/vnd.android.package-archive");
-                intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
-                startActivity(intent);
-                napredak("instalacija", v, v, ver,
-                        "Potvrdi \"Instaliraj\" u Android prozoru. Aplikacija se zatim sama zatvori i otvori novu verziju.");
+                instalirajSesijom(apk, ver);
             } catch (Exception e) {
-                napredak("greska", v, v, ver, "Ne mogu otvoriti Android instalaciju: " + e.getClass().getSimpleName());
+                // Rezerva: stari tok preko sistemskog instalatera paketa.
+                try {
+                    Uri uri = FileProvider.getUriForFile(MainActivity.this,
+                            getPackageName() + ".fileprovider", apk);
+                    Intent intent = new Intent(Intent.ACTION_VIEW);
+                    intent.setDataAndType(uri, "application/vnd.android.package-archive");
+                    intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION | Intent.FLAG_ACTIVITY_NEW_TASK);
+                    startActivity(intent);
+                    napredak("instalacija", v, v, ver,
+                            "Potvrdi \"Instaliraj\" u Android prozoru. Aplikacija se zatim sama zatvori i otvori novu verziju.");
+                } catch (Exception e2) {
+                    napredak("greska", v, v, ver, "Ne mogu otvoriti Android instalaciju: " + e2.getClass().getSimpleName());
+                }
+            }
+        }
+
+        private static final String AKCIJA_INSTALACIJA = "ba.spd.uss.vlake.INSTALL_RESULT";
+        private BroadcastReceiver instalacijaPrimac;
+
+        private void instalirajSesijom(File apk, String ver) throws IOException {
+            final long v = apk.length();
+            PackageInstaller pi = getPackageManager().getPackageInstaller();
+            PackageInstaller.SessionParams params =
+                    new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+            params.setAppPackageName(getPackageName());
+            params.setSize(v);
+            if (Build.VERSION.SDK_INT >= 31) {
+                params.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+            }
+            int id = pi.createSession(params);
+            PackageInstaller.Session session = null;
+            try {
+                session = pi.openSession(id);
+                try (InputStream in = new FileInputStream(apk);
+                     OutputStream out = session.openWrite("app-debug.apk", 0, v)) {
+                    byte[] buf = new byte[65536];
+                    int n;
+                    while ((n = in.read(buf)) > 0) out.write(buf, 0, n);
+                    session.fsync(out);
+                }
+                registrujPrimaoca(ver, v);
+                Intent i = new Intent(AKCIJA_INSTALACIJA).setPackage(getPackageName());
+                // MUTABLE: instalater u intent upisuje status i EXTRA_INTENT. Intent je eksplicitan (setPackage).
+                int flags = PendingIntent.FLAG_UPDATE_CURRENT
+                        | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+                PendingIntent pe = PendingIntent.getBroadcast(MainActivity.this, id, i, flags);
+                napredak("instalacija", v, v, ver,
+                        "Instalacija je u toku. Ako Android zatraži potvrdu, potvrdi je. Aplikacija se zatim sama zatvori i otvori novu verziju.");
+                session.commit(pe.getIntentSender());
+            } catch (IOException | RuntimeException e) {
+                if (session != null) { try { session.abandon(); } catch (Exception ignored) {} }
+                odjaviPrimaoca();
+                throw e instanceof IOException ? (IOException) e : new IOException(e);
+            } finally {
+                if (session != null) session.close();
+            }
+        }
+
+        private void registrujPrimaoca(final String ver, final long v) {
+            odjaviPrimaoca();
+            instalacijaPrimac = new BroadcastReceiver() {
+                @Override public void onReceive(Context ctx, Intent in) {
+                    int status = in.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
+                    if (status == PackageInstaller.STATUS_PENDING_USER_ACTION) {
+                        // Sistem ili proizvođač traži potvrdu uprkos zahtjevu — pokaži njegov dijalog.
+                        Intent potvrda = Build.VERSION.SDK_INT >= 33
+                                ? in.getParcelableExtra(Intent.EXTRA_INTENT, Intent.class)
+                                : in.getParcelableExtra(Intent.EXTRA_INTENT);
+                        if (potvrda != null) {
+                            potvrda.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+                            try { startActivity(potvrda); } catch (Exception e) {
+                                napredak("greska", v, v, ver, "Ne mogu otvoriti potvrdu instalacije: " + e.getClass().getSimpleName());
+                            }
+                        }
+                        return;
+                    }
+                    odjaviPrimaoca();
+                    if (status == PackageInstaller.STATUS_SUCCESS) return;
+                    String msg = in.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
+                    if (status == PackageInstaller.STATUS_FAILURE_ABORTED) {
+                        napredak("greska", v, v, ver, "Instalacija je otkazana.");
+                    } else if (status == PackageInstaller.STATUS_FAILURE_BLOCKED) {
+                        napredak("greska", v, v, ver, "Android je blokirao instalaciju" + (msg != null ? ": " + msg : "")
+                                + ". U postavkama telefona dozvoli instalaciju za ovu aplikaciju.");
+                    } else {
+                        napredak("greska", v, v, ver, "Instalacija nije uspjela" + (msg != null ? ": " + msg : "") + ".");
+                    }
+                }
+            };
+            IntentFilter f = new IntentFilter(AKCIJA_INSTALACIJA);
+            if (Build.VERSION.SDK_INT >= 33) {
+                registerReceiver(instalacijaPrimac, f, Context.RECEIVER_NOT_EXPORTED);
+            } else {
+                registerReceiver(instalacijaPrimac, f);
+            }
+        }
+
+        private void odjaviPrimaoca() {
+            if (instalacijaPrimac != null) {
+                try { unregisterReceiver(instalacijaPrimac); } catch (Exception ignored) {}
+                instalacijaPrimac = null;
             }
         }
 
