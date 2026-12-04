@@ -27079,13 +27079,8 @@ function _msrSetMode(m) {
   // Karta mora odmah pokazati novi način (zatvoren poligon za površinu).
   if (_msrPts.length) _msrRedraw();
   _msrUpdPanel();
-  const hints = {
-    dist:  'Tapni tačke na karti — mjeri se ukupna dužina.',
-    area:  'Tapni bar 3 tačke — površina se zatvara sama.',
-    nagib: 'Tapni 2 tačke — nagib se računa sam.'
-  };
   const hint = document.getElementById('msr-hint');
-  if (hint) hint.textContent = _msrOn ? hints[m] : hints[m];
+  if (hint) hint.textContent = _msrHintTxt(m);
   // "Crtaj" nema smisla za nagib (fiksno 2 tačke, ne kontinuiran niz) — sakrij i isključi
   const drawRow = document.getElementById('msr-draw-row');
   if (drawRow) drawRow.style.display = (m === 'nagib') ? 'none' : '';
@@ -27096,6 +27091,142 @@ function _msrSetMode(m) {
   }
 }
 
+
+// ── Desktop (miš + tastatura) ────────────────────────────────────────────
+// Dodirni tok (nišan u centru + "Dodaj tačku") ostaje isti. Uz miš: klik
+// označava poziciju, gumica pokazuje dužinu segmenta/ukupno/površinu do
+// kursora prije nego što se klikne, a tastatura vodi tok (Enter/Esc/Backspace).
+function _msrDesktop() {
+  try { return !!(window.matchMedia && matchMedia('(hover:hover) and (pointer:fine)').matches); }
+  catch (e) { return false; }
+}
+function _msrHintTxt(m) {
+  if (_msrDesktop()) {
+    return ({
+      dist:  'Klikni na kartu da označiš poziciju · Enter ili dvoklik završava · Backspace poništava zadnju · Esc prekida.',
+      area:  'Klikni bar 3 pozicije — površina se zatvara sama · Enter ili dvoklik završava · Backspace poništava zadnju.',
+      nagib: 'Klikni 2 pozicije — nagib se računa sam · Backspace poništava zadnju · Esc prekida.'
+    })[m] || 'Klikni na kartu.';
+  }
+  return ({
+    dist:  'Tapni tačke na karti — mjeri se ukupna dužina.',
+    area:  'Tapni bar 3 tačke — površina se zatvara sama.',
+    nagib: 'Tapni 2 tačke — nagib se računa sam.'
+  })[m] || 'Tapni tačke.';
+}
+let _msrGum = null, _msrGumTip = null, _msrGumRaf = 0, _msrGumLL = null;
+function _msrGumUkloni() {
+  if (_msrGumRaf) { cancelAnimationFrame(_msrGumRaf); _msrGumRaf = 0; }
+  _msrGumLL = null;
+  try { if (_msrGum) map.removeLayer(_msrGum); } catch (e) {}
+  try { if (_msrGumTip) map.removeLayer(_msrGumTip); } catch (e) {}
+  _msrGum = null; _msrGumTip = null;
+}
+// Tekst uz kursor: segment, ukupno (dist) ili površina (area) kad bi se kliknulo ovdje.
+function _msrGumTekst(ll) {
+  const pts = _msrPts, n = pts.length;
+  const z = pts[n - 1];
+  const seg = _msrHaversine(z.lat, z.lng, ll.lat, ll.lng);
+  if (_msrMode === 'nagib') {
+    return '+' + _msrFmt(seg); // visina kursora se ne čita (bez mrežnog poziva po pokretu)
+  }
+  let ukupno = seg;
+  for (let i = 0; i < n - 1; i++) ukupno += _msrHaversine(pts[i].lat, pts[i].lng, pts[i + 1].lat, pts[i + 1].lng);
+  let t = '+' + _msrFmt(seg);
+  if (_msrMode === 'area') {
+    if (n >= 2) t += ' · ' + fmtHa(_msrPoligonPovrsina(pts.concat([{ lat: ll.lat, lng: ll.lng }])) / 10000);
+  } else {
+    t += ' · ukupno ' + _msrFmt(ukupno);
+  }
+  return t;
+}
+function _msrGumOsvjezi() {
+  _msrGumRaf = 0;
+  const ll = _msrGumLL;
+  if (!_msrOn || !ll || !_msrPts.length) { _msrGumUkloni(); return; }
+  if (_msrMode === 'nagib' && _msrPts.length >= 2) { _msrGumUkloni(); return; }
+  const z = _msrPts[_msrPts.length - 1];
+  const linija = [[z.lat, z.lng], [ll.lat, ll.lng]];
+  if (_msrMode === 'area' && _msrPts.length >= 2) linija.push([_msrPts[0].lat, _msrPts[0].lng]);
+  if (!_msrGum) {
+    _msrGum = L.polyline(linija, { color: _msrColor, weight: 2, dashArray: '6 6', opacity: 0.9, interactive: false, pane: 'tragMsrLines' }).addTo(map);
+    _msrGumTip = L.tooltip({ permanent: true, direction: 'right', offset: [14, 0], className: 'msr-gum-tip', interactive: false });
+  } else {
+    _msrGum.setLatLngs(linija);
+  }
+  _msrGumTip.setLatLng(ll).setContent(_msrGumTekst(ll));
+  if (!map.hasLayer(_msrGumTip)) _msrGumTip.addTo(map);
+}
+function _msrMapMouseMove(e) {
+  if (!_msrOn || !_msrPts.length) return;
+  _msrGumLL = e.latlng;
+  if (!_msrGumRaf) _msrGumRaf = requestAnimationFrame(_msrGumOsvjezi);
+}
+function _msrMapMouseOut() { _msrGumUkloni(); }
+// Tipke važe samo dok traje mjerenje i ne dok se kuca u polje.
+function _msrKey(e) {
+  if (!_msrOn || e.altKey || e.metaKey) return;
+  const t = e.target;
+  if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ''))) return;
+  if (e.key === 'Enter') { e.preventDefault(); msrStop(); }
+  else if (e.key === 'Escape') { e.preventDefault(); msrStop(true); _msrGumUkloni(); }
+  else if (e.key === 'Backspace' || ((e.ctrlKey) && (e.key === 'z' || e.key === 'Z'))) { e.preventDefault(); msrUndo(); }
+}
+let _msrDesktopAktivan = false;
+function _msrDesktopUkljuci() {
+  if (_msrDesktopAktivan) return;
+  _msrDesktopAktivan = true;
+  document.addEventListener('keydown', _msrKey);
+  if (_msrDesktop()) {
+    map.on('mousemove', _msrMapMouseMove);
+    map.on('mouseout', _msrMapMouseOut);
+  }
+}
+function _msrDesktopIskljuci() {
+  if (!_msrDesktopAktivan) return;
+  _msrDesktopAktivan = false;
+  document.removeEventListener('keydown', _msrKey);
+  map.off('mousemove', _msrMapMouseMove);
+  map.off('mouseout', _msrMapMouseOut);
+  _msrGumUkloni();
+}
+// Popis označenih pozicija (samo desktop, vidi CSS) — koordinate GK, visina,
+// dodir na red centrira kartu, 📋 kopira.
+function _msrPozTxt(p) { const k = _tackaKoordTxt(p.lat, p.lng); return k.txt; }
+async function _msrPozKopiraj(i) {
+  const arr = i == null ? _msrPts : [_msrPts[i]];
+  const txt = arr.filter(Boolean).map((p, j) => (i == null ? (j + 1) + ': ' : '') + _msrPozTxt(p)).join('\n');
+  if (!txt) return;
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(txt);
+    else { const ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;left:-9999px;'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
+    showToast('📋 Kopirano' + (i == null ? ': ' + arr.length + ' pozicija' : ': ' + txt));
+  } catch (e) { showToast('⚠ Kopiranje nije uspjelo'); }
+}
+function _msrPozCentriraj(i) {
+  const p = _msrPts[i];
+  if (p) map.panTo([p.lat, p.lng]);
+}
+function _msrPozRender() {
+  const box = document.getElementById('msr-poz');
+  if (!box) return;
+  const n = _msrPts.length;
+  box.style.display = n ? '' : 'none';
+  const lst = document.getElementById('msr-poz-list');
+  const cnt = document.getElementById('msr-poz-n');
+  if (cnt) cnt.textContent = n ? '(' + n + ')' : '';
+  if (!lst) return;
+  let h = '', ukupno = 0;
+  _msrPts.forEach((p, i) => {
+    let seg = '';
+    if (i > 0) { const d = _msrHaversine(_msrPts[i - 1].lat, _msrPts[i - 1].lng, p.lat, p.lng); ukupno += d; seg = '+' + _msrFmt(d); }
+    const nv = p.elev != null ? Math.round(p.elev) + ' m nv' : '';
+    h += '<div class="msr-poz-r"><button type="button" class="msr-poz-b" onclick="_msrPozCentriraj(' + i + ')" title="Centriraj kartu">' +
+      '<b>' + (i + 1) + '</b><span>' + _escHtml(_msrPozTxt(p)) + '</span><small>' + [seg, nv].filter(Boolean).join(' · ') + '</small></button>' +
+      '<button type="button" class="msr-poz-k" onclick="_msrPozKopiraj(' + i + ')" aria-label="Kopiraj koordinate pozicije ' + (i + 1) + '">📋</button></div>';
+  });
+  lst.innerHTML = h;
+}
 
 function msrAddCenter() {
   if (!_msrOn) return;
@@ -27362,7 +27493,7 @@ function _msrRedraw() {
           iconSize:[13,13], iconAnchor:[6,6]
         })
       });
-      mk.bindTooltip(`Tačka ${idx+1}${p.elev != null ? ' · '+Math.round(p.elev)+' m nv' : ''}`, {permanent:false, direction:'top', offset:[0,-4]});
+      mk.bindTooltip(`Tačka ${idx+1} · ${_msrPozTxt(p)}${p.elev != null ? ' · '+Math.round(p.elev)+' m nv' : ''}`, {permanent:false, direction:'top', offset:[0,-4]});
       mk.on('dragend', async function(e) {
         const ll = e.target.getLatLng();
         _msrPts[idx] = { lat: ll.lat, lng: ll.lng, elev: null };
@@ -27423,6 +27554,7 @@ function _msrUpdGlavni() {
 function _msrUpdPanel() {
   _msrUpdUndoBtn();
   _msrUpdGlavni();
+  _msrPozRender();
   const totalBox = document.getElementById('msr-total-box');
   if (!totalBox) return;
   const pts = _msrPts;
@@ -27536,8 +27668,8 @@ function msrStart() {
   if (dot) { dot.style.display = 'flex'; dot.onclick = (e) => { e.stopPropagation(); msrAddCenter(); }; }
   _updMcdDist();
   const hint = document.getElementById('msr-hint');
-  const modeHints = { dist: 'Tapni tačke na karti — mjeri se ukupna dužina.', area: 'Tapni bar 3 tačke — površina se zatvara sama.', nagib: 'Tapni 2 tačke — nagib se računa sam.' };
-  if (hint) hint.textContent = (modeHints[_msrMode] || 'Tapni tačke.');
+  if (hint) hint.textContent = _msrHintTxt(_msrMode);
+  _msrDesktopUkljuci();
   _msrUpdUndoBtn();
   _msrUpdGlavni();
 }
@@ -27552,6 +27684,7 @@ function msrStop(skipSave) {
   map.getContainer().style.cursor = '';
   map.off('click', _msrMapClick);
   map.off('dblclick', _msrMapDblClick);
+  _msrDesktopIskljuci();
   if (_msrDrawOn) {
     const chk = document.getElementById('msr-draw-chk');
     if (chk) chk.checked = false;

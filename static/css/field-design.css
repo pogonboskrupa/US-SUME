@@ -2321,3 +2321,28 @@ html[data-field-theme=day] #fop-bg .fop-pos{background:#0f766e;border-color:#0f7
 #por-pop-box .por-pop-a .pri{background:#16a34a;border-color:#15803d;color:#fff}
 #por-pop-box .por-pop-x{width:44px;height:44px;border-radius:12px;border:1px solid #7f1d1d;background:rgba(127,29,29,.25);color:#f87171;font-size:22px;line-height:1;cursor:pointer}
 html[data-field-theme=day] #por-pop-box .por-pop-x{color:#b91c1c;border-color:#fca5a5;background:#fef2f2}
+
+/* Izmjeri — desktop: gumica do kursora i popis označenih pozicija (v5.2.2) */
+.msr-gum-tip{background:#0f172a;color:#fde68a;border:1px solid #fbbf24;font:600 12px/1.2 system-ui,sans-serif;padding:3px 7px;box-shadow:0 2px 6px rgba(0,0,0,.5);pointer-events:none}
+.msr-gum-tip:before{display:none}
+.msr-poz{display:none!important;margin-top:8px;border-top:1px solid #1e293b;padding-top:6px}
+@media (hover:hover) and (pointer:fine){
+  .msr-poz{display:block!important}
+  .msr-poz[style*="display: none"]{display:none!important}
+}
+.msr-poz>summary{cursor:pointer;font-size:12px;font-weight:700;color:#cbd5e1;display:flex;align-items:center;gap:6px;list-style:none}
+.msr-poz>summary::-webkit-details-marker{display:none}
+.msr-poz>summary .msr-poz-k{margin-left:auto}
+#msr-poz-list{display:flex;flex-direction:column;gap:3px;margin-top:6px;max-height:34vh;overflow-y:auto}
+.msr-poz-r{display:flex;gap:4px;align-items:stretch}
+.msr-poz-b{flex:1;min-width:0;display:grid;grid-template-columns:20px 1fr;grid-template-areas:"n k" "n s";gap:0 6px;text-align:left;background:#0f172a;border:1px solid #1e3a5f;border-radius:7px;padding:5px 7px;color:#e2e8f0;cursor:pointer;font:12px/1.25 system-ui,sans-serif}
+.msr-poz-b:hover{border-color:#fbbf24}
+.msr-poz-b b{grid-area:n;align-self:center;color:#fbbf24}
+.msr-poz-b span{grid-area:k;font-family:monospace;overflow-wrap:anywhere}
+.msr-poz-b small{grid-area:s;color:#94a3b8}
+.msr-poz-k{background:#0f172a;border:1px solid #1e3a5f;border-radius:7px;color:#e2e8f0;cursor:pointer;padding:3px 7px;font-size:11px}
+.msr-poz-k:hover{border-color:#fbbf24}
+html[data-field-theme=day] .msr-poz>summary{color:#334155}
+html[data-field-theme=day] .msr-poz-b,html[data-field-theme=day] .msr-poz-k{background:#fff;color:#0f172a;border-color:#cbd5e1}
+html[data-field-theme=day] .msr-poz-b small{color:#475569}
+html[data-field-theme=day] .msr-poz-b b{color:#b45309}

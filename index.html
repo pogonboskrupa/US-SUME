@@ -5915,7 +5915,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v5.2.1';
+const APP_VER = 'v5.2.2';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -7358,6 +7358,13 @@ function _loadLocalVlake() {
           </div>
         </div>
         <div id="msr-profil" class="msr-pf" style="display:none;"></div>
+
+        <!-- Označene pozicije (samo uz miš — vidi .msr-poz u CSS-u) -->
+        <details id="msr-poz" class="msr-poz" style="display:none;" open>
+          <summary>📍 Označene pozicije <span id="msr-poz-n"></span>
+            <button type="button" class="msr-poz-k" onclick="event.preventDefault();_msrPozKopiraj()" aria-label="Kopiraj sve pozicije">📋 sve</button></summary>
+          <div id="msr-poz-list"></div>
+        </details>
       </div>
 
       <!-- TRAGOVI + MJERENJA -->
