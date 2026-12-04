@@ -2346,3 +2346,8 @@ html[data-field-theme=day] .msr-poz>summary{color:#334155}
 html[data-field-theme=day] .msr-poz-b,html[data-field-theme=day] .msr-poz-k{background:#fff;color:#0f172a;border-color:#cbd5e1}
 html[data-field-theme=day] .msr-poz-b small{color:#475569}
 html[data-field-theme=day] .msr-poz-b b{color:#b45309}
+
+/* Izmjera mišem (v5.2.4): nišan u centru i dugme "Dodaj tačku" nisu potrebni; klik na kartu dodaje poziciju */
+body.msr-mis #map-center-dot,
+body.msr-mis #btn-msr-add,
+body.msr-mis #msr-draw-row { display:none !important; }

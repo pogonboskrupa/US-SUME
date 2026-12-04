@@ -87,3 +87,20 @@ assert(/id="msr-poz"/.test(html) && /id="msr-poz-list"/.test(html));
 assert(/_msrPozRender\(\);/.test(src.slice(src.indexOf('function _msrUpdPanel'))));
 assert(/_msrDesktopIskljuci\(\);/.test(src.slice(src.indexOf('function msrStop'))));
 console.log('OK msr desktop');
+
+// v5.2.4: izmjera mišem — bez nišana i markera, dvoklik ne zumira i ne ostavlja duplu tačku
+{
+  const css = require('fs').readFileSync(__dirname + '/../../static/css/field-design.css', 'utf8');
+  assert(/body\.msr-mis #map-center-dot/.test(css) && /body\.msr-mis #btn-msr-add/.test(css));
+  const st = src.slice(src.indexOf('function msrStart()'), src.indexOf('function _msrSyncRegistry'));
+  assert(/_msrMis = _msrDesktop\(\)/.test(st) && /doubleClickZoom\.disable/.test(st) && /classList\.toggle\('msr-mis'/.test(st));
+  assert(/!_msrDrawOn && !\(_msrMis && _msrOn\)/.test(src), 'markeri se ne crtaju dok se mjeri mišem');
+  const dbl = src.slice(src.indexOf('function _msrMapDblClick'), src.indexOf('function msrToggle'));
+  assert(/_msrPts\.pop\(\)/.test(dbl), 'dvoklik skida duplu tačku');
+  console.log('OK msr mis');
+}
+{
+  const k = src.slice(src.indexOf("map.on('click', e => {"), src.indexOf("map.on('click', e => {") + 700);
+  assert(/_msrOn && _activeTab === 'mjtrg'/.test(k), 'klik na kartu uz otvoren panel mjerenja ne gasi mjerenje');
+  console.log('OK msr klik uz panel');
+}

@@ -13585,7 +13585,9 @@ let _dblClickGuard = false;
 
 map.on('click', e => {
   // Klik na mapu dok je panel otvoren — vrati se na kartu
-  if (_activeTab !== 'karta') { switchTab('karta'); return; }
+  // Izuzetak: dok traje mjerenje panel Izmjeri je otvoren (na desktopu bočno, karta ostaje vidljiva) —
+  // povratak na kartu bi zaustavio mjerenje (switchTab gasi msr) i klik mišem nikad ne bi dodao tačku.
+  if (_activeTab !== 'karta' && !(_msrOn && _activeTab === 'mjtrg')) { switchTab('karta'); return; }
   if(window.DepartmentReport?.isDrawing())return;
   if(typeof ProjectTerrain!=='undefined'&&ProjectTerrain.isDrawing())return;
   if(typeof ReferenceVlake!=='undefined'&&ReferenceVlake.isMarking())return;
@@ -27114,6 +27116,7 @@ function _msrHintTxt(m) {
     nagib: 'Tapni 2 tačke — nagib se računa sam.'
   })[m] || 'Tapni tačke.';
 }
+let _msrMis = false; // izmjera mišem (desktop): bez nišana u centru i bez markera tačaka
 let _msrGum = null, _msrGumTip = null, _msrGumRaf = 0, _msrGumLL = null;
 function _msrGumUkloni() {
   if (_msrGumRaf) { cancelAnimationFrame(_msrGumRaf); _msrGumRaf = 0; }
@@ -27471,7 +27474,7 @@ function _msrRedraw() {
   // raspoređen podskup (uvijek uključuje prvu i zadnju tačku) umjesto fiksnog
   // "svaka N-ta" — modulo-pristup ne garantuje 20% na malim nizovima (npr. na
   // 6-10 tačaka zna ispasti ispod praga zbog zaokruživanja).
-  if (!_msrDrawOn) {
+  if (!_msrDrawOn && !(_msrMis && _msrOn)) {
     const n = pts.length;
     let showIdx;
     if (n <= 4) {
@@ -27641,8 +27644,12 @@ function _msrMapClick(e) {
 }
 function _msrMapDblClick(e) {
   if (!_msrOn) return;
-  // dvostruki klik → završi (zadnja tačka je već dodana na click, ignorisati)
+  // dvostruki klik → završi. Dva klika prije njega su dodala dvije tačke na ISTO mjesto: skini duplu.
   L.DomEvent.stopPropagation(e);
+  const n = _msrPts.length;
+  if (n >= 2 && _msrHaversine(_msrPts[n-2].lat, _msrPts[n-2].lng, _msrPts[n-1].lat, _msrPts[n-1].lng) < 2 && !(_msrMode === 'nagib')) {
+    _msrPts.pop(); _msrRedraw(); _msrUpdPanel(); _msrSyncRegistry();
+  }
   msrStop();
 }
 
@@ -27663,13 +27670,17 @@ function msrStart() {
   // terenski prijavljeno kao "loše centriranje kad se iscrtava". #map-center-dot
   // je position:absolute UNUTAR #map (isti obrazac kao ručno crtanje vlake),
   // pa je stvarno tačno na map.getCenter() bez obzira šta je oko karte.
+  _msrMis = _msrDesktop();
+  document.body.classList.toggle('msr-mis', _msrMis);
+  if (_msrMis) { try { map.doubleClickZoom.disable(); } catch (e) {} }
   document.getElementById('main')?.classList.add('drawing-active');
   const dot = document.getElementById('map-center-dot');
-  if (dot) { dot.style.display = 'flex'; dot.onclick = (e) => { e.stopPropagation(); msrAddCenter(); }; }
+  if (dot) { dot.style.display = _msrMis ? 'none' : 'flex'; dot.onclick = (e) => { e.stopPropagation(); msrAddCenter(); }; }
   _updMcdDist();
   const hint = document.getElementById('msr-hint');
   if (hint) hint.textContent = _msrHintTxt(_msrMode);
   _msrDesktopUkljuci();
+  if (_msrMis && _msrLayer && _msrPts.length) _msrRedraw(); // sakrij markere dok se mjeri mišem
   _msrUpdUndoBtn();
   _msrUpdGlavni();
 }
@@ -27693,6 +27704,10 @@ function msrStop(skipSave) {
   const btn = document.getElementById('btn-msr-start');
   if (btn) { btn.innerHTML = '<svg class="ic"><use href="#ic-pocni"/></svg> Počni'; btn.classList.remove('on'); }
   document.getElementById('main')?.classList.remove('drawing-active');
+  document.body.classList.remove('msr-mis');
+  if (_msrMis) { try { map.doubleClickZoom.enable(); } catch (e) {} }
+  _msrMis = false;
+  if (_msrLayer && _msrPts.length) _msrRedraw(); // markeri za korekciju se vraćaju poslije završetka
   const dot = document.getElementById('map-center-dot');
   if (dot) dot.onclick = null;
   _mcdRestoreVisibility();
