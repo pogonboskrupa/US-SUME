@@ -77,10 +77,11 @@ async def main():
             await page.evaluate("porukaNova('k1','Ana Anić')")
             await page.wait_for_selector('#por-bg .por-sh')
             assert await page.evaluate("document.querySelector('#por-bg .por-salji').disabled"), 'Pošalji ugašen dok je prazno'
-            await page.click('#por-bg .por-brze button:first-child')
+            assert await page.locator('#por-bg .por-brze').count() == 0, 'nema gotovih poruka'
+            await page.fill('#por-tekst', 'Probna poruka')
             assert not await page.evaluate("document.querySelector('#por-bg .por-salji').disabled")
-            assert await page.evaluate("document.getElementById('por-tekst').value") == 'Stižem'
-            assert await page.evaluate("localStorage.getItem('tvlake_poruka_nacrt_v1')") == 'Stižem', 'nacrt se čuva'
+            assert await page.evaluate("localStorage.getItem('tvlake_poruka_nacrt_v1')") == 'Probna poruka', 'nacrt se čuva'
+            assert 'Ana' in await page.evaluate("document.querySelector('#por-bg .por-salji').textContent"), 'dugme imenuje primaoca'
             if OUT:
                 await page.screenshot(path=f'{OUT}/prm-{tema}-poruka.png')
             await page.click('#por-bg .por-odu')

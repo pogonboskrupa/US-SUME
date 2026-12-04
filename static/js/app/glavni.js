@@ -39310,7 +39310,9 @@ function _primaocBiraj(lista, naziv, prikaziSumariju, grupe) {
       (prikaziSumariju ? '<button type="button" id="prim-svima" style="margin-top:6px;' + dugme + ';border-color:#d97706">📣 Pošalji SVIM korisnicima (' + lista.length + ')</button>' : '') +
       '<button type="button" id="prim-x" style="margin-top:4px;padding:10px;border:0;background:transparent;color:inherit;opacity:.7">Odustani</button>';
     bg.appendChild(box); document.body.appendChild(bg);
-    const kraj = v => { bg.remove(); res(v); };
+    const kraj = v => { document.removeEventListener('keydown', tipke, true); bg.remove(); res(v); };
+    const tipke = e => { if (e.key === 'Escape') { e.preventDefault(); kraj(null); } };
+    document.addEventListener('keydown', tipke, true);
     const vidljivi = () => {
       const q = box.querySelector('#prim-trazi').value.trim().toLowerCase();
       return lista.map((k, idx) => ({ k, idx })).filter(({ k }) => !q || (k.ime + ' ' + (k.sumarija || '')).toLowerCase().includes(q));
@@ -39323,7 +39325,7 @@ function _primaocBiraj(lista, naziv, prikaziSumariju, grupe) {
           (on ? '☑ ' : '☐ ') + _escHtml(k.ime) + (prikaziSumariju && k.sumarija ? ' <small style="opacity:.6">· ' + _escHtml(k.sumarija) + '</small>' : '') + '</button>';
       }).join('') : '<div style="opacity:.6;padding:14px">Nema rezultata</div>';
       const sl = box.querySelector('#prim-salji');
-      sl.textContent = izabrani.size ? '📤 Pošalji (' + izabrani.size + ')' : 'Izaberi korisnike';
+      sl.textContent = izabrani.size ? '📤 Pošalji (' + izabrani.size + ' od ' + lista.length + ')' : 'Izaberi korisnike';
       sl.disabled = !izabrani.size; sl.style.opacity = izabrani.size ? '1' : '.5';
     };
     box.querySelector('#prim-trazi').addEventListener('input', crtaj);
@@ -39346,6 +39348,7 @@ function _primaocBiraj(lista, naziv, prikaziSumariju, grupe) {
     box.querySelector('#prim-x').addEventListener('click', () => kraj(null));
     bg.addEventListener('click', e => { if (e.target === bg) kraj(null); });
     crtaj();
+    if (lista.length > 6) setTimeout(() => { try { box.querySelector('#prim-trazi').focus(); } catch (e) {} }, 60);
   });
 }
 // Šifra za preuzimanje: velika, uz kopiranje i dijeljenje porukom.
@@ -40005,7 +40008,6 @@ function _primljeniRender(oznaciVidjeno) {
 }
 // ── Pisanje poruke ──
 const _PORUKA_NACRT = 'tvlake_poruka_nacrt_v1';
-const _PORUKA_BRZE = ['Stižem', 'Gdje si?', 'Završio sam', 'Treba mi pomoć', 'Javi se kad možeš'];
 function porukaNova(komeId, komeIme) {
   if (!sbUser || !sbProfile) { showToast('Prijavi se da šalješ poruke'); return; }
   let bg = document.getElementById('por-bg');
@@ -40013,18 +40015,19 @@ function porukaNova(komeId, komeIme) {
   bg = document.createElement('div'); bg.id = 'por-bg'; bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-modal', 'true');
   let nacrt = ''; try { nacrt = localStorage.getItem(_PORUKA_NACRT) || ''; } catch (e) {}
   const imaLok = typeof lastP !== 'undefined' && !!lastP;
+  const POSALJI = komeId ? '📤 Pošalji: ' + _escHtml(String(komeIme || 'kolegi').split(' ')[0]) : '📤 Pošalji';
   bg.innerHTML = '<div class="por-sh"><div class="por-h"><b>✉ Nova poruka</b><small>' + (komeId ? 'za <b>' + _escHtml(komeIme || 'kolegu') + '</b>' : 'kolegu biraš poslije pisanja') + '</small><button type="button" class="por-x" aria-label="Zatvori">✕</button></div>' +
-    '<div class="por-brze">' + _PORUKA_BRZE.map(t => '<button type="button" data-t="' + _escHtml(t) + '">' + _escHtml(t) + '</button>').join('') + '</div>' +
     '<textarea id="por-tekst" maxlength="' + _PORUKA_MAX + '" rows="4" placeholder="Napiši poruku…">' + _escHtml(nacrt) + '</textarea>' +
     '<div class="por-red"><label class="por-lok' + (imaLok ? '' : ' off') + '"><input type="checkbox" id="por-lok"' + (imaLok ? '' : ' disabled') + '> 📍 Priloži moju lokaciju' + (imaLok ? '' : ' (nema GPS-a)') + '</label><span id="por-n">0/' + _PORUKA_MAX + '</span></div>' +
-    '<div class="por-akc"><button type="button" class="por-odu">Odustani</button><button type="button" class="por-salji pri">📤 Pošalji</button></div>' +
-    '<p class="por-nap">Poruka stiže čim kolega bude online. Za slanje treba signal — ako ga nema, tekst ostaje sačuvan dok ne pošalješ.</p></div>';
+    '<div class="por-akc"><button type="button" class="por-odu">Odustani</button><button type="button" class="por-salji pri">' + POSALJI + '</button></div>' +
+    '<p class="por-nap">Poruka stiže čim kolega bude online. Za slanje treba signal — ako ga nema, tekst ostaje sačuvan dok ne pošalješ. <b>Ctrl+Enter</b> šalje.</p></div>';
   document.body.appendChild(bg);
   const ta = bg.querySelector('#por-tekst'), n = bg.querySelector('#por-n'), sl = bg.querySelector('.por-salji');
-  const osvj = () => { const d = ta.value.trim().length; n.textContent = ta.value.length + '/' + _PORUKA_MAX; sl.disabled = !d; try { localStorage.setItem(_PORUKA_NACRT, ta.value); } catch (e) {} };
-  const kraj = () => { bg.remove(); };
+  const osvj = () => { const d = ta.value.trim().length; n.textContent = ta.value.length + '/' + _PORUKA_MAX; n.classList.toggle('upoz', ta.value.length > _PORUKA_MAX * 0.9); ta.style.height = 'auto'; ta.style.height = Math.min(Math.max(ta.scrollHeight, 100), 220) + 'px'; sl.disabled = !d; try { localStorage.setItem(_PORUKA_NACRT, ta.value); } catch (e) {} };
+  const kraj = () => { document.removeEventListener('keydown', tipke, true); bg.remove(); };
+  const tipke = e => { if (e.key === 'Escape') { e.preventDefault(); kraj(); } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !sl.disabled) { e.preventDefault(); sl.click(); } };
+  document.addEventListener('keydown', tipke, true);
   ta.addEventListener('input', osvj);
-  bg.querySelector('.por-brze').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (!b) return; ta.value = (ta.value.trim() ? ta.value.trim() + ' ' : '') + b.dataset.t; osvj(); ta.focus(); });
   bg.querySelector('.por-x').addEventListener('click', kraj);
   bg.querySelector('.por-odu').addEventListener('click', kraj);
   bg.addEventListener('click', e => { if (e.target === bg) kraj(); });
@@ -40037,7 +40040,7 @@ function porukaNova(komeId, komeIme) {
     let ok = false;
     try { ok = await podaciPosalji('kml', _porukaNaziv(tekst), _porukaKml(tekst, lok), komeId ? { kome: komeId } : null); } catch (e) {}
     if (ok) { try { localStorage.removeItem(_PORUKA_NACRT); } catch (e) {} kraj(); if (document.getElementById('primljeni-panel')) _primljeniRender(); return; }
-    bg.style.display = ''; sl.textContent = '📤 Pošalji'; osvj();
+    bg.style.display = ''; sl.innerHTML = POSALJI; osvj();
   });
   osvj();
   setTimeout(() => { try { ta.focus(); } catch (e) {} }, 60);
