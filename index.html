@@ -5915,7 +5915,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v5.2.4';
+const APP_VER = 'v5.2.5';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -7305,7 +7305,7 @@ function _loadLocalVlake() {
         <!-- IZMJERI PANEL -->
     <div id="mjtrg-panel">
       <!-- IZMJERA -->
-      <div id="mjtrg-sec-msr" class="sec msr-hud" style="border-bottom:none;">
+      <div id="mjtrg-sec-msr" class="sec msr-hud" data-mode="dist" style="border-bottom:none;">
         <!-- Način mjerenja — ranije se birao SAMO iz menija Izmjeri i nigdje se
              nije vidjelo šta se trenutno mjeri. -->
         <div class="msr-modes" role="tablist">
@@ -7320,6 +7320,8 @@ function _loadLocalVlake() {
           <div class="msr-res-sub" id="msr-main-sub">0 tačaka</div>
         </div>
         <div class="msr-hint" id="msr-hint">Pritisni Počni, pa dodaj tačke na karti.</div>
+        <!-- Prečice (samo uz miš — vidi .msr-keys u CSS-u) -->
+        <div class="msr-keys" id="msr-keys" aria-label="Prečice"><span><kbd>klik</kbd> dodaj</span><span><kbd>Enter</kbd> završi</span><span><kbd>⌫</kbd> poništi</span><span><kbd>Esc</kbd> prekid</span></div>
 
         <div class="msr-btns">
           <button id="btn-msr-add" class="msr-b msr-b-add" onclick="msrAddCenter()" title="Dodaj tačku u centru karte (nišan)">
@@ -7356,15 +7358,10 @@ function _loadLocalVlake() {
           <div id="msr-area-row" style="display:none;" class="msr-det-row">
             <span>Površina</span><b><span id="msr-area-m2">—</span> m² · <span id="msr-area-ha">—</span> ha</b>
           </div>
+          <div id="msr-obim-row" class="msr-det-row"><span>Obim</span><b id="msr-obim">—</b></div>
         </div>
         <div id="msr-profil" class="msr-pf" style="display:none;"></div>
 
-        <!-- Označene pozicije (samo uz miš — vidi .msr-poz u CSS-u) -->
-        <details id="msr-poz" class="msr-poz" style="display:none;" open>
-          <summary>📍 Označene pozicije <span id="msr-poz-n"></span>
-            <button type="button" class="msr-poz-k" onclick="event.preventDefault();_msrPozKopiraj()" aria-label="Kopiraj sve pozicije">📋 sve</button></summary>
-          <div id="msr-poz-list"></div>
-        </details>
       </div>
 
       <!-- TRAGOVI + MJERENJA -->

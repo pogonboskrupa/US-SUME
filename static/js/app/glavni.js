@@ -27067,6 +27067,7 @@ let _msrMode  = 'dist'; // 'dist' | 'area' | 'nagib'
 
 function _msrSetMode(m) {
   _msrMode = m;
+  document.getElementById('mjtrg-sec-msr')?.setAttribute('data-mode', m);
   const modeLabels = { dist:'📏 Udaljenost', area:'◻ Površina', nagib:'📐 Nagib' };
   const badge = document.getElementById('msr-mode-badge');
   if (badge) badge.textContent = modeLabels[m] || m;
@@ -27105,9 +27106,9 @@ function _msrDesktop() {
 function _msrHintTxt(m) {
   if (_msrDesktop()) {
     return ({
-      dist:  'Klikni na kartu da označiš poziciju · Enter ili dvoklik završava · Backspace poništava zadnju · Esc prekida.',
-      area:  'Klikni bar 3 pozicije — površina se zatvara sama · Enter ili dvoklik završava · Backspace poništava zadnju.',
-      nagib: 'Klikni 2 pozicije — nagib se računa sam · Backspace poništava zadnju · Esc prekida.'
+      dist:  'Klikni na kartu za svaku poziciju — dužina se sabira.',
+      area:  'Klikni bar 3 pozicije — površina se zatvara sama.',
+      nagib: 'Klikni 2 pozicije — nagib se računa sam.'
     })[m] || 'Klikni na kartu.';
   }
   return ({
@@ -27192,43 +27193,6 @@ function _msrDesktopIskljuci() {
   map.off('mousemove', _msrMapMouseMove);
   map.off('mouseout', _msrMapMouseOut);
   _msrGumUkloni();
-}
-// Popis označenih pozicija (samo desktop, vidi CSS) — koordinate GK, visina,
-// dodir na red centrira kartu, 📋 kopira.
-function _msrPozTxt(p) { const k = _tackaKoordTxt(p.lat, p.lng); return k.txt; }
-async function _msrPozKopiraj(i) {
-  const arr = i == null ? _msrPts : [_msrPts[i]];
-  const txt = arr.filter(Boolean).map((p, j) => (i == null ? (j + 1) + ': ' : '') + _msrPozTxt(p)).join('\n');
-  if (!txt) return;
-  try {
-    if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(txt);
-    else { const ta = document.createElement('textarea'); ta.value = txt; ta.style.cssText = 'position:fixed;left:-9999px;'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
-    showToast('📋 Kopirano' + (i == null ? ': ' + arr.length + ' pozicija' : ': ' + txt));
-  } catch (e) { showToast('⚠ Kopiranje nije uspjelo'); }
-}
-function _msrPozCentriraj(i) {
-  const p = _msrPts[i];
-  if (p) map.panTo([p.lat, p.lng]);
-}
-function _msrPozRender() {
-  const box = document.getElementById('msr-poz');
-  if (!box) return;
-  const n = _msrPts.length;
-  box.style.display = n ? '' : 'none';
-  const lst = document.getElementById('msr-poz-list');
-  const cnt = document.getElementById('msr-poz-n');
-  if (cnt) cnt.textContent = n ? '(' + n + ')' : '';
-  if (!lst) return;
-  let h = '', ukupno = 0;
-  _msrPts.forEach((p, i) => {
-    let seg = '';
-    if (i > 0) { const d = _msrHaversine(_msrPts[i - 1].lat, _msrPts[i - 1].lng, p.lat, p.lng); ukupno += d; seg = '+' + _msrFmt(d); }
-    const nv = p.elev != null ? Math.round(p.elev) + ' m nv' : '';
-    h += '<div class="msr-poz-r"><button type="button" class="msr-poz-b" onclick="_msrPozCentriraj(' + i + ')" title="Centriraj kartu">' +
-      '<b>' + (i + 1) + '</b><span>' + _escHtml(_msrPozTxt(p)) + '</span><small>' + [seg, nv].filter(Boolean).join(' · ') + '</small></button>' +
-      '<button type="button" class="msr-poz-k" onclick="_msrPozKopiraj(' + i + ')" aria-label="Kopiraj koordinate pozicije ' + (i + 1) + '">📋</button></div>';
-  });
-  lst.innerHTML = h;
 }
 
 function msrAddCenter() {
@@ -27455,7 +27419,7 @@ function _msrRedraw() {
     _msrLayer.addLayer(L.polyline(drawLL, {color:_msrColor, weight:_ew, dashArray:_ed, opacity:1.0, lineCap:'round', lineJoin:'round', interactive:false, pane:'tragMsrLines'}));
 
     // Poligon (≥3 tačaka)
-    if (pts.length >= 3) {
+    if (pts.length >= 3 && _msrMode === 'area') {
       const areaM2 = _msrPoligonPovrsina(pts);
       const areaLbl = areaM2 >= 10000
         ? (areaM2/10000).toFixed(2)+' ha'
@@ -27496,7 +27460,7 @@ function _msrRedraw() {
           iconSize:[13,13], iconAnchor:[6,6]
         })
       });
-      mk.bindTooltip(`Tačka ${idx+1} · ${_msrPozTxt(p)}${p.elev != null ? ' · '+Math.round(p.elev)+' m nv' : ''}`, {permanent:false, direction:'top', offset:[0,-4]});
+      mk.bindTooltip(`Tačka ${idx+1}${p.elev != null ? ' · '+Math.round(p.elev)+' m nv' : ''}`, {permanent:false, direction:'top', offset:[0,-4]});
       mk.on('dragend', async function(e) {
         const ll = e.target.getLatLng();
         _msrPts[idx] = { lat: ll.lat, lng: ll.lng, elev: null };
@@ -27533,7 +27497,7 @@ function _msrUpdGlavni() {
   for (let i = 0; i < n - 1; i++) len += _msrHaversine(pts[i].lat, pts[i].lng, pts[i+1].lat, pts[i+1].lng);
   let v = '—', sub = _msrBrojTacaka(n);
   if (_msrMode === 'area') {
-    if (n >= 3) { v = fmtHa(_msrPoligonPovrsina(pts) / 10000); sub += ' · obim ' + _msrFmt(len); }
+    if (n >= 3) { v = fmtHa(_msrPoligonPovrsina(pts) / 10000); sub += ' · obim ' + _msrFmt(len + _msrHaversine(pts[n-1].lat, pts[n-1].lng, pts[0].lat, pts[0].lng)); }
     else sub += ' · za površinu trebaju bar 3';
   } else if (_msrMode === 'nagib') {
     if (n >= 2) {
@@ -27557,7 +27521,6 @@ function _msrUpdGlavni() {
 function _msrUpdPanel() {
   _msrUpdUndoBtn();
   _msrUpdGlavni();
-  _msrPozRender();
   const totalBox = document.getElementById('msr-total-box');
   if (!totalBox) return;
   const pts = _msrPts;
@@ -27608,6 +27571,8 @@ function _msrUpdPanel() {
   if (_msrMode === 'area' && pts.length >= 3) {
     const areaM2 = _msrPoligonPovrsina(pts);
     areaRow.style.display = '';
+    const ob = document.getElementById('msr-obim');
+    if (ob) { let o = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; o += _msrHaversine(a.lat, a.lng, b.lat, b.lng); } ob.textContent = _msrFmt(o); }
     document.getElementById('msr-area-m2').textContent = Math.round(areaM2).toLocaleString('bs');
     document.getElementById('msr-area-ha').textContent = (areaM2 / 10000).toFixed(2);
   } else {
@@ -27804,7 +27769,11 @@ function _mqmOpen() {
   const odj = document.getElementById('mqm-odjel');
   if (odj) odj.value = entry.odjel;
   const title = document.getElementById('mqm-title');
-  if (title) title.textContent = '📏 Mjerenje završeno — spremi opis (opciono)';
+  if (title) {
+    const imena = { dist: '📏 Distanca', area: '◻ Površina', nagib: '📐 Nagib' };
+    const rez = document.getElementById('msr-main-val')?.textContent;
+    title.textContent = (imena[entry.mode] || '📏 Mjerenje') + (rez && rez !== '—' ? ' · ' + rez : '') + ' — spremi opis (opciono)';
+  }
   document.getElementById('mqm-delete-btn').style.display = 'none';  // novo mjerenje — ništa za brisanje
   document.getElementById('msr-quick-meta').style.display = '';
   _mqmIzgledOsvjezi();

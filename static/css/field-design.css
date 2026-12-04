@@ -2325,29 +2325,31 @@ html[data-field-theme=day] #por-pop-box .por-pop-x{color:#b91c1c;border-color:#f
 /* Izmjeri — desktop: gumica do kursora i popis označenih pozicija (v5.2.2) */
 .msr-gum-tip{background:#0f172a;color:#fde68a;border:1px solid #fbbf24;font:600 12px/1.2 system-ui,sans-serif;padding:3px 7px;box-shadow:0 2px 6px rgba(0,0,0,.5);pointer-events:none}
 .msr-gum-tip:before{display:none}
-.msr-poz{display:none!important;margin-top:8px;border-top:1px solid #1e293b;padding-top:6px}
-@media (hover:hover) and (pointer:fine){
-  .msr-poz{display:block!important}
-  .msr-poz[style*="display: none"]{display:none!important}
-}
-.msr-poz>summary{cursor:pointer;font-size:12px;font-weight:700;color:#cbd5e1;display:flex;align-items:center;gap:6px;list-style:none}
-.msr-poz>summary::-webkit-details-marker{display:none}
-.msr-poz>summary .msr-poz-k{margin-left:auto}
-#msr-poz-list{display:flex;flex-direction:column;gap:3px;margin-top:6px;max-height:34vh;overflow-y:auto}
-.msr-poz-r{display:flex;gap:4px;align-items:stretch}
-.msr-poz-b{flex:1;min-width:0;display:grid;grid-template-columns:20px 1fr;grid-template-areas:"n k" "n s";gap:0 6px;text-align:left;background:#0f172a;border:1px solid #1e3a5f;border-radius:7px;padding:5px 7px;color:#e2e8f0;cursor:pointer;font:12px/1.25 system-ui,sans-serif}
-.msr-poz-b:hover{border-color:#fbbf24}
-.msr-poz-b b{grid-area:n;align-self:center;color:#fbbf24}
-.msr-poz-b span{grid-area:k;font-family:monospace;overflow-wrap:anywhere}
-.msr-poz-b small{grid-area:s;color:#94a3b8}
-.msr-poz-k{background:#0f172a;border:1px solid #1e3a5f;border-radius:7px;color:#e2e8f0;cursor:pointer;padding:3px 7px;font-size:11px}
-.msr-poz-k:hover{border-color:#fbbf24}
-html[data-field-theme=day] .msr-poz>summary{color:#334155}
-html[data-field-theme=day] .msr-poz-b,html[data-field-theme=day] .msr-poz-k{background:#fff;color:#0f172a;border-color:#cbd5e1}
-html[data-field-theme=day] .msr-poz-b small{color:#475569}
-html[data-field-theme=day] .msr-poz-b b{color:#b45309}
+
 
 /* Izmjera mišem (v5.2.4): nišan u centru i dugme "Dodaj tačku" nisu potrebni; klik na kartu dodaje poziciju */
 body.msr-mis #map-center-dot,
 body.msr-mis #btn-msr-add,
 body.msr-mis #msr-draw-row { display:none !important; }
+
+/* Izmjeri — panel (v5.2.5): boja po načinu, redovi samo za taj način, prečice uz miš, panel ispod gornje trake */
+#mjtrg-sec-msr[data-mode=dist]{--msr-ak:#4ade80}
+#mjtrg-sec-msr[data-mode=area]{--msr-ak:#a78bfa}
+#mjtrg-sec-msr[data-mode=nagib]{--msr-ak:#fb923c}
+#mjtrg-panel .msr-modes button.on{box-shadow:inset 0 -3px 0 var(--msr-ak,#4ade80),0 1px 3px rgba(0,0,0,.4)}
+#mjtrg-panel .msr-res-val{color:var(--msr-ak,#4ade80)}
+#mjtrg-sec-msr[data-mode=area] .msr-det-row:has([data-lbl=up]),
+#mjtrg-sec-msr[data-mode=area] .msr-det-row:has([data-lbl=down]){display:none}
+#mjtrg-sec-msr:not([data-mode=area]) #msr-obim-row{display:none}
+#msr-obim-row{flex-basis:100%}
+.msr-keys{display:none;grid-template-columns:1fr 1fr;gap:5px 8px;margin:0 2px 8px;font-size:11.5px;color:#94a3b8}
+.msr-keys span{white-space:nowrap}
+.msr-keys kbd{font:700 11px/1 system-ui,sans-serif;background:#0b1220;border:1px solid #334155;border-bottom-width:2px;border-radius:5px;padding:2px 6px;color:#e2e8f0;margin-right:4px;display:inline-block;min-width:34px;text-align:center}
+@media (hover:hover) and (pointer:fine){.msr-keys{display:grid}}
+@media (min-width:581px){#mjtrg-panel{top:59px}}
+html[data-field-theme=day] .msr-keys{color:#475569}
+html[data-field-theme=day] .msr-keys kbd{background:#fff;border-color:#cbd5e1;color:#0f172a}
+@media (hover:hover) and (pointer:fine){
+  #mjtrg-panel #btn-msr-add,#mjtrg-panel #msr-draw-row{display:none!important}
+  body:not(.msr-mis) .msr-keys{display:none}
+}

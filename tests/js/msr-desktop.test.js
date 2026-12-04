@@ -37,7 +37,7 @@ function okolina(fine) {
   ctx.msrStop = () => { ctx.stops++; ctx._msrOn = false; };
   ctx.msrUndo = () => { ctx.undos++; };
   const keys = Object.keys(ctx);
-  const f = new Function(...keys, src.slice(a, b) + ';return {_msrHintTxt,_msrDesktopUkljuci,_msrDesktopIskljuci,_msrKey,_msrPozRender,_msrGumUkloni};');
+  const f = new Function(...keys, src.slice(a, b) + ';return {_msrHintTxt,_msrDesktopUkljuci,_msrDesktopIskljuci,_msrKey,_msrGumUkloni};');
   const api = f(...keys.map(k => ctx[k]));
   return { api, ctx, listeners, docL, layers, els };
 }
@@ -73,18 +73,7 @@ assert(/Tapni/.test(okolina(false).api._msrHintTxt('dist')));
   t.docL.keydown(ev('Enter')); assert.equal(t.ctx.stops, 1);
 }
 
-// 4) popis pozicija
-{
-  const t = okolina(true);
-  t.ctx._msrPts.push({ lat: 44.001, lng: 16, elev: 500 });
-  t.api._msrPozRender();
-  assert.equal(t.els['msr-poz'].style.display, '');
-  assert(/Y 44 X 16/.test(t.els['msr-poz-list'].innerHTML) && /500 m nv/.test(t.els['msr-poz-list'].innerHTML));
-}
-
 // 5) markup i povezanost
-assert(/id="msr-poz"/.test(html) && /id="msr-poz-list"/.test(html));
-assert(/_msrPozRender\(\);/.test(src.slice(src.indexOf('function _msrUpdPanel'))));
 assert(/_msrDesktopIskljuci\(\);/.test(src.slice(src.indexOf('function msrStop'))));
 console.log('OK msr desktop');
 
@@ -103,4 +92,12 @@ console.log('OK msr desktop');
   const k = src.slice(src.indexOf("map.on('click', e => {"), src.indexOf("map.on('click', e => {") + 700);
   assert(/_msrOn && _activeTab === 'mjtrg'/.test(k), 'klik na kartu uz otvoren panel mjerenja ne gasi mjerenje');
   console.log('OK msr klik uz panel');
+}
+{
+  const css = require('fs').readFileSync(__dirname + '/../../static/css/field-design.css', 'utf8');
+  assert(!/msr-poz|_msrPozRender/.test(css + src + html), 'popis pozicija/koordinata je uklonjen');
+  assert(/id="msr-obim"/.test(html) && /id="msr-keys"/.test(html) && /data-mode="dist"/.test(html));
+  assert(/pts\.length >= 3 && _msrMode === 'area'/.test(src), 'poligon se crta samo u modu površine');
+  assert(/#mjtrg-sec-msr\[data-mode=area\] \.msr-det-row:has\(\[data-lbl=up\]\)/.test(css));
+  console.log('OK msr panel v5.2.5');
 }
