@@ -10,6 +10,7 @@ PARALELNO=(
   tests/browser/oznake-razmjera.py
   tests/browser/foto-opis.py
   tests/browser/primljeni-poruke.py
+  tests/browser/primljeni-popup.py
   tests/browser/kml-lijeno.py
   tests/browser/terrain-workspace-243.py
   tests/browser/inline-split-startup.py

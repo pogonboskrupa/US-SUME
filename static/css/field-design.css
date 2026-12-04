@@ -2299,3 +2299,26 @@ html[data-field-theme=day] #ab-loc-popup .gps-switch {background:#e2e8f0;border-
 html[data-field-theme=day] #ab-loc-popup .gps-switch .gps-switch-knob {background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.35);}
 html[data-field-theme=day] #ab-loc-popup .gps-switch.on {background:#0d9488;border-color:#0f766e;box-shadow:0 0 0 3px rgba(13,148,136,.22);}
 @media (prefers-reduced-motion:reduce) {html #ab-loc-popup .gps-switch,html #ab-loc-popup .gps-switch-knob {transition:none;}}
+
+/* v5.2.0: Primljeni podaci — sažetak, grupe po danima, brza slika; iskačuća poruka sa crvenim X; slanje iz opisa slike */
+#primljeni-panel .prm-saz{display:flex;gap:8px;margin:0 0 10px}
+#primljeni-panel .prm-saz span{flex:1;padding:8px 6px;text-align:center;border-radius:12px;border:1px solid var(--field-border,#334155);background:var(--field-card,#0f172a);font-size:12px;color:var(--field-muted,#94a3b8)}
+#primljeni-panel .prm-saz b{display:block;font-size:17px;color:var(--field-ink,#e2e8f0)}
+#primljeni-panel .prm-saz .nova{border-color:#22c55e}
+#primljeni-panel .prm-saz .nova b{color:#4ade80}
+html[data-field-theme=day] #primljeni-panel .prm-saz .nova b{color:#15803d}
+#primljeni-panel .prm-dan{margin:14px 2px 6px;font:800 11.5px system-ui;letter-spacing:.6px;text-transform:uppercase;color:var(--field-muted,#94a3b8)}
+#primljeni-panel .prm-slika{background:#0d9488;border-color:#2dd4bf;color:#fff}
+html[data-field-theme=day] #primljeni-panel .prm-slika{background:#0f766e;border-color:#0f766e}
+#fop-bg .fop-pos{display:block;width:100%;min-height:50px;margin-bottom:8px;border-radius:12px;border:1px solid #2dd4bf;background:#0d9488;color:#fff;font:700 15px system-ui;cursor:pointer}
+html[data-field-theme=day] #fop-bg .fop-pos{background:#0f766e;border-color:#0f766e}
+#por-pop-box{position:fixed;z-index:999950;left:0;right:0;top:calc(8px + env(safe-area-inset-top,0px));display:flex;flex-direction:column;gap:8px;padding:0 10px;pointer-events:none}
+#por-pop-box .por-pop{pointer-events:auto;display:grid;grid-template-columns:42px minmax(0,1fr) 44px;gap:10px;align-items:start;max-width:520px;width:100%;margin:0 auto;box-sizing:border-box;padding:10px 6px 10px 10px;border-radius:16px;border:2px solid #22c55e;background:var(--field-card,#0f172a);color:var(--field-ink,#e2e8f0);box-shadow:0 8px 24px rgba(0,0,0,.45);font-family:system-ui,sans-serif}
+#por-pop-box .prm-av{width:42px;height:42px;border-radius:50%;display:flex;align-items:center;justify-content:center;color:#fff;font:800 14px system-ui}
+#por-pop-box .por-pop-b b{display:block;font-size:14px}
+#por-pop-box .por-pop-b p{margin:2px 0 8px;font-size:14px;line-height:1.35;word-break:break-word;max-height:4.2em;overflow:hidden}
+#por-pop-box .por-pop-a{display:flex;gap:8px}
+#por-pop-box .por-pop-a button{flex:1;min-height:44px;border-radius:10px;border:1px solid var(--field-border,#334155);background:transparent;color:inherit;font:700 13px system-ui;cursor:pointer}
+#por-pop-box .por-pop-a .pri{background:#16a34a;border-color:#15803d;color:#fff}
+#por-pop-box .por-pop-x{width:44px;height:44px;border-radius:12px;border:1px solid #7f1d1d;background:rgba(127,29,29,.25);color:#f87171;font-size:22px;line-height:1;cursor:pointer}
+html[data-field-theme=day] #por-pop-box .por-pop-x{color:#b91c1c;border-color:#fca5a5;background:#fef2f2}

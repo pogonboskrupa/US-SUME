@@ -5363,3 +5363,9 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 
 ### Verzije — nastavak od v5.2.0 (dogovor 2026-12-03)
 - Sljedeće izdanje je **v5.2.0** (v5.0.15 je bila greška šeme: trebalo je v5.1.0). Dalje važi isto pravilo: treća cifra raste 0→9, pa se druga poveća za 1 i treća vrati na 0 (v5.2.9 → v5.3.0). `versionCode` ostaje +1 (sljedeći 889).
+
+### Primljeni podaci — pregled, slanje slike, iskačuća poruka (v5.2.0)
+- **Nova poruka se pojavljuje na ekranu** (`_porukaPopup`, `#por-pop-box`, z 999950): kartica pri vrhu sa avatarom, tekstom (do 240 znakova), "Odgovori"/"Otvori" i **crvenim X** (`.por-pop-x`, aria-label "Zatvori poruku"). Ostaje dok se ne ukloni (najviše 3). X samo skriva karticu — poruka ostaje nepročitana u panelu, pa je slučajan dodir ne gubi; "Odgovori" je označava viđenom. Ne pojavljuje se dok je panel otvoren na kartici Poruke. Fajlovi i dalje idu kroz toast. Radi dok je aplikacija živa (poruke stižu realtime/sync-om; ugašenu aplikaciju ne budi).
+- **Slanje uslikane slike**: prozor opisa (`_fotoOpisPitaj`) ima veliko dugme "📤 Sačuvaj i pošalji kolegi" — prvo upiše opis pa zove `_fotoPosalji(ts)` (isti put kao "Podijeli"), pa kolega dobija sliku sa opisom. U panelu Primljeni podaci → Fajlovi je dugme "📷 Uslikaj i pošalji kolegi" (`_primUslikajPosalji`: zatvori panel i pokreni `startLocPhoto`, traži GPS kao i inače).
+- **Pregled**: kartica Fajlovi ima sažetak (ukupno / novo / veličina, `_primSazetakHtml`) i grupe po danima (Danas / Jučer / Ove sedmice / Ranije, `_primDanOznaka`). `primljeniOtvori(tab)` prima 'm' da otvori odmah Poruke.
+- Testovi: `tests/js/primljeni-popup-foto.test.js`, `tests/browser/primljeni-popup.py` (noć/dan, 360 px, boja X, X ne briše poruku, dugme slanja). Na telefonu nije probano.
