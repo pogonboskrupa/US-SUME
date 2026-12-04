@@ -16730,7 +16730,9 @@ function toggleGPS() {
 }
 // "Prati me" je zadano uključeno kad KORISNIK upali lokaciju (prekidač, Centriraj). Namjerno nije u
 // startGPS(): njega zovu i unutrašnje funkcije (kompas, navođenje, dijeljenje) pa bi karta skakala sama.
+function _explorerVodiKameru() { try { return document.body.classList.contains('explorer-follow'); } catch (e) { return false; } }
 function _pratiUkljuciZadano() {
+  if (_explorerVodiKameru()) return;
   try { if (typeof _pratiPostavi === 'function') { _userPannedAway = false; _pratiPostavi(true); } } catch (e) {}
 }
 function startGPS() {
@@ -17137,7 +17139,8 @@ function onP(p) {
   if (typeof isSpdField === 'function' && isSpdField()) _trnUpdOdjel(la, lo);
 
   // Dug dodir na Centriraj = "Prati me": karta ide za pozicijom (prekida se povlačenjem karte)
-  if (_pratiMe && !_userPannedAway && !_recFreeView) map.panTo([la, lo], { animate: true, duration: 0.5 });
+  // Explorer 3D sam vodi kameru; panTo uz njega bi se tukao s njom (zastoji, karta "bježi" čim se lokacija uključi).
+  if (_pratiMe && !_userPannedAway && !_recFreeView && !_explorerVodiKameru()) map.panTo([la, lo], { animate: true, duration: 0.5 });
 
   // Prati lokaciju kad se snima vlaka ili trag (osim u slobodnom pogledu)
   if (((recOn && !recPaused) || _tragOn) && !_recFreeView && !(typeof window !== 'undefined' && (window.Explorer?.active && _activeTab === 'karta'))) {
@@ -19112,6 +19115,7 @@ function fabLokacija() {
   // komentar uz _userPannedAway.
   _userPannedAway = false;
   _updCentarBtn();
+  if (_explorerVodiKameru()) { if (!lastP) startGPS(); return; } // Explorer 3D već drži kameru na poziciji
   if (lastP) {
     map.setView([lastP.la, lastP.lo], Math.max(map.getZoom(), 16));
   } else {

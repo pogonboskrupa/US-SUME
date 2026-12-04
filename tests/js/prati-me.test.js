@@ -4,7 +4,7 @@ const src=require('./_izvor').izvor();
 const html=fs.readFileSync(__dirname+'/../../index.html','utf8');
 assert(/onpointerdown="_pratiDown\(\)"/.test(html)&&/if\(_pratiKlik\(\)\)_locPopupCentriraj\(\)/.test(html),'popup Centriraj');
 assert(/id="ab-centar" onclick="if\(_pratiKlik\(\)\)fabLokacija\(\)"/.test(html),'dugme Centar');
-assert(/_pratiMe && !_userPannedAway && !_recFreeView\) map\.panTo/.test(src),"onP prati poziciju");
+assert(/_pratiMe && !_userPannedAway && !_recFreeView && !_explorerVodiKameru\(\)\) map\.panTo/.test(src),"onP prati poziciju");
 assert(/map\.on\('dragend', _pratiDragEnd\)/.test(src)&&/_pratiPostavi\(false\); showToast\('Praćenje isključeno'\)/.test(src),'praćenje gasi tek dragend iza praga');
 const dsA=src.slice(src.indexOf("map.on('dragstart'"),src.indexOf('function _pratiOdmakPx'));
 assert(!/_pratiPostavi\(false\)/.test(dsA),'dragstart ne gasi praćenje');
@@ -36,5 +36,5 @@ api._pratiToggle();assert.equal(api.on,false);assert(!els['ab-centar'].classList
 const sg=src.slice(src.indexOf('function toggleGPS'),src.indexOf('function startGPS'));
 assert(/_pratiUkljuciZadano\(\)/.test(sg)&&/_pratiPostavi\(true\)/.test(sg),'ručno paljenje lokacije uključuje Prati me');
 assert(!/_pratiPostavi\(true\)/.test(src.slice(src.indexOf('function startGPS'),src.indexOf('function stopGPS'))),'startGPS sam ne uključuje praćenje');
-assert(/_pratiMe && !_userPannedAway && !_recFreeView\) map\.panTo/.test(src),'slobodan pogled snimanja ima prednost');
+assert(/_pratiMe && !_userPannedAway && !_recFreeView && !_explorerVodiKameru\(\)\) map\.panTo/.test(src),'slobodan pogled snimanja ima prednost');
 console.log('OK prati me');
