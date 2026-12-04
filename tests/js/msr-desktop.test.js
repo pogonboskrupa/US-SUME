@@ -96,7 +96,10 @@ console.log('OK msr desktop');
 {
   const css = require('fs').readFileSync(__dirname + '/../../static/css/field-design.css', 'utf8');
   assert(!/msr-poz|_msrPozRender/.test(css + src + html), 'popis pozicija/koordinata je uklonjen');
-  assert(/id="msr-obim"/.test(html) && /id="msr-keys"/.test(html) && /data-mode="dist"/.test(html));
+  assert(!/msr-obim/.test(html + src + css), 'obim površine je uklonjen');
+  assert(/Loš šumski red, Bespravna sječa, Napad potkornjaka/.test(html), 'primjeri naziva tačke');
+  assert(/max-width:580px\)\{\s*#mjtrg-sec-msr\.msr-hud\{padding:6px/.test(css), 'kompaktan panel na mobitelu');
+  assert(/id="msr-keys"/.test(html) && /data-mode="dist"/.test(html));
   assert(/pts\.length >= 3 && _msrMode === 'area'/.test(src), 'poligon se crta samo u modu površine');
   assert(/#mjtrg-sec-msr\[data-mode=area\] \.msr-det-row:has\(\[data-lbl=up\]\)/.test(css));
   console.log('OK msr panel v5.2.5');

@@ -27497,7 +27497,7 @@ function _msrUpdGlavni() {
   for (let i = 0; i < n - 1; i++) len += _msrHaversine(pts[i].lat, pts[i].lng, pts[i+1].lat, pts[i+1].lng);
   let v = '—', sub = _msrBrojTacaka(n);
   if (_msrMode === 'area') {
-    if (n >= 3) { v = fmtHa(_msrPoligonPovrsina(pts) / 10000); sub += ' · obim ' + _msrFmt(len + _msrHaversine(pts[n-1].lat, pts[n-1].lng, pts[0].lat, pts[0].lng)); }
+    if (n >= 3) { v = fmtHa(_msrPoligonPovrsina(pts) / 10000); sub += ' · ' + Math.round(_msrPoligonPovrsina(pts)).toLocaleString('bs') + ' m²'; }
     else sub += ' · za površinu trebaju bar 3';
   } else if (_msrMode === 'nagib') {
     if (n >= 2) {
@@ -27571,8 +27571,6 @@ function _msrUpdPanel() {
   if (_msrMode === 'area' && pts.length >= 3) {
     const areaM2 = _msrPoligonPovrsina(pts);
     areaRow.style.display = '';
-    const ob = document.getElementById('msr-obim');
-    if (ob) { let o = 0; for (let i = 0; i < pts.length; i++) { const a = pts[i], b = pts[(i + 1) % pts.length]; o += _msrHaversine(a.lat, a.lng, b.lat, b.lng); } ob.textContent = _msrFmt(o); }
     document.getElementById('msr-area-m2').textContent = Math.round(areaM2).toLocaleString('bs');
     document.getElementById('msr-area-ha').textContent = (areaM2 / 10000).toFixed(2);
   } else {

@@ -5915,7 +5915,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v5.2.5';
+const APP_VER = 'v5.2.6';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -7341,7 +7341,7 @@ function _loadLocalVlake() {
         <label id="msr-draw-row" class="msr-draw">
           <input type="checkbox" id="msr-draw-chk" onchange="_msrToggleDraw(this.checked)">
           <span class="msr-draw-sw"></span>
-          <span>Crtaj — tačke se dodaju same dok pomjeraš kartu</span>
+          <span>Crtaj<span class="msr-draw-x"> — tačke se dodaju same dok pomjeraš kartu</span></span>
         </label>
 
         <!-- Detalji (vidljivi od 2 tačke) -->
@@ -7358,7 +7358,6 @@ function _loadLocalVlake() {
           <div id="msr-area-row" style="display:none;" class="msr-det-row">
             <span>Površina</span><b><span id="msr-area-m2">—</span> m² · <span id="msr-area-ha">—</span> ha</b>
           </div>
-          <div id="msr-obim-row" class="msr-det-row"><span>Obim</span><b id="msr-obim">—</b></div>
         </div>
         <div id="msr-profil" class="msr-pf" style="display:none;"></div>
 
@@ -7968,7 +7967,7 @@ function _loadLocalVlake() {
     <button type="button" class="tkm-x" onclick="_tackaCancelModal()" aria-label="Zatvori"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
   </div>
   <label class="tkm-l" for="tacka-nm-input">Naziv <i>(nije obavezan)</i></label>
-  <input id="tacka-nm-input" type="text" placeholder="npr. Sabirno mjesto, Izvor, Prelaz" autocomplete="off" maxlength="40"
+  <input id="tacka-nm-input" type="text" placeholder="npr. Loš šumski red, Bespravna sječa, Napad potkornjaka" autocomplete="off" maxlength="40"
     onkeydown="if(event.key==='Enter'){_tackaConfirm();}">
   <div class="tkm-l">Gdje postaviti</div>
   <div class="tacka-modal-btns">
