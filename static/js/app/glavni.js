@@ -16440,10 +16440,20 @@ function _updGpsSwitch() {
 // Status u "Moja lokacija" (v2.9.9): tačka u boji preciznosti i starost
 // zadnjeg fiksa — ispod krošnje fiks zna stati minutama, a ±3 m bez starosti
 // izgleda kao da je svjež. Zove se na fiks i svake sekunde dok je popup otvoren.
+// ≡ u zaglavlju modala lokacije otkriva/skriva red Šumski mod / Kompas / Radijus (pamti se dok je app otvorena).
+var _locMoreOtvoren = false;
+function _locMoreToggle() {
+  _locMoreOtvoren = !_locMoreOtvoren;
+  const p = document.getElementById('ab-loc-popup'); if (!p) return;
+  p.classList.toggle('abp-open', _locMoreOtvoren);
+  const b = document.getElementById('abp-more');
+  if (b) { b.setAttribute('aria-expanded', String(_locMoreOtvoren)); b.classList.toggle('otvoreno', _locMoreOtvoren); }
+}
 function _locStatusRender() {
   const p = document.getElementById('ab-loc-popup');
   if (!p) return;
   p.classList.toggle('gps-off', !gpsOn);
+  p.classList.toggle('abp-open', typeof _locMoreOtvoren !== 'undefined' && !!_locMoreOtvoren);
   const dot = document.getElementById('abp-dot');
   const age = document.getElementById('gps-age');
   let fixT = 0;
@@ -16452,6 +16462,16 @@ function _locStatusRender() {
   const ac = (s != null && isFinite(lastP.ac)) ? lastP.ac : null;
   const ton = !gpsOn ? 'off' : (ac == null || s > 30) ? 'trazi' : ac <= 5 ? 'dobar' : ac <= 15 ? 'srednji' : 'slab';
   if (dot) dot.className = 'abp-dot ' + ton;
+  // Prekidač je prvi element: naslov i natpis uz njega prate stanje, a ≡ (više opcija) pokazuje da je nešto uključeno.
+  const ttl = document.getElementById('abp-title'); if (ttl) ttl.textContent = gpsOn ? 'Lokacija uključena' : 'Lokacija isključena';
+  const swl = document.getElementById('abp-swl'); if (swl) swl.textContent = gpsOn ? 'ISKLJUČI' : 'UKLJUČI';
+  const mb = document.getElementById('abp-more');
+  if (mb) {
+    let aktivno = false;
+    try { aktivno = !!(_forestMode || _compassConeOn || _radiusOn); } catch (e) {}
+    mb.classList.toggle('ima', aktivno);
+    mb.classList.toggle('otvoreno', p.classList.contains('abp-open'));
+  }
   if (age) age.textContent = s == null ? '' : ' · ' + (s < 3 ? 'sada' : s < 60 ? 'prije ' + s + ' s' : 'prije ' + Math.floor(s / 60) + ' min');
 }
 let _locPopTimer = null;

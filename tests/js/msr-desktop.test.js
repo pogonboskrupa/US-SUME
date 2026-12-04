@@ -104,3 +104,10 @@ console.log('OK msr desktop');
   assert(/#mjtrg-sec-msr\[data-mode=area\] \.msr-det-row:has\(\[data-lbl=up\]\)/.test(css));
   console.log('OK msr panel v5.2.5');
 }
+{
+  const html2 = html, css = require('fs').readFileSync(__dirname + '/../../static/css/field-design.css', 'utf8');
+  assert(/id="abp-more"/.test(html2) && /_locMoreToggle\(\)/.test(html2), '≡ dugme u zaglavlju modala lokacije');
+  assert(/#ab-loc-popup:not\(\.gps-off\) #ab-loc-mjerenja\{display:none\}/.test(css), 'Izmjeri nije u modalu dok je lokacija uključena');
+  assert(/#ab-loc-popup\.abp-open \.abp-donji\{position:absolute/.test(css), 'otvoren red opcija ne povećava visinu modala');
+  console.log('OK modal lokacije v5.2.7');
+}

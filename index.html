@@ -5915,7 +5915,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v5.2.6';
+const APP_VER = 'v5.2.7';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -7855,14 +7855,20 @@ function _loadLocalVlake() {
       <div class="abp-head">
         <span class="abp-dot" id="abp-dot"></span>
         <div class="abp-stat">
-          <div class="abp-title">Moja lokacija</div>
+          <div class="abp-title" id="abp-title">Moja lokacija</div>
           <div class="abp-sub"><span id="gps-info">Isključen</span><span id="gps-age"></span></div>
         </div>
+        <div class="abp-swwrap">
+        <span class="gps-switch" id="gps-switch" onclick="toggleGPS()" title="GPS uključen / isključen"><span class="gps-switch-knob"></span></span>
+          <small id="abp-swl" aria-hidden="true">UKLJUČI</small>
+        </div>
+        <button type="button" class="abp-more" id="abp-more" onclick="_locMoreToggle()" aria-label="Više opcija: šumski mod, kompas, radijus" aria-expanded="false" title="Šumski mod, kompas, radijus"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      </div>
+      <div class="abp-seg">
         <button type="button" class="abp-hb abp-prati" id="abp-prati" onclick="_pratiToggle()" title="Prati me: karta ide za tobom" aria-label="Prati me"><svg class="ic"><use href="#ic-gps"/></svg><span>Prati me</span></button>
         <button type="button" class="abp-hb abp-centar" onclick="if(_pratiKlik())_locPopupCentriraj()" onpointerdown="_pratiDown()" onpointerup="_pratiUp()" onpointerleave="_pratiUp()" onpointercancel="_pratiUp()" title="Centriraj kartu na moju lokaciju (dug dodir: prati me)" aria-label="Centriraj"><svg class="ic"><use href="#ic-meta"/></svg><span>Centriraj</span></button>
-        <span class="gps-switch" id="gps-switch" onclick="toggleGPS()" title="GPS uključen / isključen"><span class="gps-switch-knob"></span></span>
       </div>
-      <button class="abp-ukljuci" onclick="toggleGPS()">
+<button class="abp-ukljuci" onclick="toggleGPS()">
         <svg class="ic"><use href="#ic-meta"/></svg><span>Uključi lokaciju</span></button>
       <div class="abp-tiles">
         <button type="button" id="ab-loc-trag" class="abp-tile2 abp-trag" onclick="_locTragKlik()" title="Snimanje traga / lista tragova">
