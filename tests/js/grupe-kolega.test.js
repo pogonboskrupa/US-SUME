@@ -33,10 +33,10 @@ assert(/function grupeAdminOtvori\(\) \{\s*if \(!isAdmin\(\)\)/.test(src), 'sekc
 assert(/function _grupePanelRender/.test(src)&&/grp-chip ' \+ \(o\.t \? 'ter' : 'pro'\)/.test(src)&&/ ter\.<\/i>/.test(src)&&/Uredi članove/.test(src), 'panel: članovi obojeni po vrsti (terenski/projektant), broj po vrsti, uređivanje');
 // Primljeno: pretraga i filter po vrsti
 {
-  const s0 = src.indexOf('function _primListaHtml'), s1 = src.indexOf('function _primFiltriraj');
+  const s0 = src.indexOf('function _primDanOznaka'), s1 = src.indexOf('function _primFiltriraj');
   const lst = [{id:'1',vrsta:'trag',naziv:'Trag Una',odIme:'Amir',t:1,kb:2},{id:'2',vrsta:'kml',naziv:'Granica',odIme:'Dino',t:1,kb:2},{id:'3',vrsta:'kml',naziv:'Foto 12.11.',odIme:'Amir',t:1,kb:2}];
   const f = new Function('S', 'with(S){' + src.slice(s0, s1) + ';return _primListaHtml;}')({ _primFilter: { q: '', v: '' }, _primRedHtml: x => '[' + x.id + ']', _escHtml: x => x });
-  assert.equal(f(lst), '[1][2][3]');
+  assert.equal(f(lst).replace(/<h4[^>]*>[^<]*<\/h4>/g, ''), '[1][2][3]');
   const g2 = new Function('S', 'with(S){' + src.slice(s0, s1) + ';return _primListaHtml;}')({ _primFilter: { q: 'amir', v: 'kml' }, _primRedHtml: x => '[' + x.id + ']', _escHtml: x => x });
   assert(/\[3\]/.test(g2(lst)) && !/\[1\]|\[2\]/.test(g2(lst)), 'pretraga po pošiljaocu + vrsta');
   assert(/Nema rezultata/.test(new Function('S', 'with(S){' + src.slice(s0, s1) + ';return _primListaHtml;}')({ _primFilter: { q: 'zzz', v: '' }, _primRedHtml: () => '', _escHtml: x => x })(lst)));
