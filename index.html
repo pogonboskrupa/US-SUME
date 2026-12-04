@@ -5915,7 +5915,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v5.2.7';
+const APP_VER = 'v5.2.8';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -7884,6 +7884,7 @@ function _loadLocalVlake() {
         <button class="abp-chip" id="forest-switch" onclick="_locChipSumski()" onpointerdown="_locLongPress(event)" onpointerup="_locLongPressStop()" onpointerleave="_locLongPressStop()" oncontextmenu="return false" title="Šumski mod — drži prst za objašnjenje"><svg class="ic"><use href="#ic-stablo"/></svg><span>Šumski mod</span></button>
         <button class="abp-chip" id="compass-switch" onclick="_togCompassSwitch()" title="Kompas / pravac gledanja"><svg class="ic"><use href="#ic-kompas"/></svg><span>Kompas</span></button>
         <button class="abp-chip" id="radius-switch" onclick="_togRadiusRings()" title="Krugovi udaljenosti oko tebe"><svg class="ic"><use href="#ic-buffer"/></svg><span>Radijus</span></button>
+        <button class="abp-chip" id="explorer-switch" onclick="_locExplorerChip()" title="Explorer mode - 3D prikaz"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span>Explorer</span></button>
       </div>
     </div>
   </div>

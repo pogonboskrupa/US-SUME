@@ -111,3 +111,8 @@ console.log('OK msr desktop');
   assert(/#ab-loc-popup\.abp-open \.abp-donji\{position:absolute/.test(css), 'otvoren red opcija ne povećava visinu modala');
   console.log('OK modal lokacije v5.2.7');
 }
+{
+  assert(/id="explorer-switch"[^>]*_locExplorerChip\(\)/.test(html) || /_locExplorerChip\(\)[^>]*id="explorer-switch"/.test(html), 'Explorer čip u redu opcija');
+  assert(/function _locExplorerChip\(\)[\s\S]{0,300}explorerMeni/.test(src), 'čip zove isti tok kao Meni → Explorer mode');
+  console.log('OK explorer čip');
+}

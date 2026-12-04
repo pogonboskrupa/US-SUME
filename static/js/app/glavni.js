@@ -16373,6 +16373,8 @@ function _clearRadiusRings() {
 function _initForestSwitch() {
   const fs = document.getElementById('forest-switch');
   if (fs) fs.classList.toggle('on', _forestMode);
+  const xs = document.getElementById('explorer-switch');
+  if (xs) xs.classList.toggle('on', !!window.Explorer?.active);
 }
 setTimeout(_initForestSwitch, 100);
 
@@ -16441,6 +16443,12 @@ function _updGpsSwitch() {
 // zadnjeg fiksa — ispod krošnje fiks zna stati minutama, a ±3 m bez starosti
 // izgleda kao da je svjež. Zove se na fiks i svake sekunde dok je popup otvoren.
 // ≡ u zaglavlju modala lokacije otkriva/skriva red Šumski mod / Kompas / Radijus (pamti se dok je app otvorena).
+// Explorer mode - 3D prikaz iz modala lokacije: isti tok kao Meni → Explorer mode (3D prikaz / navigacija / isključi).
+function _locExplorerChip() {
+  const p = document.getElementById('ab-loc-popup'); if (p) p.style.display = 'none';
+  if (window.TerenWorkspace?.explorerMeni) window.TerenWorkspace.explorerMeni();
+  else showToast('Explorer mode nije dostupan');
+}
 var _locMoreOtvoren = false;
 function _locMoreToggle() {
   _locMoreOtvoren = !_locMoreOtvoren;
@@ -16468,7 +16476,7 @@ function _locStatusRender() {
   const mb = document.getElementById('abp-more');
   if (mb) {
     let aktivno = false;
-    try { aktivno = !!(_forestMode || _compassConeOn || _radiusOn); } catch (e) {}
+    try { aktivno = !!(_forestMode || _compassConeOn || _radiusOn || window.Explorer?.active); } catch (e) {}
     mb.classList.toggle('ima', aktivno);
     mb.classList.toggle('otvoreno', p.classList.contains('abp-open'));
   }

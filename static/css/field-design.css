@@ -2414,3 +2414,6 @@ html #ab-loc-popup:not(.gps-off) .abp-tile2.abp-trag .ic{width:24px;height:24px}
 /* ≡ otvoreno: red opcija se pojavljuje kao plutajući red IZNAD modala, pa visina modala ostaje ista */
 html #ab-loc-popup{position:fixed}
 html #ab-loc-popup.abp-open .abp-donji{position:absolute;left:0;right:0;bottom:calc(100% + 6px);margin:0;padding:8px;background:var(--field-card,#0f1a2b);border:1px solid var(--field-border);border-radius:16px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+/* Explorer u plutajućem redu opcija: dva reda po dva čipa */
+html #ab-loc-popup.abp-open .abp-donji{grid-template-columns:1fr 1fr;gap:6px}
+html #ab-loc-popup .abp-donji #explorer-switch .ic{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
