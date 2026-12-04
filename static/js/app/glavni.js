@@ -32596,7 +32596,14 @@ map.on('moveend zoomend', _schedPrewarmView);
     try {
       const s = map.getSize();
       if (Math.abs(s.y - el.clientHeight) > 4 || Math.abs(s.x - el.clientWidth) > 4) {
+        // Karta koja je pri pokretanju imala veličinu 0 (skriven panel) ima namjeravani centar
+        // u gornjem lijevom uglu; invalidateSize({pan:false}) ga pri rastu na pun ekran ostavlja
+        // tamo, pa se centar pomjeri za pola ekrana i moveend taj POGREŠAN prikaz sačuva kao
+        // zadnji. Zato se kod rasta iz prazne karte centar i zum izričito vrate.
+        const bilaPrazna = s.x < 50 || s.y < 50;
+        const c = map.getCenter(), z = map.getZoom();
         map.invalidateSize({ pan: false });
+        if (bilaPrazna) { const n = map.getSize(); if (n.x >= 50 && n.y >= 50) map.setView(c, z, { animate: false }); }
       }
     } catch(e) {}
   };
