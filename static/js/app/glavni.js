@@ -20056,6 +20056,19 @@ function _vlKrakToggle(i) {
   if (_vlSkupljeni.has(k)) _vlSkupljeni.delete(k); else _vlSkupljeni.add(k);
   rndList();
 }
+// "Sažmi krakove" (v5.3.3): sklapa SVE vlake koje imaju krakove, ili ih sve otvara.
+function _vlSazmiSveToggle() {
+  const nasi = vlake.filter(v => v.projektId === _aktivniProjektId);
+  const imaKrak = nasi.filter(v => nasi.some(k => k !== v && k.nm.split('.').slice(0, -1).join('.') === v.nm));
+  const sveSklopljeno = imaKrak.length > 0 && imaKrak.every(v => _vlSkupljeni.has(_vlSkupKljuc(v)));
+  imaKrak.forEach(v => sveSklopljeno ? _vlSkupljeni.delete(_vlSkupKljuc(v)) : _vlSkupljeni.add(_vlSkupKljuc(v)));
+  rndList();
+}
+function _vlSazmiSveStanje() {
+  const nasi = vlake.filter(v => v.projektId === _aktivniProjektId);
+  const imaKrak = nasi.filter(v => nasi.some(k => k !== v && k.nm.split('.').slice(0, -1).join('.') === v.nm));
+  return imaKrak.length > 0 && imaKrak.every(v => _vlSkupljeni.has(_vlSkupKljuc(v)));
+}
 function _vlNagibFilterToggle(on) { _vlSamoStrme = !!on; if (typeof _tabChanged === 'function') _tabChanged(); rndList(); }
 function _vlNagibTrakaRender(nVlaka, nPreko, prekoMUk, limit) {
   const el = document.getElementById('vl-nagib-traka');

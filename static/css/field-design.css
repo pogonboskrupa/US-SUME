@@ -2470,3 +2470,29 @@ html .project-vl-row{min-height:46px;padding:6px 10px;margin:4px 0}
   html #proj-panel[style*="flex"]>*{grid-column:1}
   html #proj-panel[style*="flex"]>#project-routes{grid-column:2;grid-row:1/16;border-left:1px solid var(--field-border)}
 }
+
+/* Vlake tab: kompaktan raspored (v5.3.3) */
+#my-vlake-section>.sec-t{display:none}
+#my-vlake-section .workflow-actions{margin:8px 0;gap:8px;flex-wrap:nowrap}
+#my-vlake-section .workflow-actions button{min-width:0}
+#my-vlake-section .workflow-actions .workflow-write:first-child{flex:2;background:#c2410c;border-color:#c2410c;color:#fff;font-size:15px;font-weight:800}
+#my-vlake-section .workflow-actions button:not(.workflow-write){display:none}
+#vlake-proj-hdr .vph-stats{gap:5px;margin-top:0}
+html #vlake-proj-hdr .vph-stat{padding:4px 2px}
+html #vlake-proj-hdr .vph-stat b{font-size:14px}
+html #vlake-proj-hdr .vph-stat span{font-size:10px}
+html #vl-nagib-traka{padding:5px 8px;margin:6px 0}
+html #vl-alati{margin-bottom:4px;flex-wrap:nowrap}
+html #vl-alati .vla-trazi{flex:1;min-width:0}
+html #vl-alati .vla-sort button{min-height:36px;padding:4px 7px;font-size:11px}
+html #data-vl-controls{padding:2px 0 6px;gap:5px}
+html #data-vl-controls button{min-height:34px;padding:4px 11px;border-radius:16px;font-size:12.5px}
+html #data-vl-controls small{font-size:11px}
+html #vl .vrow{margin-bottom:6px}
+html #vl .vcard-info{padding:6px 9px}
+html #vl .vcard-name{font-size:15px}
+html #vl .vcard-sub{font-size:11.5px;margin-top:0}
+html #vl .vcard-elev{font-size:11px}
+html #vl .data-row-status.pending{display:inline-block;margin:3px 0 0;padding:1px 8px;border-radius:9px;background:#3b2a05;color:#fbbf24;font-size:10.5px;font-weight:700}
+html[data-field-theme=day] #vl .data-row-status.pending{background:#fef3c7;color:#92400e}
+html[data-field-theme=day] #my-vlake-section .workflow-actions .workflow-write:first-child{background:#c2410c;color:#fff}
