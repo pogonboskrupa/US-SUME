@@ -2420,3 +2420,41 @@ html #ab-loc-popup .abp-donji #explorer-switch .ic{fill:none;stroke:currentColor
 
 /* Explorer 3D na slabijim uređajima (v5.3.0): bez izmaglice (dodatni sloj preko cijele karte) */
 html.render-lite body.explorer-follow #map:after{display:none}
+
+/* Projekat tab (v5.3.1): pregled na vrhu, glavna radnja, gušća lista, ostali projekti sklopljeni, uvod bez projekata */
+#proj-panel.proj-bez-akt .proj-akt-only{display:none!important}
+#proj-list-sec.ima-akt>.btn[onclick^="impVlakaOpen"]{display:none}
+.proj-ostali-btn{display:flex;align-items:center;justify-content:space-between;width:100%;margin:8px 0 2px;padding:10px 12px;border-radius:11px;border:1px solid var(--field-border);background:transparent;color:var(--field-muted);font:700 13px system-ui,sans-serif;cursor:pointer}
+.proj-ostali[hidden]{display:none}
+.proj-pregled{padding-top:6px;padding-bottom:6px}
+.pp-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.pp-chip{font:800 11px system-ui,sans-serif;border-radius:8px;padding:3px 8px;background:rgba(34,197,94,.18);color:#4ade80;border:1px solid rgba(74,222,128,.4)}
+.pp-chip.zuto{background:rgba(245,158,11,.18);color:#fbbf24;border-color:rgba(251,191,36,.45)}
+.pp-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.pp-kpi .k{background:var(--field-bg);border:1px solid var(--field-border);border-radius:11px;padding:8px 2px;text-align:center;min-width:0}
+.pp-kpi .k b{display:block;font:800 16px system-ui,sans-serif;color:var(--field-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-kpi .k small{font:600 10px system-ui,sans-serif;color:var(--field-muted)}
+.pp-kpi .k.g b{color:#4ade80}.pp-kpi .k.a b{color:#fbbf24}
+html[data-field-theme=day] .pp-kpi .k.g b{color:#15803d}
+html[data-field-theme=day] .pp-kpi .k.a b{color:#b45309}
+html[data-field-theme=day] .pp-chip{color:#166534;background:#dcfce7;border-color:#86efac}
+html[data-field-theme=day] .pp-chip.zuto{color:#92400e;background:#fef3c7;border-color:#fcd34d}
+.workflow-nav.proj-akcije{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;padding:0 14px 8px}
+.workflow-nav.proj-akcije button{min-height:44px;border-radius:12px;font:800 13px system-ui,sans-serif}
+.workflow-nav.proj-akcije .pa-glavna{background:#c2410c;border:1px solid #9a3412;color:#fff;display:flex;align-items:center;justify-content:center;gap:6px}
+.workflow-nav.proj-akcije .pa-glavna .ic{width:16px;height:16px;margin:0}
+html .project-vl-row{min-height:46px;padding:6px 10px;margin:4px 0}
+.project-vlake .sec-t small{font:600 12px system-ui,sans-serif;text-transform:none;letter-spacing:0;color:var(--field-muted);margin-left:6px}
+#project-vlake-more{width:100%;margin-top:4px}
+#proj-panel.proj-prazno #proj-list-sec{padding-top:34px;text-align:center}
+#proj-panel.proj-prazno #proj-list-sec .sec-hdr{flex-direction:column;gap:12px;align-items:center}
+#proj-panel.proj-prazno #proj-list-sec .sec-hdr .btn{width:100%;min-height:54px;font-size:16px;border-radius:14px}
+#proj-panel.proj-prazno #proj-list-sec>.btn[onclick^="impVlakaOpen"]{min-height:54px;font-size:15px;border-radius:14px}
+/* Projekat: traka konteksta ("📁 GJ · odjel [Projekti]") ponavlja karticu projekta — u ovom tabu je nepotrebna */
+#proj-panel>.data-context{display:none}
+#proj-list-sec.ima-akt .sec-hdr .sec-t,#proj-list-sec.ima-akt .proj-section-sep:first-child{display:none}
+#proj-list-sec.ima-akt .sec-hdr{margin:0 0 6px;justify-content:flex-end}
+#proj-list-sec.ima-akt .sec-hdr .btn{min-height:34px;padding:4px 12px!important}
+#proj-panel.proj-bez-akt #project-export{display:none}
+#proj-panel.proj-prazno #projekti-list{font-size:0}
+#proj-panel.proj-prazno #projekti-list>div{font-size:13px;padding:6px 0 14px}

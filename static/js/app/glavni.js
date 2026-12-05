@@ -4514,9 +4514,37 @@ function _renderProjGroup(list) {
   return html;
 }
 
+var _projOstaliOtvoreni = false;
+function _projOstaliToggle() { _projOstaliOtvoreni = !_projOstaliOtvoreni; rndProjektiList(); }
+// Stanje panela Projekat: bez projekata = uvod (samo dvije velike radnje), bez aktivnog = bez blokova koji traže projekat.
+function _projPanelStanje() {
+  const pn = document.getElementById('proj-panel'); if (!pn) return;
+  const ima = (_projekti || []).length > 0, akt = !!_aktivniProjektId && (_projekti || []).some(p => p.id === _aktivniProjektId);
+  pn.classList.toggle('proj-prazno', !ima);
+  pn.classList.toggle('proj-bez-akt', !akt);
+  const sec = document.getElementById('proj-list-sec'); if (sec) sec.classList.toggle('ima-akt', akt);
+  try { _projPregledRender(); } catch (e) {}
+}
+// Pregled aktivnog projekta (v5.3.1): podaci koji su se računali ali nisu bili vidljivi bez otvaranja "Statistike".
+function _projPregledRender() {
+  const box = document.getElementById('proj-pregled'); if (!box) return;
+  const p = (_projekti || []).find(x => x.id === _aktivniProjektId);
+  if (!p) { box.innerHTML = ''; return; }
+  let rows = []; try { rows = _projektVlakeRows(); } catch (e) {}
+  const duz = rows.reduce((a, r) => a + calcL(r.pts || []), 0);
+  const glavne = rows.filter(r => !/\./.test(String(r.nm || '')));
+  const sLag = glavne.filter(r => r.lager).length;
+  let ha = 0; try { ha = (_projPovrsinaHa() || {}).ha || 0; } catch (e) {}
+  const gust = ha > 0 && duz > 0 ? Math.round(duz / ha) : null;
+  let cek = 0; try { cek = (_serverNaCekanju() || {}).stavki || 0; } catch (e) {}
+  const pl = (v, l, k) => '<div class="k ' + (k || '') + '"><b>' + v + '</b><small>' + l + '</small></div>';
+  box.innerHTML = '<div class="pp-chips"><span class="pp-chip">⚡ aktivan</span>' + (cek ? '<span class="pp-chip zuto">⬆ ' + cek + ' čeka slanje</span>' : '') + '</div>'
+    + '<div class="pp-kpi">' + pl(rows.length, 'vlaka/krakova', 'g') + pl(duz ? fmtL(duz) : '—', 'mreža') + pl(gust != null ? gust : '—', 'm/ha gustoća', 'a') + pl(glavne.length ? sLag + '/' + glavne.length : '—', 'lageri') + '</div>';
+}
 function rndProjektiList() {
   const el = document.getElementById('projekti-list');
   if (!el) return;
+  _projPanelStanje();
   // Pretraga — vidljiva kad ima više od 5 projekata (ili je već u toku)
   const sEl = document.getElementById('proj-search');
   const term = (sEl?.value || '').trim().toLowerCase();
@@ -4566,14 +4594,18 @@ function rndProjektiList() {
     html += `<div class="proj-section-sep" style="color:#4ade80;border-top:none;padding-top:2px;">⚡ Aktivan projekat</div>`;
     html += _renderProjGroup([akt]);
   }
+  // Uz aktivan projekat ostali su iza jednog reda "Ostali projekti (N)" — isto ime ne stoji tri puta na ekranu.
+  const ostalih = moji.length + dijeljeni.length, sklopi = !!akt && ostalih > 0 && !term;
+  if (sklopi) html += `<button type="button" class="proj-ostali-btn" id="proj-ostali-btn" onclick="_projOstaliToggle()" aria-expanded="${_projOstaliOtvoreni}">Ostali projekti (${ostalih}) <span>${_projOstaliOtvoreni ? '⌃' : '⌄'}</span></button><div class="proj-ostali" id="proj-ostali"${_projOstaliOtvoreni ? '' : ' hidden'}>`;
   if (moji.length) {
-    if (akt) html += `<div class="proj-section-sep">Ostali projekti</div>`;
+    if (akt && !sklopi) html += `<div class="proj-section-sep">Ostali projekti</div>`;
     html += _renderProjGroup(moji);
   }
   if (dijeljeni.length) {
     html += `<div class="proj-section-sep">Projekti od kolega</div>`;
     html += _renderProjGroup(dijeljeni);
   }
+  if (sklopi) html += `</div>`;
   el.innerHTML = html;
 }
 
@@ -4687,6 +4719,7 @@ async function saveNovProjekt() {
 function _projAktSekcije(prikazi) {
   document.querySelectorAll('#proj-panel .proj-akt-only').forEach(el => { el.style.display = prikazi && !!_aktivniProjektId ? '' : 'none'; });
 }
+function _projIzvjestaji() { const d = document.getElementById('project-reports'); if (d) { d.open = true; d.scrollIntoView({ block: 'start' }); } }
 function showProjektiList() {
   _pdProjektId = null;
   _projAktSekcije(true);
@@ -11206,7 +11239,7 @@ async function _vlakaStyleUnify() {
   try{for(const id of projects){localStorage.removeItem(_bojaProjektKey(id));if(typeof VlakaDirection!=='undefined')localStorage.removeItem(VlakaDirection.prefsKey(id));}}catch(e){showToast('Stil nije sačuvan.');return;}
   _vlakaStilApply();_rndBojaPresets();if(typeof VlakaDirection!=='undefined')VlakaDirection.refresh();
 }
-let _projektVlakeLimit=40,_projektVlakeScope='',_projektVlakePreview=null;
+let _projektVlakeLimit=8,_projektVlakeScope='',_projektVlakePreview=null;
 function _projektVlakeRows() {
   if(!_aktivniProjektId)return [];
   let rows=[];
@@ -11224,19 +11257,20 @@ function _projektVlakeRows() {
 function _projektVlakeIdentity(r) { return JSON.stringify([r.korisnik_id,r.id||null,r.nm]); }
 function _projektVlakeRender() {
   const el=document.getElementById('project-vlake-list');if(!el)return;
-  const scope=(sbUser?.id||'')+':'+(_aktivniProjektId||'');if(scope!==_projektVlakeScope){_projektVlakeScope=scope;_projektVlakeLimit=40;_projektVlakePreviewClose();}
+  const scope=(sbUser?.id||'')+':'+(_aktivniProjektId||'');if(scope!==_projektVlakeScope){_projektVlakeScope=scope;_projektVlakeLimit=8;_projektVlakePreviewClose();}
   const rows=_projektVlakeRows(),count=document.getElementById('project-vlake-count');
   // Zbir dužine po vlaci (ne flatMap tačaka — v3.118.0) i broj kolega u projektu.
   const duz=new Map(rows.map(r=>[r,calcL(r.pts||[])])),ukupno=[...duz.values()].reduce((a,b)=>a+b,0);
   const kolege=new Set(rows.filter(r=>r.korisnik_id!==sbUser?.id).map(r=>r.korisnik_id)).size;
+  try { _projPregledRender(); } catch (e) {}
   if(count)count.textContent=rows.length+' vlaka / krakova · '+fmtL(ukupno)+(kolege?' · '+kolege+(kolege===1?' kolega':' kolege'):'');
   // Krak (T1.1) je uvučen ispod svoje vlake; ime projektanta piše samo za
   // kolegine vlake — "ti" na svakom redu je bio šum.
   el.innerHTML=rows.slice(0,_projektVlakeLimit).map(r=>{const own=r.korisnik_id===sbUser?.id,krak=/\./.test(String(r.nm||'')),np=(r.pts||[]).length;
     return '<button type="button" class="project-vl-row'+(krak?' krak':'')+(own?'':' kolega')+'" data-item="'+_escHtml(_projektVlakeIdentity(r))+'" onclick="_projektVlakeZoom(this.dataset.item)"><span class="project-vl-dot" style="background:'+r.displayColor+'"></span><span><b>'+(krak?'↳ ':'')+_escHtml(r.nm)+'</b><small>'+(own?(krak?'krak':'vlaka')+(np?' · '+np+' tač.':''):_escHtml(r.ime||'Kolega')+' · kolega')+'</small></span><strong>'+fmtL(duz.get(r))+' ↗</strong></button>';}).join('')||'<p class="project-vl-empty">'+(_aktivniProjektId?'Nema vlaka u lokalnom pregledu ovog projekta. Preuzmi zajedničke podatke kroz Server.':'Aktiviraj projekat za zajednički spisak vlaka.')+'</p>';
-  const more=document.getElementById('project-vlake-more');if(more){more.hidden=rows.length<=_projektVlakeLimit;more.textContent='Prikaži još ('+Math.max(0,rows.length-_projektVlakeLimit)+')';}
+  const more=document.getElementById('project-vlake-more');if(more){more.hidden=rows.length<=_projektVlakeLimit;more.textContent='Prikaži sve ('+rows.length+') ⌄';}
 }
-function _projektVlakeMore() { _projektVlakeLimit+=40;_projektVlakeRender(); }
+function _projektVlakeMore() { _projektVlakeLimit+=1000;_projektVlakeRender(); }
 function _projektVlakePreviewClose() { if(_projektVlakePreview)map.removeLayer(_projektVlakePreview);_projektVlakePreview=null; }
 function _projektVlakeZoom(key) {
   const r=_projektVlakeRows().find(r=>_projektVlakeIdentity(r)===key);if(!r)return;

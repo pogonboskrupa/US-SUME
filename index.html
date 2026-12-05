@@ -5074,8 +5074,9 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         <details class="workflow-danger" open><summary>Brisanje projekta</summary><p class="project-vl-note">Brisanje je trajna radnja. Prvo sačuvaj sigurnosnu kopiju.</p><button class="btn project-delete" id="pd-delete-btn" onclick="deleteProjektUI()" style="width:100%;font-size:12px;padding:7px;"><svg class="ic"><use href="#ic-obrisi"/></svg> Obriši projekat</button></details>
       </div>
 
-      <nav class="workflow-nav proj-akt-only" aria-label="Sekcije aktivnog projekta"><button type="button" onclick="document.getElementById('project-routes').scrollIntoView({block:'start'})">Vlake projekta</button><button type="button" onclick="document.getElementById('project-reports').scrollIntoView({block:'start'})">Izvještaji</button><button type="button" onclick="DepartmentReport.open()">Izvještaj odjela</button></nav>
-      <section class="sec proj-akt-only project-vlake" id="project-routes"><div class="sec-t">Vlake aktivnog projekta</div><p class="project-vl-note">Od manjeg ka većem broju · vlastite i kolegine vlake zajedno</p><small id="project-vlake-count"></small><div id="project-vlake-list"></div><button id="project-vlake-more" class="btn" onclick="_projektVlakeMore()" hidden>Prikaži još</button></section>
+      <div class="sec proj-akt-only proj-pregled" id="proj-pregled" aria-label="Pregled aktivnog projekta"></div>
+      <nav class="workflow-nav proj-akt-only proj-akcije" aria-label="Radnje aktivnog projekta"><button type="button" class="pa-glavna" onclick="_projQuickRec()"><svg class="ic"><use href="#ic-pocni"/></svg> Snimi vlaku</button><button type="button" onclick="_projIzvjestaji()">Izvještaji</button><button type="button" onclick="DepartmentReport.open()">Izvještaj odjela</button></nav>
+      <section class="sec proj-akt-only project-vlake" id="project-routes"><div class="sec-t">Vlake <small id="project-vlake-count"></small></div><div id="project-vlake-list"></div><button id="project-vlake-more" class="btn" onclick="_projektVlakeMore()" hidden>Prikaži još</button></section>
 
       <details class="sec proj-akt-only workflow-group" id="project-reports"><summary><b>Statistika i izvještaji</b><small>Dužine, površine, nagibi i transportna distanca</small></summary>
       <!-- REKAP -->
@@ -5113,15 +5114,14 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
       <div id="kolege-list" style="display:none;"></div>
 
       <!-- DNEVNIK RADOVA -->
-      <div class="sec">
-        <div class="sec-t">📅 Dnevnik ovog projekta</div>
-        <p class="project-vl-note">Lokalna evidencija rada. Novi dnevnici kolega se ne šalju na server.</p>
+      <details class="sec workflow-group proj-akt-only" id="project-log">
+        <summary><b>📅 Dnevnik</b><small>Lokalna evidencija rada · ne šalje se na server</small></summary>
         <div id="project-log-actions" style="display:flex;gap:6px;margin-bottom:10px;">
           <button class="btn b" style="margin:0;flex:1;font-size:12px;padding:8px;" onclick="logDan()"><svg class="ic"><use href="#ic-zabiljezi"/></svg> Zabilježi danas</button>
           <button class="btn gr" style="margin:0;width:auto;padding:8px 12px;font-size:13px;" onclick="clearLog()" title="Obriši log"><svg class="ic"><use href="#ic-obrisi"/></svg></button>
         </div>
         <div id="dnevni-log"></div>
-      </div>
+      </details>
 
       <!-- IZVJEŠTAJI PO ODJELIMA (sekcija se skriva dok nema sadržaja — inače
            je u panelu stajalo golo zaglavlje bez ijednog reda ispod) -->
@@ -5915,7 +5915,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v5.3.0';
+const APP_VER = 'v5.3.1';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
