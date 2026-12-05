@@ -2524,3 +2524,4 @@ html #doz-panel-detail #doz-gps-btn{min-height:52px;font-size:16px;font-weight:8
 html #doz-panel-detail #doz-pojas-quick{min-height:38px!important;margin-bottom:6px!important}
 html[data-field-theme=day] #doz-panel-detail .sec .btn.b:not(.doz-tile),html[data-field-theme=day] #doz-panel-detail .doz-top-add .btn{color:#1e40af;border-color:#1e40af;background:#fff}
 html[data-field-theme=day] #doz-panel-detail .doz-nav{background:#fff}
+.pv-ctl{flex-wrap:wrap}.pv-ctl select{flex:1 1 130px;min-width:0;max-width:100%}.pv-chk{white-space:normal;flex:0 1 auto}
