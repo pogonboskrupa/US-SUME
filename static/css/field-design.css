@@ -2525,3 +2525,28 @@ html #doz-panel-detail #doz-pojas-quick{min-height:38px!important;margin-bottom:
 html[data-field-theme=day] #doz-panel-detail .sec .btn.b:not(.doz-tile),html[data-field-theme=day] #doz-panel-detail .doz-top-add .btn{color:#1e40af;border-color:#1e40af;background:#fff}
 html[data-field-theme=day] #doz-panel-detail .doz-nav{background:#fff}
 .pv-ctl{flex-wrap:wrap}.pv-ctl select{flex:1 1 130px;min-width:0;max-width:100%}.pv-chk{white-space:normal;flex:0 1 auto}
+
+/* Teren: kompaktan raspored, brze radnje odmah ispod pozicije (v5.3.6) */
+html #teren-panel .trn-head{padding:10px 14px 8px}
+html #teren-panel .trn-title{font-size:22px}
+html #teren-panel .trn-body{gap:10px;padding:10px 12px 24px}
+html #teren-panel .trn-card{padding:11px 12px;border-radius:14px}
+html #teren-panel .trn-hero .trn-tiles{gap:6px}
+html #teren-panel .trn-tile{padding:6px 10px}
+html #teren-panel .trn-tile b{font-size:16px}
+html #teren-panel .trn-position-actions .trn-btn{min-height:44px;font-size:13px}
+html #teren-panel .trn-section-label{margin:2px 2px 6px}
+html #teren-panel .trn-quick{margin-top:0;gap:6px}
+html #teren-panel .trn-quick button{min-height:64px;padding:6px 4px;font-size:12px}
+html #teren-panel #trn-q-trag,html #teren-panel .trn-quick button:nth-child(4){border-color:#22c55e}
+html #teren-panel .trn-card-h{margin-bottom:6px}
+html #teren-panel .trn-sun{gap:6px}
+html #teren-panel #trn-records .trn-work-note{display:none}
+html #teren-panel #trn-records .trn-search{font-size:0}
+html #teren-panel #trn-records .trn-search input{margin-top:0;min-height:44px;font-size:14px}
+html #teren-panel #trn-records .trn-record-stats{gap:6px;margin:6px 0}
+html #teren-panel #trn-records .trn-record-stats b{font-size:18px}
+html #teren-panel #trn-records .trn-record-stats>div{padding:6px 0}
+html #teren-panel .trn-muted{line-height:1.45}
+html #teren-panel #trn-resources .trn-btn,html #teren-panel #trn-share-btn{min-height:44px;font-size:14px}
+html #teren-panel .trn-explorer{padding:10px 12px}

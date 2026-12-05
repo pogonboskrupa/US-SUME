@@ -5287,6 +5287,16 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
           <div class="trn-fix" id="trn-gps-dot">GPS isključen</div><div class="trn-position-actions"><button id="trn-gps-btn" class="trn-btn trn-btn-outline trn-btn-sm" onclick="toggleGPS()"><svg class="ic"><use href="#ic-gps"/></svg> <span id="trn-gps-btn-txt">Uključi GPS</span></button><button class="trn-btn trn-btn-outline" onclick="terenCopyCoords()"><svg class="ic"><use href="#ic-kopiraj"/></svg> Kopiraj koordinate</button></div>
         </section>
 
+        <div class="trn-section-label">Brze radnje</div>
+        <div class="trn-quick" aria-label="Terenski alati">
+          <button onclick="switchTab('karta');fabLokacija()"><svg class="ic"><use href="#ic-meta"/></svg><span>Moja pozicija</span></button>
+          <button onclick="TerenWorkspace.measure('dist')"><svg class="ic"><use href="#ic-uglomjer"/></svg><span>Izmjeri dužinu</span></button>
+          <button onclick="terenSendPos()"><svg class="ic"><use href="#ic-posalji"/></svg><span>Podijeli poziciju</span></button>
+          <button onclick="terenMarkHere()"><svg class="ic"><use href="#ic-pozicija"/></svg><span>Zabilježi tačku</span></button>
+          <button onclick="switchTab('karta');setTimeout(()=>startLocPhoto(),50);"><svg class="ic"><use href="#ic-kamera"/></svg><span>Fotografija</span></button>
+          <button id="trn-q-trag" onclick="terenTogTrag()"><svg class="ic"><use href="#ic-trag"/></svg><span id="trn-q-trag-txt">Snimi trag</span></button>
+        </div>
+
         <!-- DNEVNO SVJETLO -->
         <section class="trn-card">
           <div class="trn-card-h">
@@ -5335,16 +5345,6 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         </section>
 
         <!-- BRZE RADNJE -->
-        <div class="trn-section-label">Brze radnje</div>
-        <div class="trn-quick" aria-label="Terenski alati">
-          <button onclick="switchTab('karta');fabLokacija()"><svg class="ic"><use href="#ic-meta"/></svg><span>Moja pozicija</span></button>
-          <button onclick="TerenWorkspace.measure('dist')"><svg class="ic"><use href="#ic-uglomjer"/></svg><span>Izmjeri dužinu</span></button>
-          <button onclick="terenSendPos()"><svg class="ic"><use href="#ic-posalji"/></svg><span>Podijeli poziciju</span></button>
-          <button onclick="terenMarkHere()"><svg class="ic"><use href="#ic-pozicija"/></svg><span>Zabilježi tačku</span></button>
-          <button onclick="switchTab('karta');setTimeout(()=>startLocPhoto(),50);"><svg class="ic"><use href="#ic-kamera"/></svg><span>Fotografija</span></button>
-          <button id="trn-q-trag" onclick="terenTogTrag()"><svg class="ic"><use href="#ic-trag"/></svg><span id="trn-q-trag-txt">Snimi trag</span></button>
-        </div>
-
         <!-- SNIMANJE TRAGA UŽIVO (samo dok snima) -->
         <section class="trn-card trn-live" id="trn-trag-active" style="display:none;">
           <div class="trn-card-h">
@@ -5915,7 +5915,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v5.3.5';
+const APP_VER = 'v5.3.6';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
