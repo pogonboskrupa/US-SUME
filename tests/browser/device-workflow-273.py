@@ -91,7 +91,7 @@ async def main():
     assert await page.locator('.pm-tbl td.r').first.evaluate('(e)=>getComputedStyle(e).backgroundColor')=='rgba(0, 0, 0, 0)'
     await page.screenshot(path=str(OUT/f'project-management-{theme}.png'))
    await page.evaluate("closeProjectManagement();switchTab('teren')")
-   assert await page.evaluate("(()=>{const p=document.getElementById('trn-position');return p.nextElementSibling.querySelector('#trn-sun')&&p.nextElementSibling.nextElementSibling.querySelector('#trn-heading')})()")
+   assert await page.evaluate("(()=>{const p=document.getElementById('trn-position'),q=document.querySelector('#teren-panel .trn-quick'),sun=document.getElementById('trn-sun').closest('section'),h=document.getElementById('trn-heading').closest('section');return !!q&&(p.compareDocumentPosition(q)&4)&&(q.compareDocumentPosition(sun)&4)&&sun.nextElementSibling===h})()")
    # Admin uses real activity dates independently of a newer login date.
    await page.evaluate("""async()=>{sbProfile.is_admin=true;sb.rpc=async name=>name==='admin_get_all_users'?{data:[{id:'X',ime:'Test',prezime:'Aktivan',odobren:true,is_admin:false,last_sign_in_at:'2026-10-09T12:00:00Z',created_at:'2026-01-01'}],error:null}:name==='admin_get_user_activity'?{data:[{user_id:'X',last_active_at:'2026-10-08T10:20:00Z'}],error:null}:{data:[],error:null};switchTab('admin');await adminLoadUsers();}""")
    assert await page.evaluate("_adminUsers[0].last_active_at==='2026-10-08T10:20:00Z'")
