@@ -2435,8 +2435,8 @@ html.render-lite body.explorer-follow #map:after{display:none}
 .pp-kpi .k b{display:block;font:800 16px system-ui,sans-serif;color:var(--field-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .pp-kpi .k small{font:600 10px system-ui,sans-serif;color:var(--field-muted)}
 .pp-kpi .k.g b{color:#4ade80}.pp-kpi .k.a b{color:#fbbf24}
-html[data-field-theme=day] .pp-kpi .k.g b{color:#15803d}
-html[data-field-theme=day] .pp-kpi .k.a b{color:#b45309}
+html[data-field-theme=day] .pp-kpi .k.g b{color:#166534}
+html[data-field-theme=day] .pp-kpi .k.a b{color:#92400e}
 html[data-field-theme=day] .pp-chip{color:#166534;background:#dcfce7;border-color:#86efac}
 html[data-field-theme=day] .pp-chip.zuto{color:#92400e;background:#fef3c7;border-color:#fcd34d}
 .workflow-nav.proj-akcije{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;padding:0 14px 8px}
@@ -2458,3 +2458,15 @@ html .project-vl-row{min-height:46px;padding:6px 10px;margin:4px 0}
 #proj-panel.proj-bez-akt #project-export{display:none}
 #proj-panel.proj-prazno #projekti-list{font-size:0}
 #proj-panel.proj-prazno #projekti-list>div{font-size:13px;padding:6px 0 14px}
+
+/* Projekat: sort i sažimanje krakova; desktop u dvije kolone (v5.3.2) */
+.pv-ctl{display:flex;gap:8px;align-items:center;margin:6px 0 6px}
+.pv-ctl select{flex:1;min-height:38px;border-radius:10px;border:1px solid var(--field-border);background:var(--field-bg);color:var(--field-ink);font:600 13px system-ui,sans-serif;padding:0 8px}
+.pv-chk{display:flex;align-items:center;gap:6px;font:600 12.5px system-ui,sans-serif;color:var(--field-muted);white-space:nowrap;cursor:pointer}
+.pv-chk input{width:18px;height:18px;accent-color:#22c55e}
+@media (min-width:1000px) and (hover:hover){
+  html #proj-panel{width:min(900px,64vw)}
+  html #proj-panel[style*="flex"]{display:grid!important;grid-template-columns:minmax(310px,370px) minmax(0,1fr);grid-template-rows:repeat(14,max-content) 1fr;align-content:start}
+  html #proj-panel[style*="flex"]>*{grid-column:1}
+  html #proj-panel[style*="flex"]>#project-routes{grid-column:2;grid-row:1/16;border-left:1px solid var(--field-border)}
+}

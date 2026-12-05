@@ -11239,6 +11239,11 @@ async function _vlakaStyleUnify() {
   try{for(const id of projects){localStorage.removeItem(_bojaProjektKey(id));if(typeof VlakaDirection!=='undefined')localStorage.removeItem(VlakaDirection.prefsKey(id));}}catch(e){showToast('Stil nije sačuvan.');return;}
   _vlakaStilApply();_rndBojaPresets();if(typeof VlakaDirection!=='undefined')VlakaDirection.refresh();
 }
+// Sort i "Sažmi krakove" u listi vlaka projekta (v5.3.2) — izbor se pamti po uređaju.
+function _pvLs(k, d) { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } }
+let _projektVlakeSort = _pvLs('tvlake_proj_vl_sort', 'broj'), _projektVlakeSazmi = _pvLs('tvlake_proj_vl_sazmi', '0') === '1';
+function _projektVlakeSortSet(v) { _projektVlakeSort = v === 'duz' ? 'duz' : 'broj'; try { localStorage.setItem('tvlake_proj_vl_sort', _projektVlakeSort); } catch (e) {} _projektVlakeLimit = 8; _projektVlakeRender(); }
+function _projektVlakeSazmiSet(on) { _projektVlakeSazmi = !!on; try { localStorage.setItem('tvlake_proj_vl_sazmi', on ? '1' : '0'); } catch (e) {} _projektVlakeLimit = 8; _projektVlakeRender(); }
 let _projektVlakeLimit=8,_projektVlakeScope='',_projektVlakePreview=null;
 function _projektVlakeRows() {
   if(!_aktivniProjektId)return [];
@@ -11258,12 +11263,18 @@ function _projektVlakeIdentity(r) { return JSON.stringify([r.korisnik_id,r.id||n
 function _projektVlakeRender() {
   const el=document.getElementById('project-vlake-list');if(!el)return;
   const scope=(sbUser?.id||'')+':'+(_aktivniProjektId||'');if(scope!==_projektVlakeScope){_projektVlakeScope=scope;_projektVlakeLimit=8;_projektVlakePreviewClose();}
-  const rows=_projektVlakeRows(),count=document.getElementById('project-vlake-count');
+  const sviRedovi=_projektVlakeRows(),count=document.getElementById('project-vlake-count');
+  const jeKrak=r=>/\./.test(String(r.nm||''));
+  const sakriveno=_projektVlakeSazmi?sviRedovi.filter(jeKrak).length:0;
+  let rows=_projektVlakeSazmi?sviRedovi.filter(r=>!jeKrak(r)):sviRedovi;
+  if(_projektVlakeSort==='duz'){const d=new Map(rows.map(r=>[r,calcL(r.pts||[])]));rows=[...rows].sort((a,b)=>d.get(b)-d.get(a));}
+  const sel=document.getElementById('project-vlake-sort');if(sel&&sel.value!==_projektVlakeSort)sel.value=_projektVlakeSort;
+  const chk=document.getElementById('project-vlake-sazmi');if(chk&&chk.checked!==_projektVlakeSazmi)chk.checked=_projektVlakeSazmi;
   // Zbir dužine po vlaci (ne flatMap tačaka — v3.118.0) i broj kolega u projektu.
   const duz=new Map(rows.map(r=>[r,calcL(r.pts||[])])),ukupno=[...duz.values()].reduce((a,b)=>a+b,0);
   const kolege=new Set(rows.filter(r=>r.korisnik_id!==sbUser?.id).map(r=>r.korisnik_id)).size;
   try { _projPregledRender(); } catch (e) {}
-  if(count)count.textContent=rows.length+' vlaka / krakova · '+fmtL(ukupno)+(kolege?' · '+kolege+(kolege===1?' kolega':' kolege'):'');
+  if(count)count.textContent=rows.length+' vlaka / krakova · '+fmtL(ukupno)+(sakriveno?' · '+sakriveno+' krakova sakriveno':'')+(kolege?' · '+kolege+(kolege===1?' kolega':' kolege'):'');
   // Krak (T1.1) je uvučen ispod svoje vlake; ime projektanta piše samo za
   // kolegine vlake — "ti" na svakom redu je bio šum.
   el.innerHTML=rows.slice(0,_projektVlakeLimit).map(r=>{const own=r.korisnik_id===sbUser?.id,krak=/\./.test(String(r.nm||'')),np=(r.pts||[]).length;
