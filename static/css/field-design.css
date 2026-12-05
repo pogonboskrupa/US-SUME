@@ -2417,3 +2417,6 @@ html #ab-loc-popup.abp-open .abp-donji{position:absolute;left:0;right:0;bottom:c
 /* Explorer u plutajućem redu opcija: dva reda po dva čipa */
 html #ab-loc-popup.abp-open .abp-donji{grid-template-columns:1fr 1fr;gap:6px}
 html #ab-loc-popup .abp-donji #explorer-switch .ic{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+
+/* Explorer 3D na slabijim uređajima (v5.3.0): bez izmaglice (dodatni sloj preko cijele karte) */
+html.render-lite body.explorer-follow #map:after{display:none}

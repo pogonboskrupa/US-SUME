@@ -12062,6 +12062,7 @@ window.Explorer = ExplorerNavigation.create({
   getPosition: () => lastP ? {...lastP,ts:_onPLastFixTs || 0} : null,
   getCompass: () => ({value:_compassHeading == null ? null : (_compassHeading + (screen.orientation?.angle || window.orientation || 0) + 360) % 360,ts:_compassLastUpdT}),
   isGpsOn: () => gpsOn,
+  isLite: () => !!window.DendroRender?.state?.lite,
   isRelief: () => { _exReljefPrimijeni(); return !!_exReljefOn; },
   onStop: () => _exReljefPrimijeni(),
   onBearing: value => { _navLastBrng=value; if (_activeTab==='teren') _updateNavArrows(); },

@@ -14,10 +14,13 @@ function camera(map,hooks){
  const container=map.getContainer(),originalSize=map.getSize,originalMouse=map.mouseEventToContainerPoint;
  let world=null,anchor=null,side=0,size=null,angle=0,dispAngle=0,handlers=[],changing=false,pitchDeg=48,pitch=48*Math.PI/180,depth=900,revision=0,gest=null,gestHandlers=[];
  function transform(){if(world)world.style.transform='perspective('+depth+'px) rotateX('+pitchDeg+'deg) rotate('+(-dispAngle)+'deg)';}
- function measure(){size=originalSize.call(map);depth=Math.max(900,size.y*(2.5+Math.max(0,pitchDeg-48)*.12));
+ function lite(){try{return !!hooks?.lite?.();}catch(e){return false;}}
+ function measure(){size=originalSize.call(map);
+  // Lagani profil: blaža perspektiva (veća dubina) = manji 'svijet' = manje pločica i manja tekstura (slabiji uređaji).
+  depth=Math.max(900,size.y*((lite()?3.5:2.5)+Math.max(0,pitchDeg-48)*.12));
   const corners=[[-size.x/2,-size.y/2],[size.x/2,-size.y/2],[-size.x/2,size.y/2],[size.x/2,size.y/2]];
   side=Math.ceil(2*Math.max(...corners.map(([x,y])=>{const p=unperspective({x,y},pitch,depth);return Math.hypot(p.x,p.y);}))+32);revision++;if(world){world.style.width=world.style.height=side+'px';world.style.left=(size.x-side)/2+'px';world.style.top=(size.y-side)/2+'px';transform();}}
- let endT=null,endLast=0;
+ let endT=null,endLast=0,bufs=[];
  function moveEndOdmah(){if(endT){root.clearTimeout(endT);endT=null;}endLast=Date.now();changing=true;try{map.fire('moveend');}finally{changing=false;}}
  function moveEndZakazi(){if(endT)return;const wait=Math.max(150,700-(Date.now()-endLast));endT=root.setTimeout(()=>{endT=null;if(world)moveEndOdmah();},wait);}
  function block(e){if(e.target!==container&&!world?.contains(e.target))return;e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();}
@@ -38,7 +41,7 @@ function camera(map,hooks){
  const events=['click','dblclick','contextmenu','mousedown','touchstart','wheel'];
  return {
   get active(){return !!world;},get pitchDeg(){return pitchDeg;},
-  setPitch(d){d=Math.max(20,Math.min(56,+d||48));if(d===pitchDeg)return;pitchDeg=d;pitch=d*Math.PI/180;if(world)this.resize();},
+  setPitch(d){d=Math.max(20,Math.min(lite()?42:56,+d||(lite()?36:48)));if(d===pitchDeg)return;pitchDeg=d;pitch=d*Math.PI/180;if(world)this.resize();},
 get changing(){return changing;},get angle(){return angle;},get revision(){return revision;},get size(){return size||originalSize.call(map);},
   start(){
    if(world)return;
@@ -46,6 +49,8 @@ get changing(){return changing;},get angle(){return angle;},get revision(){retur
    map._mapPane.parentNode.insertBefore(anchor,map._mapPane);
    world=document.createElement('div');world.className='ex-world';container.appendChild(world);world.appendChild(map._mapPane);
    measure();
+   // Lagani profil: pločice samo za vidljivi 'svijet' (keepBuffer 1) dok traje 3D, vraća se pri izlazu.
+   bufs=[];if(lite()){try{map.eachLayer(l=>{if(l._tiles&&l.options&&Number.isFinite(+l.options.keepBuffer)&&l.options.keepBuffer>1){bufs.push([l,l.options.keepBuffer]);l.options.keepBuffer=1;}});}catch(e){}}
    map.getSize=function(){return root.L.point(side,side);};
    map.mouseEventToContainerPoint=function(e){const p=originalMouse.call(map,e),v=rotate(unperspective({x:p.x-size.x/2,y:p.y-size.y/2},pitch,depth),angle*Math.PI/180);return root.L.point(v.x+side/2,v.y+side/2);};
    handlers=['dragging','touchZoom','doubleClickZoom','scrollWheelZoom','boxZoom','keyboard'].map(k=>({h:map[k],enabled:!!map[k]?.enabled()}));
@@ -79,6 +84,7 @@ get changing(){return changing;},get angle(){return angle;},get revision(){retur
   stop(){
    if(!world)return;
    if(endT){root.clearTimeout(endT);endT=null;}
+   bufs.forEach(([l,k])=>{try{l.options.keepBuffer=k;}catch(e){}});bufs=[];
    const center=map.getCenter();map.stop();map.getSize=originalSize;map.mouseEventToContainerPoint=originalMouse;
    anchor.parentNode.insertBefore(map._mapPane,anchor);anchor.remove();world.remove();world=null;angle=0;dispAngle=0;
    gestHandlers.forEach(([n,f])=>container.removeEventListener(n,f,true));gestHandlers=[];gest=null;container.style.touchAction='';
@@ -90,10 +96,13 @@ get changing(){return changing;},get angle(){return angle;},get revision(){retur
 function create(options){
  const map=options.map,g=id=>document.getElementById(id);
  let yaw=0,baseAngle=0,baseInit=false;
- const view=camera(map,{turn:d=>{yaw=norm(yaw+d);lastView=0;schedule();}});
+ const view=camera(map,{turn:d=>{yaw=norm(yaw+d);lastView=0;schedule();},lite:()=>isLite()});
  let target=null,follow=true,visible=true,timer=null,goal=null,course=null,previous=null,lastView=0,lastCamera=null,lastPosT=0,lastPosEnd=0,lastGlide=0,pending=null,deferred=null,session=0,blocked=false,chrome=null,fieldRoom=0,overlays=[];
- const preferenceKey='tvlake_explorer_view_v1',tiltKey='tvlake_explorer_tilt_v1',TILTS=[32,48,56];
- function savedTilt(){try{const v=+root.localStorage.getItem(tiltKey);return v>=20?Math.min(56,v):48;}catch(e){return 48;}}
+ const preferenceKey='tvlake_explorer_view_v1',tiltKey='tvlake_explorer_tilt_v1',TILTS_FULL=[32,48,56],TILTS_LITE=[28,36,42];
+ function isLite(){try{return !!options.isLite?.();}catch(e){return false;}}
+ function tilts(){return isLite()?TILTS_LITE:TILTS_FULL;}
+ function savedTilt(){const max=isLite()?42:56,def=isLite()?36:48;try{const v=+root.localStorage.getItem(tiltKey);return v>=20?Math.min(max,v):def;}catch(e){return def;}}
+ function interval(){return isLite()?450:250;}
  function preference(){try{return root.localStorage.getItem(preferenceKey)!=='false';}catch(e){return true;}}
  const ui=(id,text)=>{const el=g(id);if(el&&el.textContent!==String(text))el.textContent=text;};
  function heading(now){const c=options.getCompass();if(c&&finite(c.value)&&now-c.ts<5000)return {value:norm(c.value),source:'Kompas'};if(course&&now-course.ts<12000)return {value:course.value,source:'Smjer kretanja'};return null;}
@@ -179,7 +188,7 @@ function create(options){
   // Checkbox uključuje perspektivu odmah, i dok se čeka prvi GPS fix.
   // Tada je kamera na trenutnoj karti; nema lažnog markera/udaljenosti/dolaska.
   const center=map.getCenter(),cameraPos=gps&&fresh&&valid?pos:lastCamera||{la:center.lat,lo:center.lng};
-  if(usable&&follow&&now-lastView>=250){
+  if(usable&&follow&&now-lastView>=interval()){
    lastView=now;
    // Kompas šumi ±3–5°: bez filtera svaki otkucaj pomjera kameru (zastoji). sitan šum (<8°) se uglađuje EMA 0,3, a stvaran okret prati odmah.
    if(h){const d=((h.value-baseAngle+540)%360)-180;baseAngle=(!baseInit||Math.abs(d)>=8)?h.value:norm(baseAngle+d*.3);baseInit=true;}
@@ -194,7 +203,7 @@ function create(options){
     if(dm>=1||!lastCamera){lastPosT=now;lastPosEnd=now+glide;}
     if(!view.active)view.start();view.update(cameraPos,angle,y,glide);lastGlide=glide;lastCamera={la:cameraPos.la,lo:cameraPos.lo,angle,y,zoom:map.getZoom(),revision:view.revision};}
   }else if(usable&&follow&&deferred==null){
-   deferred=root.setTimeout(()=>{deferred=null;render();},Math.max(1,250-(now-lastView)));
+   deferred=root.setTimeout(()=>{deferred=null;render();},Math.max(1,interval()-(now-lastView)));
   }
   const you=g('explorer-you');if(you){you.hidden=!(usable&&fieldRoom>=20&&follow&&fresh&&valid&&gps&&view.active);if(!you.hidden){const p=view.screenPoint([pos.la,pos.lo]),r=map.getContainer().getBoundingClientRect();you.style.transition=lastGlide>0?'left '+Math.round(lastGlide)+'ms linear,top '+Math.round(lastGlide)+'ms linear':'none';you.style.left=(r.left+p.x)+'px';you.style.top=(r.top+p.y)+'px';you.dataset.heading=h?'known':'none';}}
   if(g('ex-north')){g('ex-north').style.transform='rotate('+(-view.angle)+'deg)';g('ex-north').parentElement?.classList.toggle('ex-yaw',yaw!==0);}
@@ -245,7 +254,7 @@ function create(options){
    schedule();
   },
   compassTap(){if(yaw!==0){yaw=0;lastView=0;schedule();options.toast?.('Smjer karte vraćen na smjer kretanja.');return;}api.requestCompass();},
-  tilt(){const i=TILTS.findIndex(v=>v>=view.pitchDeg-.5),n=TILTS[(i+1)%TILTS.length];view.setPitch(n);try{root.localStorage.setItem(tiltKey,String(n));}catch(e){}lastView=0;lastCamera=null;schedule();},
+  tilt(){const T=tilts(),i=T.findIndex(v=>v>=view.pitchDeg-.5),n=T[(i+1)%T.length];view.setPitch(n);try{root.localStorage.setItem(tiltKey,String(n));}catch(e){}lastView=0;lastCamera=null;schedule();},
   get yaw(){return yaw;},get tiltDeg(){return view.pitchDeg;},
   zoom(d){map.setZoom(Math.max(14,Math.min(20,map.getZoom()+d)),{animate:false});lastView=0;render();},
   overview(){if(target.free){inspect();return;}inspect();const p=options.getPosition();if(p&&finite(p.la)&&finite(p.lo))map.fitBounds(root.L.latLngBounds([[p.la,p.lo],[target.la,target.lo]]),{padding:[40,80],maxZoom:17});else map.setView([target.la,target.lo],17);},
