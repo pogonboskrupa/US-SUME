@@ -2496,3 +2496,31 @@ html #vl .vcard-elev{font-size:11px}
 html #vl .data-row-status.pending{display:inline-block;margin:3px 0 0;padding:1px 8px;border-radius:9px;background:#3b2a05;color:#fbbf24;font-size:10.5px;font-weight:700}
 html[data-field-theme=day] #vl .data-row-status.pending{background:#fef3c7;color:#92400e}
 html[data-field-theme=day] #my-vlake-section .workflow-actions .workflow-write:first-child{background:#c2410c;color:#fff}
+
+/* Doznaka: kompaktan redizajn liste i detalja (v5.3.4) */
+html #doz-panel-list>.sec{padding:10px 12px}
+html #doz-panel-list .sec-hdr{margin-bottom:6px}
+html .doz-search{margin:6px 0 8px;font-size:0}
+html .doz-search span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+html .doz-search input{margin-top:0;min-height:42px;padding:8px 12px;font-size:14px;border-radius:12px}
+html #doz-odjeli-sazetak{gap:6px;margin:0 0 8px}
+html #doz-odjeli-sazetak .doz-filt{min-height:34px;padding:3px 11px;font-size:12.5px}
+html #doz-odjeli-list .doz-odjel-card{padding:9px 10px 9px 12px;margin-bottom:7px}
+html #doz-odjeli-list .doz-odjel-name{font-size:15px;line-height:1.25}
+html #doz-odjeli-list .doz-odjel-meta{margin-top:4px;gap:8px;font-size:12px}
+html #doz-odjeli-list .doz-odjel-oko{min-width:40px;min-height:36px}
+
+html #doz-panel-detail .doz-detail-hdr{position:sticky;top:0;z-index:6;padding:6px 10px;gap:8px}
+html #doz-panel-detail .doz-back-btn{min-width:44px;min-height:40px;font-size:24px}
+html #doz-panel-detail .doz-top-add{padding:6px 12px 0;display:flex;justify-content:flex-end}
+html #doz-panel-detail .doz-top-add .btn{width:auto;min-height:38px;padding:5px 14px;font-size:13px;margin:0;background:transparent;border:1px solid #3b82f6;color:#93c5fd}
+html #doz-panel-detail .doz-nav{position:sticky;top:52px;z-index:5;margin:0;padding:6px 12px;background:var(--field-bg);border-bottom:1px solid var(--field-border);gap:5px}
+html #doz-panel-detail .doz-nav button{min-height:38px;font-size:13px;border-radius:19px}
+html #doz-panel-detail .doz-row-lbl{padding:8px 12px 0;font-size:11px}
+html #doznaka-panel .sec{margin:8px 10px;padding:11px 12px;border-radius:14px}
+html #doznaka-panel .sec .sec-t{margin-bottom:8px}
+html #doz-panel-detail .sec .btn.b:not(.doz-tile){background:transparent;border:1px solid #3b82f6;color:#93c5fd;min-height:40px;font-weight:700}
+html #doz-panel-detail #doz-gps-btn{min-height:52px;font-size:16px;font-weight:800}
+html #doz-panel-detail #doz-pojas-quick{min-height:38px!important;margin-bottom:6px!important}
+html[data-field-theme=day] #doz-panel-detail .sec .btn.b:not(.doz-tile),html[data-field-theme=day] #doz-panel-detail .doz-top-add .btn{color:#1e40af;border-color:#1e40af;background:#fff}
+html[data-field-theme=day] #doz-panel-detail .doz-nav{background:#fff}
