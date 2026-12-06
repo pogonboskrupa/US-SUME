@@ -3843,6 +3843,41 @@ function _adminRenderUsers() {
 // ime jedva nazire, a sve osim odobravanja se koristi jednom u par mjeseci.
 // Sad je vidljivo ono zbog čega admin otvara listu (ko je, u kakvom je
 // stanju, kad je zadnji put bio), a ostalo je iza prekidača po kartici.
+// Profil korisnika: projektant (vezan za šumariju) ili terenski (ŠPD US ŠUME). Admin ih mijenja
+// jednim potezom — terenski ide direktno u izabranu šumariju (podružnicu), projektant u terenski profil.
+function _admProfilHtml(u, uid, nmJs) {
+  const teren = _jeTerenski(u);
+  const stil = 'padding:8px 10px;border-radius:6px;font-size:12px;cursor:pointer;';
+  if (!teren) {
+    return `<div class="adm-grp-h">Profil</div>
+      <div class="adm-profil"><span class="adm-profil-tip">🧑‍💼 Projektant · ${_escHtml(u.sumarija || '—')}</span>
+        <button onclick="adminProfilPrebaci('${uid}','${nmJs}','ŠPD US ŠUME')" style="width:100%;background:#3f2d0c;border:1px solid #f59e0b;color:#fde68a;${stil}">🌲 Prebaci u terenski profil</button></div>`;
+  }
+  const opts = _pripSumarije().map(x => `<option value="${_escHtml(x)}"${x === u.pripadnost ? ' selected' : ''}>${_escHtml(x)}</option>`).join('');
+  return `<div class="adm-grp-h">Profil</div>
+    <div class="adm-profil"><span class="adm-profil-tip">🌲 Terenski profil${u.pripadnost ? ' · pripada: ' + _escHtml(u.pripadnost) : ''}</span>
+      <div style="display:flex;gap:6px;align-items:center;">
+        <select id="admin-prof-sel-${uid}" style="flex:1;min-width:0;padding:7px 8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:12px;">${opts}</select>
+        <button onclick="adminProfilPrebaci('${uid}','${nmJs}',document.getElementById('admin-prof-sel-${uid}').value)" style="background:#1e3a5f;border:1px solid #3b82f6;color:#93c5fd;white-space:nowrap;${stil}">🧑‍💼 Prebaci u šumariju</button>
+      </div></div>`;
+}
+async function adminProfilPrebaci(userId, name, cilj) {
+  if (!sbProfile?.is_admin || !cilj) return;
+  const u = (_adminUsers || []).find(x => x.id === userId) || {};
+  const uTeren = cilj === 'ŠPD US ŠUME';
+  const tekst = uTeren
+    ? `Prebaciti "${name}" u TERENSKI profil? Gubi pristup projektima šumarije "${u.sumarija || '—'}"` + (u.je_vodeci ? ' i status vodećeg projektanta.' : '.')
+    : `Prebaciti terenski profil "${name}" u šumariju "${cilj}" (postaje projektant te šumarije)?`;
+  if (!await _dlgConfirm(tekst)) return;
+  if (uTeren && u.je_vodeci) {
+    const r0 = await sb.rpc('admin_set_vodeci', { p_user_id: userId, p_vodeci: false });
+    if (r0.error) { showToast('Greška: ' + r0.error.message); return; }
+  }
+  const { error } = await sb.rpc('admin_set_sumarija', { p_user_id: userId, p_sumarija: cilj });
+  if (error) { showToast('Greška: ' + error.message); adminLoadUsers(); return; }
+  showToast(uTeren ? `🌲 ${name} → terenski profil` : `🧑‍💼 ${name} → ${cilj}`);
+  adminLoadUsers();
+}
 function _admKarticaHtml(u, saSumarijom) {
   const nm     = (_escHtml(u.ime || '') + ' ' + _escHtml(u.prezime || '')).trim();
   const nmJs   = _jsAttr(((u.ime || '') + ' ' + (u.prezime || '')).trim());
@@ -3911,8 +3946,9 @@ function _admKarticaHtml(u, saSumarijom) {
       </div>
       <div id="adm-ctl-${uid}" class="adm-ctl" style="display:${otvoren ? '' : 'none'};margin-top:8px;padding-top:8px;border-top:1px solid #334155;">
         ${pristupBtn ? `<div class="adm-grp-h">Pristup</div><div style="margin-bottom:8px;">${pristupBtn}</div>` : ''}
-        <div class="adm-grp-h">Šumarija i radno mjesto</div>
-        <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
+        ${_admProfilHtml(u, uid, nmJs)}
+        <div class="adm-grp-h">${_jeTerenski(u) ? 'Radno mjesto' : 'Šumarija i radno mjesto'}</div>
+        <div style="display:${_jeTerenski(u) ? 'none' : 'flex'};gap:6px;align-items:center;margin-bottom:6px;">
           <select id="admin-sum-sel-${uid}"
             style="flex:1;min-width:0;padding:6px 8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:12px;">
             ${sumOpts}
