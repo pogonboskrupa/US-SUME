@@ -3873,16 +3873,15 @@ function _admKarticaHtml(u, saSumarijom) {
     ? ` <span style="color:#94a3b8;font-size:10px;background:rgba(100,116,139,0.18);padding:1px 6px;border-radius:4px;">${dana} dana neaktivan</span>`
     : '';
 
-  const approveBtn =
-      st === 'ceka'
-    ? `<button onclick="adminSetApproved('${uid}',true,'${nmJs}')"
-         style="flex:1;padding:8px;background:#14532d;border:1px solid #16a34a;border-radius:6px;color:#4ade80;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;"><svg class="ic"><use href="#ic-potvrdi"/></svg> Odobri</button>`
+  // Na kartici ostaje samo "Odobri" (traži odluku). Opozovi / Vrati pristup su rijetke radnje
+  // sa posljedicama pa idu u Upravljaj, da ih admin ne pogodi slučajno dok skrola listu.
+  const btnStil = 'flex:1;padding:8px;background:#14532d;border:1px solid #16a34a;border-radius:6px;color:#4ade80;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;';
+  const approveBtn = st === 'ceka'
+    ? `<button onclick="adminSetApproved('${uid}',true,'${nmJs}')" style="${btnStil}"><svg class="ic"><use href="#ic-potvrdi"/></svg> Odobri</button>` : '';
+  const pristupBtn = st === 'odobren'
+    ? `<button onclick="adminSetApproved('${uid}',false,'${nmJs}')" style="width:100%;padding:8px 10px;background:#3a1e1e;border:1px solid #7f5539;border-radius:6px;color:#fbbf24;font-size:12px;cursor:pointer;"><svg class="ic"><use href="#ic-opozovi"/></svg> Opozovi pristup</button>`
     : st === 'opozvan'
-    ? `<button onclick="adminSetApproved('${uid}',true,'${nmJs}')"
-         style="flex:1;padding:8px;background:#14532d;border:1px solid #16a34a;border-radius:6px;color:#4ade80;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;"><svg class="ic"><use href="#ic-potvrdi"/></svg> Vrati pristup</button>`
-    : st === 'odobren'
-    ? `<button onclick="adminSetApproved('${uid}',false,'${nmJs}')"
-         style="flex:1;padding:8px;background:#3a1e1e;border:1px solid #7f5539;border-radius:6px;color:#fbbf24;font-size:12px;cursor:pointer;white-space:nowrap;"><svg class="ic"><use href="#ic-opozovi"/></svg> Opozovi</button>`
+    ? `<button onclick="adminSetApproved('${uid}',true,'${nmJs}')" style="${btnStil}width:100%;flex:none;"><svg class="ic"><use href="#ic-potvrdi"/></svg> Vrati pristup</button>`
     : '';
 
   const sumOpts = _SUMARIJE.map(s =>
@@ -3910,7 +3909,9 @@ function _admKarticaHtml(u, saSumarijom) {
           <svg class="ic"><use href="#ic-alat"/></svg> Upravljaj <span id="adm-car-${uid}">${otvoren ? '▴' : '▾'}</span>
         </button>
       </div>
-      <div id="adm-ctl-${uid}" style="display:${otvoren ? '' : 'none'};margin-top:8px;padding-top:8px;border-top:1px solid #334155;">
+      <div id="adm-ctl-${uid}" class="adm-ctl" style="display:${otvoren ? '' : 'none'};margin-top:8px;padding-top:8px;border-top:1px solid #334155;">
+        ${pristupBtn ? `<div class="adm-grp-h">Pristup</div><div style="margin-bottom:8px;">${pristupBtn}</div>` : ''}
+        <div class="adm-grp-h">Šumarija i radno mjesto</div>
         <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
           <select id="admin-sum-sel-${uid}"
             style="flex:1;min-width:0;padding:6px 8px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:12px;">
@@ -3925,6 +3926,7 @@ function _admKarticaHtml(u, saSumarijom) {
           <select onchange="_admRmIzbor('${uid}',this,'${nmJs}')">${_rmOpcije(u.radno_mjesto || '')}</select></label>
         ${_jeTerenski(u) ? `<label class="adm-prip-izbor">📍 Pripadnost šumariji (terenski profil)
           <select onchange="_admPripIzbor('${uid}',this,'${nmJs}')">${_pripadnostOpcije(u.pripadnost || '')}</select></label>` : ''}
+        <div class="adm-grp-h">Veze i obavijesti</div>
         <button onclick="adminAzurirajKorisnika('${uid}')" title="Pošalji obavijest o novoj verziji u Primljene podatke ovog korisnika"
           style="width:100%;margin-bottom:8px;padding:7px 10px;background:#3f2d0c;border:1px solid #f59e0b;border-radius:6px;color:#fde68a;font-size:12px;cursor:pointer;">📢 Pošalji obavijest o ažuriranju</button>
         <button onclick="_zadaneUredi('${uid}')" title="Zadaj s kim ovaj korisnik može dijeliti podatke"
@@ -3935,6 +3937,7 @@ function _admKarticaHtml(u, saSumarijom) {
             style="width:15px;height:15px;accent-color:#a78bfa;cursor:pointer;">
           👁 Vodeći projektant — nadzorni pregled cijele šumarije
         </label>`}
+        <div class="adm-grp-h">Nalog</div>
         <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
           <button onclick="adminUrediIme('${uid}')"
             style="flex:1;padding:7px 11px;background:#1e3a5f;border:1px solid #475569;border-radius:6px;color:#cbd5e1;font-size:12px;cursor:pointer;white-space:nowrap;"><svg class="ic"><use href="#ic-crtaj"/></svg> Uredi ime i prezime</button>

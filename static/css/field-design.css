@@ -2576,3 +2576,20 @@ html #department-report .dr-current,html #department-report .dr-methods{margin-t
 /* Explorer: automatski laki profil (v5.3.8) — bez izmaglice i pulsa kad je prikaz spor */
 body.explorer-lite #map:after{display:none!important}
 body.explorer-lite #explorer-you span:after{animation:none;display:none}
+
+/* Admin → Korisnici: grupe unutar Upravljaj (v5.3.9) */
+.adm-ctl .adm-grp-h{font:700 10.5px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--field-muted,#94a3b8);margin:2px 0 5px}
+.adm-ctl .adm-grp-h:not(:first-child){margin-top:10px;padding-top:8px;border-top:1px dashed var(--field-border,#334155)}
+#admin-panel .adm-hdr-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+#admin-panel .adm-refresh{min-width:44px;min-height:40px;padding:6px 12px;background:#1e3a5f;border:1px solid #334155;border-radius:8px;color:#94a3b8;cursor:pointer}
+#admin-panel .adm-filter-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+#admin-panel .adm-filter-row select,#admin-panel .adm-filter-row input{min-height:44px;padding:7px 10px;background:#1e293b;border:1px solid #334155;border-radius:8px;color:#e2e8f0;font-size:13px;box-sizing:border-box;min-width:0;width:100%}
+#admin-panel .adm-alati{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 16px 0}
+#admin-panel .adm-alati button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;text-align:left;min-height:52px;padding:7px 10px;background:#14532d;border:1px solid #22c55e;border-radius:10px;color:#bbf7d0;cursor:pointer}
+#admin-panel .adm-alati button:first-child{background:#1e3a5f;border-color:#3b82f6;color:#bfdbfe}
+#admin-panel .adm-alati button>.ic,#admin-panel .adm-alati button>span{grid-row:1/3;font-size:20px;width:20px;height:20px}
+#admin-panel .adm-alati b{font-size:13px;line-height:1.2}
+#admin-panel .adm-alati small{font-size:10.5px;opacity:.8;line-height:1.2}
+html[data-field-theme=day] #admin-panel .adm-alati button{background:#f0fdf4;color:#14532d;border-color:#166534}
+html[data-field-theme=day] #admin-panel .adm-alati button:first-child{background:#eff6ff;color:#1e3a8a;border-color:#1e40af}
+html[data-field-theme=day] #admin-panel .adm-filter-row select,html[data-field-theme=day] #admin-panel .adm-filter-row input{background:#fff;color:#102033;border-color:#94a3b8}

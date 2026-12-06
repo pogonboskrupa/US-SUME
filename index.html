@@ -5149,40 +5149,21 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
     <div id="admin-panel" style="display:none;flex-direction:column;height:100%;overflow:hidden;background:#0f172a;">
       <!-- Header -->
       <div style="padding:14px 16px 10px;border-bottom:1px solid #1e3a5f;flex-shrink:0;">
-        <div style="font-weight:700;color:#fbbf24;font-size:15px;margin-bottom:10px;">👥 Korisnici</div>
-        <div style="display:flex;gap:8px;align-items:center;">
-          <!-- Opcije se pune iz _SUMARIJE u adminLoadUsers() — ranije su bile
-               prepisane ovdje ručno, pa bi nova šumarija morala na DVA mjesta -->
-          <select id="admin-filter-sum" onchange="_adminRenderUsers()"
-            style="flex:1;padding:7px 10px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:13px;">
-            <option value="">— Sve šumarije —</option>
-          </select>
-          <button onclick="adminLoadUsers()"
-            style="padding:7px 12px;background:#1e3a5f;border:1px solid #334155;border-radius:6px;color:#94a3b8;font-size:13px;cursor:pointer;white-space:nowrap;">
-            <svg class="ic"><use href="#ic-zamijeni"/></svg>
-          </button>
+        <div class="adm-hdr-row"><div style="font-weight:700;color:#fbbf24;font-size:15px;">👥 Korisnici</div>
+          <button onclick="adminLoadUsers()" aria-label="Osvježi listu korisnika" class="adm-refresh"><svg class="ic"><use href="#ic-zamijeni"/></svg></button></div>
+        <div class="adm-filter-row">
+          <select id="admin-filter-sum" onchange="_adminRenderUsers()"><option value="">— Sve šumarije —</option></select>
+          <input type="text" id="admin-filter-name" placeholder="🔍 Ime ili prezime..." oninput="_adminRenderUsers()">
         </div>
-        <input type="text" id="admin-filter-name" placeholder="🔍 Ime ili prezime..." oninput="_adminRenderUsers()"
-          style="width:100%;margin-top:8px;padding:7px 10px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:13px;box-sizing:border-box;">
       </div>
       <!-- Statistika po šumariji + lista korisnika -->
       <div style="flex:1;overflow-y:auto;">
-        <button onclick="showProjectManagement()"
-          style="display:block;width:calc(100% - 32px);margin:12px 16px 0;padding:10px;background:#1e3a5f;border:1px solid #3b82f6;border-radius:8px;color:#93c5fd;font-size:13px;font-weight:600;cursor:pointer;">
-          <svg class="ic"><use href="#ic-statistika"/></svg> Pregled svih projekata (sve šumarije)
-        </button>
-        <button id="admin-grupe-btn" onclick="grupeAdminOtvori()"
-          style="display:block;width:calc(100% - 32px);margin:8px 16px 0;padding:10px;background:#14532d;border:1px solid #22c55e;border-radius:8px;color:#bbf7d0;font-size:13px;font-weight:600;cursor:pointer;">
-          👥 Grupe korisnika (povezivanje kolega za slanje)
-        </button>
-        <button id="admin-gj-btn" onclick="gjAdminOtvori()"
-          style="display:block;width:calc(100% - 32px);margin:8px 16px 0;padding:10px;background:#14532d;border:1px solid #22c55e;border-radius:8px;color:#bbf7d0;font-size:13px;font-weight:600;cursor:pointer;">
-          🌲 Gospodarske jedinice (po šumarijama)
-        </button>
-        <button id="admin-azur-btn" onclick="adminAzurirajStarije()"
-          style="display:block;width:calc(100% - 32px);margin:8px 16px 0;padding:10px;background:#14532d;border:1px solid #22c55e;border-radius:8px;color:#bbf7d0;font-size:13px;font-weight:600;cursor:pointer;">
-          📢 Obavijest o ažuriranju (korisnici sa starijom verzijom)
-        </button>
+        <div class="adm-alati" role="group" aria-label="Admin alati">
+          <button type="button" onclick="showProjectManagement()"><svg class="ic"><use href="#ic-statistika"/></svg><b>Projekti</b><small>sve šumarije</small></button>
+          <button type="button" id="admin-grupe-btn" onclick="grupeAdminOtvori()"><span aria-hidden="true">👥</span><b>Grupe</b><small>povezivanje kolega</small></button>
+          <button type="button" id="admin-gj-btn" onclick="gjAdminOtvori()"><span aria-hidden="true">🌲</span><b>Gosp. jedinice</b><small>po šumarijama</small></button>
+          <button type="button" id="admin-azur-btn" onclick="adminAzurirajStarije()"><span aria-hidden="true">📢</span><b>Obavijest</b><small>o ažuriranju</small></button>
+        </div>
         <!-- Statistika je stajala uvijek otvorena (7 redova) i gurala listu
              korisnika ispod pregiba — sad je iza prekidača, izbor se pamti. -->
         <button id="admin-stats-toggle" onclick="_admStatsToggle()"
@@ -5915,7 +5896,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v5.3.8';
+const APP_VER = 'v5.3.9';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
