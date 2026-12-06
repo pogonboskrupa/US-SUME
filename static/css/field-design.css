@@ -2550,3 +2550,25 @@ html #teren-panel #trn-records .trn-record-stats>div{padding:6px 0}
 html #teren-panel .trn-muted{line-height:1.45}
 html #teren-panel #trn-resources .trn-btn,html #teren-panel #trn-share-btn{min-height:44px;font-size:14px}
 html #teren-panel .trn-explorer{padding:10px 12px}
+
+/* Izvještaj odjela: kompaktniji rezultat (v5.3.7) */
+html #department-report .dr-body{padding:10px 12px 14px}
+html #department-report .dr-selection-editor>summary{padding:8px 10px;min-height:40px}
+html #department-report .dr-selection-editor:not([open]){margin:0}
+html #department-report .dr-analysis-state{padding:8px 10px;margin:6px 0;gap:8px}
+html #department-report .dr-analysis-state[data-state=done]{grid-template-columns:34px minmax(0,1fr) auto}
+html #department-report .dr-analysis-state[data-state=done] #dr-status{display:block;font-size:11.5px;margin:1px 0 0}
+html #department-report .dr-analysis-state[data-state=done] #dr-analysis-icon{width:34px;height:34px}
+html #department-report .dr-analysis-state>#dr-view{min-height:44px;padding:6px 10px}
+html #department-report .dr-tabs{top:-10px;margin-top:6px;background:var(--field-card)}
+html #department-report .dr-tabs>button{padding:9px 4px;min-height:44px}
+html #department-report .dr-kpis{gap:6px;margin-top:8px}
+html #department-report .dr-kpis>div{padding:7px 9px}
+html #department-report .dr-kpis b{font-size:19px}
+html #department-report .dr-summary{margin:8px 0;padding:8px 10px;font-size:13px;line-height:1.5}
+html #department-report .dr-tab-panel>h3{margin:12px 0 6px;font-size:14px}
+html #department-report .dr-tab-panel>p{font-size:12px;color:var(--field-muted);margin:6px 0}
+html #department-report .dr-stat-row{padding:5px 0}
+html #department-report .dr-map-action{min-height:44px;margin-top:10px}
+html #department-report #dr-remove{margin-top:12px;min-height:44px}
+html #department-report .dr-current,html #department-report .dr-methods{margin-top:6px}

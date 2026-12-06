@@ -157,7 +157,7 @@
   node('dr-name').value=state.name||'';node('dr-selection').hidden=!state.geometry;node('dr-selection').textContent=state.geometry?(state.name?state.name+' · ':'')+number(area,2)+' ha · '+(state.count?state.count+' odsjeka / poligona':'ručno nacrtan poligon')+(state.source?' · '+state.source:''):'';
   node('dr-mode').value=state.mode||'slope';node('dr-lines').checked=state.lines!==false;node('dr-visible').checked=state.visible!==false;
   node('dr-legend-visible').checked=state.legendVisible!==false;node('dr-map-summary').textContent=state.geometry?(state.visible===false?'Izvještaj je sakriven s karte':'Izvještaj je prikazan na karti'):'Odaberi granicu ili nacrtaj odjel';
-  for(const id of ['dr-calculate','dr-view','dr-remove'])node(id).disabled=busy||!state.geometry;node('dr-view').hidden=!state.geometry;
+  for(const id of ['dr-calculate','dr-view','dr-remove'])node(id).disabled=busy||!state.geometry;node('dr-view').hidden=!state.geometry;node('dr-remove').hidden=!state.geometry;node('dr-map-settings').hidden=!state.geometry;
   node('dr-calculate').hidden=busy||!state.geometry||!!s;node('dr-calculate').textContent=lastError?'Pokušaj ponovo':'Pokreni analizu';node('dr-cancel-calc').hidden=!busy;
   node('dr-result').hidden=!s;
   const editor=node('dr-selection-editor');if(editor.dataset.calculated!==String(!!s)){editor.open=!s;editor.dataset.calculated=String(!!s);}
