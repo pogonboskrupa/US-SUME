@@ -2572,3 +2572,7 @@ html #department-report .dr-stat-row{padding:5px 0}
 html #department-report .dr-map-action{min-height:44px;margin-top:10px}
 html #department-report #dr-remove{margin-top:12px;min-height:44px}
 html #department-report .dr-current,html #department-report .dr-methods{margin-top:6px}
+
+/* Explorer: automatski laki profil (v5.3.8) — bez izmaglice i pulsa kad je prikaz spor */
+body.explorer-lite #map:after{display:none!important}
+body.explorer-lite #explorer-you span:after{animation:none;display:none}

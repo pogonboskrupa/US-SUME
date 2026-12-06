@@ -17,7 +17,7 @@ function camera(map,hooks){
  function lite(){try{return !!hooks?.lite?.();}catch(e){return false;}}
  function measure(){size=originalSize.call(map);
   // Lagani profil: blaža perspektiva (veća dubina) = manji 'svijet' = manje pločica i manja tekstura (slabiji uređaji).
-  depth=Math.max(900,size.y*((lite()?3.5:2.5)+Math.max(0,pitchDeg-48)*.12));
+  depth=Math.max(900,size.y*((lite()?3.5:2.8)+Math.max(0,pitchDeg-48)*.12));
   const corners=[[-size.x/2,-size.y/2],[size.x/2,-size.y/2],[-size.x/2,size.y/2],[size.x/2,size.y/2]];
   side=Math.ceil(2*Math.max(...corners.map(([x,y])=>{const p=unperspective({x,y},pitch,depth);return Math.hypot(p.x,p.y);}))+32);revision++;if(world){world.style.width=world.style.height=side+'px';world.style.left=(size.x-side)/2+'px';world.style.top=(size.y-side)/2+'px';transform();}}
  let endT=null,endLast=0,bufs=[];
@@ -99,7 +99,36 @@ function create(options){
  const view=camera(map,{turn:d=>{yaw=norm(yaw+d);lastView=0;schedule();},lite:()=>isLite()});
  let target=null,follow=true,visible=true,timer=null,goal=null,course=null,previous=null,lastView=0,lastCamera=null,lastPosT=0,lastPosEnd=0,lastGlide=0,pending=null,deferred=null,session=0,blocked=false,chrome=null,fieldRoom=0,overlays=[];
  const preferenceKey='tvlake_explorer_view_v1',tiltKey='tvlake_explorer_tilt_v1',TILTS_FULL=[32,48,56],TILTS_LITE=[28,36,42];
- function isLite(){try{return !!options.isLite?.();}catch(e){return false;}}
+ // Automatski laki profil (v5.3.8): Explorer sam mjeri trajanje frameova dok prati; ako je prikaz trajno sporiji
+ // od ~33 fps (dva uzastopna prozora od 4 s), prelazi na laki profil i to pamti 7 dana. Uređaj koji je
+ // jednom bio spor ne mora ponovo "patiti" da bi saznao.
+ const autoKey='tvlake_explorer_lite_auto_v1';
+ let autoLite=(()=>{try{const t=+root.localStorage.getItem(autoKey);return t>0&&Date.now()-t<7*864e5;}catch(e){return false;}})();
+ function isLite(){let o=false;try{o=!!options.isLite?.();}catch(e){}return autoLite||o;}
+ let fm=null;
+ function frameStop(){if(fm){if(fm.raf)root.cancelAnimationFrame(fm.raf);fm=null;}}
+ function frameStart(){
+  if(fm||isLite()||typeof root.requestAnimationFrame!=='function')return;
+  fm={raf:0,last:0,t0:0,n:0,sum:0,strikes:0};
+  const tick=t=>{
+   if(!fm)return;fm.raf=root.requestAnimationFrame(tick);
+   if(document.hidden){fm.last=0;return;}
+   if(fm.last){const dt=t-fm.last;if(dt<250){fm.n++;fm.sum+=dt;}}
+   fm.last=t;if(!fm.t0)fm.t0=t;
+   if(t-fm.t0>=4000){
+    const avg=fm.n>20?fm.sum/fm.n:0;fm.strikes=avg>30?fm.strikes+1:0;fm.t0=t;fm.n=0;fm.sum=0;
+    if(fm.strikes>=2)engageLite(avg);
+   }
+  };
+  fm.raf=root.requestAnimationFrame(tick);
+ }
+ function engageLite(avg){
+  frameStop();if(autoLite)return;autoLite=true;
+  try{root.localStorage.setItem(autoKey,String(Date.now()));}catch(e){}
+  document.body.classList.add('explorer-lite');
+  if(target){view.stop();lastCamera=null;view.setPitch(savedTilt());lastView=0;schedule();}
+  try{options.toast?.('Explorer: uključen laki prikaz (spor uređaj, ~'+Math.round(1000/Math.max(1,avg))+' fps)');}catch(e){}
+ }
  function tilts(){return isLite()?TILTS_LITE:TILTS_FULL;}
  function savedTilt(){const max=isLite()?42:56,def=isLite()?36:48;try{const v=+root.localStorage.getItem(tiltKey);return v>=20?Math.min(max,v):def;}catch(e){return def;}}
  function interval(){return isLite()?450:250;}
@@ -211,7 +240,7 @@ function create(options){
  }
  function schedule(){if(target&&pending==null)pending=root.requestAnimationFrame(render);}
  function stop(){
-  session++;if(timer)root.clearInterval(timer);timer=null;if(pending!=null)root.cancelAnimationFrame(pending);pending=null;if(deferred!=null)root.clearTimeout(deferred);deferred=null;
+  session++;frameStop();document.body.classList.remove('explorer-lite');if(timer)root.clearInterval(timer);timer=null;if(pending!=null)root.cancelAnimationFrame(pending);pending=null;if(deferred!=null)root.clearTimeout(deferred);deferred=null;
   view.stop();lastCamera=null;yaw=0;baseAngle=0;baseInit=false;if(goal){map.removeLayer(goal);goal=null;}target=null;course=null;previous=null;
   document.body.classList.remove('explorer-follow','explorer-chrome','explorer-nav','explorer-crowded','explorer-free');chrome=null;
   if(g('explorer-top'))g('explorer-top').hidden=true;
@@ -229,6 +258,7 @@ function create(options){
    if(!t.free)goal=root.L.circleMarker([t.la,t.lo],{radius:9,color:'#fff',weight:3,fillColor:'#16a34a',fillOpacity:1,interactive:false}).addTo(map);
    document.body.classList.add('explorer-nav');syncOverlays();
    if(map.getZoom()<16||map.getZoom()>19)map.setZoom(17,{animate:false});
+   document.body.classList.toggle('explorer-lite',isLite());frameStart();
    render();timer=root.setInterval(render,1000);return true;
   },
   stop,inspect,

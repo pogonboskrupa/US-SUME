@@ -11,8 +11,11 @@ assert(/baseAngle=\(!baseInit\|\|Math\.abs\(d\)>=8\)\?h\.value:norm\(baseAngle\+
 console.log('OK explorer kamera');
 {
   const ex2 = require('fs').readFileSync(__dirname + '/../../static/js/explorer-navigation.js', 'utf8');
-  assert(/TILTS_LITE=\[28,36,42\]/.test(ex2) && /\(lite\(\)\?3\.5:2\.5\)/.test(ex2), 'lagani profil: blaži nagib i manji svijet');
+  assert(/TILTS_LITE=\[28,36,42\]/.test(ex2) && /\(lite\(\)\?3\.5:2\.8\)/.test(ex2), 'lagani profil: blaži nagib i manji svijet');
   assert(/keepBuffer=1/.test(ex2) && /function interval\(\)\{return isLite\(\)\?450:250;\}/.test(ex2), 'lagani profil: manji bafer pločica i rjeđa ažuriranja');
   assert(/isLite: \(\) => !!window\.DendroRender\?\.state\?\.lite/.test(src), 'Explorer prati app profil Brzina prikaza');
+  assert(/function engageLite\(/.test(ex2) && /strikes>=2/.test(ex2) && /explorer_lite_auto_v1/.test(ex2), 'automatski laki profil: mjerenje frameova, dva spora prozora, pamti se');
+  assert(/function isLite\(\)\{let o=false;[\s\S]{0,80}return autoLite\|\|o;\}/.test(ex2), 'automatski laki profil ulazi u isLite');
+  assert(/frameStart\(\);/.test(ex2) && /frameStop\(\);document\.body\.classList\.remove\('explorer-lite'\)/.test(ex2), 'mjerenje se pokreće pri startu i gasi pri stopu');
   console.log('OK explorer lite');
 }
