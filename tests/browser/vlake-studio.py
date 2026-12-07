@@ -117,9 +117,11 @@ async def main():
   # --- sekcije Stil vlaka i Oznake vlaka i lageri
   txt=await page.locator('#vsd-panel').text_content()
   assert 'Stil vlaka' in txt and 'Oznake vlaka i lageri' in txt and 'Stil linija' not in txt
+  await ev("_vsdTabSet('alati')")
   await ev("document.querySelectorAll('#vsd-panel details.vsd-dir').forEach(d=>{if(!d.querySelector('select'))d.open=true})");await page.wait_for_timeout(60)
   await page.locator('#vsd-panel .vsd-chip',has_text='Debela').click();await page.wait_for_timeout(60)
   await page.locator('#vsd-panel .vsd-chip',has_text='Puna').click();await page.wait_for_timeout(60)
+  await ev("_vsdTabSet('crtaj')")
   assert await ev('[__boje.weight,__boje.dash]')==[5,'solid']
   assert await ev("localStorage.getItem('tvlake_vsd_sek_stil')")=='1'
   # --- lageri: L1 zauzet negdje drugo → T1 dobija L2; sačuvano i poslano
@@ -197,6 +199,7 @@ async def main():
   assert await ev('[_vsdBuf,bufRadius,bufLayers.length]')==[False,40,0]
   await page.keyboard.press('b');await page.wait_for_timeout(100)
   assert await ev('[_vsdBuf,bufLayers.length]')==[True,1]
+  await ev("_vsdTabSet('alati')")
   assert await page.locator('.vsd-baf .vsd-b.ok').count()==1 and 'Bafer ±40 m' in await page.locator('.vsd-baf .vsd-b').inner_text()
   await klik(760,380);await page.wait_for_timeout(350)
   assert await ev('vlake[0].pts.length')==3,'klik preko bafera dodaje tačku'
@@ -234,6 +237,7 @@ async def main():
   assert 'Pomjeri tačku dvosmjera' in await page.locator('#vsd-panel .vsd-dir:has(select)').text_content()
   await ev('vlakeStudioClose()')
   # --- telefon: panel je tanka traka u cijelosti na ekranu, X je velika meta i stvarno zatvara
+  await ev("_vsdTab='lista'")
   await page.set_viewport_size({'width':390,'height':780});await ev('_vsdSkl=true;vlakeStudioOpen()');await page.wait_for_timeout(100)
   bb=await page.locator('#vsd-panel').bounding_box();assert bb['y']+bb['height']<=780 and bb['height']<780*0.45,bb
   assert not await page.locator('#vsd-panel .vsd-list').is_visible()

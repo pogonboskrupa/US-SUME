@@ -6127,6 +6127,18 @@ function _vsdLagerZnak(x) {
   return x.lager ? `<span class="vsd-lgz">${_escHtml(x.lager)}</span>` : '<span class="vsd-lgz no" title="Nema broja lagera">bez lagera</span>';
 }
 
+// Kartice Studija (v5.4.1): Crtaj / Vlake / Alati — umjesto jedne duge kolone sa svime odjednom.
+var _vsdPenPrev = false;
+var _vsdTab = (function () { try { const t = localStorage.getItem('tvlake_vsd_tab'); return ['crtaj', 'lista', 'alati'].includes(t) ? t : 'crtaj'; } catch (e) { return 'crtaj'; } })();
+function _vsdTabSet(t) {
+  _vsdTab = ['crtaj', 'lista', 'alati'].includes(t) ? t : 'crtaj';
+  try { localStorage.setItem('tvlake_vsd_tab', _vsdTab); } catch (e) {}
+  _vsdRender();
+}
+function _vsdTabsHtml() {
+  const b = (k, txt) => `<button type="button" role="tab" aria-selected="${_vsdTab === k}" class="vsd-tabbtn${_vsdTab === k ? ' on' : ''}" onclick="_vsdTabSet('${k}')">${txt}</button>`;
+  return `<div class="vsd-tabs vsd-extra" role="tablist" aria-label="Studio vlaka">${b('crtaj', '✏ Crtaj')}${b('lista', '☰ Vlake')}${b('alati', '⚙ Alati')}</div>`;
+}
 function _vsdRender() {
   const panel = document.getElementById('vsd-panel');
   if (!panel) return;
@@ -6173,7 +6185,7 @@ function _vsdRender() {
       <button type="button" class="vsd-b" onclick="_vsdPreimenuj()" ${v.kr === 0 ? '' : 'disabled'} title="Preimenuj (F2)">✎ Ime<kbd>F2</kbd></button>
       <button type="button" class="vsd-b war" onclick="_vsdObrisi()" title="Obriši vlaku (Delete)">🗑 Obriši<kbd>Del</kbd></button>
     </div>` : '';
-  panel.innerHTML = glava + _vsdPregledHtml(pg) + `
+  panel.innerHTML = glava + _vsdTabsHtml() + `
     <div class="vsd-cur${_vsdPen ? ' pen' : ''}">
       ${v ? `<div class="vsd-cur-top"><span class="dot" style="background:${_escHtml(v.color || '#64748b')}"></span>
         <span class="vsd-nm">${_escHtml(v.nm)}</span>${_vsdLagerZnak(v)}<span class="vsd-st vsd-len">${fmtL(calcL(v.pts))} · ${v.pts.length} tač. <span id="vsd-seg"></span></span>
@@ -6184,8 +6196,9 @@ function _vsdRender() {
     </div>
     <div class="vsd-row vsd-main">${glavni}</div>
     ${!_vsdPen && pg.bezLagera ? `<button type="button" class="vsd-b vsd-lgbtn" onclick="_vsdLagerOtvori()">🏷 Popiši lagere — ${pg.bezLagera} bez broja</button>` : ''}
-    <div class="vsd-sec vsd-extra"><span>Vlake u odjelu</span><small>${red.length ? red.length + ' · dvoklik zumira' : ''}</small></div>
-    <div class="vsd-list vsd-extra">${red.length ? red.map(({ i, depth }) => {
+    <div class="vsd-extra vsd-tab vsd-tl">${_vsdPregledHtml(pg)}
+    <div class="vsd-sec"><span>Vlake u odjelu</span><small>${red.length ? red.length + ' · dvoklik zumira' : ''}</small></div>
+    <div class="vsd-list">${red.length ? red.map(({ i, depth }) => {
       const x = vlake[i];
       return `<button type="button" class="vsd-li${i === _vsdSel ? ' act' : ''}${depth ? ' krak' : ''}" onclick="_vsdSelect(${i},false)" ondblclick="_vsdSelect(${i},false);_vsdZoomSel()" style="padding-left:${10 + depth * 16}px;">
         <span class="dot" style="background:${_escHtml(x.color || '#64748b')}"></span>
@@ -6193,7 +6206,9 @@ function _vsdRender() {
         ${_vsdLagerZnak(x)}
         <span class="meta${x.pts.length >= 2 ? '' : ' war'}">${x.pts.length >= 2 ? fmtL(calcL(x.pts)) : 'prazna'}</span></button>`;
     }).join('') : '<div class="vsd-empty">Odjel još nema vlaka.<br>Pritisni <b>＋ Nova</b> (N) i ' + (dodir ? 'dodiruj' : 'klikaj') + ' po karti.</div>'}</div>
-    <div class="vsd-sec vsd-extra"><span>Alati</span></div>
+    </div>
+    <div class="vsd-extra vsd-tab vsd-ta">
+    <div class="vsd-sec"><span>Alati</span></div>
     <div class="vsd-extra vsd-ref"><button type="button" class="vsd-rb" onclick="openRefKartaPanel()" title="Referentna karta — papirna karta s rasporedom vlaka; pomjerljiva i sklopljiva">🗺 Referentna karta</button></div>
     <div class="vsd-baf vsd-extra">
       <button type="button" class="vsd-b${_vsdBuf ? ' ok' : ''}" onclick="_vsdBufToggle()" title="Bafer oko vlaka (B) — crveno su preklapanja">🛡 Bafer ±${bufRadius} m<kbd>B</kbd></button>
@@ -6205,7 +6220,8 @@ function _vsdRender() {
     <label class="vsd-auto vsd-extra"><input type="checkbox" ${_vsdAutoNext ? 'checked' : ''} onchange="vlakeStudioAutoSet(this.checked)"> Poslije završene vlake odmah počni sljedeću</label>
     <details class="vsd-help vsd-extra" ${_vsdSekOtvorena('pomoc') ? 'open' : ''} ontoggle="_vsdSekToggle('pomoc',this.open)"><summary>${dodir ? '👆 Kako crtati dodirom' : '⌨ Prečice i miš'}</summary><div>${dodir
       ? '<b>Dodir</b> tačka · <b>dvostruki dodir</b> ili <b>Završi</b> kraj · <b>dodir na liniju</b> bira vlaku · <b>povuci kružić</b> pomjera tačku · <b>↩</b> vraća i pomjeranje/brisanje · <b>📍 Ovdje</b> tačka na GPS poziciji · <b>zelena ručka kraka</b> pomjera njegov početak po roditelju'
-      : '<b>Klik</b> tačka · <b>dvoklik / Enter</b> kraj · <b>desni klik / Backspace</b> poništi · <b>Shift</b> bez hvatanja · <b>klik na liniju</b> bira vlaku · <b>povuci ručku</b> pomjera tačku (desni klik briše) · <b>Ctrl+Z</b> vraća i pomjeranje · <b>G</b> tačka na GPS poziciji · <b>prva ručka kraka</b> pomjera početak po roditelju · <b>B</b> bafer · <b>Esc</b> izlaz'}</div></details>`;
+      : '<b>Klik</b> tačka · <b>dvoklik / Enter</b> kraj · <b>desni klik / Backspace</b> poništi · <b>Shift</b> bez hvatanja · <b>klik na liniju</b> bira vlaku · <b>povuci ručku</b> pomjera tačku (desni klik briše) · <b>Ctrl+Z</b> vraća i pomjeranje · <b>G</b> tačka na GPS poziciji · <b>prva ručka kraka</b> pomjera početak po roditelju · <b>B</b> bafer · <b>Esc</b> izlaz'}</div></details>
+    </div>`;
   const nova = panel.querySelector('.vsd-list');
   if (nova) nova.scrollTop = skrol;
   const akt = nova && nova.querySelector('.vsd-li.act');
@@ -6213,6 +6229,10 @@ function _vsdRender() {
   const mapEl = document.getElementById('map');
   if (mapEl) mapEl.classList.toggle('vsd-pen', _vsdPen);
   panel.classList.toggle('vsd-skl', _vsdSkl);
+  // Kad olovka SPUSTI (početak crtanja) prikaži karticu Crtaj; poslije toga korisnik može prelaziti na Alate (bafer) i natrag.
+  if (_vsdPen && !_vsdPenPrev) _vsdTab = 'crtaj';
+  _vsdPenPrev = _vsdPen;
+  panel.dataset.tab = _vsdTab;
   _vsdHandlesBuild();
   _vsdRoditeljPrikazi();
   if (_vsdBuf || _vsdBufNacrtan) _vsdBufOsvjezi();
