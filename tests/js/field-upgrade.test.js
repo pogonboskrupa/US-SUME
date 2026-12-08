@@ -39,12 +39,12 @@ test('nepotvrđena transakcija ne pomjera GPS liniju',async()=>{const h=gps();le
  const p=h.e._dozProcessGpsPoint(44,16,400,5,1,1000);await Promise.resolve();assert.equal(h.e._dozGpsPts.length,0);
  release();await p;assert.equal(h.e._dozGpsPts.length,1);});
 test('istovremeni callbacki obrađuju se redom',async()=>{const h=gps();
- await Promise.all([h.e._dozProcessGpsPoint(44,16,400,5,1,1000),h.e._dozProcessGpsPoint(44.01,16,410,5,1,2000)]);
- assert.equal(h.e._dozGpsPts.length,2);assert.equal(h.durable[1].s.count,2);assert.ok(Math.abs(h.e._dozGpsLen-1000)<0.0001);});
+ await Promise.all([h.e._dozProcessGpsPoint(44,16,400,5,1,1000),h.e._dozProcessGpsPoint(44.0001,16,410,5,1,2000)]);
+ assert.equal(h.e._dozGpsPts.length,2);assert.equal(h.durable[1].s.count,2);assert.ok(Math.abs(h.e._dozGpsLen-10)<0.0001);});
 test('pad upisa pa noviji fix prvo ponavlja neuspjeli fix',async()=>{const h=gps();h.fail(true);
  await assert.rejects(h.e._dozProcessGpsPoint(44,16,400,5,1,1000));assert.equal(h.e._dozGpsPts.length,0);
- h.fail(false);await h.e._dozProcessGpsPoint(44.01,16,410,5,1,2000);
- assert.deepEqual(h.durable.map(x=>x.p.latitude),[44,44.01]);assert.equal(h.e._dozLiveUpisPao,false);});
+ h.fail(false);await h.e._dozProcessGpsPoint(44.0001,16,410,5,1,2000);
+ assert.deepEqual(h.durable.map(x=>x.p.latitude),[44,44.0001]);assert.equal(h.e._dozLiveUpisPao,false);});
 test('promjena naloga ne prenosi neuspjeli fix u novi projekat',async()=>{const h=gps();h.fail(true);
  await assert.rejects(h.e._dozProcessGpsPoint(44,16,400,5,1,1000));h.fail(false);
  h.e.sbUser={id:'next'};h.e._dozGpsUserId='next';h.e._dozGpsProjId='next-project';

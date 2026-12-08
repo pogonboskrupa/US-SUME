@@ -16521,6 +16521,8 @@ function _updLocBtn() {
       acc.textContent = ac == null ? '' : '±' + (ac > 99 ? '99+' : ac) + 'm';
       acc.className = 'ab-acc' + (ton ? ' ' + ton : '');
     }
+    const sub = document.getElementById('ab-loc-sub');
+    if (sub) sub.textContent = !gpsOn ? 'isključena' : stanje === 'gps-ok' ? 'GPS ±' + (ac > 99 ? '99+' : ac) + ' m' : 'traži signal';
     btn.title = !gpsOn ? 'Moja lokacija (GPS isključen)'
       : stanje === 'gps-ok' ? 'Moja lokacija — preciznost ±' + ac + ' m'
       : 'Moja lokacija — tražim GPS signal';
@@ -27070,12 +27072,13 @@ function _updFabVisibility() {
       show('brec',     hasProj && !ro);
 
       show('btragovi', !ro);
-      show('ab-izmjeri-wrap', !hasProj && !ro);
+      show('ab-izmjeri-wrap', !ro);   // prijedlog donje trake: Izmjeri uvijek na istom mjestu
       show('ab-centar', false);
     }
     show('ab-nazad',false); show('ab-krak-l',false); show('ab-krak-d',false);
     show('ab-pauza',false); show('ab-kraj',  false);
-    if (ab) { ab.classList.remove('rec-mode', 'paused-mode'); }
+    if (ab) { ab.classList.remove('rec-mode', 'paused-mode'); ab.classList.toggle('proj-mode', hasProj && !spdField && !ro); }
+    try { _abPodnaslovi(); } catch (e) {}
     return;
   }
 
@@ -27114,6 +27117,28 @@ function _updFabVisibility() {
     const bPauza = g('ab-pauza');
     if (bPauza) bPauza.classList.remove('resuming');
     if (ab) { ab.classList.add('rec-mode'); ab.classList.remove('paused-mode'); }
+  }
+}
+
+// Podnaslovi donje trake: stanje se vidi bez otvaranja (koliko tragova, koja
+// vlaka slijedi). Lokacija svoj podnaslov puni u _updLocBtn.
+function _abPodnaslovi() {
+  const t = document.getElementById('btragovi-sub');
+  if (t) {
+    let n = 0; try { n = (_tragRegistry || []).length; } catch (e) {}
+    t.textContent = n ? n + ' sačuvano' : 'snimi hod';
+  }
+  const r = document.getElementById('brec-sub');
+  if (r) {
+    let txt = '';
+    try {
+      if (_aktivniProjektId) {
+        const p = (typeof _projekti !== 'undefined' ? _projekti : []).find(x => x && x.id === _aktivniProjektId);
+        const odj = p ? (p.odjel || p.odjeljenje || '') : '';
+        txt = 'sljedeća: T' + _nextMainBr() + (odj ? ' · ' + odj : '');
+      }
+    } catch (e) {}
+    r.textContent = txt;
   }
 }
 
@@ -36140,6 +36165,10 @@ function _dozBuildUserTracks() {
   const memoK = (_dozSelId || '') + '#' + _dozTragoviPotpis(byUser);
   if (_dozUTMemo.k === memoK) return _dozUTMemo.v;
   const GAP_MS = 5 * 60 * 1000;
+  // Dvije susjedne tačke dalje od GAP_M nisu hod (min. razmak snimanja je 3 m):
+  // to je pauza, skok GPS-a ili prekid signala. Pojas preko te tetive bi
+  // tvrdio da je obiđen teren koji niko nije prošao — zato novi segment.
+  const GAP_M = 60;
 
   const allLines = [];
   Object.entries(byUser).forEach(([uid, pts]) => {
@@ -36148,7 +36177,8 @@ function _dozBuildUserTracks() {
     pts.forEach((p, i) => {
       if (i > 0) {
         const dt = _dozTackaMs(p) - _dozTackaMs(pts[i - 1]);
-        if (dt > GAP_MS) segments.push({points:[],startedAt:null,endedAt:null});
+        const q = pts[i - 1];
+        if (dt > GAP_MS || dst(q.latitude, q.longitude, p.latitude, p.longitude) > GAP_M) segments.push({points:[],startedAt:null,endedAt:null});
       }
       const seg=segments[segments.length-1];seg.points.push([p.longitude,p.latitude]);
       if(!seg.startedAt)seg.startedAt=p.recorded_at;seg.endedAt=p.recorded_at;
@@ -36991,6 +37021,10 @@ function dozZoomMarking(id) {
 // Dužina GPS traga po korisniku (sa 5-min gap segmentacijom, kao na mapi)
 function _dozTrackLenByUser(byUserIn) {
   const GAP_MS = 5 * 60 * 1000;
+  // Dvije susjedne tačke dalje od GAP_M nisu hod (min. razmak snimanja je 3 m):
+  // to je pauza, skok GPS-a ili prekid signala. Pojas preko te tetive bi
+  // tvrdio da je obiđen teren koji niko nije prošao — zato novi segment.
+  const GAP_M = 60;
   const byUser = byUserIn || _dozTragoviPoKorisniku();
   const lens = {};
   Object.entries(byUser).forEach(([uid, pts]) => {
@@ -37284,6 +37318,19 @@ function _dozGpsControlsSync(acc) {
   const fresh=Date.now()-_dozGpsControlsAccuracyTs < 15000;
   const accuracy=fresh ? _dozGpsControlsAccuracy : null;
   put('doz-gps-modal-signal', accuracy===null ? 'Čekam…' : accuracy>20 ? 'Slab signal ±'+Math.round(accuracy)+' m' : '±'+Math.round(accuracy)+' m');
+  // Pokrivenost se NE računa ovdje (turf unija je skupa, ovo kuca svake sekunde):
+  // čita se zadnji rezultat koji je izračunao periodični prikaz pojaseva.
+  let ha=null;
+  try { if (_dozGpsProjId===_dozSelId) ha=_dozPokrMemo?.v?.poKorisniku?.[_dozGpsUserId]; } catch(e) {}
+  let sirina=20; try { sirina=Math.round(_dozPojasPolovina()*2); } catch(e) {}
+  put('doz-gps-modal-pojas', (Number.isFinite(ha)&&ha>0 ? ha.toFixed(2)+' ha' : '—')+' · '+sirina+' m');
+  const info=document.getElementById('doz-gps-modal-info');
+  if(info) {
+    const odb=_dozProcessGpsPoint._odbaceno||0;
+    const t=_dozGpsPaused ? 'Hod tokom pauze se ne snima — nastavak ne spaja liniju preko neobiđenog terena.'
+      : odb ? 'Odbačeno '+odb+' '+(odb%10===1&&odb%100!==11?'skok':odb%10>=2&&odb%10<=4&&(odb%100<12||odb%100>14)?'skoka':'skokova')+' GPS-a (brže od hoda) — pojas ih ne računa.' : '';
+    info.textContent=t; info.hidden=!t;
+  }
   const pause=document.getElementById('doz-gps-modal-pause'),stop=document.getElementById('doz-gps-modal-stop');
   if(pause) { pause.textContent=_dozGpsPaused ? '▶ Nastavi' : '⏸ Pauza'; pause.disabled=busy; }
   if(stop) stop.disabled=busy;
@@ -37325,6 +37372,9 @@ function dozPauseGPS() {
   } else {
     _dozGpsPausedTime += Date.now() - _dozGpsPauseStart;
     _dozGpsPauseStart = 0;
+    // Hod tokom pauze nije snimljen: prva tačka poslije ne smije povući ravnu
+    // liniju (dužinu i pojas) preko terena koji nije obiđen.
+    _dozProcessGpsPoint._prekid = true;
     if (btn) { btn.textContent = '⏸'; btn.style.background = '#422006'; btn.style.borderColor = '#92400e'; btn.style.color = '#fbbf24'; }
     if (st) { st.textContent = '● Snimanje aktivno'; st.style.color = '#4ade80'; }
   }
@@ -37735,6 +37785,8 @@ async function _dozStartGPSBegin() {
   _dozGpsMaxSpd = 0; _dozGpsSpdSum = 0; _dozGpsSpdCnt = 0;
   _dozGpsElevData = []; _dozGpsFullPts = [];
   _dozLastLiveFixTs = 0;
+  _dozProcessGpsPoint._zadnjiTs = 0; _dozProcessGpsPoint._skok = null;
+  _dozProcessGpsPoint._odbaceno = 0; _dozProcessGpsPoint._prekid = false;
   // Zastavica "već sam javio da lokalni upis pada" vrijedi PO SNIMANJU. Bez
   // reseta bi drugo snimanje poslije pune kvote prošlo bez ijednog upozorenja
   // da mu crash-zaštita uopšte ne radi.
@@ -37802,12 +37854,33 @@ async function _dozProcessGpsPoint(lat, lng, alt, acc, speed, tsMs, bypassPauzu)
   if (acc > 20) { _dozUpdGpsStats(acc); return; }
   if (_dozGpsPaused && !bypassPauzu) { _dozUpdGpsStats(acc); return; }
   const prev = _dozGpsPts[_dozGpsPts.length - 1];
-  let d = 0;
+  const S = _dozProcessGpsPoint;   // stanje filtra na funkciji: testovi je izvlače bez globala
+  const MAX_V = 5;                 // m/s — brže od ovoga projektant pješke ne ide (18 km/h)
+  const tFix = tsMs || Date.now();
+  let d = 0, prekid = false;
   if (prev) {
     d = dst(prev[0], prev[1], lat, lng);
     if (d < _DOZ_GPS_MIN_DIST) { _dozUpdGpsStats(acc); return; }
+    // Skok GPS-a (odbijeni signal pod krošnjama): projektant ide pješke, pa
+    // pomak brži od MAX_V na više od 20 m nije hod. Takva tačka bi
+    // pojasu dodala lažnu traku. Ako SLJEDEĆI fiks potvrdi novo mjesto (do 15 m
+    // od kandidata), prelazak je stvaran (npr. vožnja) — prihvata se kao PREKID:
+    // bez dužine i bez linije preko neviđenog terena.
+    const dtS = S._zadnjiTs > 0 ? (tFix - S._zadnjiTs) / 1000 : 0;
+    if (dtS > 0 && d > 20 && d / dtS > MAX_V) {
+      const k = S._skok;
+      if (!(k && dst(k[0], k[1], lat, lng) <= 15)) {
+        S._skok = [lat, lng]; S._odbaceno = (S._odbaceno || 0) + 1;
+        _dozUpdGpsStats(acc); return;
+      }
+      prekid = true;
+    }
+    if (S._prekid) prekid = true;   // prva tačka poslije pauze
   }
-  const spdMs = (speed != null && speed >= 0) ? speed : 0;
+  S._skok = null;
+  const izmjerenaV = (prev && S._zadnjiTs > 0 && tFix > S._zadnjiTs) ? d / ((tFix - S._zadnjiTs) / 1000) : 0;
+  const spdMs = (speed != null && speed >= 0) ? speed : (prekid ? 0 : izmjerenaV);
+  if (prekid) d = 0;
   const isoTs = new Date(tsMs || Date.now()).toISOString();
   const _dozPt = {
     project_id:_dozGpsProjId, user_id:_dozGpsUserId,
@@ -37825,7 +37898,8 @@ async function _dozProcessGpsPoint(lat, lng, alt, acc, speed, tsMs, bypassPauzu)
   _dozGpsSpdSum += spdMs; _dozGpsSpdCnt++;
   if (alt != null) _dozGpsElevData.push(alt);
   _dozGpsFullPts.push({ lat, lon: lng, ele: alt || 0, time: isoTs, spd: spdMs });
-  if (prev) {
+  S._zadnjiTs = tFix; S._prekid = false;
+  if (prev && !prekid) {
     const kmh = spdMs * 3.6;
     const col = kmh < 1 ? '#60a5fa' : kmh < 3 ? '#4ade80' : kmh < 6 ? '#fbbf24' : '#ef4444';
     _dozGpsDodajSegment(_dozGpsTrackLayer, prev, [lat, lng], col);

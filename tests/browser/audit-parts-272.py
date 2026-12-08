@@ -33,7 +33,7 @@ async def main():
   cdp=await ctx.new_cdp_session(page);await cdp.send('Emulation.setCPUThrottlingRate',{'rate':4})
   # Actual Doznaka start, durable points, failed finish/back and paused selection.
   await page.evaluate('dozToggleGPS();started')
-  await page.evaluate("async()=>{await gpsFix({timestamp:Date.now(),coords:{latitude:44.9,longitude:16,accuracy:5,altitude:480,speed:1}});await _dozProcessGpsPoint._tail;await gpsFix({timestamp:Date.now()+1000,coords:{latitude:44.9002,longitude:16,accuracy:5,altitude:482,speed:1}});await _dozProcessGpsPoint._tail;}")
+  await page.evaluate("async()=>{await gpsFix({timestamp:Date.now(),coords:{latitude:44.9,longitude:16,accuracy:5,altitude:480,speed:1}});await _dozProcessGpsPoint._tail;await gpsFix({timestamp:Date.now()+15000,coords:{latitude:44.9002,longitude:16,accuracy:5,altitude:482,speed:1}});await _dozProcessGpsPoint._tail;}")
   assert await page.evaluate('FieldStore.count(sbUser.id)')==2
   assert await page.evaluate("async()=>{window.realFinish=FieldStore.finish;FieldStore.finish=async()=>{throw Error('quota')};const r=await dozBackToList();return r===false&&_dozSelId==='A'&&_dozGpsOn&&document.getElementById('doz-panel-detail').style.display==='flex';}")
   assert await page.locator('#doz-gps-modal').is_visible()
@@ -53,9 +53,9 @@ async def main():
   await page.evaluate("_dozSelId='A';_dozMembers=[];_dozMarkings=[];_dozTracks=[];")
   # Same count/last timestamp, corrected coordinates, or changed gap => new geometry.
   assert await page.evaluate("""()=>{
-   _dozTracks=[{user_id:'peer',latitude:44.9,longitude:16,recorded_at:'2026-10-01T10:00:00Z'},{user_id:'peer',latitude:44.901,longitude:16.001,recorded_at:'2026-10-01T10:01:00Z'}];
-   const first=_dozBuildUserTracks().find(t=>t.uid==='peer');_dozTracks[0].longitude=16.002;const corrected=_dozBuildUserTracks().find(t=>t.uid==='peer');_dozTracks[0].recorded_at='2026-10-01T09:30:00Z';
-   return corrected!==first&&corrected.line.geometry.coordinates[0][0]===16.002&&_dozBuildUserTracks().every(t=>t.uid!=='peer');
+   _dozTracks=[{user_id:'peer',latitude:44.9,longitude:16,recorded_at:'2026-10-01T10:00:00Z'},{user_id:'peer',latitude:44.9003,longitude:16.0003,recorded_at:'2026-10-01T10:01:00Z'}];
+   const first=_dozBuildUserTracks().find(t=>t.uid==='peer');_dozTracks[0].longitude=16.0002;const corrected=_dozBuildUserTracks().find(t=>t.uid==='peer');_dozTracks[0].recorded_at='2026-10-01T09:30:00Z';
+   return corrected!==first&&corrected.line.geometry.coordinates[0][0]===16.0002&&_dozBuildUserTracks().every(t=>t.uid!=='peer');
   }""")
   # No-error / missing proof and conflicting ID cannot consume pending GPS/zone.
   assert await page.evaluate("""async()=>{

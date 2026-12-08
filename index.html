@@ -5774,7 +5774,8 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 <div id="doz-gps-modal" hidden onkeydown="dozGPSControlsKey(event)">
   <section class="doz-gps-sheet" role="region" aria-label="Snimanje doznake" tabindex="-1">
     <div class="doz-gps-top"><strong id="doz-gps-modal-project"></strong><span class="doz-gps-state" id="doz-gps-modal-state" role="status"></span></div>
-    <div class="doz-gps-metrics"><div><small>Dužina</small><strong id="doz-gps-modal-length">0 m</strong></div><div><small>Vrijeme</small><strong id="doz-gps-modal-time">00:00:00</strong></div><div><small>Signal</small><strong id="doz-gps-modal-signal"></strong></div></div>
+    <div class="doz-gps-metrics"><div><small>Dužina</small><strong id="doz-gps-modal-length">0 m</strong></div><div><small>Vrijeme</small><strong id="doz-gps-modal-time">00:00:00</strong></div><div><small>Signal</small><strong id="doz-gps-modal-signal"></strong></div><div class="doz-gps-pojas"><small>Moj pojas</small><strong id="doz-gps-modal-pojas">—</strong></div></div>
+    <div class="doz-gps-info" id="doz-gps-modal-info" hidden></div>
     <div class="doz-gps-actions"><button id="doz-gps-modal-pause" type="button" onclick="dozPauseGPS()">⏸ Pauza</button><button id="doz-gps-modal-stop" type="button" onclick="dozFinishGPSControls()">■ Završi</button><button class="doz-gps-map" type="button" aria-label="Skloni kontrole" title="Skloni — snimanje se ne prekida" onclick="dozCloseGPSControls(true)">▾</button></div>
   </section>
 </div>
@@ -5897,7 +5898,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v5.4.2';
+const APP_VER = 'v5.4.3';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -7747,11 +7748,13 @@ function _loadLocalVlake() {
   <button id="brec" onclick="togSnimVlaku()" title="Snimi GPS vlaku">
     <span class="ab-ico"><svg class="dm-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-tractor"/></svg></span>
     <span>Snimi vlaku</span>
+    <small class="ab-sub" id="brec-sub"></small>
     <span id="brec-nm">T1</span>
   </button>
   <button id="btragovi" onclick="switchTab('tragovi')" title="Tragovi — snimanje i baza tragova" style="display:none;">
     <span class="ab-ico"><svg class="dm-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-tracks"/></svg></span>
     <span>Tragovi</span>
+    <small class="ab-sub" id="btragovi-sub"></small>
   </button>
   <!-- Mod snimanja vlake (recOn) — krak gumbi + povratak -->
   <button id="ab-nazad" onclick="vratiSeNaRoditelja()" title="Vrati se na roditeljsku vlaku" style="display:none;">
@@ -7784,6 +7787,7 @@ function _loadLocalVlake() {
     <button id="ab-izmjeri" onclick="_izmjeriToggle()" title="Mjerenja i tačka">
       <span class="ab-ico"><svg class="ic"><use href="#ic-uglomjer"/></svg></span>
       <span>Izmjeri</span>
+      <small class="ab-sub">dužina · površina</small>
     </button>
   </div>
   <!-- Podmeni je SESTRA wrap-a, ne dijete: wrap je display:none kad postoji aktivan projekat, a meni (fixed) se otvara i iz modala Moja lokacija. -->
@@ -7831,6 +7835,7 @@ function _loadLocalVlake() {
     <button id="ab-loc" onclick="_toggleLocPopup()" title="Moja lokacija">
       <span class="ab-ico"><svg class="dm-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-location"/></svg><span class="ab-acc" id="ab-loc-acc"></span></span>
       <span>Lokacija</span>
+      <small class="ab-sub" id="ab-loc-sub">isključena</small>
     </button>
     <div id="ab-loc-popup" class="ab-pop" style="display:none;">
       <div class="abp-head">

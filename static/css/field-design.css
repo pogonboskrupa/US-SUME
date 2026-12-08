@@ -2609,3 +2609,15 @@ html[data-field-theme=day] .adm-profil-tip{color:#102033}
 #vsd-panel[data-tab=lista] .vsd-list{max-height:none}
 html[data-field-theme=day] #vsd-panel .vsd-tabs{background:#e2e8f0}
 #vsd-panel .vsd-lgbtn{flex:0 0 auto;height:auto}
+
+/* v5.4.3 — kontrole snimanja pojasa: četiri podatka + napomena filtra */
+#doz-gps-modal .doz-gps-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+#doz-gps-modal .doz-gps-pojas{background:var(--field-accent-soft)}
+#doz-gps-modal .doz-gps-pojas strong{font-size:12px;color:var(--field-accent)}
+#doz-gps-modal .doz-gps-info{margin:0 0 6px;padding:5px 8px;border-radius:8px;font-size:11px;line-height:1.35;background:#fbbf241a;color:var(--field-warn)}
+#doz-gps-modal .doz-gps-info[hidden]{display:none}
+@media(max-width:380px){#doz-gps-modal .doz-gps-metrics{gap:4px}#doz-gps-modal .doz-gps-metrics>div{padding:4px}#doz-gps-modal .doz-gps-metrics strong{font-size:12px}#doz-gps-modal .doz-gps-pojas strong,#doz-gps-modal #doz-gps-modal-signal{font-size:10px}}
+/* Osnovna veličina podnaslova donje trake (puni izgled je u navigation-design.css). */
+#action-bar .ab-sub{font-size:9.5px;line-height:1.1}
+@media (max-height:480px){#action-bar .ab-sub{display:none}}
+#action-bar:not(.rec-mode):not(.paused-mode):not(.trag-mode) :is(#ab-loc,#brec,#btragovi,#ab-izmjeri) .ab-ico{height:24px}
