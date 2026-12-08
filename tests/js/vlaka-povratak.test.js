@@ -64,11 +64,11 @@ function env(opts) {
     ', _VL_RETRACE_MIN_W = 6, _VL_RETRACE_MAX_W = 9;\n' +
     'let recOn = true, recPaused = false, actI = 0, _lastFixRaw = null, _pendingJumpFix = null, ' +
     '_lastRecTime = 0, _lastPtAcceptedAt = 0, _parentReturnIdx = null, _parentReturnTrimToIdx = -1, ' +
-    '_vlRetrace = null, _vlSesijaPocetak = {};\n' +
+    '_vlRetrace = null, _vlSesijaPocetak = {}, _vlNastavakJavljen = {};\nconst _VL_NASTAVAK_MAX_M = ' + konst('_VL_NASTAVAK_MAX_M') + ';\n' +
     'const _forestMode = false; function _gpsDistMul() { return 0.35; }\n' +
     'function addPt(i, la, lo, al, gap) { const w = vlake[i]; if (w.pts.length) { const l = w.pts[w.pts.length-1]; if (dst(l.la,l.lo,la,lo) < 0.1) return; } w.pts.push({ la, lo, al, ...(gap ? { gap: true } : {}) }); }\n' +
     imena.map(extractFn).join('\n') +
-    '\nreturn { run: _vlakaProcessGpsPoint, stanje: () => _vlRetrace };';
+    '\nreturn { run: _vlakaProcessGpsPoint, stanje: () => _vlRetrace, povratak: (i, j) => { _parentReturnIdx = i; _parentReturnTrimToIdx = j; _lastPtAcceptedAt = 1; } };';
   const api = new Function('vlake', 'showToast', 'scheduleVlakaSave', 'updBan', 'updateVlakaLabel', 'sbFlushVlaka',
     '_vlakaSaveTimers', '_markGpsGapOnMap', '_parentOf', src)(
     vlake, m => toasts.push(m), () => {}, () => {}, () => {}, () => {}, {}, () => {},
@@ -254,6 +254,72 @@ t('granica koridora: 2 × tačnost, ograničeno na 6–9 m', () => {
   assert.strictEqual(f(1), 6);
   assert.strictEqual(f(15), 9);
   assert.strictEqual(f(undefined), 8);
+});
+
+console.log('Povratak na matičnu i nastavak daleko od kraja (v5.4.2):');
+
+const ravna = (do_) => { const a = []; for (let x = 0; x <= do_; x++) a.push(uLL(x, 0)); return a; };
+
+t('krak sa SREDINE matične: povratak na spoj ne crta tetivu sa kraja repa', () => {
+  const r = rnd(31);
+  const e = env({ pocetne: ravna(80) });
+  e.api.povratak(0, 40);                 // spoj na x=40, rep 40 m (>30 m, ostaje)
+  e.pusti(hod(40, 0, 80, 0, 1, 0.5, r, { x: 0, y: 1 }).concat(hod(80, 0, 110, 0, 1, 0.5, r)));
+  const m = mjere(e.v);
+  assert.ok(m.n >= 81, 'rep matične je odsječen');
+  assert.ok(m.unazad < 2, 'linija skače unazad ' + m.unazad.toFixed(1) + ' m (tetiva sa kraja repa na spoj)');
+  assert.ok(m.xy[m.xy.length - 1].x > 100, 'nastavak iza kraja nije snimljen');
+});
+
+t('kratak rep (≤30 m) se i dalje odsijeca i nastavlja od spoja', () => {
+  const r = rnd(33);
+  const e = env({ pocetne: ravna(60) });
+  e.api.povratak(0, 40);                 // rep 20 m = prebačaj pri skretanju u krak
+  e.pusti(hod(40, 0, 40, 30, 1, 0.5, r));
+  const m = mjere(e.v);
+  assert.ok(!m.xy.some(p => p.x > 45 && Math.abs(p.y) < 2), 'rep od 20 m nije odsječen');
+  assert.ok(m.xy[m.xy.length - 1].y > 25, 'nastavak sa spoja nije snimljen');
+});
+
+t('nastavak postojeće vlake 60 m od kraja: spoj označen kao prekid, uz poruku (jednom)', () => {
+  const r = rnd(35);
+  const e = env({ pocetne: ravna(40) });
+  e.pusti(hod(40, 60, 70, 60, 1, 0.5, r));
+  const prva = e.v.pts[41];
+  assert.ok(prva && prva.gap, 'prva tačka nastavka nije označena kao prekid');
+  assert.strictEqual(e.toasts.filter(x => /od kraja vlake/.test(x)).length, 1, e.toasts.join(' | '));
+  assert.ok(!e.v.pts.slice(42).some(p => p.gap), 'ostale tačke ne smiju biti prekid');
+});
+
+t('nastavak blizu kraja (5 m): bez oznake i bez poruke', () => {
+  const r = rnd(37);
+  const e = env({ pocetne: ravna(40) });
+  e.pusti(hod(45, 0, 70, 0, 1, 0.5, r));
+  assert.ok(!e.v.pts.some(p => p.gap), 'lažna oznaka prekida');
+  assert.ok(!e.toasts.some(x => /od kraja vlake/.test(x)), e.toasts.join(' | '));
+});
+
+t('pojednostavljenje na kraju: samo dio iz sesije, spoj kraka ostaje na istoj tački', () => {
+  const turfSrc = fs.readFileSync(path.join(__dirname, '../../static/libs/turf.min.js'), 'utf8');
+  const g = {};
+  new Function('self', 'window', 'globalThis', turfSrc)(g, g, g);
+  const turf = g.turf || globalThis.turf;
+  const r = rnd(41);
+  const pts = [];
+  for (let x = 0; x <= 120; x++) pts.push(uLL(x, r() * 1.2));    // cik-cak ±0.6 m
+  const mat = { nm: 'T1', projektId: 'p', pts, poly: { setLatLngs() {} } };
+  const krak = { nm: 'T1.1', projektId: 'p', pts: [{ ...pts[70] }, uLL(70, 20)], junctionOnParent: 70 };
+  const vl = [mat, krak];
+  const f = new Function('vlake', 'turf', 'MPDEG', '_forestMode',
+    ['dst', '_findJunctionIdx', '_parentOf', '_vlakaSimplifyTolM', '_simplifyRecordedPts', '_vlSimplifySesija'].map(extractFn).join('\n') +
+    '\nreturn _vlSimplifySesija;')(vl, turf, 111320, false);
+  const prije = pts.slice(0, 31).map(p => p.la + ',' + p.lo).join('|');
+  assert.ok(f(0, 30), 'ništa nije pojednostavljeno');
+  assert.ok(mat.pts.length < 121, 'cik-cak nije uklonjen');
+  assert.strictEqual(mat.pts.slice(0, 31).map(p => p.la + ',' + p.lo).join('|'), prije, 'dirane tačke prije sesije');
+  const j = mat.pts[krak.junctionOnParent];
+  assert.ok(j.la === pts[70].la && j.lo === pts[70].lo, 'junctionOnParent više ne pokazuje na spoj kraka');
+  assert.ok(!mat.pts.some(p => p._zast), 'pomoćna oznaka ostala u tačkama');
 });
 
 console.log(`\n${pass} prošlo, ${fail} palo`);

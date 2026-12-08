@@ -4017,9 +4017,10 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 #share-foto-ok:active { background:#2563eb; }
 #share-foto-cancel { background:#1e293b; color:#94a3b8; border:1px solid #334155; }
 
-#action-bar #ab-nazad-nm {
-  font-size: 9px; color: #fbbf24; line-height: 1;
-  max-width: 70px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+#action-bar #ab-nazad-nm,
+#action-bar #ab-krak-l-nm,
+#action-bar #ab-krak-d-nm {
+  max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 
 /* ── Kontrolni panel ispod nv-badge (zoom + layer) ───────── */
@@ -5896,7 +5897,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v5.4.1';
+const APP_VER = 'v5.4.2';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -7755,16 +7756,15 @@ function _loadLocalVlake() {
   <!-- Mod snimanja vlake (recOn) — krak gumbi + povratak -->
   <button id="ab-nazad" onclick="vratiSeNaRoditelja()" title="Vrati se na roditeljsku vlaku" style="display:none;">
     <span class="ab-ico"><svg class="ic"><use href="#ic-vrati"/></svg></span>
-    <span>Vrati se na</span>
-    <span id="ab-nazad-nm"></span>
+    <span id="ab-nazad-nm">Nazad</span>
   </button>
   <button id="ab-krak-l" onclick="noviKrakStrana('L')" title="Novi lijevi krak" style="display:none;">
     <span class="ab-ico"><svg class="ic"><use href="#ic-dodaj"/></svg></span>
-    <span>Lijevi krak</span>
+    <span id="ab-krak-l-nm">Lijevi krak</span>
   </button>
   <button id="ab-krak-d" onclick="noviKrakStrana('D')" title="Novi desni krak" style="display:none;">
     <span class="ab-ico"><svg class="ic"><use href="#ic-dodaj"/></svg></span>
-    <span>Desni krak</span>
+    <span id="ab-krak-d-nm">Desni krak</span>
   </button>
   <button id="rec-direction-split" type="button" hidden onclick="VlakaDirection.markRecording()" title="Dva izlaza na put — označi dvosmjer na zadnjoj GPS tački">
     <span class="ab-ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M8 7l-5 5 5 5M16 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span id="rec-direction-label">Dvosmjer</span>
