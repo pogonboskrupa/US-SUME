@@ -36169,6 +36169,9 @@ function _dozBuildUserTracks() {
   // to je pauza, skok GPS-a ili prekid signala. Pojas preko te tetive bi
   // tvrdio da je obiđen teren koji niko nije prošao — zato novi segment.
   const GAP_M = 60;
+  // Samostalno (bez dst): funkciju izvlače i simulacije bez ostatka aplikacije.
+  const razmak = (a, b) => { const k = Math.PI / 180, dy = (b.latitude - a.latitude) * 111320,
+    dx = (b.longitude - a.longitude) * 111320 * Math.cos(a.latitude * k); return Math.hypot(dx, dy); };
 
   const allLines = [];
   Object.entries(byUser).forEach(([uid, pts]) => {
@@ -36178,7 +36181,7 @@ function _dozBuildUserTracks() {
       if (i > 0) {
         const dt = _dozTackaMs(p) - _dozTackaMs(pts[i - 1]);
         const q = pts[i - 1];
-        if (dt > GAP_MS || dst(q.latitude, q.longitude, p.latitude, p.longitude) > GAP_M) segments.push({points:[],startedAt:null,endedAt:null});
+        if (dt > GAP_MS || razmak(q, p) > GAP_M) segments.push({points:[],startedAt:null,endedAt:null});
       }
       const seg=segments[segments.length-1];seg.points.push([p.longitude,p.latitude]);
       if(!seg.startedAt)seg.startedAt=p.recorded_at;seg.endedAt=p.recorded_at;
@@ -37025,6 +37028,9 @@ function _dozTrackLenByUser(byUserIn) {
   // to je pauza, skok GPS-a ili prekid signala. Pojas preko te tetive bi
   // tvrdio da je obiđen teren koji niko nije prošao — zato novi segment.
   const GAP_M = 60;
+  // Samostalno (bez dst): funkciju izvlače i simulacije bez ostatka aplikacije.
+  const razmak = (a, b) => { const k = Math.PI / 180, dy = (b.latitude - a.latitude) * 111320,
+    dx = (b.longitude - a.longitude) * 111320 * Math.cos(a.latitude * k); return Math.hypot(dx, dy); };
   const byUser = byUserIn || _dozTragoviPoKorisniku();
   const lens = {};
   Object.entries(byUser).forEach(([uid, pts]) => {
