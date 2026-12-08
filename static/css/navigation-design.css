@@ -94,9 +94,7 @@ html #action-bar.proj-mode #brec .ab-ico{height:24px;}
 html #action-bar.proj-mode #brec .ab-ico{color:#fff;--dm-accent:#fde68a;}
 html #action-bar.proj-mode #brec .ab-sub{color:#ffedd5;}
 html #action-bar.proj-mode #brec #brec-nm{display:none;}
-html #action-bar.proj-mode #ab-loc-wrap{flex:.9;}
-html #action-bar.proj-mode #ab-loc > span:not(.ab-ico){font-size:0;}
-html #action-bar.proj-mode #ab-loc > span:not(.ab-ico)::before{content:"GPS";font-size:11px;}
+html #action-bar.proj-mode #ab-loc-wrap{flex:1.1;}
 html #action-bar.proj-mode #ab-izmjeri .ab-sub,html #action-bar.proj-mode #btragovi .ab-sub{display:none;}
 html[data-field-theme=day] #action-bar .ab-sub{color:#4a6170;}
 html[data-field-theme=day] #action-bar:not(.rec-mode):not(.paused-mode):not(.trag-mode) #ab-loc{background:#eef4f1;border-color:#b9cbd3;}
@@ -111,3 +109,10 @@ html #action-bar #ab-izmjeri .ab-ico{width:42px;height:30px;border:0;background:
 html[data-field-theme=day] #action-bar #ab-izmjeri,html[data-field-theme=day] #action-bar #ab-izmjeri .ab-ico{color:#18313d;}
 /* Nizak ekran (telefon položen): podnaslovi bi digli traku iznad Explorer kontrola. */
 @media (max-height:480px){html #action-bar .ab-sub{display:none;}}
+/* v5.4.4 — na zahtjev samo nazivi (bez podnaslova), traka ~8 % niža. */
+html #action-bar .ab-sub{display:none!important;}
+html #action-bar:not(.rec-mode):not(.paused-mode):not(.trag-mode) :is(#brec,#btragovi,#ab-izmjeri){min-height:50px;}
+html #action-bar:not(.rec-mode):not(.paused-mode):not(.trag-mode) #ab-loc{min-height:46px;}
+html #action-bar.proj-mode #brec > span:not(.ab-ico){color:#fff!important;opacity:1;}
+html #action-bar #ab-loc > span:not(.ab-ico){white-space:nowrap;}
+@media (max-width:360px){html #action-bar #ab-loc > span:not(.ab-ico){font-size:10.5px;}}

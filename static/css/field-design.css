@@ -2621,3 +2621,4 @@ html[data-field-theme=day] #vsd-panel .vsd-tabs{background:#e2e8f0}
 #action-bar .ab-sub{font-size:9.5px;line-height:1.1}
 @media (max-height:480px){#action-bar .ab-sub{display:none}}
 #action-bar:not(.rec-mode):not(.paused-mode):not(.trag-mode) :is(#ab-loc,#brec,#btragovi,#ab-izmjeri) .ab-ico{height:24px}
+#action-bar .ab-sub{display:none!important}
