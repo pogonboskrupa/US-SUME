@@ -2218,7 +2218,31 @@ function _regUloga(u) {
   else { _regProfil(izbor ? izbor.value : ''); }
 }
 
+// Registracija u dva koraka: 1) uloga (+ šumarija za projektanta), 2) ime/prezime/PIN.
+// Sva polja ostaju u istoj formi (isti ID-jevi), korak samo prebacuje vidljivost.
+function _regKorak(k) {
+  const err = document.getElementById('reg-err');
+  if (k === 2) {
+    const teren = document.querySelector('#auth-reg-form .reg-prof-teren.on');
+    const proj = document.querySelector('#auth-reg-form .reg-prof-proj.on');
+    if (!teren && !proj) { showAuthErr('Izaberi ulogu: terenski radnik ili projektant.', true); return; }
+    const sel = document.getElementById('reg-sumarija');
+    if (proj && !(sel && sel.value)) { showAuthErr('Izaberi šumariju.', true); return; }
+    const ozn = document.getElementById('reg-izabrano');
+    if (ozn) ozn.textContent = teren ? 'Terenski radnik · ŠPD USŠ' : 'Projektant · ' + sel.value.replace('ŠUMARIJA ', 'Šumarija ');
+  }
+  if (err) err.style.display = 'none';
+  const k1 = document.getElementById('reg-korak1'), k2 = document.getElementById('reg-korak2');
+  if (k1) k1.hidden = k !== 1;
+  if (k2) k2.hidden = k !== 2;
+  const c1 = document.getElementById('reg-kor-1'), c2 = document.getElementById('reg-kor-2');
+  if (c1) c1.classList.toggle('on', k === 1);
+  if (c2) c2.classList.toggle('on', k === 2);
+  if (k === 2) { const i = document.getElementById('reg-ime'); if (i) i.focus(); }
+}
+
 function authShowReg() {
+  _regKorak(1);
   document.getElementById('auth-login-form').style.display = 'none';
   document.getElementById('auth-reg-form').style.display = 'block';
   document.getElementById('reg-err').style.display = 'none';

@@ -429,6 +429,15 @@ window.addEventListener('DOMContentLoaded',function(){
 .reg-prof-proj.on { background:rgba(58,158,80,0.24); border-color:#4eca65; box-shadow:0 0 0 2px rgba(78,202,101,0.30); }
 .reg-sum-wrap { margin-top:4px; padding:10px 12px; border-radius:10px; border:1px solid rgba(74,163,90,0.35); background:rgba(58,158,80,0.06); }
 .reg-sum-wrap[hidden] { display:none; }
+.reg-koraci { display:flex; gap:6px; margin-bottom:12px; }
+.reg-kor { flex:1; text-align:center; font-size:12px; font-weight:700; padding:6px 4px; border-radius:8px; background:rgba(255,255,255,0.05); color:rgba(200,222,203,0.6); border:1px solid transparent; }
+.reg-kor.on { background:rgba(78,202,101,0.18); color:#e8f5ea; border-color:rgba(78,202,101,0.5); }
+.reg-izabrano { font-size:13px; font-weight:700; color:#e8f5ea; background:rgba(78,202,101,0.12); border:1px solid rgba(78,202,101,0.35); border-radius:10px; padding:8px 12px; margin-bottom:10px; }
+#reg-korak1[hidden], #reg-korak2[hidden] { display:none; }
+.reg-prof { position:relative; }
+.reg-prof.on::after { content:""; position:absolute; right:12px; top:50%; width:8px; height:15px; margin-top:-10px; border:solid #fff; border-width:0 3px 3px 0; transform:rotate(45deg); }
+.reg-prof:not(.on) { opacity:.9; }
+
 /* Error */
 .auth-err {
   color:#f87171; font-size:12px; text-align:center;
@@ -4722,22 +4731,10 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 
       <!-- REGISTRACIJA FORMA -->
       <div id="auth-reg-form" class="auth-form-body" style="display:none;">
+        <div class="reg-koraci" aria-hidden="true"><span class="reg-kor on" id="reg-kor-1">1 · Uloga</span><span class="reg-kor" id="reg-kor-2">2 · Podaci</span></div>
+        <div id="reg-korak1">
         <div class="auth-field">
-          <div class="auth-field-lbl">Ime *</div>
-          <div class="auth-input-wrap">
-            <span class="auth-input-icon"><svg class="ic"><use href="#ic-korisnik"/></svg></span>
-            <input id="reg-ime" placeholder="Vaše ime">
-          </div>
-        </div>
-        <div class="auth-field">
-          <div class="auth-field-lbl">Prezime *</div>
-          <div class="auth-input-wrap">
-            <span class="auth-input-icon"><svg class="ic"><use href="#ic-dokument"/></svg></span>
-            <input id="reg-prezime" placeholder="Vaše prezime">
-          </div>
-        </div>
-        <div class="auth-field">
-          <div class="auth-field-lbl">Uloga *</div>
+          <div class="auth-field-lbl">Ko si ti? *</div>
           <!-- Izbor profila kao kartice: native <select> se u Android WebView-u ne
                može obojiti po opciji, a terenski profil (većina radnika) se morao
                jasno odvojiti od šumarija (samo projektanti). Skriveni select ostaje
@@ -4780,6 +4777,27 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
             </div>
           </div>
         </div>
+          <button type="button" class="auth-btn-primary" id="reg-dalje" style="margin-top:6px;" onclick="_regKorak(2)">
+            <div class="auth-btn-primary-inner">Dalje <span><svg class="ic"><use href="#ic-naprijed"/></svg></span></div>
+          </button>
+          <button type="button" class="auth-btn-secondary" style="margin-top:8px;" onclick="authShowLogin()"><svg class="ic"><use href="#ic-nazad"/></svg> Nazad na prijavu</button>
+        </div>
+        <div id="reg-korak2" hidden>
+          <div class="reg-izabrano" id="reg-izabrano"></div>
+        <div class="auth-field">
+          <div class="auth-field-lbl">Ime *</div>
+          <div class="auth-input-wrap">
+            <span class="auth-input-icon"><svg class="ic"><use href="#ic-korisnik"/></svg></span>
+            <input id="reg-ime" placeholder="Vaše ime">
+          </div>
+        </div>
+        <div class="auth-field">
+          <div class="auth-field-lbl">Prezime *</div>
+          <div class="auth-input-wrap">
+            <span class="auth-input-icon"><svg class="ic"><use href="#ic-dokument"/></svg></span>
+            <input id="reg-prezime" placeholder="Vaše prezime">
+          </div>
+        </div>
         <div class="auth-field">
           <div class="auth-field-lbl">PIN * <span class="auth-field-hint">(4–8 cifara)</span></div>
           <div class="auth-input-wrap">
@@ -4800,7 +4818,8 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         <button class="auth-btn-primary" style="margin-top:6px;" onclick="doRegister()">
           <div class="auth-btn-primary-inner"><svg class="ic"><use href="#ic-potvrdi"/></svg> Registruj se</div>
         </button>
-        <button class="auth-btn-secondary" style="margin-top:8px;" onclick="authShowLogin()"><svg class="ic"><use href="#ic-nazad"/></svg> Nazad na prijavu</button>
+        <button type="button" class="auth-btn-secondary" style="margin-top:8px;" onclick="_regKorak(1)"><svg class="ic"><use href="#ic-nazad"/></svg> Promijeni ulogu</button>
+        </div>
         <div class="auth-err" id="reg-err"></div>
       </div>
 
@@ -5898,7 +5917,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v5.4.4';
+const APP_VER = 'v5.4.5';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
