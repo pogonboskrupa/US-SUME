@@ -14885,14 +14885,26 @@ updPrev();
 
 // === VLAKA ===
 // Segmented gumbi — wrapperi koji prebacuju na kartu
+// Jedan dodir: uz aktivan projekat odmah počinje sljedeća vlaka (T{n}) bez izbornika.
+// Izbornik (nastavak / krak / druga vlaka) ostaje iza dugmeta "⋯" ili dugog dodira.
+function _brzoSnimanjeMoguce() {
+  return !!(_aktivniProjektId && !isReadOnly() && !isSpdField());
+}
 function togSnimVlaku() {
   if (recOn) { stopRec(); return; }
+  if (_brzoSnimanjeMoguce()) { switchTab('karta'); dodiISnimi(); return; }
+  _openVlakaPicker();
+}
+function togSnimVlakuIzbor(e) {
+  if (e) { try { e.preventDefault(); e.stopPropagation(); } catch (x) {} }
+  if (recOn) return;
   _openVlakaPicker();
 }
 
 function _projQuickRec() {
   if (recOn) { switchTab('karta'); return; }
   switchTab('karta');
+  if (_brzoSnimanjeMoguce()) { setTimeout(() => dodiISnimi(), 200); return; }
   setTimeout(() => _openVlakaPicker(), 200);
 }
 
@@ -15027,7 +15039,8 @@ function _appendVlakaRows(list, isTrag) {
       btnHtml = `<button class="vpick-rec" onclick="event.stopPropagation();_pickVlakaForTrag(${i})"><svg class="ic"><use href="#ic-snimaj"/></svg> Trag</button>`;
       clickFn = () => _pickVlakaForTrag(i);
     } else {
-      btnHtml = `<button class="vpick-rec" onclick="event.stopPropagation();_pickVlaka(${i})"><svg class="ic"><use href="#ic-pocni"/></svg> Snimi</button>`;
+      const krakBtn = v.pts.length > 0 ? ['L', 'D'].map(st => `<button class="vpick-krak" title="Novi ${st === 'L' ? 'lijevi' : 'desni'} krak ${_escHtml(_nextKrakNm(v.nm, st))}" onclick="event.stopPropagation();_pickVlakaKrak(${i},'${st}')">${st}</button>`).join('') : '';
+      btnHtml = krakBtn + `<button class="vpick-rec" onclick="event.stopPropagation();_pickVlaka(${i})"><svg class="ic"><use href="#ic-pocni"/></svg> Nastavi</button>`;
       clickFn = () => _pickVlaka(i);
     }
     row.innerHTML = `
@@ -15050,12 +15063,24 @@ function _closeVlakaPicker() {
   document.getElementById('vpicker-overlay').style.display = 'none';
 }
 
+// Dodir na red nastavlja tu vlaku odmah; krak se bira malim L/D dugmadima u redu.
+// Izbor kraka (_showKrakIzbor) ostaje kao rezerva i ne otvara se više iz picker-a.
 function _pickVlaka(i) {
   _closeVlakaPicker();
   setTimeout(() => {
     selI(i);
     switchTab('karta');
-    _showKrakIzbor(i);
+    togRec();
+  }, 260);
+}
+
+function _pickVlakaKrak(i, strana) {
+  _closeVlakaPicker();
+  setTimeout(() => {
+    selI(i);
+    switchTab('karta');
+    togRec();
+    setTimeout(() => noviKrakStrana(strana), 200);
   }, 260);
 }
 
@@ -15243,14 +15268,61 @@ function _nastaviOdTacke(vIdx, ptIdx) {
   if (!v) return;
 
   if (ptIdx < v.pts.length - 1) {
+    // Odsječene tačke se čuvaju da se može vratiti (v5.4.6) — nastavak od sredine
+    // vlake ranije je trajno brisao ostatak bez ikakvog traga.
+    _nastaviUndo = { v, odsjeceno: v.pts.slice(ptIdx + 1), ptIdx };
     v.pts = v.pts.slice(0, ptIdx + 1);
     v.poly.setLatLngs(v.pts.map(p => [p.la, p.lo]));
     scheduleVlakaSave(vIdx);
+  } else {
+    _nastaviUndo = null;
   }
 
   selI(vIdx);
   togRec();
-  showToast(`▶ Nastavljam snimanje ${v.nm} od tačke ${ptIdx + 1}`);
+  if (_nastaviUndo) {
+    _undoSnack(`Odsječeno ${_nastaviUndo.odsjeceno.length} tač. vlake ${v.nm}`, 'Vrati', _nastaviVrati);
+  } else {
+    showToast(`▶ Nastavljam snimanje ${v.nm} od tačke ${ptIdx + 1}`);
+  }
+}
+
+let _nastaviUndo = null;
+// Vraća odsječeni kraj vlake. Moguće samo dok snimanje nije dodalo nove tačke —
+// inače bi se redoslijed tačaka pomiješao.
+function _nastaviVrati() {
+  const u = _nastaviUndo; _nastaviUndo = null;
+  if (!u || !u.v || vlake.indexOf(u.v) < 0) return;
+  const v = u.v;
+  if (v.pts.length !== u.ptIdx + 1) { showToast('Već je snimljeno dalje — odsječeno se ne može vratiti'); return; }
+  v.pts = v.pts.concat(u.odsjeceno);
+  v.poly.setLatLngs(v.pts.map(p => [p.la, p.lo]));
+  scheduleVlakaSave(vlake.indexOf(v));
+  try { _updBl2(); } catch (e) {}
+  showToast('↩ Vraćeno ' + u.odsjeceno.length + ' tač.');
+}
+
+// Mala traka sa akcijom (showToast nema dugme). Nestaje sama poslije 8 s.
+let _undoSnackT = null;
+function _undoSnack(msg, label, fn) {
+  let el = document.getElementById('undo-snack');
+  if (!el) { el = document.createElement('div'); el.id = 'undo-snack'; document.body.appendChild(el); }
+  el.innerHTML = '<span></span><button type="button"></button>';
+  el.firstChild.textContent = msg;
+  const b = el.querySelector('button'); b.textContent = '↩ ' + label;
+  b.onclick = () => { el.style.display = 'none'; try { fn(); } catch (e) {} };
+  el.style.display = 'flex';
+  clearTimeout(_undoSnackT);
+  _undoSnackT = setTimeout(() => { el.style.display = 'none'; }, 8000);
+}
+
+// Naziv u baneru više ne zaustavlja snimanje jednim dodirom — traži potvrdu.
+async function _recPromijeniVlaku() {
+  if (!recOn) { _openVlakaPicker('rec'); return; }
+  const ok = await _dlgConfirm('Zaustaviti snimanje i izabrati drugu vlaku?', { title: 'Promijeni vlaku', okLabel: 'Zaustavi i izaberi' });
+  if (!ok || !recOn) return;
+  stopRec();
+  _openVlakaPicker('rec');
 }
 
 function _clearNastaviMarkers() {
@@ -15270,7 +15342,6 @@ function dodiISnimi() {
         // tek na kraju vlake duboko u šumi. _pendingLagerIdx → dijalog se otvori čim
         // snimanje stvarno počne (poslije GPS stabilizacije). Ako se preskoči, stopRec
         // ga ponovo nudi (guard: v.lager).
-        _pendingLagerIdx = actI;
         togRec();
       }
     }, 30);
@@ -15444,7 +15515,8 @@ async function _showLagerDlg(vIdx, atStart) {
   const v = vlake[vIdx];
   // Dozvoljeno: matična trasa (kr===0) ILI krak označen "na putu" (naPutu) — oba
   // dobijaju vlastiti lager. Već dodijeljen lager preskačemo.
-  if ((v.kr !== 0 && !v.naPutu) || v.lager) return;
+  const _prisilno = _lagerPrisilno; _lagerPrisilno = false;
+  if ((v.kr !== 0 && !v.naPutu) || (v.lager && !_prisilno)) return;
   // atStart: poziv na POČETKU snimanja (na kamionskom putu, prije prve tačke) —
   // tad se lager na terenu i imenuje; bez flaga tražimo bar jednu tačku (kraj crtanja/snimanja)
   if (!atStart && v.pts.length === 0) return;
@@ -15453,7 +15525,7 @@ async function _showLagerDlg(vIdx, atStart) {
   const preferred = 'L' + v.br;
   const { lbl: fallback } = await nextLagerNum();
   const used = new Set(vlake.map(x => x.lager).filter(Boolean));
-  const lbl = !used.has(preferred) ? preferred : fallback;
+  const lbl = v.lager ? v.lager : (!used.has(preferred) ? preferred : fallback);
   document.getElementById('ld-title').textContent = `🏷 Broj lagera za ${v.nm}`;
   document.getElementById('ld-sub').textContent = 'Prijedlog ' + lbl + ' — možeš promijeniti ili preskočiti.';
   document.getElementById('lager-input').value = lbl;
@@ -15497,6 +15569,7 @@ function lagerDlgOk() {
   updateVlakaLabel(_lagerTargetIdx);
   sbFlushVlaka(_lagerTargetIdx);
   _lagerTargetIdx = null;
+  try { _updLagerChip(); if (document.getElementById('sto-dalje-sheet')?.style.display === 'block') _stodaljShow(); } catch (e) {}
 }
 function lagerDlgSkip() {
   _rsList('lager-dlg', false);
@@ -15614,8 +15687,29 @@ function _updBanner() {
     if (abNazadNm) abNazadNm.textContent = '';
   }
   _updKrakBtns();
+  _updLagerChip();
   _updRecStatusBar();
 }
+
+// Čip lagera u baneru snimanja: "＋ Lager" / "Lager L5". Dodir otvara postojeći dijalog;
+// broj se nikad ne dodjeljuje sam (dijalog nudi samo prijedlog).
+function _lagerPotreban(v) { return !!v && (v.kr === 0 || !!v.naPutu); }
+function _updLagerChip() {
+  const el = document.getElementById('rec-lager');
+  if (!el) return;
+  const v = recOn && actI !== null ? vlake[actI] : null;
+  if (!_lagerPotreban(v)) { el.style.display = 'none'; return; }
+  el.style.display = '';
+  el.classList.toggle('ima', !!v.lager);
+  el.textContent = v.lager ? 'Lager ' + v.lager : '＋ Lager';
+  el.title = v.lager ? 'Promijeni broj lagera' : 'Dodaj broj lagera';
+}
+function _recLagerKlik() {
+  if (actI === null || !vlake[actI]) return;
+  _lagerPrisilno = true;
+  _showLagerDlg(actI, true);
+}
+let _lagerPrisilno = false;
 
 function _updRecStatusBar() {
   if(typeof VlakaDirection!=='undefined')VlakaDirection.refreshRecording();
@@ -15959,12 +16053,10 @@ function _togRecBegin() {
     _crashSaveVlaka(true);
     // dodiISnimi: lager se imenuje na startu (kamionski put) — sad kad je snimanje
     // stvarno počelo (poslije stabilizacije signala), a ne na fiksni tajmer poslije klika.
-    if (_pendingLagerIdx != null) {
-      const li = _pendingLagerIdx; _pendingLagerIdx = null;
-      setTimeout(() => { if (recOn) _showLagerDlg(li, true); }, 500);
-    }
+    _pendingLagerIdx = null;  // lager više ne iskače usred snimanja — čip u baneru (_updLagerChip)
 }
 
+let _recPraznaNm = null;
 function stopRec() {
   if (!recOn) return;  // idempotentno — sprječava petlju ako native "Stop" odjekne nazad u JS
   _crashClearVlaka();  // normalno zaustavljanje — nema potrebe za oporavkom
@@ -15977,6 +16069,13 @@ function stopRec() {
   _recSegStart = 0;
   if (_recTimeTimer) { clearInterval(_recTimeTimer); _recTimeTimer = null; }
   _recZadnja = { idx: actI, ms: _recSesijaMs };   // sažetak za "Snimanje završeno"
+  // Slučajan dodir "Snimi vlaku" ne ostavlja praznu vlaku: bez 2 tačke se odbacuje.
+  _recPraznaNm = null;
+  if (actI !== null && vlake[actI] && vlake[actI].pts.length < 2 && !vlake[actI].sbId &&
+      Object.keys(_vlSesijaPocetak).every(k => Number(k) === actI)) {
+    const _nmPrazna = vlake[actI].nm;
+    if (_dropEmptyVlaka(actI)) { _recPraznaNm = _nmPrazna; _recZadnja = null; _vlSesijaPocetak = {}; showToast('Prazna vlaka ' + _nmPrazna + ' odbačena'); }
+  }
   _vlRetrace = null;
   recOn = false; recPaused = false; _recParentIdx = null;
   _parentReturnIdx=null;_parentReturnTrimToIdx=-1;
@@ -16043,7 +16142,6 @@ function stopRec() {
   // da ručno klikne "Osvježi analizu".
   if (typeof _dozTreePts !== 'undefined' && _dozTreePts.length && _dozSelId) dozTreesAnalyze();
   _updRecStatusBar();
-  _showLagerDlg(actI);
   _updFabVisibility();
 }
 
@@ -16093,6 +16191,7 @@ function _setFreeView(val) {
 function _krajVlake() {
   if (!recOn) return;
   stopRec();
+  if (_recPraznaNm) { _recPraznaNm = null; return; }
   _stodaljShow();
 }
 
@@ -16145,8 +16244,16 @@ function _stodaljShow() {
           <div><b>${zv.pts.length}</b><span>tačaka</span></div>
           <div><b>${_fmtTrajanje(zad.ms)}</b><span>vrijeme</span></div>
         </div>
+        ${_lagerPotreban(zv) && !zv.lager ? `<button class="sdl-lager" onclick="_stodaljLager(${zad.idx})">＋ Lager: dodaj broj</button>` : ''}
       </div>`;
     } else saz.innerHTML = '';
+  }
+  // Jedna glavna odluka: sljedeća vlaka u nizu. Ostalo je ispod, sklopljeno.
+  const prim = document.getElementById('sdl-primarno');
+  if (prim) {
+    prim.innerHTML = _brzoSnimanjeMoguce()
+      ? `<button class="rs-btn rs-btn--pri sdl-sljedeca" onclick="_stodaljSljedeca()"><svg class="ic"><use href="#ic-pocni"/></svg> Snimi T${_nextMainBr()}</button>`
+      : '';
   }
   const el = document.getElementById('sdl-vlake-list');
   if (el) {
@@ -16175,6 +16282,17 @@ function _stodaljShow() {
 function _stodaljOdustani() {
   document.getElementById('sto-dalje-sheet').style.display = 'none';
   document.getElementById('sto-dalje-bg').style.display = 'none';
+}
+
+function _stodaljLager(i) {
+  if (!vlake[i]) return;
+  _showLagerDlg(i, true);
+}
+
+function _stodaljSljedeca() {
+  _stodaljOdustani();
+  switchTab('karta');
+  setTimeout(() => dodiISnimi(), 30);
 }
 
 function _stodaljVratiSe(i) {

@@ -5757,11 +5757,12 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
       <div id="rec-banner">
         <div id="rec-row1">
           <span class="rec-stanje"><span class="rdot"></span><span class="st-snima">SNIMA</span><span class="st-pauza">PAUZA</span></span>
-          <button id="rec-nm-btn" onclick="stopRec();_openVlakaPicker('rec');" title="Promijeni vlaku" style="background:none;border:none;cursor:pointer;padding:0;display:flex;align-items:center;gap:6px;">
+          <button id="rec-nm-btn" onclick="_recPromijeniVlaku()" title="Promijeni vlaku" style="background:none;border:none;cursor:pointer;padding:0;display:flex;align-items:center;gap:6px;">
             <span id="rec-boja"></span>
             <div id="rec-nm">T1</div>
             <span style="font-size:9px;color:#64748b;opacity:0.8;">▼</span>
           </button>
+          <button type="button" id="rec-lager" class="rec-lager" onclick="_recLagerKlik()" style="display:none;"></button>
           <span id="rec-time" title="Vrijeme snimanja (bez pauza)">0:00</span>
           <div id="wakelock-icon" title="Ekran ostaje uključen" style="display:none;font-size:13px;opacity:0.6;">🔒</div>
         </div>
@@ -5917,7 +5918,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v5.4.5';
+const APP_VER = 'v5.4.6';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -7764,11 +7765,12 @@ function _loadLocalVlake() {
 
 <div id="action-bar">
   <!-- Normalni mod (snimanje nije aktivno) -->
-  <button id="brec" onclick="togSnimVlaku()" title="Snimi GPS vlaku">
+  <button id="brec" onclick="togSnimVlaku()" oncontextmenu="togSnimVlakuIzbor(event)" title="Snimi GPS vlaku (drži za izbor vlake)">
     <span class="ab-ico"><svg class="dm-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-tractor"/></svg></span>
     <span>Snimi vlaku</span>
     <small class="ab-sub" id="brec-sub"></small>
     <span id="brec-nm">T1</span>
+    <span id="brec-izbor" role="button" aria-label="Izbor vlake ili nastavak" title="Izbor vlake / nastavak / krak" onclick="togSnimVlakuIzbor(event)">⋯</span>
   </button>
   <button id="btragovi" onclick="switchTab('tragovi')" title="Tragovi — snimanje i baza tragova" style="display:none;">
     <span class="ab-ico"><svg class="dm-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-tracks"/></svg></span>
@@ -8003,8 +8005,11 @@ function _loadLocalVlake() {
     <button class="rs-x" onclick="_stodaljOdustani()" aria-label="Zatvori"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
   </div>
   <div id="sdl-sazetak"></div>
-  <div class="rs-sec">Nastavi snimanje na</div>
-  <div id="sdl-vlake-list" style="max-height:38vh;max-height:38dvh;overflow-y:auto;"></div>
+  <div id="sdl-primarno"></div>
+  <details class="sdl-ostalo">
+    <summary>Nastavi snimanje na drugoj vlaci</summary>
+    <div id="sdl-vlake-list" style="max-height:34vh;max-height:34dvh;overflow-y:auto;"></div>
+  </details>
   <button class="rs-btn rs-btn--sek" style="margin-top:8px;" onclick="_stodaljOdustani()">Gotovo</button>
 </div>
 

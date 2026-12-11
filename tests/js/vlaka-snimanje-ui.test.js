@@ -224,8 +224,8 @@ t('sažetak + lista po stablu + istaknuta upravo snimljena (stvarni indeksi)', (
     { nm: 'T1', pts: [1, 2], color: '#222', projektId: 'p' },
     { nm: 'T1.1', pts: [1, 2, 3], color: '#333', projektId: 'p', lager: 'L<b>' },
   ];
-  const f = fnovi(['_stodaljShow', '_vlNmDijelovi', '_vlCmpNm', '_vlRedoslijed', '_fmtTrajanje'],
-    '', ['vlake', 'document', '_recZadnja', '_aktivniProjektId', '_projekti', '_elevHtml', 'fmtL', 'calcL', '_escHtml'],
+  const f = fnovi(['_stodaljShow', '_vlNmDijelovi', '_vlCmpNm', '_vlRedoslijed', '_fmtTrajanje', '_lagerPotreban'],
+    'function _brzoSnimanjeMoguce(){return false;} function _nextMainBr(){return 3;}', ['vlake', 'document', '_recZadnja', '_aktivniProjektId', '_projekti', '_elevHtml', 'fmtL', 'calcL', '_escHtml'],
     [vl, { getElementById: id => els[id] || null }, { idx: 2, ms: 125000 }, 'p', [{ id: 'p', gj: 'Gomila', odjel: '12' }],
       () => '', m => m + ' m', pts => pts.length * 100,
       x => String(x).replace(/</g, '&lt;').replace(/>/g, '&gt;')]);

@@ -2622,3 +2622,22 @@ html[data-field-theme=day] #vsd-panel .vsd-tabs{background:#e2e8f0}
 @media (max-height:480px){#action-bar .ab-sub{display:none}}
 #action-bar:not(.rec-mode):not(.paused-mode):not(.trag-mode) :is(#ab-loc,#brec,#btragovi,#ab-izmjeri) .ab-ico{height:24px}
 #action-bar .ab-sub{display:none!important}
+
+/* v5.4.6 — snimanje vlake bez prekida: ⋯ izbor, čip lagera, vrati odsječeno, sažetak */
+#brec { position:relative; }
+#brec-izbor { display:none; position:absolute; top:3px; right:3px; min-width:30px; height:26px; line-height:24px; text-align:center; border-radius:8px; font-weight:900; font-size:18px; color:#fff; background:rgba(0,0,0,.28); }
+#action-bar.proj-mode:not(.rec-mode):not(.paused-mode) #brec-izbor { display:block; }
+.rec-lager { border:1.5px solid #fbbf24; background:transparent; color:#fbbf24; border-radius:999px; font:800 12px/1 inherit; padding:5px 10px; min-height:30px; cursor:pointer; white-space:nowrap; }
+.rec-lager.ima { background:#fbbf24; color:#1c1917; }
+#undo-snack { position:fixed; left:12px; right:12px; bottom:calc(var(--ab-h,64px) + 14px); z-index:999940; display:none; align-items:center; gap:10px; justify-content:space-between; background:#0f172a; color:#e2e8f0; border:1px solid #334155; border-radius:12px; padding:10px 12px; font-size:13px; box-shadow:0 6px 24px rgba(0,0,0,.45); }
+#undo-snack button { min-height:40px; padding:0 14px; border-radius:10px; border:none; background:#f59e0b; color:#1c1917; font-weight:800; font-size:13px; }
+.vpick-krak { min-width:36px; min-height:36px; margin-right:6px; border-radius:8px; border:1.5px solid #f59e0b; background:transparent; color:#fbbf24; font-weight:800; font-size:13px; cursor:pointer; }
+.sdl-sljedeca { width:100%; min-height:54px; font-size:17px; margin-top:10px; }
+.sdl-lager { margin-top:10px; width:100%; min-height:44px; border-radius:10px; border:1.5px dashed #fbbf24; background:transparent; color:#fbbf24; font-weight:800; font-size:14px; }
+.sdl-ostalo { margin-top:10px; }
+.sdl-ostalo summary { cursor:pointer; min-height:40px; display:flex; align-items:center; color:#94a3b8; font-size:13px; font-weight:700; }
+html[data-field-theme=day] #undo-snack { background:#fff; color:#102033; border-color:#cbd5e1; }
+html[data-field-theme=day] .rec-lager { color:#92400e; border-color:#b45309; }
+html[data-field-theme=day] .rec-lager.ima { background:#b45309; color:#fff; }
+html[data-field-theme=day] .vpick-krak, html[data-field-theme=day] .sdl-lager { color:#92400e; border-color:#b45309; }
+html[data-field-theme=day] .sdl-ostalo summary { color:#475569; }

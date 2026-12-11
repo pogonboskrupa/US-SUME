@@ -6,11 +6,11 @@ spec=importlib.util.spec_from_file_location('shared',Path(__file__).with_name('s
 s=importlib.util.module_from_spec(spec);spec.loader.exec_module(s);b=s.b
 start=b.SOURCE.index('// Boje i stil prikaza po projektu')
 code=b.SOURCE[start:b.SOURCE.index('function buildC()',start)]
-code+='\n'.join(b.function(n) for n in ['_patchKolegaVlaka','togSnimVlaku','_openLayerSheet','closeLayerSheet','_lsTab','_helpUloga','showHelp','closeHelp','helpTab','toggleHelpSec'])
+code+='\n'.join(b.function(n) for n in ['_patchKolegaVlaka','togSnimVlaku','_brzoSnimanjeMoguce','_openLayerSheet','closeLayerSheet','_lsTab','_helpUloga','showHelp','closeHelp','helpTab','toggleHelpSec'])
 APP_VERSION=re.search(r"const APP_VER = 'v([^']+)'",b.SOURCE).group(1)
 code+="\nconst APP_VER='v"+APP_VERSION+"';"
 code+='''
-let pickerClicks=0;
+let pickerClicks=0,brzoStart=0;function dodiISnimi(){brzoStart++}function isSpdField(){return false}
 const _openVlakaPicker=()=>{pickerClicks++},_schedKolegeFullSync=()=>{};
 const _ovlState={},_wbOn=false,_instUpdateStats=()=>{},_lsRenderSqlite=()=>{},_activeLayerKey=()=>'',_lsRenderGranice=()=>{},_lsPrikazanoSync=()=>{},_lsRenderCache=()=>{},_lsRenderTem=()=>{};
 function uiProjectShow(){document.querySelector('#fixture-project').style.display='block';}
@@ -97,7 +97,7 @@ async def main():
 
     await page.evaluate('closeHelp()')
     await page.evaluate("document.querySelector('#help-pane-gen .help-sec-body').classList.remove('open')")
-  await page.set_viewport_size({'width':390,'height':800});await page.click('#brec');assert await page.evaluate('pickerClicks')==1
+  await page.set_viewport_size({'width':390,'height':800});await page.click('#brec');assert await page.evaluate('brzoStart')==1 and await page.evaluate('pickerClicks')==0
   await page.evaluate("document.querySelector('#fixture-project').style.display='none';_openLayerSheet();_lsTab('inst')")
   assert await page.locator('#ls-pane-inst').is_visible()
   assert not await page.locator('#ls-pane-karte').is_visible()

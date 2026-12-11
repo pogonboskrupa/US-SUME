@@ -5388,3 +5388,7 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 
 ### Registracija u dva koraka (v5.4.5)
 - Na zahtjev ("lako da se registruju, izbor projektant/terenski vidljiviji"): `#auth-reg-form` ima korak 1 (`#reg-korak1`: uloga kao dvije kartice sa kvačicom kad su izabrane + šumarija za projektanta + "Dalje") i korak 2 (`#reg-korak2`: ime, prezime, PIN, potvrda, "Registruj se", "Promijeni ulogu"). `_regKorak(k)` validira izbor uloge/šumarije prije prelaska, `authShowReg` uvijek kreće od koraka 1. Svi ID-jevi (`reg-ime`, `reg-sumarija`, `reg-sum-izbor`, `reg-pin`, `reg-err`…) i `doRegister`/`_regUloga`/`_regProfil` su isti. Test: `tests/js/login-registracija.test.js`.
+
+### Snimanje vlake — 3 dodira, bez prozora usred hoda (v5.4.6)
+- Opis, mjesta u kodu i kako vratiti svaki korak: `docs/VLAKE_SNIMANJE_POJEDNOSTAVLJENJE.md`. Ukratko: natpis u baneru traži potvrdu (ne zaustavlja); nastavak od tačke čuva odsječeno ("↩ Vrati"); lager je čip u baneru, ne dijalog; "Snimi vlaku" uz projekat odmah počinje T{n} (izbornik = dugi dodir/"⋯"); prazna vlaka (<2 tač.) se odbacuje; "Snimanje završeno" ima glavnu radnju "Snimi T{n}"; red u izborniku nastavlja direktno, L/D su dugmad u redu.
+- Test: `tests/js/vlaka-snimanje-jednostavno.test.js`.
