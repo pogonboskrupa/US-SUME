@@ -5919,7 +5919,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v5.5.0';
+const APP_VER = 'v5.5.1';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -7348,6 +7348,12 @@ function _loadLocalVlake() {
           <input type="checkbox" id="msr-draw-chk" onchange="_msrToggleDraw(this.checked)">
           <span class="msr-draw-sw"></span>
           <span>Crtaj<span class="msr-draw-x"> — tačke se dodaju same dok pomjeraš kartu</span></span>
+        </label>
+
+        <label id="msr-vezi-row" class="msr-draw">
+          <input type="checkbox" id="msr-vezi-chk" onchange="_msrVeziSet(this.checked)">
+          <span class="msr-draw-sw"></span>
+          <span>Veži<span class="msr-draw-x"> — tačka se lijepi na tjeme ili liniju KML sloja (kao u QGIS-u)</span></span>
         </label>
 
         <!-- Detalji (vidljivi od 2 tačke) -->

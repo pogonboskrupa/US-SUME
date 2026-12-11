@@ -27991,7 +27991,69 @@ function _msrUpdPanel() {
   }
 }
 
+// ── "Veži" (kao u QGIS-u): tačka mjerenja se lijepi na tjeme ili liniju KML sloja koji je na karti ──
+const _MSR_VEZI_KEY = 'tvlake_msr_vezi';
+const _MSR_VEZI_PX = 22;
+function _msrVeziOn() { try { return localStorage.getItem(_MSR_VEZI_KEY) === '1'; } catch (e) { return false; } }
+function _msrVeziSet(on) {
+  try { localStorage.setItem(_MSR_VEZI_KEY, on ? '1' : '0'); } catch (e) {}
+  const c = document.getElementById('msr-vezi-chk'); if (c) c.checked = !!on;
+}
+// Svi nizovi tačaka (prsteni/linije) iz sloja, bilo koje ugniježđenosti; tačka je niz od jednog elementa
+function _msrVeziSkupi(layer, out) {
+  if (!layer) return;
+  if (typeof layer.eachLayer === 'function' && !layer.getLatLngs && !layer.getLatLng) { layer.eachLayer(l => _msrVeziSkupi(l, out)); return; }
+  if (layer.getLatLng && !layer.getLatLngs) { const q = layer.getLatLng(); if (q) out.push([q]); return; }
+  if (layer.getLatLngs) {
+    const rec = a => { if (!a || !a.length) return; if (a[0] && typeof a[0].lat === 'number') out.push(a); else a.forEach(rec); };
+    rec(layer.getLatLngs());
+  }
+}
+// Vraća {lat,lng,vrsta} ili null; tjeme ima prednost pred tačkom na segmentu
+function _msrVeziNadji(latlng) {
+  try {
+    const tol = _MSR_VEZI_PX, p0 = map.latLngToContainerPoint(latlng);
+    let bestV = null, dV = tol, bestS = null, dS = tol;
+    const nizovi = [];
+    (typeof kmlLs !== 'undefined' ? kmlLs : []).forEach(k => { if (k && k.grp && !k._lijeno && map.hasLayer(k.grp)) _msrVeziSkupi(k.grp, nizovi); });
+    for (const a of nizovi) {
+      let prev = null;
+      for (let i = 0; i < a.length; i++) {
+        const q = map.latLngToContainerPoint(a[i]);
+        const dx = q.x - p0.x, dy = q.y - p0.y;
+        if (Math.abs(dx) < tol && Math.abs(dy) < tol) { const d = Math.hypot(dx, dy); if (d < dV) { dV = d; bestV = a[i]; } }
+        if (prev && !bestV) {
+          const vx = q.x - prev.x, vy = q.y - prev.y, L2 = vx * vx + vy * vy;
+          if (L2 > 0) {
+            const t = Math.max(0, Math.min(1, ((p0.x - prev.x) * vx + (p0.y - prev.y) * vy) / L2));
+            const px = prev.x + t * vx, py = prev.y + t * vy, d = Math.hypot(p0.x - px, p0.y - py);
+            if (d < dS) { dS = d; bestS = map.containerPointToLatLng(L.point(px, py)); }
+          }
+        }
+        prev = q;
+      }
+    }
+    if (bestV) return { lat: bestV.lat, lng: bestV.lng, vrsta: 'tjeme' };
+    if (bestS) return { lat: bestS.lat, lng: bestS.lng, vrsta: 'linija' };
+  } catch (e) {}
+  return null;
+}
+function _msrVeziTrag(q) {
+  try {
+    const m = L.marker([q.lat, q.lng], { interactive: false, keyboard: false, icon: L.divIcon({ className: '', html: '<div class="msr-vezi-prsten' + (q.vrsta === 'tjeme' ? '' : ' lin') + '"></div>', iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(map);
+    setTimeout(() => { try { map.removeLayer(m); } catch (e) {} }, 700);
+  } catch (e) {}
+}
+
 async function _msrAddPoint(latlng) {
+  if (_msrVeziOn()) {
+    const q = _msrVeziNadji(latlng);
+    if (q) {
+      latlng = { lat: q.lat, lng: q.lng }; _msrVeziTrag(q);
+      const z = _msrPts[_msrPts.length - 1];
+      if (z && z.lat === q.lat && z.lng === q.lng) return; // ista tačka dvaput zaredom (npr. režim "Crtaj")
+    }
+  }
   const pt = { lat: latlng.lat, lng: latlng.lng, elev: null };
   _msrPts.push(pt);
   _msrRedraw();
@@ -28053,6 +28115,7 @@ function msrStart() {
   const dot = document.getElementById('map-center-dot');
   if (dot) { dot.style.display = _msrMis ? 'none' : 'flex'; dot.onclick = (e) => { e.stopPropagation(); msrAddCenter(); }; }
   _updMcdDist();
+  { const vc = document.getElementById('msr-vezi-chk'); if (vc) vc.checked = _msrVeziOn(); }
   const hint = document.getElementById('msr-hint');
   if (hint) hint.textContent = _msrHintTxt(_msrMode);
   _msrDesktopUkljuci();
