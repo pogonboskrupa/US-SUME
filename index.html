@@ -5918,7 +5918,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v5.4.6';
+const APP_VER = 'v5.4.7';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -7954,6 +7954,7 @@ function _loadLocalVlake() {
   <div id="ex-chip" aria-live="off"><b id="ex-top-air">—</b><svg id="ex-top-arrow" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 27V5M6 15L16 5l10 10" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   <button type="button" onclick="Explorer.compassTap()" aria-label="Kompas — dodir vraća smjer kretanja" title="Okreni prstima lijevo/desno; dodir vraća smjer kretanja"><span id="ex-north" aria-hidden="true">↑</span><small>S</small></button>
   <button id="ex-tilt" type="button" onclick="Explorer.tilt()" aria-label="Nagib kamere" title="Nagib kamere"><span id="ex-tilt-val">48°</span></button>
+  <button id="ex-vert" type="button" onclick="_exVertCikl()" aria-label="Vertikalno uvećanje reljefa" style="display:none">2×</button>
   <button id="ex-relief" type="button" aria-pressed="false" onclick="_exReljef()" aria-label="Sjenčenje reljefa" title="Reljef: sjenčenje terena">⛰</button>
   <button type="button" onclick="stopTackaNav()" aria-label="Završi navigaciju">×</button>
 </div>

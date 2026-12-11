@@ -12633,24 +12633,30 @@ function _makeDemCanvasLayer(mode) {
 }
 
 // Explorer reljef: vlastito sjenčenje iz istog Terrarium DEM-a (radi offline čim je pločica keširana).
-// Svjetlo sa sjeverozapada, vertikalno pretjerivanje; tamno/svijetlo se crta providnošću preko podloge.
+// Utisak DUBINE dolazi iz tri sloja, ne samo iz jednog svjetla: (1) višesmjerno sjenčenje (svjetlo sa
+// NW + po 45° sa obje strane, pa padine ne "nestaju" kad su okrenute uz svjetlo), (2) zakrivljenost —
+// udoline/usjeci (susjedi viši od tačke) se tamne, grebeni/vrhovi svijetle (aproksimacija ambijentalne
+// okluzije), (3) vertikalno uvećanje `ex` (1 = stvarni odnos visine i razmaka, do 4×).
 // Na lite profilu računa se na pola rezolucije (4× manje piksela), pa se razvlači.
-function _hillshadeTile(elev, metres, lite) {
-  const K = lite ? 2 : 1, N = 256 / K, EX = 2.6;
-  const az = 315 * Math.PI / 180, zen = 40 * Math.PI / 180;
-  const lx = Math.sin(zen) * Math.sin(az), ly = Math.sin(zen) * Math.cos(az), lz = Math.cos(zen);
+function _hillshadeTile(elev, metres, lite, ex) {
+  const K = lite ? 2 : 1, N = 256 / K, EX = ex > 0 ? ex : 2;
+  const zen = 40 * Math.PI / 180, sz = Math.sin(zen), cz = Math.cos(zen);
+  const SV = [[315, .6], [270, .2], [360, .2]].map(([a, w]) => [sz * Math.sin(a * Math.PI / 180), sz * Math.cos(a * Math.PI / 180), w]);
   const out = new Uint8ClampedArray(N * N * 4), h = (x, y) => elev[Math.min(255, Math.max(0, y)) * 256 + Math.min(255, Math.max(0, x))];
-  const cell = metres * K;
+  const cell = metres * K, R = 3 * K;
   for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
     const px = x * K, py = y * K;
     const dzdx = (h(px + K, py) - h(px - K, py)) / (2 * cell) * EX, dzdy = (h(px, py + K) - h(px, py - K)) / (2 * cell) * EX;
     const i = (y * N + x) * 4;
     if (!Number.isFinite(dzdx + dzdy)) continue;
     const nl = Math.sqrt(dzdx * dzdx + dzdy * dzdy + 1);
-    const sh = (-dzdx * lx + dzdy * ly + lz) / nl;   // 0..1, ravno ≈ cos(zenit)
-    const d = sh - Math.cos(zen);
-    if (d < 0) { out[i + 3] = Math.min(190, -d * 520); }
-    else { out[i] = out[i + 1] = out[i + 2] = 255; out[i + 3] = Math.min(120, d * 300); }
+    let sh = 0;
+    for (let k = 0; k < 3; k++) sh += SV[k][2] * ((-dzdx * SV[k][0] + dzdy * SV[k][1] + cz) / nl);
+    const d = sh - cz;
+    const conc = ((h(px - R, py) + h(px + R, py) + h(px, py - R) + h(px, py + R)) / 4 - h(px, py)) / (R * cell) * EX;
+    let a = (d < 0 ? d * 520 : d * 300) - (Number.isFinite(conc) ? conc * 420 : 0);
+    if (a < 0) out[i + 3] = Math.min(200, -a);
+    else { out[i] = out[i + 1] = out[i + 2] = 255; out[i + 3] = Math.min(130, a); }
   }
   return { data: out, n: N };
 }
@@ -12662,7 +12668,7 @@ const DemSjena = L.GridLayer.extend({
       await _demPredah();
       const elev = (() => { try { return _terrariumDecodeTile(src); } finally { if (src.close) src.close(); } })();
       const sm = DemQuality.smoothFor ? DemQuality.smoothFor(elev, Math.cos(_tile2lat(coords.y + 0.5, coords.z) * Math.PI / 180) * 156543.03392 / 2 ** coords.z) : elev;
-      const r = _hillshadeTile(sm, Math.cos(_tile2lat(coords.y + 0.5, coords.z) * Math.PI / 180) * 156543.03392 / 2 ** coords.z, !!_renderCfg.lite);
+      const r = _hillshadeTile(sm, Math.cos(_tile2lat(coords.y + 0.5, coords.z) * Math.PI / 180) * 156543.03392 / 2 ** coords.z, !!_renderCfg.lite, _exVert);
       const ctx = canvas.getContext('2d'), img = new ImageData(r.data, r.n, r.n);
       if (r.n === 256) ctx.putImageData(img, 0, 0);
       else { const t = document.createElement('canvas'); t.width = t.height = r.n; t.getContext('2d').putImageData(img, 0, 0); ctx.imageSmoothingEnabled = true; ctx.drawImage(t, 0, 0, 256, 256); }
@@ -12672,10 +12678,30 @@ const DemSjena = L.GridLayer.extend({
   }
 });
 let _exReljefSloj = null, _exReljefOn = false;
+// Vertikalno uvećanje reljefa: 1 = stvarno, do 4×. Mijenja samo sjenčenje (karta je i dalje ravna slika
+// nagnuta kamerom, pa nema pravog izdizanja terena).
+const _EX_VERT_IZBOR = [1, 1.5, 2, 3, 4];
+let _exVert = 2;
+try { const v = +localStorage.getItem('tvlake_ex_vert'); if (_EX_VERT_IZBOR.includes(v)) _exVert = v; } catch (e) {}
+function _exVertTxt(v) { return (v === 1.5 ? '1,5' : String(v)) + '×'; }
+function _exVertUi() {
+  const b = document.getElementById('ex-vert'); if (!b) return;
+  b.style.display = _exReljefOn ? '' : 'none';
+  b.textContent = _exVertTxt(_exVert);
+  b.title = 'Vertikalno uvećanje reljefa: ' + _exVertTxt(_exVert) + (_exVert === 1 ? ' (stvarno)' : '');
+}
+function _exVertCikl() {
+  _exVert = _EX_VERT_IZBOR[(_EX_VERT_IZBOR.indexOf(_exVert) + 1) % _EX_VERT_IZBOR.length];
+  try { localStorage.setItem('tvlake_ex_vert', String(_exVert)); } catch (e) {}
+  _exVertUi();
+  if (_exReljefSloj && map.hasLayer(_exReljefSloj)) _exReljefSloj.redraw();
+  try { showToast('Reljef ' + _exVertTxt(_exVert) + (_exVert === 1 ? ' — stvarni odnos visina' : '')); } catch (e) {}
+}
 try { _exReljefOn = localStorage.getItem('tvlake_ex_reljef') === '1'; } catch (e) {}
 function _exReljefPrimijeni() {
   if (_exReljefOn && document.body.classList.contains('explorer-chrome')) { if (!_exReljefSloj) _exReljefSloj = new DemSjena({ pane: 'demOverlay', maxNativeZoom: 14, maxZoom: 22, opacity: 1, attribution: '', keepBuffer: _renderCfg.overlayBuffer }); if (!map.hasLayer(_exReljefSloj)) _exReljefSloj.addTo(map); }
   else if (_exReljefSloj && map.hasLayer(_exReljefSloj)) map.removeLayer(_exReljefSloj);
+  _exVertUi();
 }
 const DemNV    = _makeDemCanvasLayer('nv');
 const DemEkspo = _makeDemCanvasLayer('ekspo');
