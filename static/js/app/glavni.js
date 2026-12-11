@@ -27998,6 +27998,7 @@ function _msrVeziOn() { try { return localStorage.getItem(_MSR_VEZI_KEY) === '1'
 function _msrVeziSet(on) {
   try { localStorage.setItem(_MSR_VEZI_KEY, on ? '1' : '0'); } catch (e) {}
   const c = document.getElementById('msr-vezi-chk'); if (c) c.checked = !!on;
+  if (typeof _msrVeziPrevOsvjezi === 'function') _msrVeziPrevOsvjezi();
 }
 // Svi nizovi tačaka (prsteni/linije) iz sloja, bilo koje ugniježđenosti; tačka je niz od jednog elementa
 function _msrVeziSkupi(layer, out) {
@@ -28060,6 +28061,31 @@ function _msrVeziPut(niz, a, b) {
   return len(fw) <= len(bw) ? fw : bw;
 }
 var _msrVeziSidro = null;
+
+// Živi pregled vezivanja: dok se mjeri (Veži uključen) ikonica pokazuje GDJE će tačka sjesti prije klika
+var _msrVeziPrev = null, _msrVeziPrevRaf = 0;
+function _msrVeziPrevOcisti() {
+  try { if (_msrVeziPrev) map.removeLayer(_msrVeziPrev); } catch (e) {}
+  _msrVeziPrev = null;
+  document.getElementById('map-center-dot')?.classList.remove('vezi-snap');
+}
+function _msrVeziPrevOsvjezi(ll) {
+  try {
+    if (!_msrOn || !_msrVeziOn()) { _msrVeziPrevOcisti(); return; }
+    const q = _msrVeziNadji(ll || map.getCenter());
+    if (!q) { _msrVeziPrevOcisti(); return; }
+    document.getElementById('map-center-dot')?.classList.toggle('vezi-snap', !_msrMis);
+    const html = '<div class="msr-vezi-pregled' + (q.vrsta === 'tjeme' ? '' : ' lin') + '"></div>';
+    if (_msrVeziPrev) { _msrVeziPrev.setLatLng([q.lat, q.lng]); const e = _msrVeziPrev.getElement && _msrVeziPrev.getElement(); if (e) e.innerHTML = html; }
+    else _msrVeziPrev = L.marker([q.lat, q.lng], { interactive: false, keyboard: false, zIndexOffset: 5000, icon: L.divIcon({ className: '', html, iconSize: [30, 30], iconAnchor: [15, 15] }) }).addTo(map);
+  } catch (e) {}
+}
+function _msrVeziPrevZakazi(ll) {
+  if (_msrVeziPrevRaf) return;
+  _msrVeziPrevRaf = requestAnimationFrame(() => { _msrVeziPrevRaf = 0; _msrVeziPrevOsvjezi(ll); });
+}
+function _msrVeziPrevMove() { if (!_msrMis) _msrVeziPrevZakazi(); }
+function _msrVeziPrevMis(e) { if (_msrMis) _msrVeziPrevZakazi(e.latlng); }
 function _msrVeziTrag(q) {
   try {
     const m = L.marker([q.lat, q.lng], { interactive: false, keyboard: false, icon: L.divIcon({ className: '', html: '<div class="msr-vezi-prsten' + (q.vrsta === 'tjeme' ? '' : ' lin') + '"></div>', iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(map);
@@ -28128,6 +28154,7 @@ function msrStart() {
   map.getContainer().style.cursor = 'crosshair';
   map.on('click', _msrMapClick);
   map.on('dblclick', _msrMapDblClick);
+  map.on('move', _msrVeziPrevMove); map.on('mousemove', _msrVeziPrevMis);
   const btn = document.getElementById('btn-msr-start');
   if (btn) { btn.innerHTML = '<svg class="ic"><use href="#ic-potvrdi"/></svg> Završi'; btn.classList.add('on'); }
   // Zajednički crosshair (v1.4.4) — #msr-xhair je bio position:fixed prema
@@ -28147,6 +28174,7 @@ function msrStart() {
   const hint = document.getElementById('msr-hint');
   if (hint) hint.textContent = _msrHintTxt(_msrMode);
   _msrDesktopUkljuci();
+  _msrVeziPrevZakazi();
   if (_msrMis && _msrLayer && _msrPts.length) _msrRedraw(); // sakrij markere dok se mjeri mišem
   _msrUpdUndoBtn();
   _msrUpdGlavni();
@@ -28162,6 +28190,8 @@ function msrStop(skipSave) {
   map.getContainer().style.cursor = '';
   map.off('click', _msrMapClick);
   map.off('dblclick', _msrMapDblClick);
+  map.off('move', _msrVeziPrevMove); map.off('mousemove', _msrVeziPrevMis);
+  _msrVeziPrevOcisti(); _msrVeziSidro = null;
   _msrDesktopIskljuci();
   if (_msrDrawOn) {
     const chk = document.getElementById('msr-draw-chk');

@@ -5418,3 +5418,6 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 
 ### Mjerenje — "Veži" prati liniju KML-a (v5.5.2)
 - Dovoljno je jednom se vezati na liniju/rub poligona: sljedeći klik na ISTI niz tačaka ubacuje sva tjemena KML-a između (`_msrVeziPut`), pa mjerenje prati liniju umjesto prave spojnice od dvije tačke. Otvorena linija ide samo direktnim smjerom; zatvoren prsten kraćim smjerom. `_msrVeziNadji` sada vraća `niz` i `pos` (indeks tjemena, razlomljen na segmentu). Sidro (`_msrVeziSidro`) važi samo dok je zadnja tačka mjerenja baš ta tačka; klik izvan KML-a ili na drugi niz prekida praćenje. U režimu Nagib (2 tačke) se ne ubacuju međutačke. Međutačke imaju `elev:null`. Test: `tests/js/msr-vezi.test.js`.
+
+### Mjerenje — "Veži" pokazuje pregled prije klika (v5.5.3)
+- Dok je Veži uključen, ikonica (`.msr-vezi-pregled`, ružičasti puls; krug = tjeme, romb = linija) stoji na mjestu gdje će tačka sjesti, još prije klika (`_msrVeziPrevOsvjezi`, na `move` karte za nišan u centru i `mousemove` za miš; rAF-throttle). Nišan u centru (`#map-center-dot.vezi-snap`) se uveća i oboji ružičasto kad je vezivanje u dosegu. Čisti se na `msrStop` i gašenjem Veži.
