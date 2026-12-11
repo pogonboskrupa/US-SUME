@@ -4551,6 +4551,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 <link rel="stylesheet" href="static/css/navigation-design.css">
 <link rel="stylesheet" href="static/css/server-panel.css">
 <link rel="stylesheet" href="static/css/map-library.css">
+<link rel="stylesheet" href="static/css/teren3d.css">
 <link rel="stylesheet" href="static/css/terrain-workspace.css">
 <link rel="stylesheet" href="static/css/spd-profile.css">
 </head>
@@ -5918,7 +5919,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v5.4.7';
+const APP_VER = 'v5.4.8';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -6175,6 +6176,7 @@ function _loadLocalVlake() {
   </section><section class="mdrop-section">
   <div class="mdrop-hdr" id="menu-project-section-title"><svg class="dm-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-folders"/></svg>Projekti i izvoz</div>
   <button type="button" class="mdrop-item" id="menu-department-report" onclick="closeMenuDropdown();DepartmentReport.open()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-report"/></svg></span>Izvještaj odjela</button>
+  <button type="button" class="mdrop-item" id="menu-teren3d" onclick="closeMenuDropdown();switchTab('karta');setTimeout(Teren3D.pogledKarte,150)"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-map"/></svg></span>3D teren — pogled karte</button>
   <button type="button" class="mdrop-item" id="mdrop-upravljanje" onclick="closeMenuDropdown();showProjectManagement()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-folders"/></svg></span>Upravljanje projektima</button>
   <button type="button" class="mdrop-item" id="menu-school-report" hidden onclick="closeMenuDropdown();showProjectManagement(true)"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-report"/></svg></span><span>Izvještaj šumarije<small>Projektanti i projekti</small></span><span class="mdrop-arrow" aria-hidden="true">›</span></button>
   <button type="button" class="mdrop-item" id="mdrop-izvjestaji" style="display:none;" onclick="closeMenuDropdown();showIzvjestaji()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-calendar"/></svg></span>Sedmični / mjesečni izvještaji</button>
@@ -6247,6 +6249,7 @@ function _loadLocalVlake() {
   <details class="dr-legacy"><summary>Već nacrtan poligon projekta</summary><button type="button" onclick="DepartmentReport.legacy()">Koristi poligon aktivnog projekta</button></details>
   </details>
   <section id="dr-analysis-state" class="dr-analysis-state" aria-labelledby="dr-analysis-title"><span id="dr-analysis-icon" aria-hidden="true">1</span><div><b id="dr-analysis-title">Odaberi granicu</b><div id="dr-selection" class="dr-current" hidden></div><p id="dr-status" role="status" aria-live="polite">Nacrtaj ili izaberi poligon odjela.</p></div><button type="button" id="dr-view" onclick="DepartmentReport.view()">Na kartu ↗</button></section>
+  <button type="button" id="dr-3d" class="dr-3d" hidden onclick="Teren3D.izvjestaj()">🏔 3D prikaz terena odjela</button>
   <div class="dr-actions"><button type="button" class="dr-primary" id="dr-calculate" hidden onclick="DepartmentReport.calculate()">Pokušaj ponovo</button></div><button type="button" id="dr-cancel-calc" hidden onclick="DepartmentReport.cancelCalculation()">Prekini izračun</button>
   <section id="dr-result" hidden>
     <nav class="dr-tabs" role="tablist" aria-label="Analiza odjela">
@@ -8396,6 +8399,8 @@ function _loadLocalVlake() {
 <script src="static/js/map-catalog.js"></script>
 <script src="static/js/project-terrain.js"></script>
 <script src="static/js/department-report.js"></script>
+<script src="static/js/teren3d.js"></script>
+<script src="static/js/teren3d-adapter.js"></script>
 <script src="static/js/doznaka-plan.js"></script>
 </body>
 </html>

@@ -1,0 +1,98 @@
+/* 3D teren (static/js/teren3d.js) — preuzeto iz Grmeč navigatora i prilagođeno (v5.5.0) */
+#t3d{--line:rgba(148,163,184,.17)}
+#t3-izb { position:fixed; left:50%; transform:translateX(-50%); top:calc(64px + env(safe-area-inset-top,0px)); z-index:1400; display:flex; align-items:center; gap:10px; padding:8px 8px 8px 14px; border-radius:24px; background:rgba(8,28,40,.92); border:1px solid rgba(56,189,248,.6); color:#e0f2fe; font-size:13px; box-shadow:0 6px 18px rgba(0,0,0,.4); max-width:calc(100vw - 24px); }
+#t3-izb button { border:0; border-radius:16px; padding:7px 11px; background:#334155; color:#e2e8f0; font-weight:700; font-size:12.5px; } #t3-izb button.ok { background:#0ea5e9; color:#041018; } #t3-izb button:disabled { opacity:.4; }
+body.t3-izbor #map { cursor:crosshair; }
+.t3p-lista { display:grid; gap:6px; } .t3p-red { display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:14px; border:1px solid var(--line); background:rgba(255,255,255,.03); }
+.t3p-red .tx { flex:1; min-width:0; } .t3p-red .tx b { display:block; color:#ecfdf3; font-size:13.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .t3p-red .tx span { color:#9fb8c8; font-size:11.5px; }
+.t3p-red button { flex:none; padding:8px 12px; border-radius:12px; border:0; background:#0ea5e9; color:#041018; font-weight:700; font-size:13px; }
+.t3p-ned > summary { cursor:pointer; list-style:none; } .t3p-ned > summary::-webkit-details-marker { display:none; } .t3p-ned > summary::before { content:'▸'; display:inline-block; transition:transform .15s; } .t3p-ned[open] > summary::before { transform:rotate(90deg); }
+.t3p-prazno { padding:12px; border-radius:14px; border:1px dashed var(--line); color:#9fb8c8; font-size:12.5px; }
+/* 3D — realizam, tačke i mjerenje (v5.1.1) */
+.t3-mjb { top:172px; } .t3-mjb.on { background:#92400e; border-color:#fbbf24; box-shadow:0 0 0 3px rgba(251,191,36,.35); }
+.t3-mjer { border-color:rgba(251,191,36,.5); }
+.t3-mj-n { display:flex; gap:6px; margin:6px 0; } .t3-mj-n button.on { background:#92400e; border-color:#fbbf24; color:#fef3c7; }
+.t3-mj-v { font-size:22px; font-weight:800; color:#fde68a; font-variant-numeric:tabular-nums; } .t3-mj-v small { font-size:11px; font-weight:600; color:#a7b8ad; }
+.t3-pin-tk { z-index:3; } .t3-pin-tk::after { display:none; }
+.t3-tk { pointer-events:auto; position:absolute; left:0; bottom:0; transform:translate(-50%, 0); width:34px; height:34px; border-radius:50% 50% 50% 4px; rotate:-45deg; border:2px solid #fff; background:var(--c); box-shadow:0 2px 7px rgba(0,0,0,.55); padding:0; display:grid; place-items:center; }
+.t3-tk > span { rotate:45deg; font-size:16px; line-height:1; } .t3-tk > i { rotate:45deg; position:absolute; right:-9px; top:-11px; font-style:normal; font-size:10px; font-weight:800; background:#0b1220; color:#fff; border-radius:8px; padding:1px 4px; border:1px solid #fff; }
+.t3-tkk { position:absolute; left:10px; top:10px; z-index:4; width:min(320px, calc(100% - 76px)); max-height:60%; overflow:auto; padding:8px 10px 10px; border-radius:12px; background:rgba(10,24,18,.94); border:1px solid rgba(148,163,184,.5); color:#ecfdf3; font-size:12px; box-shadow:0 8px 24px rgba(0,0,0,.5); }
+.t3-tk-m { display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin:6px 0; } .t3-tk-m span { padding:2px 8px; border-radius:999px; background:var(--c); color:#0b1220; font-weight:700; } .t3-tk-m small { color:#a7b8ad; }
+.t3-tk-o { margin:4px 0 6px; color:#dcfce7; line-height:1.4; }
+.t3-tk-f { display:flex; flex-wrap:wrap; gap:6px; } .t3-tk-f img { width:74px; height:74px; object-fit:cover; border-radius:9px; border:1px solid rgba(255,255,255,.3); cursor:pointer; background:#0b1220; }
+.t3-lb { position:absolute; inset:0; z-index:9; background:rgba(0,0,0,.92); display:grid; place-items:center; } .t3-lb img { max-width:96%; max-height:92%; object-fit:contain; } .t3-lb button { position:absolute; right:12px; top:12px; width:42px; height:42px; border-radius:50%; border:0; background:#fff; color:#0b1220; font-size:18px; }
+.t3-opc { flex-wrap:wrap; } .t3-opc label { display:inline-flex; align-items:center; gap:5px; }
+#t3-dem { max-width:100%; padding:9px; border-radius:10px; border:1px solid var(--line); background:#102019; color:#ecfdf3; font:inherit; font-size:12px; }
+/* ── 3D teren (v4.10.0) ── */
+#t3d { position:fixed; inset:0; z-index:1500; background:#0f1a21; display:flex; flex-direction:column; }
+.t3-hdr { display:flex; align-items:center; gap:10px; padding:10px 12px; padding-top:calc(10px + env(safe-area-inset-top,0px)); background:#10261c; border-bottom:1px solid var(--line); color:#ecfdf3; }
+.t3-naz { flex:1; min-width:0; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; color:#86efac; font-size:13px; }
+.t3-x { width:38px; height:38px; border-radius:50%; border:1px solid var(--line); background:#14231b; color:#ecfdf3; font-size:16px; }
+.t3-scena { position:relative; flex:1; min-height:0; overflow:hidden; background:radial-gradient(120% 80% at 50% 0%, #5b8db8 0%, #2c4f6b 45%, #0f1a21 100%); }
+.t3-cv { position:absolute; inset:0; width:100%; height:100%; display:block; }
+.t3-kompas, .t3-reset { position:absolute; right:12px; width:46px; height:46px; border-radius:50%; border:1px solid rgba(255,255,255,.25); background:rgba(12,30,22,.78); color:#ecfdf3; font:700 15px/1 system-ui, sans-serif; display:grid; place-items:center; box-shadow:0 4px 12px rgba(0,0,0,.4); }
+.t3-kompas { top:10px; } .t3-reset { top:64px; font-size:20px; }
+.t3-kompas span { color:#f87171; font-size:14px; position:relative; top:-1px; }
+.t3-kompas::before { content:''; position:absolute; top:5px; left:50%; transform:translateX(-50%); border:6px solid transparent; border-bottom:9px solid #f87171; border-top:0; }
+#t3d [hidden] { display:none !important; }
+.t3-info { transition:opacity .6s; } .t3-info.blijedi { opacity:0; }
+.t3-ctl { max-height:42vh; overflow-y:auto; gap:8px; }
+.t3-ctl.skupljeno .t3-tab { display:none; }
+.t3-tabs { display:flex; gap:6px; position:sticky; top:0; background:#10261c; padding-bottom:2px; z-index:1; }
+.t3-tabs button { flex:1; padding:9px 6px; border-radius:11px; border:1px solid var(--line); background:#102019; color:#9db0a7; font:inherit; font-weight:700; font-size:12.5px; }
+.t3-tabs button.on { border-color:#4ade80; background:#14532d; color:#dcfce7; }
+.t3-tabs .t3-skupi { flex:0 0 44px; }
+.t3-tab { display:grid; gap:9px; }
+.t3-lab { font-size:11px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:#86efac; }
+.t3-sw { width:30px; height:30px; padding:0 !important; border-radius:50% !important; background:var(--b) !important; border:2px solid rgba(255,255,255,.25) !important; }
+.t3-sw.on { outline:3px solid #4ade80; outline-offset:2px; }
+.t3-boja { width:38px; height:32px; padding:0; border:1px solid var(--line); border-radius:8px; background:transparent; }
+#t3-podloga, #t3-iso { flex:1; min-width:0; padding:9px; border-radius:10px; border:1px solid var(--line); background:#102019; color:#ecfdf3; font:inherit; }
+.t3-leg { position:absolute; left:10px; bottom:10px; display:flex; flex-wrap:wrap; gap:4px 8px; align-items:center; max-width:calc(100% - 20px); padding:6px 9px; border-radius:10px; background:rgba(12,30,22,.78); color:#ecfdf3; font-size:11px; }
+.t3-leg span { display:inline-flex; align-items:center; gap:4px; } .t3-leg i { width:11px; height:11px; border-radius:3px; display:inline-block; }
+.t3-leg small { color:#86efac; }
+.t3-ramp { width:120px; height:10px; border-radius:5px; background:linear-gradient(90deg,#2f7d3a,#7fb24a 30%,#d9c75a 55%,#a07a4f 78%,#f4f4f0); }
+.t3-info { position:absolute; top:10px; left:12px; right:66px; text-align:center; color:#cbd5d1; font-size:12px; pointer-events:none; text-shadow:0 1px 2px #000; }
+.t3-ctl { padding:10px 12px calc(12px + env(safe-area-inset-bottom,0px)); background:#10261c; border-top:1px solid var(--line); display:grid; gap:10px; color:#dcfce7; font-size:13px; }
+.t3-red { display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.t3-red button { padding:9px 12px; border-radius:11px; border:1px solid var(--line); background:#102019; color:#9db0a7; font:inherit; font-weight:700; }
+.t3-red button.on { border-color:#4ade80; background:#14532d; color:#dcfce7; }
+.t3-z { display:grid; gap:4px; } .t3-z input { width:100%; }
+.t3-sm { margin-left:auto; color:#86efac; font-size:12px; }
+.t3-hub-akc { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .t3-hub-akc .karta-hub-action { margin:0; } .t3-hub-akc .t3-sek { background:transparent; border:1px solid var(--line); color:#dcfce7; }
+/* ── Projektovanje puta — redizajn (v4.9.7): hero, tabovi, kartice generisanja, 3D ── */
+.t3-pin { position:absolute; left:0; top:0; pointer-events:none; z-index:2; }
+.t3-pin > b, .t3-pin > small { position:absolute; left:0; transform:translate(-50%, 0); white-space:nowrap; }
+.t3-pin > b { bottom:14px; min-width:24px; padding:3px 7px; border-radius:999px; background:var(--c); color:#0b1220; font:800 13px/1 system-ui, sans-serif; text-align:center; border:2px solid #fff; box-shadow:0 2px 6px rgba(0,0,0,.5); }
+.t3-pin > small { bottom:-2px; padding:1px 5px; border-radius:6px; background:rgba(0,0,0,.6); color:#fff; font-size:10px; transform:translate(-50%, 100%); }
+.t3-pin::after { content:''; position:absolute; left:-1px; bottom:0; width:2px; height:14px; background:#fff; box-shadow:0 0 2px #000; }
+.t3-leg2 { position:absolute; right:10px; bottom:10px; display:flex; flex-direction:column; gap:3px; padding:6px 9px; border-radius:10px; background:rgba(12,30,22,.8); color:#ecfdf3; font-size:11px; }
+.t3-leg2 span { display:inline-flex; align-items:center; gap:5px; } .t3-leg2 i { width:14px; height:5px; border-radius:3px; display:inline-block; }
+/* 3D — profil, prelet, sunce (v5.0.1) */
+.t3-profb { position:absolute; right:12px; top:118px; width:46px; height:46px; border-radius:50%; border:1px solid rgba(255,255,255,.25); background:rgba(12,30,22,.78); color:#ecfdf3; font-size:19px; display:grid; place-items:center; }
+.t3-profb.on { background:#9d174d; border-color:#f472b6; box-shadow:0 0 0 3px rgba(244,114,182,.35); }
+.t3-profil { position:absolute; left:10px; right:66px; bottom:46px; z-index:3; padding:8px 10px 9px; border-radius:12px; background:rgba(10,24,18,.9); border:1px solid rgba(244,114,182,.45); color:#ecfdf3; font-size:12px; box-shadow:0 8px 24px rgba(0,0,0,.4); }
+.t3-pf-hdr { display:flex; align-items:center; justify-content:space-between; gap:8px; margin-bottom:4px; }
+.t3-pf-x { width:28px; height:28px; border-radius:50%; border:1px solid var(--line); background:#14231b; color:#ecfdf3; }
+.t3-pf-svg { display:block; width:100%; height:86px; }
+.t3-pf-st { display:flex; flex-wrap:wrap; gap:4px 12px; margin-top:4px; color:#fbcfe8; font-variant-numeric:tabular-nums; }
+#t3-prelet button.on, #t3-grupe button.on, #t3-sunp button.on { border-color:#4ade80; background:#14532d; color:#dcfce7; }
+#t3-rec.on { border-color:#f87171 !important; background:#7f1d1d !important; color:#fee2e2 !important; }
+#t3-plb { padding:9px; border-radius:10px; border:1px solid var(--line); background:#102019; color:#ecfdf3; font:inherit; }
+#t3d.t3-desk .t3-profil { max-width:720px; }
+/* 3D — računar (v5.0.0): kontrole kao desni stupac, scena lijevo; kursor grab; skupi se ne nudi */
+#t3d.t3-desk { display:grid; grid-template-columns:minmax(0,1fr) 340px; grid-template-rows:auto minmax(0,1fr); }
+#t3d.t3-desk .t3-hdr { grid-column:1 / -1; }
+#t3d.t3-desk .t3-scena { grid-column:1; grid-row:2; }
+#t3d.t3-desk .t3-ctl { grid-column:2; grid-row:2; max-height:none; overflow-y:auto; align-content:start; border-top:0; border-left:1px solid var(--line); padding:14px 16px; }
+#t3d.t3-desk .t3-tab { padding-bottom:14px; border-bottom:1px solid var(--line); }
+#t3d.t3-desk .t3-tab:last-child { border-bottom:0; }
+.t3-sek-nas { font-size:13px; font-weight:800; color:#dcfce7; }
+#t3d.t3-desk .t3-cv { cursor:grab; } #t3d.t3-desk .t3-cv.vuce { cursor:grabbing; }
+#t3d.t3-desk .t3-info { font-size:13px; }
+#t3d.t3-desk .t3-red button:hover, #t3d.t3-desk .t3-tabs button:hover { border-color:#4ade80; color:#dcfce7; }
+@media (min-width:1600px) { #t3d.t3-desk { grid-template-columns:minmax(0,1fr) 380px; } }
+/* ulazno dugme u Izvještaju odjela */
+#department-report .dr-3d{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:8px 0;padding:8px 12px;border-radius:12px;border:1px solid #16a34a;background:#14532d;color:#dcfce7;font:700 14px system-ui,sans-serif}
+#department-report .dr-3d[hidden]{display:none}
+html[data-field-theme=day] #department-report .dr-3d{background:#ecfdf5;color:#065f46;border-color:#059669}

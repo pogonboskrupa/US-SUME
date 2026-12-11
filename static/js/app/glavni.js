@@ -6233,6 +6233,7 @@ function _vsdRender() {
     </div>
     <div class="vsd-extra vsd-tab vsd-ta">
     <div class="vsd-sec"><span>Alati</span></div>
+    <div class="vsd-extra vsd-ref"><button type="button" class="vsd-rb" onclick="Teren3D.vlake()" title="Vlake i lageri na 3D modelu terena">🏔 3D teren s vlakama</button></div>
     <div class="vsd-extra vsd-ref"><button type="button" class="vsd-rb" onclick="openRefKartaPanel()" title="Referentna karta — papirna karta s rasporedom vlaka; pomjerljiva i sklopljiva">🗺 Referentna karta</button></div>
     <div class="vsd-baf vsd-extra">
       <button type="button" class="vsd-b${_vsdBuf ? ' ok' : ''}" onclick="_vsdBufToggle()" title="Bafer oko vlaka (B) — crveno su preklapanja">🛡 Bafer ±${bufRadius} m<kbd>B</kbd></button>

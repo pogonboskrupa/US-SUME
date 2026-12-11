@@ -66,6 +66,7 @@ PARALELNO=(
   tests/browser/doznaka-gps-controls-267.py
 )
 SAMI_LISTA=(
+  tests/browser/teren3d.py
   tests/browser/kml-50000.py
   tests/browser/kml-tacke-canvas.py
   tests/browser/field-five-hours.py
