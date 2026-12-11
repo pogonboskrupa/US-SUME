@@ -51,7 +51,7 @@ console.log('teren3d v4.9.5 ok');
   const M = R('android/assets-manifest.json');
   ['static/js/teren3d.js', 'static/js/teren3d-adapter.js', 'static/css/teren3d.css'].forEach(f => assert(M.includes(f), 'manifest ' + f));
   assert(/teren3d\.js[\s\S]*teren3d-adapter\.js/.test(H) && H.includes('static/css/teren3d.css'), 'index.html učitava skripte i CSS');
-  assert(H.includes('onclick="Teren3D.izvjestaj()"') && H.includes('Teren3D.vlake()') && H.includes('Teren3D.pogledKarte'), 'ulazne tačke');
+  assert(H.includes('onclick="Teren3D.izvjestaj()"') && H.includes('Teren3D.vlake()') && H.includes('Teren3D.izbor'), 'ulazne tačke');
   // teren3d.js traži samo globale koje adapter ili aplikacija daju
   assert(!/USFDeadtrees\.|npVisinaNa\(/.test(J.replace(/root\.USFDeadtrees|root\.npVisinaNa/g, '')), 'nema tvrde zavisnosti od druge aplikacije');
   assert(/USFSlika = \{ plocica/.test(A) && /USFTacke = \{/.test(A) && /_izvozFajl/.test(A));

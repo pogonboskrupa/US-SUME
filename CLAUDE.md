@@ -5407,3 +5407,8 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 ### 3D teren — bez donjih traka, robusnije vode (v5.4.9)
 - Dok je `#t3d` otvoren, `body.t3-otvoren` (`teren3d.js` otvori/zatvori + rani izlaz) krije `#action-bar`, `#rec-bar`, popupe lokacije/izmjeri, `#nv-badge`, `#dem-legend`, `#rec-banner` i tačku centra (`teren3d.css`, `!important` jer ih `_updFabVisibility`/`_recBarSync` postavljaju inline); `zatvori()` ih vraća pozivom tih funkcija.
 - Vode (Overpass): tri servera redom (overpass-api.de, kumi.systems, private.coffee), rok 20 s po serveru; poruka razlikuje "nema interneta" (`navigator.onLine===false`) od "server ne odgovara (razlog)" i dodir na poruku ponavlja. Ranije je svaka greška pisala "treba internet". Iz sandboxa se Overpass ne može dosegnuti — nije provjereno uživo.
+
+### 3D teren — izbor područja, offline podloga, bez voda (v5.5.0)
+- Meni → 3D teren sad prvo otvara izbor `#t3-izbor` (`Teren3D.izbor`): **Nacrtaj poligon** (`Teren3D.nacrtaj`: dodir na karti u hvatanju `capture` na kontejneru, traka `#t3-crtaj-bar` Poništi/Završi/✕, min. 3 tačke), **Pregled sa karte**, **Oko mene 1 km × 1 km**.
+- **Vode (Overpass) su uklonjene** na zahtjev (server nije dostupan, usporavao je). `voda()`/`overpassUpit` ostaju kao mrtve pomoćne funkcije u `teren3d.js`.
+- **Offline karta se nije prikazivala kao tekstura**: `USFSlika.plocica` je zvala `layer.createTile` na pločici koju sloj ne vodi u svojoj mreži, a `_sqlTilePrio` takvu odbaci (`null`) čim je red pun — slika ostane bez `src`. Sad se `_sqlLayers` pločice čitaju direktno (`plocicaOffline`: nativni `NativeOfflineMaps.tileUrl` ili `_wTileScheduleCall`). Na stvarnom telefonu nije provjereno; test `tests/browser/teren3d.py` pokriva samo put preko radnika.

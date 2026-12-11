@@ -22,7 +22,31 @@
     return a ? a.slice(0, 60) : '';
   }
   // Jedna pločica sloja na zumu z: isti put kao ekran (keš, nativni most, sql.js). null = nema/isteklo.
+  // Offline karte (_sqlLayers) se čitaju DIREKTNO (nativni most / radnik), mimo Leafletovog rasporeda: layer.createTile
+  // pločicu koju sloj ne vodi u svojoj mreži (_tiles) odbacuje kao napuštenu (_sqlTilePrio → null), pa je tekstura ostajala prazna.
+  async function plocicaOffline(rec, x, y, z) {
+    const name = rec.name;
+    let blob = null;
+    try {
+      const nUrl = (root.NativeOfflineMaps && NativeOfflineMaps.tileUrl) ? NativeOfflineMaps.tileUrl(name) : null;
+      if (nUrl) {
+        const r = await fetch(nUrl + '/' + z + '/' + x + '/' + y);
+        if (r.ok) blob = await r.blob();
+      } else if (typeof _wTileScheduleCall === 'function') {
+        const r = await _wTileScheduleCall({ type: 'tile', name, z, x, y }, () => 0);
+        if (r && r.data) blob = new Blob([r.data], { type: typeof _tileMime === 'function' ? _tileMime(r.data) : 'image/png' });
+      }
+    } catch (e) { blob = null; }
+    if (!blob || !blob.size) return null;
+    try { if (typeof createImageBitmap === 'function') return await createImageBitmap(blob); } catch (e) {}
+    return new Promise(res => {
+      const u = URL.createObjectURL(blob), im = new Image();
+      im.onload = () => res(im); im.onerror = () => { URL.revokeObjectURL(u); res(null); }; im.src = u;
+    });
+  }
   function plocica(l, x, y, z) {
+    const rec = typeof _sqlLayers !== 'undefined' ? _sqlLayers.find(r => r.layer === l) : null;
+    if (rec) return plocicaOffline(rec, x, y, z);
     return new Promise(res => {
       let gotovo = false; const kraj = el => { if (!gotovo) { gotovo = true; clearTimeout(t); res(el); } };
       const t = setTimeout(() => kraj(null), 9000);
@@ -146,5 +170,58 @@
     const d = 500, dy = d / 111320, dx = d / (111320 * Math.cos(p.la * Math.PI / 180));
     otvoriPoligon([[p.la - dy, p.lo - dx], [p.la - dy, p.lo + dx], [p.la + dy, p.lo + dx], [p.la + dy, p.lo - dx], [p.la - dy, p.lo - dx]], 'Oko mene');
   }
-  root.Teren3D = { izvjestaj, vlake: vlakeStudio, pogledKarte, okoMene, otvoriPoligon, prstenoviIzGeometrije, prstenIzPts };
+  // ── Izbor: šta prikazati u 3D (prvi ekran poslije dodira na „3D teren”) ──
+  function izborZatvori() { const e = document.getElementById('t3-izbor'); if (e) e.remove(); }
+  function izbor() {
+    if (!dostupno()) return;
+    izborZatvori();
+    const bg = document.createElement('div'); bg.id = 't3-izbor';
+    bg.innerHTML = '<div class="t3-iz-list" role="dialog" aria-label="3D teren"><div class="t3-iz-hdr"><b>🏔 3D teren</b><button type="button" class="t3-iz-x" aria-label="Zatvori">✕</button></div>'
+      + '<button type="button" class="t3-iz-b" data-a="crtaj"><span>✏</span><b>Nacrtaj poligon</b><i>Dodirom na karti označi područje</i></button>'
+      + '<button type="button" class="t3-iz-b" data-a="pogled"><span>🗺</span><b>Pregled sa karte</b><i>Ono što se sada vidi na karti</i></button>'
+      + '<button type="button" class="t3-iz-b" data-a="oko"><span>📍</span><b>Oko mene 1 km × 1 km</b><i>Prema tvojoj GPS poziciji</i></button></div>';
+    bg.onclick = e => {
+      if (e.target === bg || e.target.closest('.t3-iz-x')) { izborZatvori(); return; }
+      const b = e.target.closest('.t3-iz-b'); if (!b) return;
+      izborZatvori();
+      if (b.dataset.a === 'crtaj') nacrtaj(); else if (b.dataset.a === 'pogled') pogledKarte(); else okoMene();
+    };
+    document.body.appendChild(bg);
+  }
+  // Crtanje poligona dodirom na karti: tačke, Poništi, Završi (≥ 3 tačke) → 3D
+  let _crtaj = null;
+  function nacrtajKraj() {
+    if (!_crtaj) return;
+    try { map.getContainer().removeEventListener('click', _crtaj.h, true); } catch (e) {}
+    try { if (_crtaj.sloj) map.removeLayer(_crtaj.sloj); } catch (e) {}
+    try { map.getContainer().classList.remove('t3-crta'); } catch (e) {}
+    if (_crtaj.bar) _crtaj.bar.remove();
+    _crtaj = null;
+  }
+  function nacrtaj() {
+    if (typeof map === 'undefined' || !root.L) return;
+    nacrtajKraj();
+    const st = { pts: [], sloj: L.polygon([], { color: '#facc15', weight: 3, fillOpacity: 0.2, interactive: false }).addTo(map), bar: null, h: null };
+    const bar = document.createElement('div'); bar.id = 't3-crtaj-bar';
+    bar.innerHTML = '<span id="t3-crtaj-t"></span><button type="button" data-a="nazad">↩ Poništi</button><button type="button" data-a="kraj" class="gl">✓ Završi</button><button type="button" data-a="odustani">✕</button>';
+    const osvjezi = () => { st.sloj.setLatLngs(st.pts); const n = st.pts.length; bar.querySelector('#t3-crtaj-t').textContent = n < 3 ? 'Dodirni kartu: tačka ' + (n + 1) + (n ? ' (min. 3)' : '') : n + ' tačaka — dodaj još ili Završi'; bar.querySelector('[data-a=kraj]').disabled = n < 3; };
+    st.h = e => {
+      if (bar.contains(e.target)) return;
+      e.stopPropagation(); e.preventDefault();
+      st.pts.push(map.mouseEventToLatLng(e)); osvjezi();
+    };
+    bar.onclick = e => {
+      const a = e.target.closest('button'); if (!a) return;
+      if (a.dataset.a === 'nazad') { st.pts.pop(); osvjezi(); }
+      else if (a.dataset.a === 'odustani') nacrtajKraj();
+      else if (a.dataset.a === 'kraj' && st.pts.length >= 3) {
+        const ring = st.pts.map(q => [q.lat, q.lng]); ring.push(ring[0]);
+        nacrtajKraj(); otvoriPoligon(ring, 'Nacrtani poligon');
+      }
+    };
+    st.bar = bar; document.body.appendChild(bar); map.getContainer().classList.add('t3-crta');
+    map.getContainer().addEventListener('click', st.h, true);
+    _crtaj = st; osvjezi();
+  }
+  root.Teren3D = { izbor, nacrtaj, izvjestaj, vlake: vlakeStudio, pogledKarte, okoMene, otvoriPoligon, prstenoviIzGeometrije, prstenIzPts };
 })(typeof window !== 'undefined' ? window : globalThis);

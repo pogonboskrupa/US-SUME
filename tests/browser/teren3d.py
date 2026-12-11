@@ -48,6 +48,30 @@ async def main():
    else:await r.abort()
   await page.add_init_script('addEventListener("error",e=>console.log("ERRLOC",e.filename,e.lineno,e.colno))');await page.route('**/*',route);await page.goto('http://fixture.test/');await page.wait_for_function('!!window.Teren3D&&!!window.USFTeren3D',timeout=8000)
   assert await page.evaluate('typeof USFSlika.plocica==="function"&&typeof USFTacke.citaj==="function"&&typeof _izvozFajl==="function"')
+  # offline sloj: pločica se čita direktno, mimo Leafletovog rasporeda (inače ostane prazna)
+  r=await page.evaluate('''(async()=>{
+    const b64=%r;const bin=Uint8Array.from(atob(b64),c=>c.charCodeAt(0));
+    window._tileMime=()=>'image/png';
+    window._wTileScheduleCall=async()=>({data:bin.buffer});
+    const lay=new L.GridLayer({});_sqlLayers.push({name:'test.sqlitedb',layer:lay});
+    const e=await USFSlika.plocica(lay,1,1,3);
+    return {e:!!e,w:e&&(e.width||e.naturalWidth),n:typeof _sqlLayers,nat:typeof NativeOfflineMaps};})()'''%__import__('base64').b64encode(terrarium(1,0,0)).decode())
+  print(r);r=r['e'] and r['w']>0
+  assert r,'offline pločica ostaje prazna'
+  # izbor: tri dugmeta, Nacrtaj poligon otvara 3D
+  await page.evaluate('map.setView([44.9,16.0],15,{animate:false})');await page.wait_for_timeout(300)
+  await page.evaluate('Teren3D.izbor()')
+  labels=await page.evaluate('[...document.querySelectorAll("#t3-izbor .t3-iz-b b")].map(x=>x.textContent)')
+  assert labels==['Nacrtaj poligon','Pregled sa karte','Oko mene 1 km × 1 km'],labels
+  await page.click('#t3-izbor [data-a=crtaj]')
+  assert await page.evaluate('!document.getElementById("t3-izbor")&&!!document.getElementById("t3-crtaj-bar")')
+  for dx,dy in [(-60,-60),(60,-60),(0,60)]:
+   await page.mouse.click(195+dx,300+dy)
+  assert await page.evaluate('document.querySelector("#t3-crtaj-t").textContent.includes("3 tačaka")')
+  await page.click('#t3-crtaj-bar [data-a=kraj]')
+  await page.wait_for_selector('#t3d canvas',timeout=15000)
+  assert await page.evaluate('!document.getElementById("t3-crtaj-bar")')
+  await page.evaluate('USFTeren3D.zatvori()');await page.wait_for_timeout(200)
   # pogled karte oko brda
   await page.evaluate('map.setView([44.9,16.0],15,{animate:false})');await page.wait_for_timeout(300)
   await page.evaluate('Teren3D.pogledKarte()')

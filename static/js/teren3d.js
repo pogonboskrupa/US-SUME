@@ -900,8 +900,7 @@
           <div class="t3-red"><button data-n="visina">⛰ Visina</button><button data-n="nagib">📐 Nagib</button><button data-n="karta">🗂 Karta</button><button data-n="real">📷 Realno</button></div>
           <div class="t3-sm" id="t3-real-nap" hidden>Realno: podloga bez obojenja — bez zelene ispune i zatamnjenja izvan poligona, tanak obrub; sjene, magla i šuma ostaju.</div>
           <div class="t3-red t3-pod" hidden><select id="t3-podloga" aria-label="Podloga"></select><span id="t3-pstat" class="t3-sm"></span></div>
-          <div class="t3-red t3-opc"><label><input type="checkbox" id="t3-suma"> 🌲 Šuma (zrnatost)</label><label><input type="checkbox" id="t3-voda"> 💧 Vode (OSM)</label><label id="t3-tkl" hidden><input type="checkbox" id="t3-tkcb"> 📍 Tačke i foto (<span id="t3-tkn">0</span>)</label></div>
-          <div class="t3-sm" id="t3-vstat"></div>
+          <div class="t3-red t3-opc"><label><input type="checkbox" id="t3-suma"> 🌲 Šuma (zrnatost)</label><label id="t3-tkl" hidden><input type="checkbox" id="t3-tkcb"> 📍 Tačke i foto (<span id="t3-tkn">0</span>)</label></div>
           <div class="t3-lab">Prelet</div>
           <div class="t3-red" id="t3-prelet"><button id="t3-pl">▶ Prelet</button><select id="t3-plb" aria-label="Brzina preleta"><option value="0.6">sporo</option><option value="1">normalno</option><option value="1.8">brzo</option></select><button id="t3-rec" hidden>⏺ Snimi video</button></div>
         </div>
@@ -980,8 +979,8 @@
     // grupe linija (npr. ⛏ usjek/nasip) se pale/gase u tabu linija; profil je dodatna linija
     const grupeOff = new Set((opc.grupe || []).filter(g => g.on === false).map(g => g.k));
     let profLin = null;
-    let vodaLin = [], mjLin = null;
-    const vidLinije = () => (opc.linije || []).filter(l => !l.grupa || !grupeOff.has(l.grupa)).concat(S.voda ? vodaLin : [], profLin ? [profLin] : [], mjLin ? [mjLin] : []);
+    let mjLin = null;
+    const vidLinije = () => (opc.linije || []).filter(l => !l.grupa || !grupeOff.has(l.grupa)).concat(profLin ? [profLin] : [], mjLin ? [mjLin] : []);
     if (opc.linije) {
       pr.postaviLinije(vidLinije());
       if ((opc.grupe || []).length) {
@@ -1176,7 +1175,7 @@
     el.querySelector('#t3-ow').value = S.obrubW; el.querySelector('#t3-oo').value = S.obrubOp; el.querySelector('#t3-io').value = S.ispunaOp; el.querySelector('#t3-za').value = S.izvan;
     el.querySelector('#t3-zr').value = S.z; el.querySelector('#t3-sjena').checked = S.sjena; el.querySelector('#t3-iso').value = S.iso;
     el.querySelector('#t3-gl').value = S.glad; el.querySelector('#t3-mg').value = S.magla; el.querySelector('#t3-ao').checked = !!S.ao;
-    el.querySelector('#t3-suma').checked = !!S.suma; el.querySelector('#t3-voda').checked = !!S.voda; el.querySelector('#t3-tkcb').checked = !!S.tackeVid;
+    el.querySelector('#t3-suma').checked = !!S.suma; el.querySelector('#t3-tkcb').checked = !!S.tackeVid;
     if (!pr.der) { const o = el.querySelector('#t3-iso'); o.disabled = true; o.title = 'Uređaj ne podržava izohipse u 3D'; }
     el.querySelectorAll('.t3-tabs button').forEach(b => b.onclick = () => {
       const t = b.dataset.t, ctl = el.querySelector('.t3-ctl');
@@ -1202,7 +1201,6 @@
     el.querySelector('#t3-mg').oninput = e => { S.magla = +e.target.value; sacuvaj(); primijeniTeren(); crtajUskoro(); };
     el.querySelector('#t3-ao').onchange = e => { S.ao = e.target.checked; sacuvaj(); racunajSjene(); };
     el.querySelector('#t3-suma').onchange = e => { S.suma = e.target.checked; sacuvaj(); primijeniTeren(); crtajUskoro(); };
-    el.querySelector('#t3-voda').onchange = e => { S.voda = e.target.checked; sacuvaj(); pr.postaviLinije(vidLinije()); crtajUskoro(); if (S.voda && !vodaLin.length) ucitajVodu(); };
     el.querySelector('#t3-tkcb').onchange = e => { S.tackeVid = e.target.checked; sacuvaj(); if (!S.tackeVid) tkZatvori(); crtajUskoro(); };
     const demSel = el.querySelector('#t3-dem'), demFile = el.querySelector('#t3-demf');
     demSel.onchange = () => { if (demSel.value === 'vlastiti' && !_vlastitiDem) { demFile.click(); demSel.value = S.demIzvor === 'vlastiti' ? 'auto' : S.demIzvor; return; } S.demIzvor = demSel.value; sacuvaj(); ponovoVisine(); };
@@ -1309,39 +1307,6 @@
     };
     document.addEventListener('keydown', tipke, true);
     _otvoren.tipke = tipke; _otvoren.stop = () => prelet(false);
-
-    // ── vode: OSM vodotoci i jezera (Overpass), samo kad ima mreže; rezultat se pamti za iduće otvaranje ──
-    const vStat = el.querySelector('#t3-vstat');
-    async function ucitajVodu() {
-      if (!S.voda) return;
-      const kljuc = [bb.s, bb.w, bb.n, bb.e].map(v => v.toFixed(3)).join(',');
-      let lin = _vodaKes.get(kljuc);
-      if (!lin) { try { const sp = JSON.parse(localStorage.getItem('tvlake_t3_voda') || '{}'); if (sp.k === kljuc) lin = sp.l; } catch (e) {} }
-      if (!lin) {
-        vStat.textContent = '💧 Tražim vodotoke…';
-        try {
-          if (typeof navigator !== 'undefined' && navigator.onLine === false) { vStat.textContent = '💧 Vode: nema interneta (treba internet za prvo učitavanje)'; return; }
-          const hostovi = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
-          let zadnja = '';
-          for (const h of hostovi) {
-            const ac = typeof AbortController !== 'undefined' ? new AbortController() : null, to = setTimeout(() => ac && ac.abort(), 20000);
-            try {
-              const r = await fetch(h, { method: 'POST', body: 'data=' + encodeURIComponent(overpassUpit(bb)), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ac ? ac.signal : undefined });
-              clearTimeout(to);
-              if (!r.ok) throw new Error('HTTP ' + r.status);
-              lin = voda(await r.json(), bb);
-              break;
-            } catch (e) { clearTimeout(to); zadnja = e && e.name === 'AbortError' ? 'istek vremena' : (e && e.message) || 'greška'; lin = null; }
-          }
-          if (!lin) { if (_otvoren && _otvoren.el === el) vStat.textContent = '💧 Server za vode ne odgovara (' + zadnja + ') — dodirni da pokušaš ponovo'; vStat.style.cursor = 'pointer'; vStat.onclick = () => { vStat.onclick = null; vStat.style.cursor = ''; ucitajVodu(); }; return; }
-          _vodaKes.set(kljuc, lin);
-          try { const js = JSON.stringify({ k: kljuc, l: lin }); if (js.length < 400000) localStorage.setItem('tvlake_t3_voda', js); } catch (e) {}
-        } catch (e) { if (_otvoren && _otvoren.el === el) vStat.textContent = '💧 Vode nisu dostupne (' + ((e && e.message) || 'greška') + ')'; return; }
-      }
-      if (!_otvoren || _otvoren.el !== el) return;
-      vodaLin = lin; vStat.textContent = lin.length ? '💧 Vode: ' + lin.length + ' dijelova (OSM)' : '💧 Nema vodotoka u ovom području';
-      pr.postaviLinije(vidLinije()); crtajUskoro();
-    }
 
     // ── profil: dvije tačke dodirom na terenu → linija po terenu + grafikon ispod ──
     const prof = { on: false, a: null, b: null, ozn: [] };
@@ -1550,7 +1515,6 @@
     el.querySelector('#t3-reset').onclick = () => { Object.assign(pr.st, POC); crtajUskoro(); };
     _otvoren.onres = () => pr.uskoro(osvjeziKompas);
     root.addEventListener('resize', _otvoren.onres);
-    ucitajVodu();
   }
   function zatvori() {
     if (!_otvoren) return;
