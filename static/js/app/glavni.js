@@ -28013,7 +28013,7 @@ function _msrVeziSkupi(layer, out) {
 function _msrVeziNadji(latlng) {
   try {
     const tol = _MSR_VEZI_PX, p0 = map.latLngToContainerPoint(latlng);
-    let bestV = null, dV = tol, bestS = null, dS = tol;
+    let bestV = null, dV = tol, bestS = null, dS = tol, nV = null, pV = 0, nS = null, pS = 0;
     const nizovi = [];
     (typeof kmlLs !== 'undefined' ? kmlLs : []).forEach(k => { if (k && k.grp && !k._lijeno && map.hasLayer(k.grp)) _msrVeziSkupi(k.grp, nizovi); });
     for (const a of nizovi) {
@@ -28021,23 +28021,45 @@ function _msrVeziNadji(latlng) {
       for (let i = 0; i < a.length; i++) {
         const q = map.latLngToContainerPoint(a[i]);
         const dx = q.x - p0.x, dy = q.y - p0.y;
-        if (Math.abs(dx) < tol && Math.abs(dy) < tol) { const d = Math.hypot(dx, dy); if (d < dV) { dV = d; bestV = a[i]; } }
+        if (Math.abs(dx) < tol && Math.abs(dy) < tol) { const d = Math.hypot(dx, dy); if (d < dV) { dV = d; bestV = a[i]; nV = a; pV = i; } }
         if (prev && !bestV) {
           const vx = q.x - prev.x, vy = q.y - prev.y, L2 = vx * vx + vy * vy;
           if (L2 > 0) {
             const t = Math.max(0, Math.min(1, ((p0.x - prev.x) * vx + (p0.y - prev.y) * vy) / L2));
             const px = prev.x + t * vx, py = prev.y + t * vy, d = Math.hypot(p0.x - px, p0.y - py);
-            if (d < dS) { dS = d; bestS = map.containerPointToLatLng(L.point(px, py)); }
+            if (d < dS) { dS = d; bestS = map.containerPointToLatLng(L.point(px, py)); nS = a; pS = i - 1 + t; }
           }
         }
         prev = q;
       }
     }
-    if (bestV) return { lat: bestV.lat, lng: bestV.lng, vrsta: 'tjeme' };
-    if (bestS) return { lat: bestS.lat, lng: bestS.lng, vrsta: 'linija' };
+    if (bestV) return { lat: bestV.lat, lng: bestV.lng, vrsta: 'tjeme', niz: nV, pos: pV };
+    if (bestS) return { lat: bestS.lat, lng: bestS.lng, vrsta: 'linija', niz: nS, pos: pS };
   } catch (e) {}
   return null;
 }
+
+// Tjemena KML linije/ruba između dva položaja (pos = indeks tjemena, razlomljen na segmentu); zatvoren prsten ide kraćim smjerom
+function _msrVeziPut(niz, a, b) {
+  const n = niz.length; if (n < 2 || a === b) return [];
+  const zatv = n > 2 && niz[0].lat === niz[n - 1].lat && niz[0].lng === niz[n - 1].lng;
+  const dist = (p, q) => { const k = Math.cos(p.lat * Math.PI / 180); return Math.hypot(p.lat - q.lat, (p.lng - q.lng) * k); };
+  const tj = k => ({ lat: niz[k].lat, lng: niz[k].lng });
+  if (!zatv) {
+    const out = [];
+    if (a < b) { for (let k = Math.floor(a) + 1; k < b - 1e-9 && k <= n - 1; k++) out.push(tj(k)); }
+    else { for (let k = Math.ceil(a) - 1; k > b + 1e-9 && k >= 0; k--) out.push(tj(k)); }
+    return out;
+  }
+  const m = n - 1, A = ((a % m) + m) % m, B = ((b % m) + m) % m;
+  const df = ((B - A) + m) % m; if (df === 0) return [];
+  const fw = [], bw = [];
+  for (let k = Math.floor(A) + 1; k < A + df - 1e-9; k++) fw.push(tj(k % m));
+  for (let k = Math.ceil(A) - 1; k > A - (m - df) + 1e-9; k--) bw.push(tj(((k % m) + m) % m));
+  const len = path => { let d = 0, pr = null; path.forEach(q => { if (pr) d += dist(pr, q); pr = q; }); return d; };
+  return len(fw) <= len(bw) ? fw : bw;
+}
+var _msrVeziSidro = null;
 function _msrVeziTrag(q) {
   try {
     const m = L.marker([q.lat, q.lng], { interactive: false, keyboard: false, icon: L.divIcon({ className: '', html: '<div class="msr-vezi-prsten' + (q.vrsta === 'tjeme' ? '' : ' lin') + '"></div>', iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(map);
@@ -28048,11 +28070,17 @@ function _msrVeziTrag(q) {
 async function _msrAddPoint(latlng) {
   if (_msrVeziOn()) {
     const q = _msrVeziNadji(latlng);
+    const z = _msrPts[_msrPts.length - 1];
     if (q) {
       latlng = { lat: q.lat, lng: q.lng }; _msrVeziTrag(q);
-      const z = _msrPts[_msrPts.length - 1];
-      if (z && z.lat === q.lat && z.lng === q.lng) return; // ista tačka dvaput zaredom (npr. režim "Crtaj")
-    }
+      if (z && z.lat === q.lat && z.lng === q.lng) { _msrVeziSidro = { niz: q.niz, pos: q.pos, lat: q.lat, lng: q.lng }; return; } // ista tačka dvaput zaredom (npr. režim "Crtaj")
+      const sd = _msrVeziSidro;
+      // Sidro važi samo dok je zadnja tačka mjerenja baš ta; isti niz => slijedi liniju umjesto prave spojnice
+      if (sd && z && sd.niz === q.niz && sd.lat === z.lat && sd.lng === z.lng && _msrMode !== 'nagib') {
+        _msrVeziPut(q.niz, sd.pos, q.pos).forEach(m => { const l = _msrPts[_msrPts.length - 1]; if (!l || l.lat !== m.lat || l.lng !== m.lng) _msrPts.push({ lat: m.lat, lng: m.lng, elev: null }); });
+      }
+      _msrVeziSidro = { niz: q.niz, pos: q.pos, lat: q.lat, lng: q.lng };
+    } else _msrVeziSidro = null;
   }
   const pt = { lat: latlng.lat, lng: latlng.lng, elev: null };
   _msrPts.push(pt);
