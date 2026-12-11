@@ -55,12 +55,16 @@ async def main():
   st=await page.evaluate('(()=>{const c=document.querySelector("#t3d canvas");const g=c.getContext("webgl")||c.getContext("experimental-webgl");return {w:c.clientWidth,h:c.clientHeight,gl:!!g,txt:document.querySelector("#t3d .t3-naz")?.textContent}})()')
   print(st);assert st['w']>200 and st['h']>200,st
   if OUT:await page.screenshot(path=OUT+'/t3d-pogled.png')
+  assert await page.evaluate('document.body.classList.contains("t3-otvoren")')
+  assert await page.evaluate('(()=>{const b=document.createElement("div");b.id="action-bar";b.style.cssText="position:fixed;bottom:0;display:flex";b.textContent="x";document.body.appendChild(b);const d=getComputedStyle(b).display;return d})()')=='none'
   # kontrole: nagib, vertikalno uvećanje 4×
   await page.evaluate('(()=>{const r=document.getElementById("t3-zr");r.value="4";r.dispatchEvent(new Event("input",{bubbles:true}));})()');await page.wait_for_timeout(800)
   assert await page.evaluate('document.getElementById("t3-zr").max')=='4'
   if OUT:await page.screenshot(path=OUT+'/t3d-4x.png')
   await page.evaluate('USFTeren3D.zatvori()');await page.wait_for_timeout(300)
   assert await page.evaluate('!document.getElementById("t3d")')
+  assert await page.evaluate('!document.body.classList.contains("t3-otvoren")')
+  assert await page.evaluate('getComputedStyle(document.getElementById("action-bar")).display')=='flex'
   # vlake kroz Studio put
   await page.evaluate('''(()=>{
     vlake.length=0;vlake.push({nm:'T1',kr:0,color:'#f59e0b',lager:'L1',projektId:null,pts:[{la:44.896,lo:15.996},{la:44.9,lo:16.0},{la:44.903,lo:16.005}]},{nm:'T1.1',kr:1,color:'#38bdf8',lager:'',projektId:null,pts:[{la:44.9,lo:16.0},{la:44.9,lo:16.006}]});

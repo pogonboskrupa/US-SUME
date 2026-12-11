@@ -96,3 +96,8 @@ body.t3-izbor #map { cursor:crosshair; }
 #department-report .dr-3d{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:46px;margin:8px 0;padding:8px 12px;border-radius:12px;border:1px solid #16a34a;background:#14532d;color:#dcfce7;font:700 14px system-ui,sans-serif}
 #department-report .dr-3d[hidden]{display:none}
 html[data-field-theme=day] #department-report .dr-3d{background:#ecfdf5;color:#065f46;border-color:#059669}
+
+/* Dok je 3D teren otvoren, donje trake i plutajući elementi karte se sklanjaju (v5.4.9) */
+body.t3-otvoren #action-bar, body.t3-otvoren #rec-bar,
+body.t3-otvoren #ab-loc-popup, body.t3-otvoren #ab-izmjeri-menu, body.t3-otvoren #nv-badge,
+body.t3-otvoren #dem-legend, body.t3-otvoren #rec-banner, body.t3-otvoren #map-center-dot { display: none !important; }

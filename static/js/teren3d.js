@@ -881,6 +881,7 @@
     if (ring.length && (ring[0][0] !== ring[ring.length - 1][0] || ring[0][1] !== ring[ring.length - 1][1])) ring = ring.concat([ring[0]]);
     const el = document.createElement('div');
     el.id = 't3d'; if (desk) el.classList.add('t3-desk');
+    document.body.classList.add('t3-otvoren');
     const swatch = (grupa) => BOJE.map(b => `<button class="t3-sw" data-g="${grupa}" data-b="${b}" style="--b:${b}" aria-label="${b}"></button>`).join('') + `<input type="color" data-g="${grupa}" class="t3-boja">`;
     el.innerHTML = `<div class="t3-hdr"><b>🏔 3D teren</b><span class="t3-naz"></span><button class="t3-x" aria-label="Zatvori">✕</button></div>
       <div class="t3-scena"><canvas class="t3-cv"></canvas>
@@ -942,7 +943,7 @@
     el.querySelector('.t3-naz').textContent = naziv || '';
     const cv = el.querySelector('.t3-cv');
     let pr;
-    try { pr = Prikaz(cv); } catch (e) { el.remove(); showToast('⚠ 3D: ' + e.message); return; }
+    try { pr = Prikaz(cv); } catch (e) { el.remove(); document.body.classList.remove('t3-otvoren'); showToast('⚠ 3D: ' + e.message); return; }
     // računar bez štedljivog načina: gušća mreža; uz 32-bitne indekse do MAX_VERT32 tjemena (izvor je i dalje DEM 10–30 m)
     const gust = desk && !jeLite(), d = dimMreze(bb, gust ? (pr.u32 ? 400 : 250) : 150, gust && pr.u32 ? MAX_VERT32 : MAX_VERT);
     // izgubljen WebGL kontekst (telefon oslobodi GPU u pozadini): spriječi crn ekran — pri vraćanju sve iznova, ista kamera
@@ -1319,14 +1320,23 @@
       if (!lin) {
         vStat.textContent = '💧 Tražim vodotoke…';
         try {
-          const ac = typeof AbortController !== 'undefined' ? new AbortController() : null, to = setTimeout(() => ac && ac.abort(), 15000);
-          const r = await fetch('https://overpass-api.de/api/interpreter', { method: 'POST', body: 'data=' + encodeURIComponent(overpassUpit(bb)), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ac ? ac.signal : undefined });
-          clearTimeout(to);
-          if (!r.ok) throw new Error('HTTP ' + r.status);
-          lin = voda(await r.json(), bb);
+          if (typeof navigator !== 'undefined' && navigator.onLine === false) { vStat.textContent = '💧 Vode: nema interneta (treba internet za prvo učitavanje)'; return; }
+          const hostovi = ['https://overpass-api.de/api/interpreter', 'https://overpass.kumi.systems/api/interpreter', 'https://overpass.private.coffee/api/interpreter'];
+          let zadnja = '';
+          for (const h of hostovi) {
+            const ac = typeof AbortController !== 'undefined' ? new AbortController() : null, to = setTimeout(() => ac && ac.abort(), 20000);
+            try {
+              const r = await fetch(h, { method: 'POST', body: 'data=' + encodeURIComponent(overpassUpit(bb)), headers: { 'Content-Type': 'application/x-www-form-urlencoded' }, signal: ac ? ac.signal : undefined });
+              clearTimeout(to);
+              if (!r.ok) throw new Error('HTTP ' + r.status);
+              lin = voda(await r.json(), bb);
+              break;
+            } catch (e) { clearTimeout(to); zadnja = e && e.name === 'AbortError' ? 'istek vremena' : (e && e.message) || 'greška'; lin = null; }
+          }
+          if (!lin) { if (_otvoren && _otvoren.el === el) vStat.textContent = '💧 Server za vode ne odgovara (' + zadnja + ') — dodirni da pokušaš ponovo'; vStat.style.cursor = 'pointer'; vStat.onclick = () => { vStat.onclick = null; vStat.style.cursor = ''; ucitajVodu(); }; return; }
           _vodaKes.set(kljuc, lin);
           try { const js = JSON.stringify({ k: kljuc, l: lin }); if (js.length < 400000) localStorage.setItem('tvlake_t3_voda', js); } catch (e) {}
-        } catch (e) { if (_otvoren && _otvoren.el === el) vStat.textContent = '💧 Vode nisu dostupne (treba internet)'; return; }
+        } catch (e) { if (_otvoren && _otvoren.el === el) vStat.textContent = '💧 Vode nisu dostupne (' + ((e && e.message) || 'greška') + ')'; return; }
       }
       if (!_otvoren || _otvoren.el !== el) return;
       vodaLin = lin; vStat.textContent = lin.length ? '💧 Vode: ' + lin.length + ' dijelova (OSM)' : '💧 Nema vodotoka u ovom području';
@@ -1549,6 +1559,8 @@
     if (_otvoren.stop) try { _otvoren.stop(); } catch (e) {}
     try { const e = _otvoren.pr && _otvoren.pr.gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); } catch (e) {}
     _otvoren.el.remove(); _otvoren = null;
+    document.body.classList.remove('t3-otvoren');
+    try { if (typeof _updFabVisibility === 'function') _updFabVisibility(); if (typeof _recBarSync === 'function') _recBarSync(); } catch (e) {}
   }
 
   // Prsten (lat, lng) iz Leaflet sloja / GeoJSON-a; najveći prsten kod MultiPolygon-a
