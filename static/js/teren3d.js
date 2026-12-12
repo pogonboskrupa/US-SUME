@@ -935,7 +935,7 @@
           <div class="t3-lab">Izvor visina (DEM)</div>
           <div class="t3-red"><select id="t3-dem" aria-label="Izvor visina"><option value="auto">Automatski (Copernicus 30 m / Terrarium z14)</option><option value="visoka">Visoka rezolucija (Terrarium z15)</option></select><button id="t3-demf-b" hidden>📂</button><input type="file" id="t3-demf" accept=".tif,.tiff,image/tiff" hidden></div>
           <div class="t3-sm" id="t3-demstat"></div>
-          <div class="t3-red"><button id="t3-png">📤 Sačuvaj sliku</button><span id="t3-visina" class="t3-sm"></span></div>
+          <div class="t3-red"><button id="t3-png">📤 Sačuvaj sliku</button><button id="t3-stp">🖨 Štampaj / PDF</button><span id="t3-visina" class="t3-sm"></span></div>
         </div>
       </div>`;
     document.body.appendChild(el);
@@ -1220,6 +1220,19 @@
       nacrtajNebo(g, o.width, o.height, nb.hy, nb.sun); g.drawImage(cv, 0, 0);
       g.fillStyle = 'rgba(255,255,255,.85)'; g.font = `600 ${Math.round(o.width / 30)}px system-ui, sans-serif`; g.fillText((naziv || '3D teren'), o.width * 0.03, o.height * 0.05);
       o.toBlob(b => { if (!b) { showToast('⚠ Slika nije napravljena'); return; } const ime = ('3D_' + (naziv || 'teren')).replace(/[^\w\-čćžšđČĆŽŠĐ]+/g, '_').slice(0, 60) + '.png'; if (typeof _izvozFajl === 'function') _izvozFajl(ime, b, 'image/png', '3D teren'); }, 'image/png');
+    };
+
+    // ── štampa 3D pogleda (A4/A3) ── list se slaže u canvas (naslov, legenda, sjever, napomena), pa ide kroz AndroidPrint / window.print()
+    el.querySelector('#t3-stp').onclick = () => {
+      if (!root.Teren3DStampa) { showToast('⚠ Štampa nije dostupna'); return; }
+      pr.crtaj();
+      const nb = neboStanje(), o = document.createElement('canvas'); o.width = cv.width; o.height = cv.height;
+      const g = o.getContext('2d'); nacrtajNebo(g, o.width, o.height, nb.hy, nb.sun); g.drawImage(cv, 0, 0);
+      let leg = null;
+      if (S.nacin === 'nagib') leg = { vrsta: 'nagib', stavke: [['0–10 %', '#22c55e'], ['10–20 %', '#84cc16'], ['20–30 %', '#facc15'], ['30–40 %', '#f97316'], ['40–50 %', '#dc2626'], ['>50 %', '#7e22ce']] };
+      else if (S.nacin === 'visina') leg = { vrsta: 'visina', mn: Math.round(pr.st.mn), mx: Math.round(pr.st.mx) };
+      root.Teren3DStampa.otvori({ slika: o, naziv: naziv || '3D teren', sjever: pr.st.sjever || 0, leg, z: S.z,
+        visina: Math.round(pr.st.mn) + '–' + Math.round(pr.st.mx) + ' m n.v.' + (pr.st.iso ? ' · izohipse ' + pr.st.iso + ' m' : '') });
     };
 
     info(desk ? 'Lijevi klik: okreni i nagni · desni klik / Shift: pomjeri · kotačić: zum · tastatura: ← → ↑ ↓, W A S D, + −, R, N, Esc'
@@ -1537,6 +1550,96 @@
     return lista[0].map(([lo, la]) => [la, lo]);
   }
 
-  root.USFTeren3D = { otvori, zatvori, prstenIz, bbox, dimMreze, uPoligonu, popuniRupe, nagibi, normale, bojaVisine, bojaNagiba, boje, indeksi,
+  // ── Štampa 3D pogleda: list A4/A3 sa naslovom, datumom, legendom, sjeverom i napomenom ──
+  // Perspektiva nema jedinstveno mjerilo, pa list to izričito piše umjesto da lažno tvrdi razmjeru.
+  const T3_LIST = { A4L: [297, 210, 'A4 ↔'], A4P: [210, 297, 'A4 ↕'], A3L: [420, 297, 'A3 ↔'], A3P: [297, 420, 'A3 ↕'] };
+  const T3_PX_MM = 6;
+  const t3Datum = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return z(d.getDate()) + '.' + z(d.getMonth() + 1) + '.' + d.getFullYear() + '. ' + z(d.getHours()) + ':' + z(d.getMinutes()); };
+  // Slaže cijeli list u canvas (px = 6 po mm). Čista funkcija nad 2D kontekstom, pa je testabilna.
+  function t3SloziList(g, fmt, p) {
+    const [wm, hm] = T3_LIST[fmt] || T3_LIST.A4L, k = T3_PX_MM, W = wm * k, H = hm * k, M = 8 * k;
+    g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+    const hdr = 14 * k, ftr = 20 * k, bx = M, by = M + hdr, bw = W - 2 * M, bh = H - 2 * M - hdr - ftr;
+    g.fillStyle = '#0f172a'; g.textBaseline = 'alphabetic';
+    g.font = `700 ${Math.round(7 * k)}px system-ui, sans-serif`; g.textAlign = 'left';
+    g.fillText(String(p.naziv).slice(0, 70), M, M + 8 * k);
+    g.font = `400 ${Math.round(3.4 * k)}px system-ui, sans-serif`; g.fillStyle = '#475569';
+    g.fillText('3D prikaz terena', M, M + 13 * k);
+    g.textAlign = 'right'; g.fillText(p.datum, W - M, M + 8 * k);
+    g.fillText(p.visina || '', W - M, M + 13 * k); g.textAlign = 'left';
+    g.fillStyle = '#e2e8f0'; g.fillRect(bx, by, bw, bh);
+    const si = p.slika, sw = si.width || 1, sh = si.height || 1, sc = Math.min(bw / sw, bh / sh), dw = sw * sc, dh = sh * sc;
+    const dx = bx + (bw - dw) / 2, dy = by + (bh - dh) / 2;
+    g.drawImage(si, dx, dy, dw, dh);
+    g.strokeStyle = '#334155'; g.lineWidth = 0.4 * k; g.strokeRect(dx, dy, dw, dh);
+    // sjever: strelica u uglu slike, zarotirana kao kompas na ekranu
+    const r = 7 * k, cx = dx + dw - r - 3 * k, cy = dy + r + 3 * k;
+    g.save(); g.translate(cx, cy); g.fillStyle = 'rgba(255,255,255,.85)'; g.beginPath(); g.arc(0, 0, r, 0, Math.PI * 2); g.fill();
+    g.rotate(p.sjever || 0); g.fillStyle = '#dc2626'; g.beginPath(); g.moveTo(0, -r * .8); g.lineTo(r * .36, r * .15); g.lineTo(-r * .36, r * .15); g.closePath(); g.fill();
+    g.fillStyle = '#0f172a'; g.font = `700 ${Math.round(3.6 * k)}px system-ui, sans-serif`; g.textAlign = 'center'; g.fillText('N', 0, -r * .9 - 0.5 * k); g.restore(); g.textAlign = 'left';
+    // podnožje: legenda lijevo, napomena desno
+    const fy = H - M - ftr + 4 * k; g.font = `500 ${Math.round(3.2 * k)}px system-ui, sans-serif`;
+    let lx = M;
+    if (p.leg && p.leg.vrsta === 'nagib') {
+      g.fillStyle = '#0f172a'; g.fillText('Nagib:', lx, fy + 3 * k); lx += 16 * k;
+      p.leg.stavke.forEach(([t, c]) => { g.fillStyle = c; g.fillRect(lx, fy, 4 * k, 4 * k); g.fillStyle = '#0f172a'; g.fillText(t, lx + 5.5 * k, fy + 3.2 * k); lx += 5.5 * k + g.measureText(t).width + 4 * k; });
+    } else if (p.leg && p.leg.vrsta === 'visina') {
+      const gr = g.createLinearGradient(lx, 0, lx + 40 * k, 0);
+      [['#2f7d3a', 0], ['#7fb24a', .3], ['#d9c75a', .55], ['#a07a4f', .78], ['#f4f4f0', 1]].forEach(([c, o]) => gr.addColorStop(o, c));
+      g.fillStyle = '#0f172a'; g.fillText('Visina:', lx, fy + 3 * k); lx += 17 * k;
+      g.fillStyle = gr; g.fillRect(lx, fy, 40 * k, 4 * k); g.strokeStyle = '#64748b'; g.lineWidth = 0.3 * k; g.strokeRect(lx, fy, 40 * k, 4 * k);
+      g.fillStyle = '#0f172a'; g.fillText(p.leg.mn + ' – ' + p.leg.mx + ' m', lx + 43 * k, fy + 3.2 * k);
+    }
+    g.fillStyle = '#475569'; g.font = `400 ${Math.round(2.9 * k)}px system-ui, sans-serif`; g.textAlign = 'right';
+    g.fillText('Perspektivni prikaz — nije u razmjeri' + (p.z && p.z !== 1 ? ' · vertikalno uvećanje ' + String(p.z).replace('.', ',') + '×' : ''), W - M, fy + 3 * k);
+    g.fillText('Dendro Map · ŠPD Unsko-sanske šume', W - M, fy + 8 * k); g.textAlign = 'left';
+    return { W, H };
+  }
+  const Teren3DStampa = {
+    LISTOVI: T3_LIST, sloziList: t3SloziList,
+    otvori(p) {
+      const stari = document.getElementById('t3-stp-ov'); if (stari) stari.remove();
+      const por = p.slika.width >= p.slika.height; let fmt = por ? 'A4L' : 'A4P';
+      const ov = document.createElement('div'); ov.id = 't3-stp-ov';
+      ov.innerHTML = `<div class="t3s-bar"><b>🖨 Štampa 3D pogleda</b><span class="t3s-chips" id="t3s-f">${Object.keys(T3_LIST).map(f => `<button data-f="${f}">${T3_LIST[f][2]}</button>`).join('')}</span></div>
+        <div class="t3s-pregled"><img id="t3s-img" alt="Pregled lista za štampu"></div>
+        <div class="t3s-akc"><button id="t3s-zat">Zatvori</button><button id="t3s-png">📤 Sačuvaj sliku</button><button id="t3s-st" class="gl">🖨 Štampaj / PDF</button></div>`;
+      document.body.appendChild(ov);
+      const zatvori = () => { ov.remove(); document.body.classList.remove('t3-stp-on'); const c = document.getElementById('t3-stp-css'); if (c) c.remove(); };
+      let cnv = null;
+      const crtaj = () => {
+        cnv = document.createElement('canvas'); const [wm, hm] = T3_LIST[fmt]; cnv.width = wm * T3_PX_MM; cnv.height = hm * T3_PX_MM;
+        t3SloziList(cnv.getContext('2d'), fmt, Object.assign({ datum: t3Datum() }, p));
+        const im = ov.querySelector('#t3s-img'); im.src = cnv.toDataURL('image/jpeg', 0.92);
+        im.style.aspectRatio = wm + ' / ' + hm; im.dataset.w = wm; im.dataset.h = hm;
+        ov.querySelectorAll('#t3s-f button').forEach(b => b.classList.toggle('on', b.dataset.f === fmt));
+      };
+      ov.querySelector('#t3s-f').onclick = e => { const b = e.target.closest('button[data-f]'); if (b) { fmt = b.dataset.f; crtaj(); } };
+      ov.querySelector('#t3s-zat').onclick = zatvori;
+      ov.querySelector('#t3s-png').onclick = () => {
+        if (!cnv) return;
+        cnv.toBlob(b => { if (!b) { showToast('⚠ Slika nije napravljena'); return; }
+          const ime = ('3D_list_' + p.naziv).replace(/[^\w\-čćžšđČĆŽŠĐ]+/g, '_').slice(0, 60) + '_' + fmt + '.png';
+          if (typeof _izvozFajl === 'function') _izvozFajl(ime, b, 'image/png', '3D teren'); }, 'image/png');
+      };
+      ov.querySelector('#t3s-st').onclick = () => {
+        const [wm, hm] = T3_LIST[fmt];
+        let c = document.getElementById('t3-stp-css'); if (!c) { c = document.createElement('style'); c.id = 't3-stp-css'; document.head.appendChild(c); }
+        // list je već nacrtan sa marginama unutar slike, pa je @page bez margine; visina -0,5 mm da ne pređe na drugu stranicu
+        c.textContent = `@page { size: ${wm}mm ${hm}mm; margin: 0; } @media print { #t3-stp-ov #t3s-img { width:${wm}mm !important; height:${hm - 0.5}mm !important; aspect-ratio:auto !important; } }`;
+        document.body.classList.add('t3-stp-on');
+        const ime = String(p.naziv).replace(/[\\/:*?"<>|]+/g, '-');
+        try {
+          if (root.AndroidPrint && typeof root.AndroidPrint.print === 'function') root.AndroidPrint.print(ime, fmt);
+          else root.print();
+        } catch (e) { showToast('⚠ Štampanje nije uspjelo: ' + (e && e.message || e)); }
+      };
+      root.addEventListener('afterprint', () => document.body.classList.remove('t3-stp-on'), { once: true });
+      crtaj();
+    }
+  };
+  root.Teren3DStampa = Teren3DStampa;
+
+  root.USFTeren3D = { t3SloziList, otvori, zatvori, prstenIz, bbox, dimMreze, uPoligonu, popuniRupe, nagibi, normale, bojaVisine, bojaNagiba, boje, indeksi,
     mul, perspektiva, lookAt, trakaOtvorena, linijaGeom, dvaPrsta, pomakCilja, inv4, smjerSunca, sjene, profilLinije, ESRI_URL, jeRacunar, preklapa, rubIndeksi, ugaoSjevera, udioUnutra, visinaMreze, traka, intervalIzohipsi, merkator, zoomTeksture, uvMreze, fs, ambijentalno, bojaRealno, glatkiReljef, horizontNebo, sunceNaEkranu, mjeriUdaljenost, mjeriPovrsinu, izrezi, voda, overpassUpit, bilinearno, terPiksel };
 })(typeof window !== 'undefined' ? window : globalThis);

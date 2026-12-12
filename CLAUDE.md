@@ -5421,3 +5421,9 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 
 ### Mjerenje — "Veži" pokazuje pregled prije klika (v5.5.3)
 - Dok je Veži uključen, ikonica (`.msr-vezi-pregled`, ružičasti puls; krug = tjeme, romb = linija) stoji na mjestu gdje će tačka sjesti, još prije klika (`_msrVeziPrevOsvjezi`, na `move` karte za nišan u centru i `mousemove` za miš; rAF-throttle). Nišan u centru (`#map-center-dot.vezi-snap`) se uveća i oboji ružičasto kad je vezivanje u dosegu. Čisti se na `msrStop` i gašenjem Veži.
+
+### Štampa 3D pogleda — A4/A3 (v5.5.4)
+- 3D zaslon (`teren3d.js`) ima dugme **🖨 Štampaj / PDF** (`#t3-stp`) pored "Sačuvaj sliku". Otvara pregled lista (`Teren3DStampa.otvori`, `#t3-stp-ov`, z 1700) sa izborom **A4 ↔ / A4 ↕ / A3 ↔ / A3 ↕** (zadano prema omjeru slike), pa Štampaj/PDF ili Sačuvaj sliku.
+- List je JEDAN canvas (6 px/mm, `t3SloziList` — čista funkcija nad 2D kontekstom, testabilna): naslov i datum, raspon visina i izohipse, trenutni pogled bez izobličenja (uklopljen, ne isječen), strelica sjevera zarotirana kao kompas, legenda (Nagib razredi ili traka Visine; za Kartu/Realno je nema) i napomena **"Perspektivni prikaz — nije u razmjeri"** (+ vertikalno uvećanje). Perspektiva nema jedinstveno mjerilo, pa se razmjera NE tvrdi (za razmjeru služi 2D Štampa).
+- Štampa: `body.t3-stp-on` + `@page { size …; margin:0 }`; `@media print` krije sve osim `#t3-stp-ov`, slika je tačno veličine papira (visina −0,5 mm da ne pređe na drugu stranicu). APK ide kroz postojeći `AndroidPrint.print(ime, fmt)` (A4L/A4P/A3L/A3P — isti kodovi kao 2D štampa, **bez Java izmjene**), webapp kroz `window.print()`. PDF provjeren (Chromium `page.pdf`): 1 stranica, A3 ležeće 420×297 mm.
+- Test: `tests/js/teren3d-stampa.test.js`. Na stvarnom telefonu štampa/PDF nije probana.
