@@ -12606,7 +12606,7 @@ function _makeDemCanvasLayer(mode) {
         await _demPredah();
         const elevRaw = (()=>{try{return _terrariumDecodeTile(src);}finally{if(src.close)src.close();}})();
         // Ekspozicija iz izglađenih visina (isti razlog kao nagib); N.V. ostaje sirova visina.
-        const elev = mode !== 'nv' && DemQuality.smoothFor ? DemQuality.smoothFor(elevRaw, Math.cos(_tile2lat(coords.y + 0.5, coords.z) * Math.PI / 180) * 156543.03392 / 2 ** coords.z) : elevRaw;
+        const elev = mode !== 'nv' && DemQuality.smoothAuto ? DemQuality.smoothAuto(elevRaw, Math.cos(_tile2lat(coords.y + 0.5, coords.z) * Math.PI / 180) * 156543.03392 / 2 ** coords.z) : elevRaw;
         const ctx = canvas.getContext('2d');
         const out = ctx.createImageData(256, 256);
         const od  = out.data;
@@ -12816,7 +12816,7 @@ const DemSlopeClass = L.GridLayer.extend({
       if (!src) { done(null, canvas); return; }
       const elevRaw = (()=>{try{return _terrariumDecodeTile(src);}finally{if(src.close)src.close();}})();
       // Izglađene visine (~150 m) — sirovi DEM daje lažne strmine (krošnje, šum), vidi DemQuality.smooth.
-      const elev = DemQuality.smoothFor ? DemQuality.smoothFor(elevRaw, Math.cos(_tile2lat(coords.y + 0.5, coords.z) * Math.PI / 180) * 156543.03392 / 2 ** coords.z) : elevRaw;
+      const elev = DemQuality.smoothAuto ? DemQuality.smoothAuto(elevRaw, Math.cos(_tile2lat(coords.y + 0.5, coords.z) * Math.PI / 180) * 156543.03392 / 2 ** coords.z) : elevRaw;
       // Geografska veličina piksela u metrima na ovoj geografskoj širini
       const lat  = _tile2lat(coords.y + 0.5, coords.z);
       const pixM = Math.cos(lat * Math.PI / 180) * 156543.03392 / Math.pow(2, coords.z);
