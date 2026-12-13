@@ -540,11 +540,14 @@
       + '#ifdef GL_FRAGMENT_PRECISION_HIGH\nprecision highp float;\n#else\nprecision mediump float;\n#endif\n'
       + 'varying vec3 vN;varying vec3 vC;varying vec2 vT;varying float vI;varying float vH;varying float vSh;varying float vAO;varying vec3 vW;'
       + 'uniform vec3 uL;uniform float uS;uniform sampler2D uTex;uniform float uTx;uniform float uOut;uniform vec4 uFill;uniform vec4 uSolid;uniform float uIso;uniform float uH0;'
-      + 'uniform vec3 uE;uniform float uFogK;uniform float uFogA;uniform vec3 uFogC;uniform float uSuma;'
+      + 'uniform vec3 uE;uniform float uFogK;uniform float uFogA;uniform vec3 uFogC;uniform float uSuma;uniform sampler2D uTex2;uniform float uT2;uniform vec4 uR2;'
       + 'float h21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}'
       + 'float nz2(vec2 p){vec2 i=floor(p);vec2 f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(h21(i),h21(i+vec2(1.0,0.0)),f.x),mix(h21(i+vec2(0.0,1.0)),h21(i+vec2(1.0,1.0)),f.x),f.y);}'
       + 'void main(){if(uSolid.a>0.0){gl_FragColor=uSolid;return;}'
-      + 'float dist=length(vW-uE);vec3 tx=texture2D(uTex,vT).rgb;vec3 b=mix(vC,tx,uTx);'
+      + 'float dist=length(vW-uE);vec3 tx=texture2D(uTex,vT).rgb;'
+      // detalj (v5.5.7): fini snimak oko kamere preko grube teksture, meko stapanje na rubu prozora
+      + 'if(uT2>0.5){vec2 q=(vW.xz-uR2.xy)/uR2.zw;if(q.x>0.0&&q.x<1.0&&q.y>0.0&&q.y<1.0){float f=smoothstep(0.0,0.05,min(min(q.x,1.0-q.x),min(q.y,1.0-q.y)));tx=mix(tx,texture2D(uTex2,q).rgb,f);}}'
+      + 'vec3 b=mix(vC,tx,uTx);'
       // šuma: zeleni dio snimka dobija krošnjastu zrnatost (procjena iz boje, ne podatak o šumi); blizu kamere, dalje bliedi
       + 'if(uSuma>0.0&&uTx>0.5){float zel=tx.g-max(tx.r,tx.b);float sm=smoothstep(0.015,0.08,zel);float fd=1.0-smoothstep(250.0,1400.0,dist);'
       + 'float nz=nz2(vW.xz*0.16)*0.65+nz2(vW.xz*0.55)*0.35;b*=mix(1.0,0.62+0.75*nz,sm*fd*uSuma);}'
@@ -597,7 +600,7 @@
     gl.useProgram(pr);
     const A = {}, U = {};
     ['aP', 'aN', 'aC', 'aT', 'aI', 'aSh', 'aAO'].forEach(k => { A[k] = gl.getAttribLocation(pr, k); });
-    ['uM', 'uZ', 'uL', 'uS', 'uTex', 'uTx', 'uOut', 'uFill', 'uSolid', 'uIso', 'uH0', 'uE', 'uFogK', 'uFogA', 'uFogC', 'uSuma'].forEach(k => { U[k] = gl.getUniformLocation(pr, k); });
+    ['uM', 'uZ', 'uL', 'uS', 'uTex', 'uTx', 'uOut', 'uFill', 'uSolid', 'uIso', 'uH0', 'uE', 'uFogK', 'uFogA', 'uFogC', 'uSuma', 'uTex2', 'uT2', 'uR2'].forEach(k => { U[k] = gl.getUniformLocation(pr, k); });
     const VEL = { aP: 3, aN: 3, aC: 3, aT: 2, aI: 1, aSh: 1, aAO: 1 }, DEF = { aSh: [1], aI: [1], aAO: [1] };
     // mreža = skup bafera po atributu (+ indeksi); nedostajući atribut = konstanta (disableVertexAttribArray)
     const mreza = () => ({ b: {}, n: 0, idx: null, nIdx: 0 });
@@ -644,6 +647,17 @@
     const st = { yaw: 0.6, pitch: 0.75, dist: 1, px: 0, pz: 0, sunAz: 315, sunAlt: 40, cilj: null, sjena: 1, z: 1.5, sjever: 0, tx: 0, iso: 0, out: 0.55, fill: [0.13, 0.77, 0.37, 0], obrub: [1, 0.85, 0.1, 1], obrubW: 1, magla: 60, suma: 1, fogC: [0.74, 0.84, 0.92] };
     let tgt = [0, 0, 0], skala = 1, imaTex = false;
 
+    // druga (detaljna) tekstura: pravokutnik u svjetskim koordinatama r = [x0, z0, širina, visina] (m)
+    const tex2 = gl.createTexture(); let det = null;
+    function postaviDetalj(tk, r) {
+      if (!tk) { det = null; return; }
+      gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex2);
+      gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, tk.cv);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+      gl.activeTexture(gl.TEXTURE0); det = { r, z: tk.z };
+    }
     function postaviTeksturu(tk) {
       gl.bindTexture(gl.TEXTURE_2D, tex);
       if (!tk) { bijela(); imaTex = false; return; }
@@ -777,6 +791,8 @@
       gl.uniform3f(U.uE, e[0], e[1], e[2]); gl.uniform1f(U.uFogK, 1 / (skala * skala * 10)); gl.uniform1f(U.uFogA, Math.max(0, st.magla || 0) / 100 * 0.9);
       gl.uniform3f(U.uFogC, st.fogC[0], st.fogC[1], st.fogC[2]); gl.uniform1f(U.uSuma, st.suma ? 1 : 0);
       gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, tex); gl.uniform1i(U.uTex, 0);
+      gl.uniform1i(U.uTex2, 1); gl.uniform1f(U.uT2, det && imaTex ? 1 : 0);
+      if (det) { gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, tex2); gl.activeTexture(gl.TEXTURE0); gl.uniform4f(U.uR2, det.r[0], det.r[1], det.r[2], det.r[3]); }
       const sol = c => gl.uniform4f(U.uSolid, c[0], c[1], c[2], c[3]);
       // teren
       sol([0, 0, 0, 0]); gl.uniform1f(U.uS, st.sjena); gl.uniform1f(U.uTx, imaTex && st.tx ? 1 : 0); gl.uniform1f(U.uOut, st.out);
@@ -809,7 +825,7 @@
     }
     let raf = 0;
     const uskoro = cb => { if (raf) return; raf = requestAnimationFrame(() => { raf = 0; crtaj(); if (cb) cb(); }); };
-    return { st, der, u32, maxTex, naTeren, uGeo, uSvijet, naSvijet, sjeneTerena, aoTerena, tgt: () => tgt, gradi, gradiObrub, gradiLinije, postaviLinije, naEkran, bojeTerena, udioTerena, uvTerena, postaviTeksturu, crtaj, uskoro, gl, skala: () => skala };
+    return { st, der, u32, maxTex, naTeren, uGeo, uSvijet, naSvijet, sjeneTerena, aoTerena, tgt: () => tgt, gradi, gradiObrub, gradiLinije, postaviLinije, naEkran, bojeTerena, udioTerena, uvTerena, postaviTeksturu, postaviDetalj, detaljInfo: () => det, crtaj, uskoro, gl, skala: () => skala };
   }
 
   // ── Panel ──────────────────────────────────────────────────────────────────────────────────────────────────────
@@ -1160,11 +1176,45 @@
         stat.textContent = tk && tk.zaprljan ? '⚠ Ova podloga ne dozvoljava 3D (server bez CORS-a) — izaberi offline kartu'
           : iz.online ? '⚠ Satelitski snimak nije stigao — treba internet' : '⚠ Karta nema pločica za ovo područje';
       } else {
-        tekstura = tk; tkKljuc = iz.k; pr.postaviTeksturu(tk); pr.uvTerena(uvMreze(bb, d.nx, d.ny, tk));
+        tekstura = tk; tkKljuc = iz.k; tkIz = iz; detReset(); pr.postaviTeksturu(tk); pr.uvTerena(uvMreze(bb, d.nx, d.ny, tk));
         stat.textContent = (tk.ok < tk.uk ? `${tk.ok}/${tk.uk} pločica (z${tk.z})` : `z${tk.z} · ${tk.cv.width}×${tk.cv.height} px`) + (iz.online ? ' · Esri, samo pregled' : '');
       }
-      primijeniBoje(); crtajUskoro();
+      primijeniBoje(); crtajUskoro(); detZakazi();
     }
+    // ── detalj oko kamere (v5.5.7): kad je gruba tekstura rjeđa od ~1,6 m/px, oko cilja kamere se učita finiji snimak
+    // (viši zum pločica) u drugu teksturu i stapa preko osnovne. Ponovo se računa kad kamera ode iz prozora ili se jako zumira.
+    let tkIz = null, detTok = 0, detT = 0, detProz = null, detRadi = false;
+    const DET_MPP = 1.6;
+    function detReset() { detTok++; detProz = null; pr.postaviDetalj(null); }
+    function detCilj() {
+      const st = pr.st;
+      if (st.fp) return { X: st.fp.X, Z: st.fp.Z, strana: 1500 };
+      const b = pr.tgt(), t = st.cilj || [b[0] + (st.px || 0), 0, b[2] + (st.pz || 0)];
+      return { X: t[0], Z: t[2], strana: Math.min(3000, Math.max(400, st.dist * 1.4)) };
+    }
+    async function detalj() {
+      if (!tekstura || !tkIz || !(S.nacin === 'karta' || S.nacin === 'real') || detRadi) return;
+      const mpp = d.W / tekstura.cv.width;
+      if (mpp <= DET_MPP) { if (detProz) detReset(); return; }
+      const c = detCilj(), half = Math.min(c.strana, d.W, d.H) / 2, X = Math.max(-d.W / 2 + half, Math.min(d.W / 2 - half, c.X)), Z = Math.max(-d.H / 2 + half, Math.min(d.H / 2 - half, c.Z));
+      if (half * 2 >= Math.min(d.W, d.H) * 0.9) { if (detProz) detReset(); return; }
+      const p = detProz;
+      if (p && Math.hypot(X - p.X, Z - p.Z) < p.half * 0.5 && c.strana / 2 > p.half * 0.35 && c.strana / 2 < p.half * 2.5) return; // postojeći prozor još vrijedi
+      detRadi = true; const tok = ++detTok;
+      try {
+        const [laN, loW] = pr.uGeo(X - half, Z - half), [laS, loE] = pr.uGeo(X + half, Z + half), bb2 = { n: laN, s: laS, w: loW, e: loE };
+        let lite = false; try { lite = typeof _LITE !== 'undefined' && !!_LITE; } catch (e) {}
+        const tk = await teksturaIzSloja(tkIz.l, bb2, null, { maxPx: Math.min(pr.maxTex || 2048, lite ? 2048 : 4096), maxPl: lite ? 40 : 64, maxPov: lite ? 2048 * 2048 : 4096 * 2048 });
+        if (!_otvoren || _otvoren.el !== el || tok !== detTok) return;
+        if (!tk || tk.zaprljan || tk.z <= tekstura.z || tk.ok < tk.uk * 0.6) return;
+        pr.postaviDetalj(tk, [X - half, Z - half, 2 * half, 2 * half]);
+        detProz = { X, Z, half, z: tk.z };
+        const stat = el.querySelector('#t3-pstat'); if (stat) stat.textContent = stat.textContent.replace(/ · detalj z\d+/, '') + ' · detalj z' + tk.z;
+        crtajUskoro();
+      } catch (e) {} finally { detRadi = false; }
+    }
+    function detZakazi() { clearTimeout(detT); detT = setTimeout(() => { if (_otvoren && _otvoren.el === el) detalj(); }, 700); }
+    _otvoren.detProvjera = setInterval(detZakazi, 1200);
     function primijeniPoligon() {
       const real = S.nacin === 'real'; // „Realno”: bez obojene ispune i zatamnjenja izvan poligona, tanak obrub
       pr.st.obrub = rgba(S.obrubBoja, S.obrubW > 0 ? (real ? Math.min(S.obrubOp, 75) : S.obrubOp) : 0); pr.st.obrubW = real ? Math.min(S.obrubW, 0.5) : S.obrubW;
@@ -1642,6 +1692,7 @@
     root.removeEventListener('resize', _otvoren.onres);
     if (_otvoren.tipke) document.removeEventListener('keydown', _otvoren.tipke, true);
     if (_otvoren.jaTimer) clearInterval(_otvoren.jaTimer);
+    if (_otvoren.detProvjera) clearInterval(_otvoren.detProvjera);
     if (_otvoren.stop) try { _otvoren.stop(); } catch (e) {}
     try { const e = _otvoren.pr && _otvoren.pr.gl.getExtension('WEBGL_lose_context'); if (e) e.loseContext(); } catch (e) {}
     _otvoren.el.remove(); _otvoren = null;

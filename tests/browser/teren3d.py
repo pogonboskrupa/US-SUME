@@ -106,6 +106,17 @@ async def main():
   assert await page.evaluate('!document.getElementById("t3d")')
   assert await page.evaluate('!document.body.classList.contains("t3-otvoren")')
   assert await page.evaluate('getComputedStyle(document.getElementById("action-bar")).display')=='flex'
+  # v5.5.7: veliko područje → gruba tekstura, oko kamere se učita detalj (viši zum) u drugu teksturu
+  await page.evaluate('map.setView([44.9,16.0],12,{animate:false})');await page.wait_for_timeout(300)
+  await page.evaluate('Teren3D.pogledKarte()')
+  await page.wait_for_selector('#t3d canvas',timeout=15000)
+  for _ in range(30):
+   await page.wait_for_timeout(500)
+   txt=await page.evaluate('document.getElementById("t3-pstat").textContent')
+   if 'detalj z' in txt:break
+  print('podloga:',txt);assert 'detalj z' in txt,txt
+  if OUT:await page.screenshot(path=OUT+'/t3d-detalj.png')
+  await page.evaluate('USFTeren3D.zatvori()');await page.wait_for_timeout(300)
   # vlake kroz Studio put
   await page.evaluate('''(()=>{
     vlake.length=0;vlake.push({nm:'T1',kr:0,color:'#f59e0b',lager:'L1',projektId:null,pts:[{la:44.896,lo:15.996},{la:44.9,lo:16.0},{la:44.903,lo:16.005}]},{nm:'T1.1',kr:1,color:'#38bdf8',lager:'',projektId:null,pts:[{la:44.9,lo:16.0},{la:44.9,lo:16.006}]});
