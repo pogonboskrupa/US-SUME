@@ -88,6 +88,37 @@
   }
   root.USFTacke = { KATEGORIJE, citaj: citajTacke, fotoUrl };
 
+  // ── Tragovi (snimljeni + trag koji se snima) i moja pozicija ──
+  const TRAG_MAX_TACAKA = 400, TRAG_MAX = 25;
+  function proredi(pts, maks) {
+    const r = pts.filter(q => Number.isFinite(q[0]) && Number.isFinite(q[1])).map(q => [q[0], q[1]]);
+    if (r.length <= maks) return r;
+    const k = (r.length - 1) / (maks - 1), o = []; for (let i = 0; i < maks; i++) o.push(r[Math.round(i * k)]); return o;
+  }
+  // linije za 3D: vidljivi snimljeni tragovi koji zalaze u obuhvat bb + živi trag; max TRAG_MAX, svaki ≤ TRAG_MAX_TACAKA tačaka
+  function linijeTragova(bb) {
+    const out = [], u = q => q[0] >= bb.s && q[0] <= bb.n && q[1] >= bb.w && q[1] <= bb.e;
+    try {
+      (typeof _tragRegistry !== 'undefined' ? _tragRegistry : []).forEach(t => {
+        if (out.length >= TRAG_MAX || !t || t.visible === false || !Array.isArray(t.pts) || t.pts.length < 2) return;
+        const pts = t.pts.map(q => [q[0], q[1]]);
+        if (!pts.some(u)) return;
+        out.push({ pts: proredi(pts, TRAG_MAX_TACAKA), boja: /^#[0-9a-f]{6}$/i.test(t.color || '') ? t.color : '#38bdf8', sir: 3, grupa: 'tragovi', fiksna: true });
+      });
+      if (typeof _tragOn !== 'undefined' && _tragOn && Array.isArray(_tragPts) && _tragPts.length >= 2 && _tragPts.some(u))
+        out.push({ pts: proredi(_tragPts, TRAG_MAX_TACAKA), boja: '#ef4444', sir: 4, grupa: 'tragovi', fiksna: true });
+    } catch (e) {}
+    return out;
+  }
+  root.USFTragovi = { linije: linijeTragova, proredi };
+  // trenutna GPS pozicija i smjer telefona (kompas) — samo čita, ne pokreće GPS
+  root.USFGps = { polozaj() {
+    const p = typeof lastP !== 'undefined' ? lastP : null;
+    if (!p || !Number.isFinite(p.la) || !Number.isFinite(p.lo)) return null;
+    const k = typeof _compassHeading !== 'undefined' && Number.isFinite(_compassHeading) ? _compassHeading : null;
+    return { la: p.la, lo: p.lo, ac: p.ac, kurs: k };
+  } };
+
   // ── Izvoz fajla (slika 3D prikaza) ──
   if (typeof root._izvozFajl !== 'function') {
     root._izvozFajl = async function (ime, blob, mime, naslov) {

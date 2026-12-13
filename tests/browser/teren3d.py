@@ -85,6 +85,23 @@ async def main():
   await page.evaluate('(()=>{const r=document.getElementById("t3-zr");r.value="4";r.dispatchEvent(new Event("input",{bubbles:true}));})()');await page.wait_for_timeout(800)
   assert await page.evaluate('document.getElementById("t3-zr").max')=='4'
   if OUT:await page.screenshot(path=OUT+'/t3d-4x.png')
+  # v5.5.6: moja pozicija uživo, tragovi, pogled sa tačke, pamćenje kamere
+  await page.evaluate("""(()=>{lastP={la:44.9,lo:16.0,ac:5};window._compassHeading=90;window._tragRegistry=[{id:'t1',color:'#22c55e',visible:true,pts:[[44.898,15.998,0,1,5],[44.9,16.0,0,2,5],[44.902,16.003,0,3,5]]},{id:'t2',color:'#000000',visible:false,pts:[[44.898,15.998],[44.9,16.0]]}];})()""")
+  await page.evaluate('USFTeren3D.zatvori()');await page.wait_for_timeout(200)
+  await page.evaluate('map.setView([44.9,16.0],15,{animate:false})');await page.evaluate('Teren3D.pogledKarte()')
+  await page.wait_for_selector('#t3d canvas',timeout=15000);await page.wait_for_timeout(2800)
+  assert await page.evaluate('!document.querySelector("#t3d .t3-ja").hidden'),'marker moje pozicije mora biti vidljiv'
+  assert await page.evaluate('!!document.querySelector("#t3-grupe [data-gr=tragovi]")'),'grupa tragova (samo vidljivi trag)'
+  if OUT:await page.screenshot(path=OUT+'/t3d-ja.png')
+  await page.click('#t3-fpb');await page.wait_for_timeout(500)
+  assert await page.evaluate('document.getElementById("t3-fpb").classList.contains("on")&&document.querySelector("#t3d .t3-ja").hidden')
+  if OUT:await page.screenshot(path=OUT+'/t3d-fp.png')
+  await page.keyboard.press('ArrowLeft');await page.wait_for_timeout(300)
+  await page.click('#t3-fpb');await page.wait_for_timeout(300)
+  assert await page.evaluate('!document.getElementById("t3-fpb").classList.contains("on")&&!document.querySelector("#t3d .t3-ja").hidden')
+  await page.keyboard.press('ArrowRight');await page.wait_for_timeout(1000)
+  kam=await page.evaluate('JSON.parse(localStorage.getItem("tvlake_t3_kamere")||"{}")');assert len(kam)==1,kam
+  await page.click('#t3-gpsb');await page.wait_for_timeout(300)
   await page.evaluate('USFTeren3D.zatvori()');await page.wait_for_timeout(300)
   assert await page.evaluate('!document.getElementById("t3d")')
   assert await page.evaluate('!document.body.classList.contains("t3-otvoren")')

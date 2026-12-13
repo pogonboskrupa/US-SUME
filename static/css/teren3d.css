@@ -9,7 +9,7 @@ body.t3-izbor #map { cursor:crosshair; }
 .t3p-ned > summary { cursor:pointer; list-style:none; } .t3p-ned > summary::-webkit-details-marker { display:none; } .t3p-ned > summary::before { content:'▸'; display:inline-block; transition:transform .15s; } .t3p-ned[open] > summary::before { transform:rotate(90deg); }
 .t3p-prazno { padding:12px; border-radius:14px; border:1px dashed var(--line); color:#9fb8c8; font-size:12.5px; }
 /* 3D — realizam, tačke i mjerenje (v5.1.1) */
-.t3-mjb { top:172px; } .t3-mjb.on { background:#92400e; border-color:#fbbf24; box-shadow:0 0 0 3px rgba(251,191,36,.35); }
+.t3-profb.t3-mjb { top:172px; } .t3-mjb.on { background:#92400e; border-color:#fbbf24; box-shadow:0 0 0 3px rgba(251,191,36,.35); }
 .t3-mjer { border-color:rgba(251,191,36,.5); }
 .t3-mj-n { display:flex; gap:6px; margin:6px 0; } .t3-mj-n button.on { background:#92400e; border-color:#fbbf24; color:#fef3c7; }
 .t3-mj-v { font-size:22px; font-weight:800; color:#fde68a; font-variant-numeric:tabular-nums; } .t3-mj-v small { font-size:11px; font-weight:600; color:#a7b8ad; }
@@ -139,3 +139,11 @@ body.t3-otvoren #t3-izbor, body.t3-otvoren #t3-crtaj-bar { display: none !import
   body.t3-stp-on .t3s-pregled { display:block; padding:0; overflow:visible; }
   body.t3-stp-on .t3s-pregled img { display:block; max-width:none; max-height:none; box-shadow:none; page-break-inside:avoid; }
 }
+
+/* v5.5.6: moja pozicija, pogled sa tačke */
+.t3-profb.t3-gpsb { top:226px; } .t3-profb.t3-fpb { top:280px; }
+.t3-fpb.on { background:#075985; border-color:#38bdf8; box-shadow:0 0 0 3px rgba(56,189,248,.35); }
+.t3-ja { position:absolute; left:0; top:0; pointer-events:none; z-index:3; width:0; height:0; }
+.t3-ja > b { position:absolute; left:-9px; top:-9px; width:18px; height:18px; border-radius:50%; background:#2563eb; border:3px solid #fff; box-shadow:0 0 0 2px rgba(37,99,235,.45), 0 2px 6px rgba(0,0,0,.5); }
+.t3-ja > i { position:absolute; left:-28px; top:-28px; width:56px; height:56px; border-radius:50%; background:conic-gradient(from -30deg, rgba(37,99,235,.55) 0 60deg, transparent 60deg); }
+.t3-ja.bez-smjera > i { display:none; }
