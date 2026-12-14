@@ -2798,3 +2798,11 @@ html[data-field-theme=day] .trp-seg button[aria-pressed=true]{background:#166534
 #foto-fullscreen .fz-next{right:6px}
 #foto-fullscreen-brojac{color:#fff;font:700 13px system-ui;margin-top:6px;padding:2px 10px;border-radius:999px;background:rgba(15,23,42,.55)}
 #foto-fullscreen-brojac[hidden]{display:none}
+
+/* Odjel i gospodarska jedinica fotografije (v5.6.6) */
+#fop-bg .fop-odj{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin:8px 0 2px}
+#fop-bg .fop-odj label{display:flex;flex-direction:column;gap:3px;font:600 11.5px system-ui;color:var(--field-muted,#94a3b8)}
+#fop-bg .fop-odj input{min-height:42px;border-radius:10px;border:1px solid rgba(148,163,184,.4);background:var(--field-card,#0f172a);color:inherit;padding:6px 10px;font:14px system-ui}
+#foto-fullscreen .fz-odjel{position:relative;z-index:3;margin-top:8px;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid rgba(45,212,191,.6);background:rgba(20,184,166,.22);color:#fff;font:600 13px system-ui;cursor:pointer;max-width:92vw}
+#foto-fullscreen .fz-odjel[hidden]{display:none}
+#foto-fullscreen .fz-odjel[aria-pressed="true"]{background:#14b8a6;color:#04201c}

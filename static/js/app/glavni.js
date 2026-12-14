@@ -8482,6 +8482,23 @@ function _fotoOpisRastavi(opis) {
   ostalo = ostalo.replace(/^[\s,;]+|[\s,;]+$/g, '').replace(/\s*,\s*,+/g, ',').replace(/(^|,)\s*,/g, '$1').trim();
   return { izabrani, tekst: ostalo };
 }
+// Odjel i gospodarska jedinica fotografije (v5.6.6): biraju se uz opis; po odjelu se u albumu filtriraju slike.
+function _fotoOdjeliPoznati(polje) {
+  const set = new Set();
+  const dodaj = v => { v = String(v == null ? '' : v).trim(); if (v) set.add(v); };
+  try { (_locFotos || []).forEach(f => dodaj(f[polje])); } catch (e) {}
+  try { (typeof _projekti !== 'undefined' ? _projekti : []).forEach(p => p && dodaj(p[polje])); } catch (e) {}
+  return [...set].sort((a, b) => a.localeCompare(b, 'bs', { numeric: true }));
+}
+function _fotoOdjelPostavi(ts, odjel, gj) {
+  if (odjel === undefined && gj === undefined) return false;
+  const f = _locFotos.find(x => x.ts === ts); if (!f) return false;
+  f.odjel = String(odjel == null ? f.odjel || '' : odjel).trim().slice(0, 40);
+  f.gj = String(gj == null ? f.gj || '' : gj).trim().slice(0, 80);
+  _saveFotos();
+  return true;
+}
+function _fotoOdjelKljuc(f) { return String((f && f.odjel) || '').trim().toLowerCase(); }
 function _fotoOpisPitaj(ts, staro) {
   return new Promise(res => {
     const old = document.getElementById('fop-bg'); if (old) old.remove();
@@ -8492,6 +8509,10 @@ function _fotoOpisPitaj(ts, staro) {
       (fk && fk.thumb ? '<img class="fop-th" alt="" src="' + _escHtml(fk.thumb) + '">' : '') +
       '<div class="fop-brzi">' + _FOTO_OPIS_BRZI.map(t => '<button type="button" data-t="' + _escHtml(t) + '" aria-pressed="' + izabrani.has(t) + '">' + _escHtml(t) + '</button>').join('') + '</div>' +
       '<textarea id="fop-tekst" maxlength="' + _FOTO_OPIS_MAX + '" rows="3" placeholder="Ili napiši svoj opis (npr. vrsta, prečnik, šteta)…">' + _escHtml(r.tekst) + '</textarea>' +
+      (fk ? '<div class="fop-odj"><label>Odjel<input id="fop-odjel" list="fop-odjeli" maxlength="40" inputmode="text" autocomplete="off" value="' + _escHtml(fk.odjel || '') + '"></label>' +
+        '<label>Gosp. jedinica<input id="fop-gj" list="fop-gjs" maxlength="80" autocomplete="off" value="' + _escHtml(fk.gj || '') + '"></label>' +
+        '<datalist id="fop-odjeli">' + _fotoOdjeliPoznati('odjel').map(d => '<option value="' + _escHtml(d) + '">').join('') + '</datalist>' +
+        '<datalist id="fop-gjs">' + _fotoOdjeliPoznati('gj').map(d => '<option value="' + _escHtml(d) + '">').join('') + '</datalist></div>' : '') +
       '<div class="fop-lbl">Kolega će uz sliku vidjeti:</div><div class="fop-pre" id="fop-pre"></div>' +
       '<button type="button" class="fop-pos">📤 Sačuvaj i pošalji kolegi</button>' +
       '<div class="fop-akc"><button type="button" class="fop-odu">Odustani</button><button type="button" class="fop-sac pri">Sačuvaj</button></div></div>';
@@ -8503,7 +8524,8 @@ function _fotoOpisPitaj(ts, staro) {
       if (!staro) _fotoOpisNacrtSpremi(ts, o);
       bg.querySelectorAll('.fop-brzi button').forEach(b => b.setAttribute('aria-pressed', String(izabrani.has(b.dataset.t))));
     };
-    const kraj = v => { bg.remove(); if (v) _fotoOpisNacrtSpremi(ts, ''); res(v); };
+    const odj = () => ({ odjel: (bg.querySelector('#fop-odjel') || {}).value, gj: (bg.querySelector('#fop-gj') || {}).value });
+    const kraj = v => { bg.remove(); if (v) { _fotoOpisNacrtSpremi(ts, ''); Object.assign(v, odj()); } res(v); };
     bg.querySelector('.fop-brzi').addEventListener('click', e => {
       const b = e.target.closest('button[data-t]'); if (!b) return;
       izabrani.has(b.dataset.t) ? izabrani.delete(b.dataset.t) : izabrani.add(b.dataset.t); osvj();
@@ -8517,6 +8539,7 @@ function _fotoOpisPitaj(ts, staro) {
   }).then(r => {
     if (r == null) return;
     _fotoOpisPostavi(ts, r.opis);
+    _fotoOdjelPostavi(ts, r.odjel, r.gj);
     // Slanje ide poslije čuvanja opisa, pa kolega dobija sliku sa opisom (v5.2.0).
     if (r.posalji) { _fotoPosalji(ts).catch(() => {}); return; }
     if (_fotoOpisNormalizuj(r.opis)) showToast('📝 Opis sačuvan');
@@ -8588,15 +8611,15 @@ async function openFotoFullscreen(tsKey, isShared, zadrzi) {
   const list=isShared?_sharedFotos:_locFotos;
   const f=list.find(x=>x.ts===tsKey);if(!f)return;
   if(!zadrzi){
-    const sve=list.slice().sort((x,y)=>x.ts-y.ts);
-    _fotoAlbumPostavi(sve.map(x=>({otvori:()=>openFotoFullscreen(x.ts,isShared,true)})),sve.indexOf(f));
+    _fotoOdjelFilter=false; _fotoGradiAlbum(list,isShared,f);
   }
+  _fotoTren={list,isShared,f};
   const epoch=++_fotoFullscreenEpoch,owner=sbUser?.id;
   const current=()=>epoch===_fotoFullscreenEpoch&&sbUser?.id===owner&&(isShared?_sharedFotos:_locFotos).includes(f);
   map.closePopup();
   const dt=new Date(f.ts).toLocaleString('hr',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
-  document.getElementById('foto-fullscreen-meta').textContent=`${dt} · ${f.la.toFixed(5)}, ${f.lo.toFixed(5)}`;
-  _fotoFullOpis(f.opis);
+  document.getElementById('foto-fullscreen-meta').textContent=`${dt} · ${f.la.toFixed(5)}, ${f.lo.toFixed(5)}`+(f.odjel?` · odjel ${f.odjel}`:'')+(f.gj?` · ${f.gj}`:'');
+  _fotoOdjelUI(); _fotoFullOpis(f.opis);
   document.getElementById('foto-fullscreen').style.display='flex';
   const img=document.getElementById('foto-fullscreen-img');img.src=f.full||f.thumb;
   _fotoFullSrc=f.full||f.thumb;_fotoFullIme='Fotografija '+dt;
@@ -8614,13 +8637,35 @@ async function openFotoFullscreen(tsKey, isShared, zadrzi) {
     }
   }catch(e){} // mali pregled ostaje dostupan kad izvor nije dostupan
 }
+// Album po odjelu (v5.6.6): dugme u pregledu sužava album na slike istog odjela kao trenutna.
+let _fotoOdjelFilter = false, _fotoTren = null;
+function _fotoGradiAlbum(list, isShared, f) {
+  let sve = list.slice().sort((x, y) => x.ts - y.ts);
+  if (_fotoOdjelFilter && _fotoOdjelKljuc(f)) sve = sve.filter(x => _fotoOdjelKljuc(x) === _fotoOdjelKljuc(f));
+  _fotoAlbumPostavi(sve.map(x => ({ otvori: () => openFotoFullscreen(x.ts, isShared, true) })), Math.max(0, sve.indexOf(f)));
+}
+function _fotoOdjelUI() {
+  const b = document.getElementById('foto-fullscreen-odjel'); if (!b) return;
+  const t = _fotoTren, f = t && t.f;
+  const k = _fotoOdjelKljuc(f);
+  if (!f || !k || !t.list) { b.hidden = true; return; }
+  const n = t.list.filter(x => _fotoOdjelKljuc(x) === k).length;
+  b.hidden = false; b.setAttribute('aria-pressed', String(_fotoOdjelFilter));
+  b.textContent = _fotoOdjelFilter ? '✓ Samo odjel ' + f.odjel + ' (' + n + ') — prikaži sve' : 'Odjel ' + f.odjel + ': ' + n + (n === 1 ? ' slika' : ' slika') + ' — samo ove';
+}
+function _fotoOdjelToggle() {
+  const t = _fotoTren; if (!t) return;
+  _fotoOdjelFilter = !_fotoOdjelFilter;
+  _fotoGradiAlbum(t.list, t.isShared, t.f); _fotoOdjelUI();
+}
 function closeFotoFullscreen() {
   ++_fotoFullscreenEpoch;
   try { _fotoFullOpis(''); } catch (e) {}
   document.getElementById('foto-fullscreen').style.display='none';
   document.getElementById('foto-fullscreen-img').src='';
   document.getElementById('foto-fullscreen').classList.remove('zum');_fotoFullSrc='';_fotoFullObrisi=null;if(typeof _fotoFullReset==='function')_fotoFullReset();
-  _fotoAlbumPostavi([],0);
+  _fotoAlbumPostavi([],0); _fotoTren=null; _fotoOdjelFilter=false;
+  try { _fotoOdjelUI(); } catch (e) {}
 }
 // Album (v5.6.4): slike istog izvora se listaju lijevo/desno bez zatvaranja pregleda. Stavka ima samo otvori(),
 // pa svaki izvor (vlastite/dijeljene fotografije, slike iz KML-a) prikazuje susjednu svojim postojećim putem.
@@ -23627,6 +23672,7 @@ let _fotoFullObrisi = null;
 function _fotoPrikaziSrc(src, meta, obrisi, opis, album) {
   if (!src) return;
   if (!album) _fotoAlbumPostavi([], 0); else _fotoAlbumPostavi(album.stavke, album.i);
+  _fotoTren = null; try { _fotoOdjelUI(); } catch (e) {}
   try { map.closePopup(); } catch (e) {}
   ++_fotoFullscreenEpoch;
   _fotoFullSrc = src; _fotoFullIme = String(meta || 'Slika'); _fotoFullObrisi = typeof obrisi === 'function' ? obrisi : null;

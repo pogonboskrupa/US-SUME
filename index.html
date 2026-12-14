@@ -5921,7 +5921,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v5.6.5';
+const APP_VER = 'v5.6.6';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -8334,6 +8334,7 @@ function _loadLocalVlake() {
   <button id="foto-fullscreen-next" type="button" class="fz-nav fz-next" aria-label="Sljedeća slika" onclick="_fotoAlbumIdi(1)" hidden>›</button>
   <img id="foto-fullscreen-img" src="" alt="">
   <div id="foto-fullscreen-opis" hidden></div>
+  <button id="foto-fullscreen-odjel" type="button" class="fz-odjel" onclick="_fotoOdjelToggle()" hidden></button>
   <div id="foto-fullscreen-brojac" hidden></div>
   <div id="foto-fullscreen-meta"></div>
 </div>

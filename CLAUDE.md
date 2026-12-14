@@ -5498,3 +5498,7 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 
 ### Album primljenih fotografija (v5.6.5)
 - Fotografija otvorena iz panela Primljeni podaci (red liste, kartica pri prijemu) lista susjedne primljene fotografije kao album (`_primFotoAlbum`, redoslijed liste Fajlovi; fotografija = `x.foto` ili naziv "Foto …"). `_primFotoOtvori(id, album)` čita sadržaj lijeno iz IDB-a; ako sadržaja nema, javlja toast i album ostaje na prikazanoj slici (`_fotoAlbumPrikazani`). Zum je isti kao u ostalim albumima (vraća se na 1× pri listanju). Test: `tests/js/primljeni-album.test.js`, `tests/browser/primljeni-album.py`.
+
+### Odjel i gospodarska jedinica fotografije (v5.6.6)
+- Prozor opisa fotografije (`_fotoOpisPitaj`, samo za vlastite slike) ima polja **Odjel** i **Gosp. jedinica** (prijedlozi iz `_fotoOdjeliPoznati`: odjeli drugih slika + projekata); čuva ih `_fotoOdjelPostavi` u `f.odjel`/`f.gj` (do sada su dolazili samo iz aktivnog projekta pri slikanju, najčešće prazni). Odjel/GJ idu i u KML fotografije (`_fotoToKml`) i vide se u meti pregleda.
+- U pregledu slike dugme `#foto-fullscreen-odjel` pokazuje koliko slika ima isti odjel i sužava album na njih (`_fotoOdjelToggle`, `_fotoGradiAlbum`); ponovni dodir vraća sve. Poređenje odjela ne razlikuje velika/mala slova. Test: `tests/browser/foto-odjel.py`.
