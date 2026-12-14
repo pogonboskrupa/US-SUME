@@ -2809,7 +2809,7 @@ html[data-field-theme=day] .trp-seg button[aria-pressed=true]{background:#166534
 
 /* Pošta: 5 kartica + galerija primljenih fotografija (v5.6.7) */
 #primljeni-panel .prm-tabovi{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:10px 8px 0}
-#primljeni-panel .prm-tabovi button{font-size:10.5px;padding:6px 1px;min-width:0}
+#primljeni-panel .prm-tabovi button{font-size:10px;letter-spacing:-.2px;padding:6px 0;min-width:0}
 #primljeni-panel .prm-tabovi button .prm-tt{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #primljeni-panel .prm-gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
 #primljeni-panel .prm-gal-c{position:relative;display:flex;flex-direction:column;gap:3px;padding:0;border:0;background:none;color:inherit;cursor:pointer;text-align:left;min-width:0}

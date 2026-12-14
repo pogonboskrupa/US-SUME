@@ -5506,3 +5506,6 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 ### Pošta — tab Fotografije (v5.6.7)
 - Sekcija "Primljeni podaci i poruke" (Meni, naslov panela, aria-label, pomoć, naslov u panelu Server) se zove **Pošta**; ID-jevi (`primljeni-panel`, `mdrop-primljeni`), funkcije i localStorage ključevi nisu mijenjani. Kartice: Fajlovi · **Fotografije** (`f`) · Poruke · Poslano · Kolege (5 kolona na 360 px, font 10,5 px, naziv bez odsijecanja — browser test to mjeri).
 - Fotografije su i dalje i u Fajlovima (izbor korisnika). Kartica Fotografije je mreža sličica 3×N (`_primGalerijaHtml`, `.prm-gal`), redoslijed = album (`_primFotoAlbum`); dodir → `_primFotoOtvori`, što osvježava panel pa tačka "nova" nestaje. Predikat `_primJeFoto(x)` je jedino mjesto za "je li fotografija". Panel se otvara na Fotografijama kad čekaju samo nepregledane fotografije. Kartica Fajlovi (`oznaciVidjeno`) i dalje označava sve nepregledane fajlove, pa i fotografije, viđenim. Test: `tests/js/primljene-fotografije.test.js`, `tests/browser/primljene-fotografije.py`.
+
+### Pošta — kartice staju i uz širi font (v5.6.8)
+- CI za v5.6.7 pao na `primljene-fotografije.py` (naziv "Fotografije" odsječen — CI font je širi od lokalnog). Kartice sad 10 px, `letter-spacing:-.2px`; provjereno i sa DejaVu Sans. Release v5.6.7 nije nastao, sadržaj je u v5.6.8.
