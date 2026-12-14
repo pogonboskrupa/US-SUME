@@ -42,7 +42,7 @@ t('snimanje stavke pravi sličicu samo za fotografiju', () => {
 });
 t('otvaranje slike šalje opis u poseban red i čita ga iz sačuvanog KML-a', () => {
   const f = fn('_primFotoOtvori');
-  assert(/_kmlcGet\('primljeno:' \+ id\)/.test(f) && /_fotoPrikaziSrc\(f\.slika, [^,]+, null, f\.opis\)/.test(f));
+  assert(/_kmlcGet\('primljeno:' \+ id\)/.test(f) && /_fotoPrikaziSrc\(f\.slika, [^,]+, null, f\.opis(, [^\n]*)?\);/.test(f));
   assert(/_fotoFullOpis\(opis\)/.test(fn('_fotoPrikaziSrc')) && /_fotoFullOpis\(f\.opis\)/.test(fn('openFotoFullscreen')));
   assert(/_fotoFullOpis\(''\)/.test(fn('closeFotoFullscreen')));
 });

@@ -41313,16 +41313,29 @@ async function _porukeObrisiSve() {
   _primljeniSpremi(sve.filter(x => !_porukaJe(x)));
   _primljeniBadge(); _primljeniRender();
 }
-async function _primFotoOtvori(id) {
+// Album primljenih fotografija (v5.6.5): listanje po redoslijedu liste Fajlovi; sadržaj se čita lijeno iz IDB-a.
+function _primFotoAlbum(id) {
+  const foto = _primljeniUcitaj().filter(a => !!a.foto || /^Foto /.test(String(a.naziv || '')));
+  const stavke = foto.map((a, j) => ({ otvori: () => _primFotoOtvori(a.id, { stavke, i: j }) }));
+  return { stavke, i: Math.max(0, foto.findIndex(a => a.id === id)) };
+}
+async function _primFotoOtvori(id, album) {
   const lista = _primljeniUcitaj(), x = lista.find(a => a.id === id);
   if (!x) return;
   const kml = await _kmlcGet('primljeno:' + id);
   const f = typeof kml === 'string' ? _primFotoIzKml(kml) : null;
-  if (!f) { showToast('Fotografija nije pronađena na telefonu'); return; }
+  if (!f) {
+    showToast('Fotografija nije pronađena na telefonu');
+    // Listanje ne smije ostati na indeksu slike koja se nije prikazala.
+    if (album && typeof _fotoAlbum !== 'undefined' && _fotoAlbum.stavke === album.stavke) { _fotoAlbum.i = Math.max(0, Math.min(_fotoAlbum.stavke.length - 1, _fotoAlbumPrikazani)); _fotoAlbumUI(); }
+    return;
+  }
   if (!x.vidjeno) { x.vidjeno = true; _primljeniSpremi(lista); try { _primljeniBadge(); } catch (e) {} }
   const meta = [x.odIme ? 'od ' + x.odIme : '', f.vrijeme, f.odjel ? 'odjel ' + f.odjel : ''].filter(Boolean).join(' · ');
-  _fotoPrikaziSrc(f.slika, meta || x.naziv, null, f.opis);
+  _fotoAlbumPrikazani = album ? album.i : _primFotoAlbum(id).i;
+  _fotoPrikaziSrc(f.slika, meta || x.naziv, null, f.opis, album || _primFotoAlbum(id));
 }
+let _fotoAlbumPrikazani = 0;
 async function _primljeniNaKarti(id) {
   const lista = _primljeniUcitaj(), x = lista.find(a => a.id === id);
   if (!x) return;
