@@ -2661,3 +2661,38 @@ html[data-field-theme=day] .sdl-ostalo summary { color:#475569; }
 .foto-opis.foto-opis-naslov{font-weight:800;font-size:13.5px;background:#fef3c7;border-left-color:#f59e0b;color:#1c1917}
 #fop-bg .fop-th{display:block;width:100%;max-height:120px;object-fit:cover;border-radius:10px;margin:0 0 8px}
 #fop-bg .fop-lbl{font:700 11px system-ui;opacity:.7;margin:6px 0 2px}
+
+/* Primljeni podaci — razgovori po kolegi (v5.6.0) */
+#primljeni-panel button.prm-ico{border:0;padding:0;color:inherit;font:inherit;font-size:20px;cursor:pointer}
+#primljeni-panel .prm-razg{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:64px;margin:0 0 8px;padding:10px 12px;border:1px solid var(--field-border,#1e3a5f);border-radius:12px;background:var(--field-card,#0f172a);color:inherit;font:inherit;text-align:left;cursor:pointer}
+#primljeni-panel .prm-razg.nepr{border-left:4px solid #22c55e}
+#primljeni-panel .prm-razg-i{min-width:0}
+#primljeni-panel .prm-razg-i b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#primljeni-panel .prm-razg-i small{display:block;margin-top:2px;font-size:12.5px;color:var(--field-muted,#94a3b8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#primljeni-panel .prm-razg.nepr .prm-razg-i small{color:var(--field-ink,#e2e8f0);font-weight:600}
+#primljeni-panel .prm-razg-m{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+#primljeni-panel .prm-razg-m small{font-size:11px;color:var(--field-muted,#94a3b8);white-space:nowrap}
+#primljeni-panel .prm-razg-n{min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;background:#22c55e;color:#04210f;font:800 11px/20px system-ui;text-align:center}
+#primljeni-panel .prm-razg-h{position:sticky;top:-12px;z-index:2;display:grid;grid-template-columns:44px 42px minmax(0,1fr);gap:10px;align-items:center;margin:-12px -14px 8px;padding:10px 14px;background:var(--field-bg,#0b1424);border-bottom:1px solid var(--field-border,#1e3a5f)}
+#primljeni-panel .prm-nazad{width:44px;height:44px;border-radius:12px;border:1px solid var(--field-border,#1e3a5f);background:transparent;color:inherit;font-size:26px;line-height:1;cursor:pointer}
+#primljeni-panel .prm-razg-tok{padding-bottom:6px}
+#primljeni-panel .prm-por.prm-por-raz{display:flex;justify-content:flex-start;margin-bottom:8px}
+#primljeni-panel .prm-por.prm-por-raz .prm-por-b{max-width:84%;min-width:120px;box-sizing:border-box;border-radius:4px 16px 16px 16px}
+#primljeni-panel .prm-por.prm-por-raz.moja{justify-content:flex-end}
+#primljeni-panel .prm-por.prm-por-raz.moja .prm-por-b{border-radius:16px 4px 16px 16px;background:#1e3a8a;border-color:#3b82f6;color:#fff}
+#primljeni-panel .prm-por.prm-por-raz p{margin:0}
+#primljeni-panel .prm-por-f{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:4px}
+#primljeni-panel .prm-por-f small{font-size:11px;color:var(--field-muted,#94a3b8)}
+#primljeni-panel .prm-por.moja .prm-por-f small{color:#dbeafe}
+#primljeni-panel .prm-pisi{display:grid;grid-template-columns:minmax(0,1fr) 46px 50px;gap:6px;align-items:end;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--field-border,#1e3a5f);background:var(--field-card,#0f172a)}
+#primljeni-panel .prm-pisi textarea{display:block;width:100%;box-sizing:border-box;min-height:46px;max-height:140px;padding:11px 12px;border-radius:14px;border:1px solid var(--field-border,#334155);background:var(--field-bg,#0b1424);color:inherit;font:16px/1.35 system-ui;resize:none}
+#primljeni-panel .prm-pisi-lok{display:flex;align-items:center;justify-content:center;gap:2px;height:46px;border-radius:12px;border:1px solid var(--field-border,#334155);font-size:15px;cursor:pointer}
+#primljeni-panel .prm-pisi-lok input{width:18px;height:18px;margin:0}
+#primljeni-panel .prm-pisi-lok.off{opacity:.5}
+#primljeni-panel .prm-pisi .pri{height:46px;border-radius:12px;border:1px solid #15803d;background:#16a34a;color:#fff;font:800 20px system-ui;cursor:pointer}
+#primljeni-panel .prm-pisi .pri:disabled{opacity:.45}
+#primljeni-panel .prm-pisi-ne{display:block;font-size:13px;color:var(--field-muted,#94a3b8)}
+html[data-field-theme=day] #primljeni-panel .prm-razg.nepr{border-left-color:#15803d}
+html[data-field-theme=day] #primljeni-panel .prm-razg-n{background:#15803d;color:#fff}
+html[data-field-theme=day] #primljeni-panel .prm-por.prm-por-raz.moja .prm-por-b{background:#1e40af;border-color:#1e40af;color:#fff}
+html[data-field-theme=day] #primljeni-panel .prm-pisi .pri{background:#15803d}

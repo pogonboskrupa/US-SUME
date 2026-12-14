@@ -66,21 +66,51 @@ async def main():
                 assert min(m['sir']) > 70, ('kartice preuske', m['sir'])
                 assert not m['mete'], ('premale dodirne mete', tema, tab, m['mete'])
                 if tab == 'm':
-                    t = await page.evaluate("document.querySelector('#primljeni-panel .prm-por p').textContent")
-                    assert 'rampe na ulazu' in t
-                    assert await page.locator('#primljeni-panel .prm-por-a button', has_text='Odgovori').count() == 1
-                    assert await page.locator('#primljeni-panel .prm-por-a button', has_text='Lokacija').count() == 1
+                    # v5.6.0: lista razgovora (primljeno + moje poslano spojeno po kolegi)
+                    assert await page.locator('#primljeni-panel .prm-razg').count() == 1, 'jedan razgovor (Ana)'
+                    isj = await page.evaluate("document.querySelector('#primljeni-panel .prm-razg small').textContent")
+                    assert isj.startswith('Ti: Gdje si'), ('isječak je zadnja poruka (moja)', isj)
+                    assert await page.evaluate("document.querySelectorAll('#primljeni-panel .prm-razg.nepr').length") == 1
+                    nep = await page.evaluate("JSON.parse(localStorage.getItem('tvlake_primljeni_v1:' + '11111111-1111-4111-8111-111111111111')).find(x=>x.id==='m1').vidjeno")
+                    assert nep is False, 'lista razgovora ne označava poruku viđenom'
                 if tab == 'p':
                     assert await page.locator('#primljeni-panel .prm-red').count() == 3, 'poruke nisu među fajlovima'
                 if OUT:
                     await page.screenshot(path=f'{OUT}/prm-{tema}-{tab}.png')
+            # Razgovor: moja poruka desno, primljena lijevo, pisanje dolje, bez horizontalnog skrola
+            await page.evaluate("_primTabPostavi('m'); _primRazgovorOtvori('k1','Ana Anić')")
+            await page.wait_for_selector('#primljeni-panel .prm-pisi textarea')
+            r = await page.evaluate("""() => { const el = document.getElementById('primljeni-panel'), b = el.querySelector('.prm-body');
+              const moja = el.querySelector('.prm-por.moja .prm-por-b'), tud = el.querySelector('.prm-por:not(.moja) .prm-por-b');
+              return { over: b.scrollWidth - b.clientWidth, mojaTxt: moja && moja.textContent, tudTxt: tud && tud.textContent,
+                mojaDesno: !!(moja && tud && moja.getBoundingClientRect().right > tud.getBoundingClientRect().right),
+                mete: [...el.querySelectorAll('button, label.prm-pisi-lok')].filter(x => x.offsetParent && x.getBoundingClientRect().height < 38).map(x => x.textContent.trim()).slice(0, 5),
+                salji: el.querySelector('#prm-pisi-salji').disabled }; }""")
+            assert r['over'] <= 1, r
+            assert 'Gdje si' in (r['mojaTxt'] or ''), r
+            assert 'rampe na ulazu' in (r['tudTxt'] or ''), r
+            assert r['mojaDesno'], ('moja poruka desno', r)
+            assert not r['mete'], ('premale mete u razgovoru', r)
+            assert r['salji'], 'Pošalji ugašen dok je prazno'
+            assert await page.locator('#primljeni-panel .prm-por-a button', has_text='Lokacija').count() == 1
+            assert await page.evaluate("JSON.parse(localStorage.getItem('tvlake_primljeni_v1:' + '11111111-1111-4111-8111-111111111111')).find(x=>x.id==='m1').vidjeno") is True, 'otvoren razgovor označava viđeno'
+            await page.fill('#prm-pisi-tekst', 'Nacrt za Anu')
+            assert await page.evaluate("localStorage.getItem('tvlake_poruka_nacrt_v1:k1')") == 'Nacrt za Anu', 'nacrt po kolegi'
+            if OUT:
+                await page.screenshot(path=f'{OUT}/prm-{tema}-razgovor.png')
+            await page.evaluate("_primRazgovorZatvori()")
+            assert await page.locator('#primljeni-panel .prm-razg').count() == 1
+            await page.evaluate("porukaNova('k1','Ana Anić')")
+            assert await page.evaluate("document.querySelector('#por-tekst').value") == 'Nacrt za Anu', 'modal i razgovor dijele nacrt po kolegi'
+            await page.click('#por-bg .por-odu')
+            await page.evaluate("localStorage.removeItem('tvlake_poruka_nacrt_v1:k1')")
             await page.evaluate("porukaNova('k1','Ana Anić')")
             await page.wait_for_selector('#por-bg .por-sh')
             assert await page.evaluate("document.querySelector('#por-bg .por-salji').disabled"), 'Pošalji ugašen dok je prazno'
             assert await page.locator('#por-bg .por-brze').count() == 0, 'nema gotovih poruka'
             await page.fill('#por-tekst', 'Probna poruka')
             assert not await page.evaluate("document.querySelector('#por-bg .por-salji').disabled")
-            assert await page.evaluate("localStorage.getItem('tvlake_poruka_nacrt_v1')") == 'Probna poruka', 'nacrt se čuva'
+            assert await page.evaluate("localStorage.getItem('tvlake_poruka_nacrt_v1:k1')") == 'Probna poruka', 'nacrt se čuva (po kolegi)'
             assert 'Ana' in await page.evaluate("document.querySelector('#por-bg .por-salji').textContent"), 'dugme imenuje primaoca'
             if OUT:
                 await page.screenshot(path=f'{OUT}/prm-{tema}-poruka.png')

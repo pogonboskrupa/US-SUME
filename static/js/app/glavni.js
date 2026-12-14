@@ -39701,7 +39701,7 @@ function _porukaPopup(x) {
   k.querySelector('.por-pop-x').addEventListener('click', skini);
   const vidjeno = () => { try { const l = _primljeniUcitaj(), r = l.find(y => y.id === x.id); if (r && !r.vidjeno) { r.vidjeno = true; _primljeniSpremi(l); _primljeniBadge(); } } catch (e) {} };
   const odg = k.querySelector('.por-odg');
-  if (odg) odg.addEventListener('click', () => { vidjeno(); skini(); porukaNova(x.od, x.odIme || ''); });
+  if (odg) odg.addEventListener('click', () => { vidjeno(); skini(); primljeniOtvori('m', x.od); });
   k.querySelector('.por-otv').addEventListener('click', () => { skini(); primljeniOtvori('m'); });
   box.insertBefore(k, box.firstChild);
   while (box.children.length > _POR_POP_MAX) box.lastChild.remove();
@@ -40024,16 +40024,16 @@ async function podaciPosalji(vrsta, naziv, kml, opts) {
     } catch (e) { showToast(poruka(e)); }
     return false;
   }
-  const ok = [], neuspjeli = [];
+  const ok = [], okIds = [], srvIds = [], neuspjeli = [];
   let zadnjaGreska = null;
   for (const idx of (svima ? kolege.map((_, k) => k) : izabrani)) {
     try {
       const r = await _withTimeout(sb.rpc('posalji_podatke', { p_to: kolege[idx].id, p_vrsta: vrsta, p_naziv: String(naziv).slice(0, 120), p_sadrzaj: kml }), 25000);
       if (r.error) throw r.error;
-      ok.push(kolege[idx].ime);
+      ok.push(kolege[idx].ime); okIds.push(kolege[idx].id); if (r.data) srvIds.push(String(r.data));
     } catch (e) { neuspjeli.push(kolege[idx].ime); zadnjaGreska = e; }
   }
-  if (ok.length) { try { _poslaniDodaj(vrsta, naziv, ok.join(', ')); } catch (e) {} }
+  if (ok.length) { try { _poslaniDodaj(vrsta, naziv, ok.join(', '), Object.assign({}, opts.meta || {}, { ids: okIds, imena: ok, srv: srvIds })); } catch (e) {} }
   if (!neuspjeli.length) showToast(ok.length === 1
     ? '✓ Poslano: ' + ok[0] + ' će ga dobiti čim bude online. Na serveru ne ostaje.'
     : '✓ Poslano za ' + ok.length + ' korisnika. Na serveru ne ostaje.');
@@ -40189,23 +40189,33 @@ async function _layerPosalji(i) {
 
 // ── Panel "Primljeni podaci" ──
 const _PRIM_IKONA = { trag: '👣', poligon: '⬠', linija: '📏', kml: '🗺' };
-function primljeniOtvori(tab) {
+function primljeniOtvori(tab, razg) {
   try { if (typeof closeOznakePanel === 'function' && document.getElementById('oznake-panel')) closeOznakePanel(); } catch (e) {}
   let el = document.getElementById('primljeni-panel');
   if (!el) { el = document.createElement('div'); el.id = 'primljeni-panel'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); document.body.appendChild(el); }
   // Otvara se na Porukama kad čeka samo nepročitana poruka (bez novih fajlova).
   const nep = _primljeniUcitaj().filter(x => !x.vidjeno);
+  _primRazg = razg ? { id: String(razg), ime: '' } : null;
   _primTab = tab === 'm' ? 'm' : nep.length && nep.every(_porukaJe) ? 'm' : 'p';
   _primljeniRender(true);
   _primljeniSync(true);
 }
-function _primljeniZatvori() { const el = document.getElementById('primljeni-panel'); if (el) el.remove(); }
+function _primljeniZatvori() { const el = document.getElementById('primljeni-panel'); if (el) el.remove(); _primRazg = null; _primNovoSesija.clear(); }
 // Spisak POSLANIH fajlova (samo evidencija na ovom telefonu: šta, kome, kad). Brisanje spiska ne dira ništa drugo.
 function _poslaniKljuc() { return 'tvlake_poslani_v1:' + (sbUser?.id || ''); }
 function _poslaniUcitaj() { try { const a = JSON.parse(localStorage.getItem(_poslaniKljuc()) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
-function _poslaniDodaj(vrsta, naziv, kome) {
+// meta (v5.6.0): ids/imena primalaca, pun tekst poruke i lokacija — od toga se grade razgovori po kolegi.
+function _poslaniDodaj(vrsta, naziv, kome, meta) {
   const a = _poslaniUcitaj();
-  a.unshift({ t: Date.now(), vrsta, naziv: String(naziv).slice(0, 120), kome: String(kome).slice(0, 200) });
+  const z = { t: Date.now(), vrsta, naziv: String(naziv).slice(0, 120), kome: String(kome).slice(0, 200) };
+  if (meta && typeof meta === 'object') {
+    if (Array.isArray(meta.ids) && meta.ids.length) z.ids = meta.ids.slice(0, 50).map(String);
+    if (Array.isArray(meta.imena) && meta.imena.length) z.imena = meta.imena.slice(0, 50).map(n => String(n).slice(0, 80));
+    if (Array.isArray(meta.srv) && meta.srv.length) z.srv = meta.srv.slice(0, 50).map(String);
+    if (meta.tekst != null) z.tekst = String(meta.tekst).slice(0, 1000);
+    if (Array.isArray(meta.lok) && meta.lok.length === 2 && meta.lok.every(Number.isFinite)) z.lok = meta.lok.slice();
+  }
+  a.unshift(z);
   try { localStorage.setItem(_poslaniKljuc(), JSON.stringify(a.slice(0, 100))); } catch (e) {}
 }
 async function _poslaniObrisiSpisak() {
@@ -40225,6 +40235,12 @@ async function _primljeniObrisiSpisak() {
 }
 var _primTab = 'p';   // 'p' = primljeno, 's' = poslano, 'k' = kolege
 var _primFilter = { q: '', v: '' };   // pretraga i filter vrste u Primljeno
+var _primRazg = null;                 // otvoren razgovor {id, ime} u kartici Poruke
+var _primRazgTrazi = '';              // pretraga razgovora
+// Fajlovi koji su bili novi kad je panel otvoren: oznaka NOVO ostaje dok se panel ne zatvori (sync je inače briše).
+var _primNovoSesija = new Set();
+function _primJeNovo(x) { return !!x && (!x.vidjeno || (typeof _primNovoSesija !== 'undefined' && _primNovoSesija.has(x.id))); }
+function _primJeFoto(x) { return !!x && (!!x.foto || /^Foto /.test(String(x.naziv || ''))); }
 // Obavijest o ažuriranju koju je poslao admin (migracija 20261121): naziv "⬆ Nova verzija vX.Y.Z …".
 function _primAzurVerzija(x) { const m = /^⬆ Nova verzija v(\d+(?:\.\d+){1,3})/.exec(String(x?.naziv || '')); return m ? m[1] : null; }
 // Ako je aplikacija već na toj (ili novijoj) verziji, obavijest više nema smisla — tiho se uklanja.
@@ -40241,9 +40257,9 @@ function _primInicijali(ime) { return String(ime || '?').trim().split(/\s+/).sli
 function _primBojaOd(id) { try { return id && typeof _bojaZaId === 'function' ? _bojaZaId(id) : '#64748b'; } catch (e) { return '#64748b'; } }
 const _PRIM_VRSTA_TXT = { trag: 'Trag', poligon: 'Poligon', linija: 'Linija', kml: 'KML' };
 function _primRedHtml(x, sad) {
-  const id = _jsAttr(x.id), novo = !x.vidjeno ? '<span class="prm-novo">NOVO</span>' : '';
+  const id = _jsAttr(x.id), jeNovo = _primJeNovo(x), novo = jeNovo ? '<span class="prm-novo">NOVO</span>' : '';
   if (_primAzurVerzija(x)) {
-    return '<div class="prm-red azur' + (!x.vidjeno ? ' novo' : '') + '"><div class="prm-ico">⬆</div><div class="prm-info"><b>Nova verzija v' + _escHtml(_primAzurVerzija(x)) + '</b>' +
+    return '<div class="prm-red azur' + (jeNovo ? ' novo' : '') + '"><div class="prm-ico">⬆</div><div class="prm-info"><b>Nova verzija v' + _escHtml(_primAzurVerzija(x)) + '</b>' +
       '<small>Admin · ' + _dozStarost(sad - x.t) + ' · ažuriranje aplikacije</small></div>' + novo + '<div class="prm-akcije">' +
       '<button type="button" class="pri" onclick="azurirajAplikaciju()">⬇ Ažuriraj</button>' +
       '<button type="button" class="opa" onclick="_primljeniObrisi(\'' + id + '\')">Obriši</button></div></div>';
@@ -40251,22 +40267,125 @@ function _primRedHtml(x, sad) {
   const foto = !!x.foto || /^Foto /.test(String(x.naziv || ''));
   const th = x.foto && x.foto.thumb ? '<img class="prm-th" alt="" src="' + _escHtml(x.foto.thumb) + '">' : '';
   const ikona = foto ? (th || '📷') : (_PRIM_IKONA[x.vrsta] || '🗺'), vrsta = foto ? 'Fotografija' : (_PRIM_VRSTA_TXT[x.vrsta] || 'Fajl');
-  return '<div class="prm-red prm-v-' + (foto ? 'foto' : _escHtml(x.vrsta || 'kml')) + (!x.vidjeno ? ' novo' : '') + '"><div class="prm-ico"' + (foto ? ' onclick="_primFotoOtvori(\'' + id + '\')"' : '') + '>' + ikona + '</div><div class="prm-info"><b>' + _escHtml(x.naziv) + '</b>' +
+  const ico = foto ? '<button type="button" class="prm-ico" aria-label="Otvori fotografiju" onclick="_primFotoOtvori(\'' + id + '\')">' + ikona + '</button>' : '<div class="prm-ico">' + ikona + '</div>';
+  return '<div class="prm-red prm-v-' + (foto ? 'foto' : _escHtml(x.vrsta || 'kml')) + (jeNovo ? ' novo' : '') + '">' + ico + '<div class="prm-info"><b>' + _escHtml(x.naziv) + '</b>' +
     '<small>' + vrsta + ' · od ' + _escHtml(x.odIme) + ' · ' + _dozStarost(sad - x.t) + ' · ' + x.kb + ' KB</small></div>' + novo + '<div class="prm-akcije">' +
     (foto ? '<button type="button" class="pri" onclick="_primFotoOtvori(\'' + id + '\')">🖼 Otvori</button><button type="button" onclick="_primljeniNaKarti(\'' + id + '\')">🗺 Na karti</button>'
       : '<button type="button" class="pri" onclick="_primljeniNaKarti(\'' + id + '\')">🗺 Na karti</button><button type="button" onclick="_primljeniPreimenuj(\'' + id + '\')">✎ Naziv</button>') +
     '<button type="button" onclick="_primljeniDalje(\'' + id + '\')">↪ Dalje</button>' +
     '<button type="button" class="opa" onclick="_primljeniObrisi(\'' + id + '\')" aria-label="Obriši">🗑</button></div></div>';
 }
-// Poruka: oblačić sa pošiljaocem, tekstom i radnjama (Odgovori, lokacija na karti, Obriši).
-function _primPorukaHtml(x, sad) {
-  const id = _jsAttr(x.id), tekst = x.poruka != null ? x.poruka : String(x.naziv || '').replace(/^✉ /, '');
-  return '<div class="prm-por' + (!x.vidjeno ? ' novo' : '') + '"><div class="prm-av" style="background:' + _escHtml(_primBojaOd(x.od)) + '">' + _escHtml(_primInicijali(x.odIme)) + '</div>' +
-    '<div class="prm-por-b"><div class="prm-por-h"><b>' + _escHtml(x.odIme || 'Kolega') + '</b><small>' + _dozStarost(sad - x.t) + '</small>' + (!x.vidjeno ? '<span class="prm-novo">NOVO</span>' : '') + '</div>' +
-    '<p>' + _escHtml(tekst) + '</p><div class="prm-por-a">' +
-    (x.od ? '<button type="button" class="pri" onclick="porukaNova(\'' + _jsAttr(x.od) + '\',\'' + _jsAttr(x.odIme || '') + '\')">↩ Odgovori</button>' : '') +
-    (x.lok ? '<button type="button" onclick="_porukaLokacija(\'' + id + '\')">📍 Lokacija</button>' : '') +
-    '<button type="button" class="opa" onclick="_primljeniObrisi(\'' + id + '\')" aria-label="Obriši">🗑</button></div></div></div>';
+// ── Razgovori (v5.6.0) ──
+// Poruke su do sada bile ravna lista PRIMLJENIH; svoje poslane nisi vidio uz odgovor. Razgovor spaja
+// primljene poruke (po pošiljaocu) i poslane (po ID-ju primaoca iz _poslaniDodaj meta). Stari zapisi
+// poslanog bez ID-ja vežu se po imenu kolege; ako ime nije poznato, ostaju samo u kartici Poslano.
+function _primRazgovori(sve, poslani, kolege) {
+  const norm = s => String(s || '').trim().toLowerCase();
+  const po = new Map(), poImenu = new Map();
+  (kolege || []).forEach(k => { if (k && k.id) poImenu.set(norm(k.ime), k.id); });
+  const primljene = (sve || []).filter(_porukaJe);
+  primljene.forEach(x => { if (x.od && x.odIme) poImenu.set(norm(x.odIme), x.od); });
+  const razg = (id, ime) => {
+    let r = po.get(id);
+    if (!r) { r = { id, ime: ime || '', poruke: [], nepr: 0, mozeOdg: !/^ime:/.test(id) }; po.set(id, r); }
+    else if (ime && !r.ime) r.ime = ime;
+    return r;
+  };
+  primljene.forEach(x => {
+    const r = razg(x.od || ('ime:' + norm(x.odIme)), x.odIme);
+    r.poruke.push({ smjer: 'in', t: Number(x.t) || 0, tekst: x.poruka != null ? String(x.poruka) : String(x.naziv || '').replace(/^✉ /, ''), lok: x.lok || null, id: x.id, vidjeno: !!x.vidjeno });
+    if (!x.vidjeno) r.nepr++;
+  });
+  (poslani || []).forEach(p => {
+    if (!/^✉ /.test(String(p.naziv || ''))) return;
+    const tekst = p.tekst != null ? String(p.tekst) : String(p.naziv).slice(2);
+    let ciljevi = [];
+    if (Array.isArray(p.ids) && p.ids.length) ciljevi = p.ids.map((id, i) => [String(id), (p.imena || [])[i] || '']);
+    else if (!/^(🔑|📣)/.test(String(p.kome || ''))) ciljevi = String(p.kome || '').split(', ').map(n => [poImenu.get(norm(n)), n]).filter(c => c[0]);
+    ciljevi.forEach(([id, ime]) => razg(id, ime).poruke.push({ smjer: 'out', t: Number(p.t) || 0, tekst, lok: p.lok || null }));
+  });
+  const kIme = new Map((kolege || []).map(k => [k.id, k.ime]));
+  return [...po.values()].map(r => {
+    r.poruke.sort((a, b) => a.t - b.t);
+    r.zadnja = r.poruke[r.poruke.length - 1];
+    if (!r.ime) r.ime = kIme.get(r.id) || 'Kolega';
+    return r;
+  }).sort((a, b) => (b.zadnja ? b.zadnja.t : 0) - (a.zadnja ? a.zadnja.t : 0));
+}
+function _primSat(t) { const d = new Date(t); return String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0'); }
+function _primRazgRedHtml(r, sad) {
+  const z = r.zadnja, isj = z ? (z.smjer === 'out' ? 'Ti: ' : '') + String(z.tekst).replace(/\s+/g, ' ').slice(0, 70) : 'Još nema poruka';
+  return '<button type="button" class="prm-razg' + (r.nepr ? ' nepr' : '') + '" onclick="_primRazgovorOtvori(\'' + _jsAttr(r.id) + '\',\'' + _jsAttr(r.ime) + '\')">' +
+    '<span class="prm-av" style="background:' + _escHtml(_primBojaOd(/^ime:/.test(r.id) ? null : r.id)) + '">' + _escHtml(_primInicijali(r.ime)) + '</span>' +
+    '<span class="prm-razg-i"><b>' + _escHtml(r.ime) + '</b><small>' + _escHtml(isj) + '</small></span>' +
+    '<span class="prm-razg-m"><small>' + (z ? _dozStarost(sad - z.t) : '') + '</small>' + (r.nepr ? '<span class="prm-razg-n" aria-label="nepročitano ' + r.nepr + '">' + (r.nepr > 9 ? '9+' : r.nepr) + '</span>' : '') + '</span></button>';
+}
+function _primRazgListaHtml(razgovori, sad) {
+  const q = _primRazgTrazi.trim().toLowerCase();
+  const r = q ? razgovori.filter(x => (x.ime + ' ' + x.poruke.map(p => p.tekst).join(' ')).toLowerCase().includes(q)) : razgovori;
+  if (!r.length) return '<p class="prm-prazno">' + (q ? 'Nema razgovora za ovu pretragu.' : 'Još nema poruka.') + '</p>';
+  return r.map(x => _primRazgRedHtml(x, sad)).join('');
+}
+function _primRazgFiltriraj(q) {
+  _primRazgTrazi = String(q || '').slice(0, 80);
+  const box = document.getElementById('prm-razg-box');
+  if (box) box.innerHTML = _primRazgListaHtml(_primRazgovori(_primljeniUcitaj(), _poslaniUcitaj(), _primKolege()), Date.now());
+}
+// Jedan razgovor: od najstarije poruke, primljene lijevo, moje desno, zaglavlja po danu.
+function _primRazgHtml(r, sad) {
+  let h = '<div class="prm-razg-h"><button type="button" class="prm-nazad" onclick="_primRazgovorZatvori()" aria-label="Nazad na razgovore">‹</button>' +
+    '<span class="prm-av" style="background:' + _escHtml(_primBojaOd(/^ime:/.test(r.id) ? null : r.id)) + '">' + _escHtml(_primInicijali(r.ime)) + '</span>' +
+    '<div class="prm-info"><b>' + _escHtml(r.ime) + '</b><small>' + r.poruke.length + ' ' + (r.poruke.length === 1 ? 'poruka' : r.poruke.length % 10 >= 2 && r.poruke.length % 10 <= 4 && (r.poruke.length % 100 < 12 || r.poruke.length % 100 > 14) ? 'poruke' : 'poruka') + '</small></div></div>';
+  h += '<div class="prm-razg-tok">';
+  if (!r.poruke.length) h += '<p class="prm-prazno">Još nema poruka sa ' + _escHtml(r.ime) + '. Napiši prvu ispod — stiže čim kolega bude online.</p>';
+  let zadnja = '';
+  r.poruke.forEach(p => {
+    const d = _primDanOznaka(p.t, sad);
+    if (d !== zadnja) { h += '<h4 class="prm-dan">' + d + '</h4>'; zadnja = d; }
+    const moja = p.smjer === 'out', novo = !moja && (!p.vidjeno || _primNovoSesija.has(p.id));
+    h += '<div class="prm-por prm-por-raz' + (moja ? ' moja' : '') + (novo ? ' novo' : '') + '"><div class="prm-por-b"><p>' + _escHtml(p.tekst) + '</p>' +
+      '<div class="prm-por-f">' + (p.lok ? '<span>📍</span>' : '') + '<small>' + _primSat(p.t) + (moja ? ' · poslano' : '') + '</small>' + (novo ? '<span class="prm-novo">NOVO</span>' : '') + '</div>' +
+      (!moja && (p.lok || p.id) ? '<div class="prm-por-a">' + (p.lok ? '<button type="button" onclick="_porukaLokacija(\'' + _jsAttr(p.id) + '\')">📍 Lokacija</button>' : '') +
+        '<button type="button" class="opa" onclick="_primljeniObrisi(\'' + _jsAttr(p.id) + '\')" aria-label="Obriši poruku">🗑</button></div>' : '') + '</div></div>';
+  });
+  return h + '</div>';
+}
+function _primRazgPisiHtml(r) {
+  if (!r.mozeOdg) return '<div class="prm-pisi prm-pisi-ne">Na ovu poruku se ne može odgovoriti (pošiljalac nije poznat).</div>';
+  let nacrt = ''; try { nacrt = localStorage.getItem(_PORUKA_NACRT + ':' + r.id) || ''; } catch (e) {}
+  const imaLok = typeof lastP !== 'undefined' && !!lastP;
+  return '<div class="prm-pisi"><textarea id="prm-pisi-tekst" rows="1" maxlength="' + _PORUKA_MAX + '" placeholder="Poruka za ' + _escHtml(String(r.ime).split(' ')[0]) + '…" aria-label="Tekst poruke">' + _escHtml(nacrt) + '</textarea>' +
+    '<label class="prm-pisi-lok' + (imaLok ? '' : ' off') + '" title="Priloži moju lokaciju"><input type="checkbox" id="prm-pisi-lok"' + (imaLok ? '' : ' disabled') + ' aria-label="Priloži moju lokaciju">📍</label>' +
+    '<button type="button" class="pri" id="prm-pisi-salji" onclick="_primRazgPosalji()" aria-label="Pošalji poruku"' + (nacrt.trim() ? '' : ' disabled') + '>➤</button></div>';
+}
+function _primRazgovorOtvori(id, ime) {
+  _primRazg = { id: String(id), ime: ime || '' };
+  _primTab = 'm';
+  if (!document.getElementById('primljeni-panel')) { primljeniOtvori('m', id); return; }
+  _primljeniRender();
+}
+function _primRazgovorZatvori() { _primRazg = null; _primljeniRender(); }
+async function _primRazgPosalji() {
+  const r = _primRazg, ta = document.getElementById('prm-pisi-tekst');
+  if (!r || !ta) return;
+  const tekst = ta.value.trim().slice(0, _PORUKA_MAX);
+  if (!tekst) return;
+  const lokEl = document.getElementById('prm-pisi-lok');
+  const lok = lokEl && lokEl.checked && typeof lastP !== 'undefined' && lastP ? [lastP.la, lastP.lo] : null;
+  const btn = document.getElementById('prm-pisi-salji');
+  if (btn) { btn.disabled = true; btn.textContent = '⏳'; }
+  let ok = false;
+  try { ok = await podaciPosalji('kml', _porukaNaziv(tekst), _porukaKml(tekst, lok), { kome: r.id, meta: { tekst, lok } }); } catch (e) {}
+  if (ok) { try { localStorage.removeItem(_PORUKA_NACRT + ':' + r.id); } catch (e) {} }
+  if (document.getElementById('primljeni-panel')) _primljeniRender();
+}
+function _primRazgPoveziPisanje(id) {
+  const ta = document.getElementById('prm-pisi-tekst'), btn = document.getElementById('prm-pisi-salji');
+  if (!ta) return;
+  const osvj = () => { ta.style.height = 'auto'; ta.style.height = Math.min(Math.max(ta.scrollHeight, 46), 140) + 'px'; if (btn) btn.disabled = !ta.value.trim(); try { localStorage.setItem(_PORUKA_NACRT + ':' + id, ta.value); } catch (e) {} };
+  ta.addEventListener('input', osvj);
+  ta.addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && btn && !btn.disabled) { e.preventDefault(); btn.click(); } });
+  ta.style.height = 'auto'; ta.style.height = Math.min(Math.max(ta.scrollHeight, 46), 140) + 'px';
 }
 // Lista primljenog filtrirana pretragom (naziv ili pošiljalac) i vrstom; crta se u zasebnu kutiju da fokus u
 // polju pretrage ne nestane pri kucanju.
@@ -40284,7 +40403,7 @@ function _primSazetakHtml(lista) {
 function _primUslikajPosalji() { _primljeniZatvori(); try { startLocPhoto(); } catch (e) { showToast('Slikanje nije dostupno'); } }
 function _primListaHtml(lista) {
   const q = _primFilter.q.trim().toLowerCase(), v = _primFilter.v, sad = Date.now();
-  const r = lista.filter(x => (!v || x.vrsta === v) && (!q || (String(x.naziv) + ' ' + String(x.odIme)).toLowerCase().includes(q)));
+  const r = lista.filter(x => _primVrstaOk(x, v) && (!q || (String(x.naziv) + ' ' + String(x.odIme)).toLowerCase().includes(q)));
   if (!r.length) return '<p class="prm-prazno">Nema rezultata za ovu pretragu.</p>';
   let zadnja = '';
   const redovi = r.map(x => {
@@ -40293,6 +40412,14 @@ function _primListaHtml(lista) {
     return glava + _primRedHtml(x, sad);
   }).join('');
   return (r.length !== lista.length ? '<p class="prm-pomoc">' + r.length + ' od ' + lista.length + '</p>' : '') + redovi;
+}
+// Foto je vrste 'kml', pa ima svoj čip i ne ulazi u KML; 'novo' = nepregledano.
+function _primVrstaOk(x, v) {
+  if (!v) return true;
+  if (v === 'foto') return _primJeFoto(x);
+  if (v === 'novo') return _primJeNovo(x);
+  if (v === 'kml') return x.vrsta === 'kml' && !_primJeFoto(x);
+  return x.vrsta === v;
 }
 function _primFiltriraj(q, v) {
   if (q !== undefined) _primFilter.q = String(q).slice(0, 80);
@@ -40721,9 +40848,16 @@ function _primljeniRender(oznaciVidjeno) {
   const el = document.getElementById('primljeni-panel');
   if (!el) return;
   const sve = _primljeniUcitaj(), poslani = _poslaniUcitaj(), sad = Date.now(), tab = _primTab;
+  // Poruke otvorenog razgovora su viđene PRIJE crtanja (broj na kartici odmah tačan); NOVO na njima ostaje do zatvaranja panela.
+  if (tab === 'm' && _primRazg) {
+    const rid = _primRazg.id, norm = v => String(v || '').trim().toLowerCase();
+    const cilj = sve.filter(x => !x.vidjeno && _porukaJe(x) && (x.od ? x.od === rid : 'ime:' + norm(x.odIme) === rid));
+    if (cilj.length) { cilj.forEach(x => { x.vidjeno = true; _primNovoSesija.add(x.id); }); _primljeniSpremi(sve); _primljeniBadge(); }
+  }
   const lista = sve.filter(x => !_porukaJe(x)), poruke = sve.filter(_porukaJe);
   const kol = _primKolege();
   const nF = lista.filter(x => !x.vidjeno).length, nP = poruke.filter(x => !x.vidjeno).length;
+  let otvoren = null;
   const NASLOV = { p: ['📥 Primljeni podaci', 'Fajlovi od kolega — čuvaju se samo na ovom telefonu'], m: ['✉ Poruke', 'Kratke poruke kolegama — uz poruku može ići i tvoja lokacija'], s: ['📤 Poslano', 'Šta si poslao, kome i kada (samo spisak na ovom telefonu)'], k: ['👥 Kolege', 'Ovima šalješ poruke, KML, trag, mjerenje i fotografiju'] }[tab];
   const bdg = n => n ? '<span class="prm-bdg">' + (n > 9 ? '9+' : n) + '</span>' : '';
   const tabB = (k, ic, txt, n, br) => '<button type="button" role="tab" aria-selected="' + (tab === k) + '" onclick="_primTabPostavi(\'' + k + '\')"><span class="prm-tic">' + ic + bdg(n) + '</span><span class="prm-tt">' + txt + '</span><small>' + br + '</small></button>';
@@ -40740,21 +40874,30 @@ function _primljeniRender(oznaciVidjeno) {
     kol.forEach(k => {
       const opis = [k.sumarija, k.izvor === 'sumarija' ? 'iz tvoje šumarije' : '', k.sifra ? 'dodan šifrom' : '', k.grupa && !k.sifra && k.izvor !== 'sumarija' ? 'predložen' : ''].filter(Boolean).join(' · ');
       h += '<div class="prm-kolega"><div class="prm-av" style="background:' + _escHtml(k.color || '#64748b') + '">' + _escHtml(_primInicijali(k.ime)) + '</div><div class="prm-info"><b>' + _escHtml(k.ime) + '</b><small>' + _escHtml(opis) + '</small></div>' +
-        '<div class="prm-kol-a"><button type="button" class="pri" onclick="porukaNova(\'' + _jsAttr(k.id) + '\',\'' + _jsAttr(k.ime) + '\')" aria-label="Poruka">✉</button>' +
+        '<div class="prm-kol-a"><button type="button" class="pri" onclick="_primRazgovorOtvori(\'' + _jsAttr(k.id) + '\',\'' + _jsAttr(k.ime) + '\')" aria-label="Poruka">✉</button>' +
         (k.sifra ? '<button type="button" class="opa" onclick="_kontaktiUkloniJednog(\'' + _jsAttr(k.id) + '\')" aria-label="Ukloni">✕</button>' : '') + '</div></div>';
     });
   } else if (tab === 'm') {
-    h += '<button type="button" class="prm-btn pri prm-nova" onclick="porukaNova()">✉ Nova poruka<small>izaberi kolegu, napiši i pošalji</small></button>';
-    if (!poruke.length) h += '<p class="prm-prazno">Još nema poruka. Poruka stiže kolegi čim bude online (kao i fajlovi), a sa servera se briše čim je primi.</p>';
-    h += poruke.map(x => _primPorukaHtml(x, sad)).join('');
-    if (poruke.length) h += '<button type="button" class="prm-spisak" onclick="_porukeObrisiSve()">Obriši sve poruke</button>';
+    const razgovori = _primRazgovori(sve, poslani, kol);
+    if (_primRazg) {
+      otvoren = razgovori.find(r => r.id === _primRazg.id) || { id: _primRazg.id, ime: _primRazg.ime || (kol.find(k => k.id === _primRazg.id) || {}).ime || 'Kolega', poruke: [], nepr: 0, mozeOdg: !/^ime:/.test(_primRazg.id) };
+      h += _primRazgHtml(otvoren, sad);
+    } else {
+      h += '<button type="button" class="prm-btn pri prm-nova" onclick="porukaNova()">✉ Nova poruka<small>izaberi kolegu, napiši i pošalji</small></button>';
+      if (!razgovori.length) h += '<p class="prm-prazno">Još nema poruka. Poruka stiže kolegi čim bude online (kao i fajlovi), a sa servera se briše čim je primi. Kolegi pišeš i iz kartice Kolege (✉).</p>';
+      else {
+        if (razgovori.length >= 2) h += '<div class="prm-trazi"><input id="prm-razg-trazi" type="search" autocomplete="off" placeholder="Traži kolegu ili tekst poruke…" value="' + _escHtml(_primRazgTrazi) + '" oninput="_primRazgFiltriraj(this.value)"></div>';
+        h += '<div id="prm-razg-box">' + _primRazgListaHtml(razgovori, sad) + '</div>';
+      }
+      if (poruke.length) h += '<button type="button" class="prm-spisak" onclick="_porukeObrisiSve()">Obriši sve primljene poruke</button>';
+    }
   } else if (tab === 'p') {
     h += _primSazetakHtml(lista);
     h += '<button type="button" class="prm-btn pri prm-slika" onclick="_primUslikajPosalji()">📷 Uslikaj i pošalji kolegi<small>slika sa opisom i pozicijom, jednim dodirom do kolege</small></button>';
     h += '<button type="button" class="prm-btn prm-sif" onclick="primljeniPreuzmiSifrom()">🔑 Preuzmi šifrom<small>kad ti je kolega poslao šifru umjesto direktno</small></button>';
     if (!lista.length) h += '<p class="prm-prazno">Još ništa nije primljeno. Kad ti kolega pošalje trag, poligon, fotografiju ili KML, stiže ovdje i dobiješ obavijest. Kolegama šalješ iz kartice traga, mjerenja, fotografije ili Dodaj fajl na kartu → Pošalji.</p>';
-    if (lista.length > 4) {
-      const vrste = [['', 'Sve'], ['trag', '👣 Trag'], ['poligon', '⬠ Poligon'], ['linija', '📏 Linija'], ['kml', '🗺 KML']].filter(([k]) => !k || lista.some(x => x.vrsta === k));
+    if (lista.length >= 2) {
+      const vrste = [['', 'Sve'], ['novo', '● Nepregledano'], ['foto', '📷 Foto'], ['trag', '👣 Trag'], ['poligon', '⬠ Poligon'], ['linija', '📏 Linija'], ['kml', '🗺 KML']].filter(([k]) => !k || k === _primFilter.v || lista.some(x => _primVrstaOk(x, k)));
       h += '<div class="prm-trazi"><input id="prm-trazi" type="search" autocomplete="off" placeholder="Traži naziv ili pošiljaoca…" value="' + _escHtml(_primFilter.q) + '" oninput="_primFiltriraj(this.value)"><div class="prm-filter-v">' +
         vrste.map(([k, l]) => '<button type="button" data-v="' + k + '" aria-pressed="' + (_primFilter.v === k) + '" onclick="_primFiltriraj(undefined,\'' + k + '\')">' + l + '</button>').join('') + '</div></div>';
     }
@@ -40769,10 +40912,14 @@ function _primljeniRender(oznaciVidjeno) {
     if (poslani.length) h += '<button type="button" class="prm-spisak" onclick="_poslaniObrisiSpisak()">Obriši spisak poslanih</button>';
   }
   h += '</div>';
+  if (otvoren) h += _primRazgPisiHtml(otvoren);
   el.innerHTML = h;
-  if (oznaciVidjeno && (tab === 'p' || tab === 'm')) {
-    const cilj = sve.filter(x => !x.vidjeno && (tab === 'm' ? _porukaJe(x) : !_porukaJe(x)));
-    if (cilj.length) { cilj.forEach(x => { x.vidjeno = true; }); _primljeniSpremi(sve); _primljeniBadge(); }
+  // Fajlovi: viđeni čim se kartica otvori, ali NOVO ostaje do zatvaranja panela. Poruke: viđene tek kad se otvori njihov razgovor.
+  const cilj = oznaciVidjeno && tab === 'p' ? sve.filter(x => !x.vidjeno && !_porukaJe(x)) : [];
+  if (cilj.length) { cilj.forEach(x => { x.vidjeno = true; _primNovoSesija.add(x.id); }); _primljeniSpremi(sve); _primljeniBadge(); }
+  if (otvoren) {
+    _primRazgPoveziPisanje(otvoren.id);
+    const b = el.querySelector('.prm-body'); if (b) b.scrollTop = b.scrollHeight;
   }
 }
 // ── Pisanje poruke ──
@@ -40782,7 +40929,8 @@ function porukaNova(komeId, komeIme) {
   let bg = document.getElementById('por-bg');
   if (bg) bg.remove();
   bg = document.createElement('div'); bg.id = 'por-bg'; bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-modal', 'true');
-  let nacrt = ''; try { nacrt = localStorage.getItem(_PORUKA_NACRT) || ''; } catch (e) {}
+  const NK = komeId ? _PORUKA_NACRT + ':' + komeId : _PORUKA_NACRT;   // nacrt po kolegi (v5.6.0)
+  let nacrt = ''; try { nacrt = localStorage.getItem(NK) || ''; } catch (e) {}
   const imaLok = typeof lastP !== 'undefined' && !!lastP;
   const POSALJI = komeId ? '📤 Pošalji: ' + _escHtml(String(komeIme || 'kolegi').split(' ')[0]) : '📤 Pošalji';
   bg.innerHTML = '<div class="por-sh"><div class="por-h"><b>✉ Nova poruka</b><small>' + (komeId ? 'za <b>' + _escHtml(komeIme || 'kolegu') + '</b>' : 'kolegu biraš poslije pisanja') + '</small><button type="button" class="por-x" aria-label="Zatvori">✕</button></div>' +
@@ -40792,7 +40940,7 @@ function porukaNova(komeId, komeIme) {
     '<p class="por-nap">Poruka stiže čim kolega bude online. Za slanje treba signal — ako ga nema, tekst ostaje sačuvan dok ne pošalješ. <b>Ctrl+Enter</b> šalje.</p></div>';
   document.body.appendChild(bg);
   const ta = bg.querySelector('#por-tekst'), n = bg.querySelector('#por-n'), sl = bg.querySelector('.por-salji');
-  const osvj = () => { const d = ta.value.trim().length; n.textContent = ta.value.length + '/' + _PORUKA_MAX; n.classList.toggle('upoz', ta.value.length > _PORUKA_MAX * 0.9); ta.style.height = 'auto'; ta.style.height = Math.min(Math.max(ta.scrollHeight, 100), 220) + 'px'; sl.disabled = !d; try { localStorage.setItem(_PORUKA_NACRT, ta.value); } catch (e) {} };
+  const osvj = () => { const d = ta.value.trim().length; n.textContent = ta.value.length + '/' + _PORUKA_MAX; n.classList.toggle('upoz', ta.value.length > _PORUKA_MAX * 0.9); ta.style.height = 'auto'; ta.style.height = Math.min(Math.max(ta.scrollHeight, 100), 220) + 'px'; sl.disabled = !d; try { localStorage.setItem(NK, ta.value); } catch (e) {} };
   const kraj = () => { document.removeEventListener('keydown', tipke, true); bg.remove(); };
   const tipke = e => { if (e.key === 'Escape') { e.preventDefault(); kraj(); } else if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !sl.disabled) { e.preventDefault(); sl.click(); } };
   document.addEventListener('keydown', tipke, true);
@@ -40807,8 +40955,8 @@ function porukaNova(komeId, komeIme) {
     sl.disabled = true; sl.textContent = '⏳ Šaljem…';
     bg.style.display = 'none';   // izbor primaoca otvara svoj prozor preko ovoga
     let ok = false;
-    try { ok = await podaciPosalji('kml', _porukaNaziv(tekst), _porukaKml(tekst, lok), komeId ? { kome: komeId } : null); } catch (e) {}
-    if (ok) { try { localStorage.removeItem(_PORUKA_NACRT); } catch (e) {} kraj(); if (document.getElementById('primljeni-panel')) _primljeniRender(); return; }
+    try { ok = await podaciPosalji('kml', _porukaNaziv(tekst), _porukaKml(tekst, lok), komeId ? { kome: komeId, meta: { tekst, lok } } : { meta: { tekst, lok } }); } catch (e) {}
+    if (ok) { try { localStorage.removeItem(NK); } catch (e) {} kraj(); if (document.getElementById('primljeni-panel')) _primljeniRender(); return; }
     bg.style.display = ''; sl.innerHTML = POSALJI; osvj();
   });
   osvj();
