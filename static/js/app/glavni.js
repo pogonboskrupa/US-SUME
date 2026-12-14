@@ -18408,7 +18408,7 @@ function _tragRegAddLayer(t) {
   });
   const hit = L.polyline(lls, { weight: 24, opacity: 0.001, color: '#000', interactive: true, pane: 'tragMsrLines' });
   const lenM = _tragCalcLen(t.pts);
-  line.bindPopup(() => _tragPopupHtml(t, lenM), { maxWidth: 260 });
+  line.bindPopup(() => _tragPopupHtml(t, lenM), { className: 'trp-popup', minWidth: 244, maxWidth: 300, autoPanPaddingTopLeft: [58, 84], autoPanPaddingBottomRight: [58, 96] });
   hit.on('click', e => {
     L.DomEvent.stopPropagation(e);
     // Bez ovoga map-level click handler (zatvaranje popupa + proximity-fallback na
@@ -18447,34 +18447,58 @@ function _tragFmtLen(m) {
   return m >= 1000 ? (m/1000).toFixed(2)+' km' : Math.round(m)+' m';
 }
 
+// Popup traga na karti (v5.6.3): kartica kao popup tačke — zaglavlje u boji traga, tri pločice, glavna radnja
+// "Pošalji" (slanje kolegi u jednom dodiru) uz "Vodi me", sporedne radnje u jednom redu i sklopiv stil linije.
+// Datum se formatira ručno: WebView bez bs lokala daje pogrešan toLocaleString.
+function _tragPopupDatum(ms) {
+  const d = new Date(ms); if (!isFinite(d.getTime())) return '';
+  const p = n => String(n).padStart(2, '0');
+  return p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear() + '. ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+function _tragPopupTrajanje(pts) {
+  if (!Array.isArray(pts) || pts.length < 2) return '—';
+  const t0 = Number(pts[0] && pts[0][3]), t1 = Number(pts[pts.length - 1] && pts[pts.length - 1][3]);
+  if (!(t0 > 0) || !(t1 >= t0)) return '—';
+  const min = Math.round((t1 - t0) / 60000);
+  return min < 60 ? min + ' min' : Math.floor(min / 60) + ':' + String(min % 60).padStart(2, '0') + ' h';
+}
+function _tragPopupStilToggle(el) {
+  try { localStorage.setItem('tvlake_trp_stil_otvoren', el.open ? '1' : '0'); } catch (e) {}
+  // Otvoren stil povećava popup: ponovo izračunaj položaj i pomjeri kartu da ne ode ispod gornje trake/ruba.
+  // NE p.update(): ono ponovo upiše sadržaj, otvoren <details> opet okine toggle → beskonačna petlja.
+  try { const p = map._popup; if (p && p._container && p._container.contains(el)) { p._updateLayout(); p._updatePosition(); if (typeof p._adjustPan === 'function') p._adjustPan(); } } catch (e) {}
+}
+// Izbor vrste linije mijenja samo oznaku u mjestu: zamjena cijelog sadržaja usred klika je zatvarala popup.
+function _tragPopupSeg(b) { try { b.parentNode.querySelectorAll('button').forEach(x => x.setAttribute('aria-pressed', String(x === b))); } catch (e) {} }
+function _tragPopupPosalji(id) { try { map.closePopup(); } catch (e) {} _tragIzvozIzvrsi(id, 'kolegi', true); }
 function _tragPopupHtml(t, lenM) {
-  const dt = new Date(t.date).toLocaleString('bs-BA', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
-  const w = t.weight || 3;
-  const style = t.dashStyle || 'solid';
-  return `<div class="trag-popup">
-    <b>${_escHtml(_tragIme(t))}</b>
-    <div class="trag-popup-meta">${dt}<br>${_tragFmtLen(lenM)} · ${t.pts.length} tačaka${t.fotos && t.fotos.length ? ' · 📷 ' + t.fotos.length : ''}</div>
-    <div class="trag-popup-btns">
-      <button type="button" data-id="${_escHtml(String(t.id))}" onclick="_tragRegVodi(this.dataset.id)"><svg class="ic"><use href="#ic-kompas"/></svg> Vodi me</button>
-      <button onclick="_tragRegRename('${t.id}')"><svg class="ic"><use href="#ic-crtaj"/></svg> Preimenuj</button>
-      <button onclick="_tragKmlMeni('${t.id}')"><svg class="ic"><use href="#ic-posalji"/></svg> KML / Podijeli</button>
-      <button onclick="_tragRegToggle('${t.id}');_tragPopupRefresh('${t.id}')" id="tvis-${t.id}">${t.visible!==false?'<svg class="ic"><use href="#ic-sakrij"/></svg> Sakrij':'<svg class="ic"><use href="#ic-prikazi"/></svg> Prikaži'}</button>
-      <button onclick="_tragPopupObrisi('${t.id}')" style="color:#f87171;border-color:#7f1d1d;"><svg class="ic"><use href="#ic-zatvori"/></svg> Briši</button>
-    </div>
-    <div style="margin-top:8px;border-top:1px solid #334155;padding-top:8px;">
-      <div style="display:flex;gap:8px;align-items:center;margin-bottom:6px;">
-        <span style="font-size:11px;color:#94a3b8;">Boja</span>
-        <input type="color" value="${t.color}" onchange="_tragoviSetColor('${t.id}',this.value)" style="width:28px;height:22px;border:none;background:none;cursor:pointer;">
-        <span style="font-size:11px;color:#94a3b8;margin-left:8px;">Debljina</span>
-        <input type="range" min="1" max="10" value="${w}" style="width:70px;" oninput="_tragoviSetWeight('${t.id}',+this.value)">
-      </div>
-      <div style="display:flex;gap:4px;">
-        <button onclick="_tragoviSetStyle('${t.id}','solid');_tragPopupRefresh('${t.id}')" style="${style==='solid'?'border-color:#4ade80;color:#4ade80;':''}"><svg class="ic"><use href="#ic-puna"/></svg> Puna</button>
-        <button onclick="_tragoviSetStyle('${t.id}','dash');_tragPopupRefresh('${t.id}')" style="${style==='dash'?'border-color:#4ade80;color:#4ade80;':''}"><svg class="ic"><use href="#ic-crtkana"/></svg> Iscrtkana</button>
-        <button onclick="_tragoviSetStyle('${t.id}','dot');_tragPopupRefresh('${t.id}')" style="${style==='dot'?'border-color:#4ade80;color:#4ade80;':''}">· Tačkasta</button>
-      </div>
-    </div>
-  </div>`;
+  const id = _jsAttr(t.id), w = t.weight || 3, style = t.dashStyle || 'solid';
+  const ico = n => '<svg class="ic"><use href="#' + n + '"/></svg>';
+  const nF = (t.fotos && t.fotos.length) || 0, vid = t.visible !== false;
+  let stilOtv = false; try { stilOtv = localStorage.getItem('tvlake_trp_stil_otvoren') === '1'; } catch (e) {}
+  const boja = _tvBoja(t.color);
+  const seg = (k, nm, ic) => '<button type="button" aria-pressed="' + (style === k) + '" onclick="_tragoviSetStyle(\'' + id + '\',\'' + k + '\');_tragPopupSeg(this)">' + ic + nm + '</button>';
+  return '<div class="trp">' +
+    '<div class="trp-h"><span class="trp-boja" style="background:' + boja + '"></span>' +
+      '<div class="trp-t"><b>' + _escHtml(_tragIme(t)) + '</b><small>' + _tragPopupDatum(t.date) + '</small></div>' +
+      '<button type="button" class="trp-x" aria-label="Zatvori popup" onclick="map.closePopup()">✕</button></div>' +
+    '<div class="trp-red">' +
+      '<div class="trp-c"><small>Dužina</small><b>' + _tragFmtLen(lenM) + '</b></div>' +
+      '<div class="trp-c"><small>Trajanje</small><b>' + _tragPopupTrajanje(t.pts) + '</b></div>' +
+      '<div class="trp-c"><small>' + (nF ? 'Slike' : 'Tačke') + '</small><b>' + (nF ? '📷 ' + nF : (t.pts || []).length) + '</b></div></div>' +
+    '<div class="trp-glavno">' +
+      '<button type="button" class="trp-posalji" onclick="_tragPopupPosalji(\'' + id + '\')">' + ico('ic-posalji') + (typeof isAdmin === 'function' && isAdmin() ? 'Pošalji korisniku' : 'Pošalji') + '</button>' +
+      '<button type="button" class="trp-vodi" data-id="' + _escHtml(String(t.id)) + '" onclick="_tragRegVodi(this.dataset.id)">' + ico('ic-kompas') + 'Vodi me</button></div>' +
+    '<div class="trp-sporedno">' +
+      '<button type="button" onclick="_tragRegRename(\'' + id + '\')">' + ico('ic-crtaj') + '<span>Preimenuj</span></button>' +
+      '<button type="button" onclick="_tragKmlMeni(\'' + id + '\')">' + ico('ic-uvezi') + '<span>Podijeli</span></button>' +
+      '<button type="button" id="tvis-' + _escHtml(String(t.id)) + '" onclick="_tragRegToggle(\'' + id + '\');_tragPopupRefresh(\'' + id + '\')">' + ico(vid ? 'ic-sakrij' : 'ic-prikazi') + '<span>' + (vid ? 'Sakrij' : 'Prikaži') + '</span></button>' +
+      '<button type="button" class="trp-del" onclick="_tragPopupObrisi(\'' + id + '\')">' + ico('ic-obrisi') + '<span>Obriši</span></button></div>' +
+    '<details class="trp-stil"' + (stilOtv ? ' open' : '') + ' ontoggle="_tragPopupStilToggle(this)"><summary>' + ico('ic-boja') + 'Stil linije</summary>' +
+      '<div class="trp-stil-r"><label>Boja <input type="color" value="' + boja + '" onchange="_tragoviSetColor(\'' + id + '\',this.value)"></label>' +
+      '<label class="trp-deb">Debljina <input type="range" min="1" max="10" value="' + w + '" oninput="_tragoviSetWeight(\'' + id + '\',+this.value)"></label></div>' +
+      '<div class="trp-seg" role="group" aria-label="Vrsta linije">' + seg('solid', 'Puna', ico('ic-puna')) + seg('dash', 'Crtkana', ico('ic-crtkana')) + seg('dot', 'Tačkasta', '<span class="trp-tacke">···</span>') + '</div>' +
+    '</details></div>';
 }
 
 // Native confirm() je u WebView-u ružan i blokira nit — isti _dlgConfirm kao svuda.

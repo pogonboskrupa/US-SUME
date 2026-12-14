@@ -5481,3 +5481,12 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 - Fajlovi crtaju najviše `_primPrikazN` (60) redova uz "Prikaži još (n)"; promjena pretrage/filtera vraća na 60.
 - Pristupačnost: kartice imaju `id="prm-tab-<k>"`, `aria-controls`, `tabindex`, ←/→/Home/End; tijelo je `role="tabpanel"`; fokus se vraća na izabranu karticu i poslije ponovnog crtanja (Kolege crta dvaput); skriven `#prm-live` (`aria-live`) javlja novo primljeno; zatvaranje panela je crveni ✕ `aria-label="Zatvori primljene podatke"`.
 - Testovi: `tests/js/poslano-status.test.js` (8), `primljeni-poruke.py` (status u Poslano i oblačiću, tastatura).
+
+### Popup traga na karti — redizajn i dugme Pošalji (v5.6.3)
+- `_tragPopupHtml` je kartica `.trp` (popup `className:'trp-popup'`, stil kao popup tačke): traka u boji traga, naziv, datum ručno (`_tragPopupDatum`, bez `toLocaleString`), crveni ✕; pločice Dužina / Trajanje (`_tragPopupTrajanje` iz vremena prve i zadnje tačke, "1:35 h", bez vremena "—") / Slike ili Tačke.
+- **Glavna radnja "📤 Pošalji"** (zeleno; admin "Pošalji korisniku") → `_tragPopupPosalji` → `_tragIzvozIzvrsi(id,'kolegi',true)` (sa slikama kad ih ima, kao zadani izbor u listu izvoza) uz "Vodi me". Sporedne: Preimenuj, Podijeli (postojeći `_tragKmlMeni`), Sakrij/Prikaži (`#tvis-<id>`), Obriši (`_tragPopupObrisi`, potvrda).
+- **Stil linije je sklopiv `<details class="trp-stil">`** (`tvlake_trp_stil_otvoren`). Dvije zamke uhvaćene browser testom:
+  - `map._popup.update()` u `ontoggle` je PETLJA: update ponovo upiše sadržaj, otvoren `<details>` opet okine toggle. Zato toggle zove samo `_updateLayout/_updatePosition/_adjustPan`.
+  - Zamjena sadržaja popupa (`_tragPopupRefresh`) usred klika ZATVARA popup — izbor Puna/Crtkana/Tačkasta zato samo prebacuje `aria-pressed` u mjestu (`_tragPopupSeg`).
+- Autopan drži razmak od obje kolone kontrola karte (`[58,84]`/`[58,96]`), popup 244–300 px.
+- Testovi: `tests/js/trag-popup.test.js` (8), `tests/browser/trag-popup.py` (360 px, noć/dan, u `run-ci.sh`), `stil-kml-meni.test.js` traži i Pošalji.
