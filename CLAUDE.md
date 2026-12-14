@@ -5490,3 +5490,8 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
   - Zamjena sadržaja popupa (`_tragPopupRefresh`) usred klika ZATVARA popup — izbor Puna/Crtkana/Tačkasta zato samo prebacuje `aria-pressed` u mjestu (`_tragPopupSeg`).
 - Autopan drži razmak od obje kolone kontrola karte (`[58,84]`/`[58,96]`), popup 244–300 px.
 - Testovi: `tests/js/trag-popup.test.js` (8), `tests/browser/trag-popup.py` (360 px, noć/dan, u `run-ci.sh`), `stil-kml-meni.test.js` traži i Pošalji.
+
+### Slike preko cijelog ekrana — album (v5.6.4)
+- Pregled slike (`#foto-fullscreen`) lista susjedne slike lijevo/desno: swipe jednim prstom pri zumu 1× (≥ 50 px, vodoravno, ≤ 600 ms), strelice ‹ › (mete 48×64), tipke ← →, brojač "2 / 12". Uvećana slika (`_fz.s > 1`) se i dalje samo pomjera. Album od jedne slike nema strelica ni brojača.
+- Album je `_fotoAlbum = {stavke, i}`, stavka ima samo `otvori()` (svaki izvor prikazuje susjednu svojim putem): `openFotoFullscreen(ts, isShared, zadrzi)` gradi album od svih vlastitih/dijeljenih fotografija po `ts`; `_kmlAlbumOtvori(k, l)` od slika istog KML-a (`_fotoPrikaziSrc(..., album)` peti parametar). Poziv bez albuma ga briše. Brisanje prikazuje susjednu, zatvara tek kad nema ništa (`_fotoAlbumPoslijeBrisanja`).
+- Testovi: `tests/js/foto-album.test.js`, `tests/browser/foto-album.py` (CDP dodir). **Zamka u testu**: sintetička slika 1×1 px daje element od 1 px pa swipe promaši `closest('#foto-fullscreen-img')` — koristiti canvas 300×400.

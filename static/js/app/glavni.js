@@ -8584,9 +8584,13 @@ function _setupFotoPopup(m, idx, la, lo, ts, full, isOwn, shared) {
 
 // ─ Fullscreen ─
 let _fotoFullscreenEpoch = 0;
-async function openFotoFullscreen(tsKey, isShared) {
+async function openFotoFullscreen(tsKey, isShared, zadrzi) {
   const list=isShared?_sharedFotos:_locFotos;
   const f=list.find(x=>x.ts===tsKey);if(!f)return;
+  if(!zadrzi){
+    const sve=list.slice().sort((x,y)=>x.ts-y.ts);
+    _fotoAlbumPostavi(sve.map(x=>({otvori:()=>openFotoFullscreen(x.ts,isShared,true)})),sve.indexOf(f));
+  }
   const epoch=++_fotoFullscreenEpoch,owner=sbUser?.id;
   const current=()=>epoch===_fotoFullscreenEpoch&&sbUser?.id===owner&&(isShared?_sharedFotos:_locFotos).includes(f);
   map.closePopup();
@@ -8596,7 +8600,7 @@ async function openFotoFullscreen(tsKey, isShared) {
   document.getElementById('foto-fullscreen').style.display='flex';
   const img=document.getElementById('foto-fullscreen-img');img.src=f.full||f.thumb;
   _fotoFullSrc=f.full||f.thumb;_fotoFullIme='Fotografija '+dt;
-  _fotoFullObrisi=async()=>{await fotoObrisiPitaj(tsKey,!!isShared);if(!(isShared?_sharedFotos:_locFotos).includes(f))closeFotoFullscreen();};
+  _fotoFullObrisi=async()=>{await fotoObrisiPitaj(tsKey,!!isShared);if(!(isShared?_sharedFotos:_locFotos).includes(f))_fotoAlbumPoslijeBrisanja();};
   _fotoFullZoomInit();_fotoFullReset();_fotoFullAkcije();
   if(f.full)return;
   try {
@@ -8616,7 +8620,39 @@ function closeFotoFullscreen() {
   document.getElementById('foto-fullscreen').style.display='none';
   document.getElementById('foto-fullscreen-img').src='';
   document.getElementById('foto-fullscreen').classList.remove('zum');_fotoFullSrc='';_fotoFullObrisi=null;if(typeof _fotoFullReset==='function')_fotoFullReset();
+  _fotoAlbumPostavi([],0);
 }
+// Album (v5.6.4): slike istog izvora se listaju lijevo/desno bez zatvaranja pregleda. Stavka ima samo otvori(),
+// pa svaki izvor (vlastite/dijeljene fotografije, slike iz KML-a) prikazuje susjednu svojim postojećim putem.
+let _fotoAlbum = { stavke: [], i: 0 };
+function _fotoAlbumPostavi(stavke, i) {
+  _fotoAlbum = { stavke: stavke || [], i: Math.max(0, i || 0) };
+  _fotoAlbumUI();
+}
+function _fotoAlbumUI() {
+  const n = _fotoAlbum.stavke.length, i = _fotoAlbum.i, vise = n > 1;
+  const pr = document.getElementById('foto-fullscreen-prev'), sl = document.getElementById('foto-fullscreen-next'), br = document.getElementById('foto-fullscreen-brojac');
+  if (pr) { pr.hidden = !vise; pr.disabled = i <= 0; }
+  if (sl) { sl.hidden = !vise; sl.disabled = i >= n - 1; }
+  if (br) { br.hidden = !vise; br.textContent = (i + 1) + ' / ' + n; }
+}
+function _fotoAlbumIdi(d) {
+  const n = _fotoAlbum.stavke.length, j = _fotoAlbum.i + d;
+  if (n < 2 || j < 0 || j >= n) return false;
+  _fotoAlbum.i = j; _fotoAlbumUI();
+  try { _fotoAlbum.stavke[j].otvori(); } catch (e) {}
+  const sus = _fotoAlbum.stavke[j + d]; try { sus && sus.preducitaj && sus.preducitaj(); } catch (e) {}
+  return true;
+}
+function _fotoAlbumPoslijeBrisanja() {
+  const st = _fotoAlbum.stavke; if (st.length < 2) { closeFotoFullscreen(); return; }
+  st.splice(_fotoAlbum.i, 1); _fotoAlbum.i = Math.min(_fotoAlbum.i, st.length - 1); _fotoAlbumUI();
+  try { st[_fotoAlbum.i].otvori(); } catch (e) { closeFotoFullscreen(); }
+}
+document.addEventListener('keydown', e => {
+  const ov = document.getElementById('foto-fullscreen'); if (!ov || ov.style.display !== 'flex') return;
+  if (e.key === 'ArrowLeft') _fotoAlbumIdi(-1); else if (e.key === 'ArrowRight') _fotoAlbumIdi(1); else if (e.key === 'Escape') closeFotoFullscreen();
+});
 
 // ─ Fotografija kao KML ─
 // Fotografija se šalje kao običan KML fajl (tačka + slika u opisu kao data: URI), istim putem kao trag ili
@@ -23558,7 +23594,7 @@ function _kmlFotoSloj(k) {
     k._fotoGrp = L.layerGroup(k._fotoTacke.map(l => {
       const src = _kmlSlikaIz(l), nm = l._kmlName || 'Slika';
       const mk = L.marker(l.getLatLng(), { icon: L.divIcon({ className: '', iconSize: [46, 56], iconAnchor: [23, 56], html: _fotoMarkerHtml(src, false, true) }) });
-      mk.on('click', e => { L.DomEvent.stopPropagation(e); _fotoPrikaziSrc(src, nm + ' · ' + (k.name || ''), () => _kmlSlikaObrisi(k)); });
+      mk.on('click', e => { L.DomEvent.stopPropagation(e); _kmlAlbumOtvori(k, l); });
       return mk;
     }));
   }
@@ -23567,6 +23603,17 @@ function _kmlFotoSloj(k) {
     else l.options.interactive = true;
   }
   if (kaoTacke || !map.hasLayer(k.grp)) map.removeLayer(k._fotoGrp); else k._fotoGrp.addTo(map);
+}
+// Slike jednog KML fajla čine album: klik na sličicu otvara pregled na toj slici, a ostale se listaju.
+function _kmlAlbumOtvori(k, l) {
+  const sve = (k._fotoTacke || []).filter(x => _kmlSlikaIz(x));
+  const stavke = sve.map((x, j) => {
+    const src = _kmlSlikaIz(x), nm = (x._kmlName || 'Slika') + ' · ' + (k.name || '');
+    return { otvori: () => _fotoPrikaziSrc(src, nm, () => _kmlSlikaObrisi(k), undefined, { stavke, i: j }) };
+  });
+  const j0 = sve.indexOf(l);
+  if (j0 >= 0) stavke[j0].otvori();
+  else _fotoPrikaziSrc(_kmlSlikaIz(l), (l._kmlName || 'Slika') + ' · ' + (k.name || ''), () => _kmlSlikaObrisi(k));
 }
 // Opis fotografije se vidi tek kad se slika otvori preko cijelog ekrana (v5.5.9): iznad slike, kao istaknut red.
 function _fotoFullOpis(opis) {
@@ -23577,8 +23624,9 @@ function _fotoFullOpis(opis) {
 // Slika preko cijelog ekrana (zajedničko za vlastite i primljene fotografije).
 let _fotoFullSrc = '', _fotoFullIme = '';
 let _fotoFullObrisi = null;
-function _fotoPrikaziSrc(src, meta, obrisi, opis) {
+function _fotoPrikaziSrc(src, meta, obrisi, opis, album) {
   if (!src) return;
+  if (!album) _fotoAlbumPostavi([], 0); else _fotoAlbumPostavi(album.stavke, album.i);
   try { map.closePopup(); } catch (e) {}
   ++_fotoFullscreenEpoch;
   _fotoFullSrc = src; _fotoFullIme = String(meta || 'Slika'); _fotoFullObrisi = typeof obrisi === 'function' ? obrisi : null;
@@ -23614,12 +23662,12 @@ function _fotoFullPrimijeni() {
 function _fotoFullZoomInit() {
   if (_fzInit) return; _fzInit = true;
   const ov = document.getElementById('foto-fullscreen'), img = document.getElementById('foto-fullscreen-img'); if (!ov || !img) return;
-  let d0 = 0, s0 = 1, p0 = null, zadnjiTap = 0, pomak = false;
+  let d0 = 0, s0 = 1, p0 = null, zadnjiTap = 0, pomak = false, sw = null;
   const dist = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
   ov.addEventListener('touchstart', e => {
     if (!e.target.closest('#foto-fullscreen-img')) return;
     if (e.touches.length === 2) { d0 = dist(e.touches); s0 = _fz.s; p0 = null; }
-    else if (e.touches.length === 1) { p0 = { x: e.touches[0].clientX - _fz.x, y: e.touches[0].clientY - _fz.y }; pomak = false; }
+    else if (e.touches.length === 1) { p0 = { x: e.touches[0].clientX - _fz.x, y: e.touches[0].clientY - _fz.y }; pomak = false; sw = { x: e.touches[0].clientX, y: e.touches[0].clientY, t: Date.now() }; }
   }, { passive: true });
   ov.addEventListener('touchmove', e => {
     if (!e.target.closest('#foto-fullscreen-img')) return;
@@ -23629,6 +23677,11 @@ function _fotoFullZoomInit() {
   ov.addEventListener('touchend', e => {
     if (e.touches.length < 2) d0 = 0;
     if (!e.target.closest('#foto-fullscreen-img') || pomak || e.touches.length) return;
+    const t = e.changedTouches[0];
+    if (sw && t && _fz.s === 1) {
+      const dx = t.clientX - sw.x, dy = t.clientY - sw.y;
+      if (Date.now() - sw.t < 600 && Math.abs(dx) >= 50 && Math.abs(dx) > 1.5 * Math.abs(dy)) { sw = null; _fotoAlbumIdi(dx < 0 ? 1 : -1); return; }
+    }
     const sad = Date.now();
     if (sad - zadnjiTap < 320) { _fz.s = _fz.s > 1 ? 1 : 2.5; _fotoFullPrimijeni(); zadnjiTap = 0; } else zadnjiTap = sad;
   }, { passive: true });

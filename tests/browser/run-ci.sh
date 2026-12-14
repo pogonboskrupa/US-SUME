@@ -9,6 +9,7 @@ SAMI="kml-50000 kml-tacke-canvas field-five-hours field-offline-5400 slow-render
 PARALELNO=(
   tests/browser/oznake-razmjera.py
   tests/browser/foto-opis.py
+  tests/browser/foto-album.py
   tests/browser/primljeni-poruke.py
   tests/browser/trag-popup.py
   tests/browser/primljeni-popup.py

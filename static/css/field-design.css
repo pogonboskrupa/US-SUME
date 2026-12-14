@@ -2789,3 +2789,12 @@ html[data-field-theme=day] .trp-x{color:#b91c1c;border-color:#fca5a5;background:
 html[data-field-theme=day] .trp-seg button[aria-pressed=true]{background:#166534;color:#fff}
 .trp{max-width:296px}.trp-deb input{width:100%;min-width:0}.trp-stil-r label:first-child{flex:0 0 auto}
 .trp{min-width:244px;max-width:280px}.trp-sporedno button{font-size:11px}.trp-glavno button{font-size:14px}
+
+/* Album slika preko cijelog ekrana (v5.6.4) */
+#foto-fullscreen .fz-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:4;width:48px;height:64px;border:0;border-radius:12px;background:rgba(15,23,42,.55);color:#fff;font:700 38px/1 system-ui;cursor:pointer}
+#foto-fullscreen .fz-nav[hidden]{display:none}
+#foto-fullscreen .fz-nav:disabled{opacity:.25;cursor:default}
+#foto-fullscreen .fz-prev{left:6px}
+#foto-fullscreen .fz-next{right:6px}
+#foto-fullscreen-brojac{color:#fff;font:700 13px system-ui;margin-top:6px;padding:2px 10px;border-radius:999px;background:rgba(15,23,42,.55)}
+#foto-fullscreen-brojac[hidden]{display:none}
