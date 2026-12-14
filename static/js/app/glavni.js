@@ -8457,7 +8457,15 @@ function _fotoOpisPostavi(ts, opis) {
 }
 // Brzi izbor uz slobodan tekst (v4.8.1): najčešće primjedbe sa terena jednim dodirom, a može ih biti
 // i više odjednom. Konačan opis = izabrano (po redu iz liste) + slobodan tekst, odvojeno zarezom.
-const _FOTO_OPIS_BRZI = ['Loš šumski red', 'Silazak sa vlake', 'Sanitar', 'Bezdana', 'Bespravna sječa'];
+const _FOTO_OPIS_BRZI = ['Loš šumski red', 'Silazak sa vlake', 'Sanitar', 'Bezdana', 'Bespravna sječa', 'Visok panj'];
+// Nacrt opisa (v5.5.9): ako korisnik zatvori prozor bez čuvanja, tekst ostaje za ISTU sliku pri sljedećem otvaranju.
+const _FOTO_OPIS_NACRT_KEY = 'tvlake_foto_opis_nacrt_v1';
+function _fotoOpisNacrt(ts) {
+  try { const n = JSON.parse(localStorage.getItem(_FOTO_OPIS_NACRT_KEY) || 'null'); return n && n.ts === ts ? _fotoOpisNormalizuj(n.opis) : ''; } catch (e) { return ''; }
+}
+function _fotoOpisNacrtSpremi(ts, opis) {
+  try { if (opis) localStorage.setItem(_FOTO_OPIS_NACRT_KEY, JSON.stringify({ ts, opis })); else localStorage.removeItem(_FOTO_OPIS_NACRT_KEY); } catch (e) {}
+}
 function _fotoOpisSastavi(izabrani, tekst) {
   const sel = _FOTO_OPIS_BRZI.filter(x => (izabrani || []).includes(x));
   const t = _fotoOpisNormalizuj(tekst);
@@ -8477,12 +8485,14 @@ function _fotoOpisRastavi(opis) {
 function _fotoOpisPitaj(ts, staro) {
   return new Promise(res => {
     const old = document.getElementById('fop-bg'); if (old) old.remove();
-    const r = _fotoOpisRastavi(staro), izabrani = new Set(r.izabrani);
+    const r = _fotoOpisRastavi(staro || _fotoOpisNacrt(ts)), izabrani = new Set(r.izabrani);
     const bg = document.createElement('div'); bg.id = 'fop-bg'; bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-modal', 'true');
+    const fk = _locFotos.find(x => x.ts === ts);
     bg.innerHTML = '<div class="fop-sh"><div class="fop-h"><b>📝 Opis fotografije</b><small>Izaberi i/ili napiši — može više izbora</small></div>' +
+      (fk && fk.thumb ? '<img class="fop-th" alt="" src="' + _escHtml(fk.thumb) + '">' : '') +
       '<div class="fop-brzi">' + _FOTO_OPIS_BRZI.map(t => '<button type="button" data-t="' + _escHtml(t) + '" aria-pressed="' + izabrani.has(t) + '">' + _escHtml(t) + '</button>').join('') + '</div>' +
       '<textarea id="fop-tekst" maxlength="' + _FOTO_OPIS_MAX + '" rows="3" placeholder="Ili napiši svoj opis (npr. vrsta, prečnik, šteta)…">' + _escHtml(r.tekst) + '</textarea>' +
-      '<div class="fop-pre" id="fop-pre"></div>' +
+      '<div class="fop-lbl">Kolega će uz sliku vidjeti:</div><div class="fop-pre" id="fop-pre"></div>' +
       '<button type="button" class="fop-pos">📤 Sačuvaj i pošalji kolegi</button>' +
       '<div class="fop-akc"><button type="button" class="fop-odu">Odustani</button><button type="button" class="fop-sac pri">Sačuvaj</button></div></div>';
     document.body.appendChild(bg);
@@ -8490,9 +8500,10 @@ function _fotoOpisPitaj(ts, staro) {
     const osvj = () => {
       const o = _fotoOpisSastavi([...izabrani], ta.value);
       pre.textContent = o ? '→ ' + o : 'Bez opisa';
+      if (!staro) _fotoOpisNacrtSpremi(ts, o);
       bg.querySelectorAll('.fop-brzi button').forEach(b => b.setAttribute('aria-pressed', String(izabrani.has(b.dataset.t))));
     };
-    const kraj = v => { bg.remove(); res(v); };
+    const kraj = v => { bg.remove(); if (v) _fotoOpisNacrtSpremi(ts, ''); res(v); };
     bg.querySelector('.fop-brzi').addEventListener('click', e => {
       const b = e.target.closest('button[data-t]'); if (!b) return;
       izabrani.has(b.dataset.t) ? izabrani.delete(b.dataset.t) : izabrani.add(b.dataset.t); osvj();
@@ -8560,9 +8571,9 @@ function _setupFotoPopup(m, idx, la, lo, ts, full, isOwn, shared) {
   m.bindPopup(() => {
     const op = opisSad();
     return `<div style="min-width:200px;max-width:256px;color:#1e293b;">
+      ${op ? `<div class="foto-opis foto-opis-naslov">${_escHtml(op)}</div>` : ''}
       <img src="${full}" style="width:100%;border-radius:6px;margin-bottom:5px;display:block;cursor:zoom-in;"
         onclick="openFotoFullscreen(${fkey},${!isOwn})">
-      ${op ? `<div class="foto-opis">${_escHtml(op)}</div>` : ''}
       <div style="font-size:10px;color:#64748b;margin-bottom:5px;">${dt} · ${meta}</div>
       <div style="display:flex;gap:4px;flex-wrap:wrap;">${expandBtn}${actionBtns}</div>
     </div>`;
@@ -8580,7 +8591,8 @@ async function openFotoFullscreen(tsKey, isShared) {
   const current=()=>epoch===_fotoFullscreenEpoch&&sbUser?.id===owner&&(isShared?_sharedFotos:_locFotos).includes(f);
   map.closePopup();
   const dt=new Date(f.ts).toLocaleString('hr',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
-  document.getElementById('foto-fullscreen-meta').textContent=(f.opis?f.opis+' — ':'')+`${dt} · ${f.la.toFixed(5)}, ${f.lo.toFixed(5)}`;
+  document.getElementById('foto-fullscreen-meta').textContent=`${dt} · ${f.la.toFixed(5)}, ${f.lo.toFixed(5)}`;
+  _fotoFullOpis(f.opis);
   document.getElementById('foto-fullscreen').style.display='flex';
   const img=document.getElementById('foto-fullscreen-img');img.src=f.full||f.thumb;
   _fotoFullSrc=f.full||f.thumb;_fotoFullIme='Fotografija '+dt;
@@ -8600,6 +8612,7 @@ async function openFotoFullscreen(tsKey, isShared) {
 }
 function closeFotoFullscreen() {
   ++_fotoFullscreenEpoch;
+  try { _fotoFullOpis(''); } catch (e) {}
   document.getElementById('foto-fullscreen').style.display='none';
   document.getElementById('foto-fullscreen-img').src='';
   document.getElementById('foto-fullscreen').classList.remove('zum');_fotoFullSrc='';_fotoFullObrisi=null;if(typeof _fotoFullReset==='function')_fotoFullReset();
@@ -23531,16 +23544,23 @@ function _kmlFotoSloj(k) {
   }
   if (kaoTacke || !map.hasLayer(k.grp)) map.removeLayer(k._fotoGrp); else k._fotoGrp.addTo(map);
 }
+// Opis fotografije se vidi tek kad se slika otvori preko cijelog ekrana (v5.5.9): iznad slike, kao istaknut red.
+function _fotoFullOpis(opis) {
+  const el = document.getElementById('foto-fullscreen-opis'); if (!el) return;
+  const o = _fotoOpisNormalizuj(opis);
+  el.textContent = o; el.hidden = !o;
+}
 // Slika preko cijelog ekrana (zajedničko za vlastite i primljene fotografije).
 let _fotoFullSrc = '', _fotoFullIme = '';
 let _fotoFullObrisi = null;
-function _fotoPrikaziSrc(src, meta, obrisi) {
+function _fotoPrikaziSrc(src, meta, obrisi, opis) {
   if (!src) return;
   try { map.closePopup(); } catch (e) {}
   ++_fotoFullscreenEpoch;
   _fotoFullSrc = src; _fotoFullIme = String(meta || 'Slika'); _fotoFullObrisi = typeof obrisi === 'function' ? obrisi : null;
   const ov = document.getElementById('foto-fullscreen'); if (!ov) return;
   document.getElementById('foto-fullscreen-meta').textContent = _fotoFullIme;
+  _fotoFullOpis(opis);
   document.getElementById('foto-fullscreen-img').src = src;
   _fotoFullZoomInit(); _fotoFullReset();
   _fotoFullAkcije();
@@ -39644,7 +39664,10 @@ function _primljeniObavijesti(novi) {
     : novi.length === 1 ? '„' + novi[0].naziv + '“ od ' + novi[0].odIme : novi.length + ' nova podatka od kolega';
   const poruke = novi.filter(x => x.poruka != null);
   const otvorenoPoruke = !!document.getElementById('primljeni-panel') && _primTab === 'm';
+  const fotke = novi.filter(x => x.foto), fotoKartica = fotke.length > 0 && !document.getElementById('primljeni-panel');
+  if (fotoKartica) { try { fotke.forEach(_fotoPopup); } catch (e) {} }
   if (poruke.length && !otvorenoPoruke) { try { poruke.forEach(_porukaPopup); } catch (e) {} }
+  else if (fotoKartica && fotke.length === novi.length) { /* kartica je dovoljna, bez dodatnog toasta */ }
   else { try { showToast((por ? '✉ Poruka — ' : '📥 Primljeno: ') + txt); } catch (e) {} }
   try { if (document.visibilityState !== 'visible' && window.AndroidNotif && typeof AndroidNotif.show === 'function') AndroidNotif.show(por ? '✉ Nova poruka' : '📥 Primljeni podaci', txt); } catch (e) {}
   try { if (navigator.vibrate) navigator.vibrate(150); } catch (e) {}
@@ -39680,6 +39703,37 @@ function _porukaPopup(x) {
   const odg = k.querySelector('.por-odg');
   if (odg) odg.addEventListener('click', () => { vidjeno(); skini(); porukaNova(x.od, x.odIme || ''); });
   k.querySelector('.por-otv').addEventListener('click', () => { skini(); primljeniOtvori('m'); });
+  box.insertBefore(k, box.firstChild);
+  while (box.children.length > _POR_POP_MAX) box.lastChild.remove();
+}
+// Fotografija u primljenom KML-u (v5.5.9): slika (data: URI), opis, vrijeme, odjel i položaj. U listi se čuva samo
+// sličica; puna slika i opis se čitaju iz sačuvanog KML-a tek kad primalac otvori fotografiju.
+function _primFotoIzKml(kml) {
+  const s = String(kml || '');
+  const m = /<img src="(data:image\/[a-z+.-]+;base64,[A-Za-z0-9+\/=]+)"/.exec(s);
+  if (!m) return null;
+  const pod = n => { const r = new RegExp('<Data name="' + n + '"><value>([\\s\\S]*?)<\\/value><\\/Data>').exec(s); return r ? _porukaXmlTekst(r[1]) : ''; };
+  const p = /<Point><coordinates>\s*(-?[\d.]+),(-?[\d.]+)/.exec(s);
+  return { slika: m[1], opis: _fotoOpisNormalizuj(pod('Opis')), vrijeme: pod('Vrijeme'), odjel: pod('Odjel'),
+    la: p ? Number(p[2]) : NaN, lo: p ? Number(p[1]) : NaN };
+}
+async function _primFotoThumb(slika) {
+  try { const b = await (await fetch(slika)).blob(); return (await _resizeImgVise(b, [[96, 0.7]]))[0] || ''; } catch (e) { return ''; }
+}
+// Nova fotografija se pojavljuje kao kartica pri vrhu (isti kontejner kao poruke): sličica, pošiljalac, "Otvori" i X.
+// Opis se NAMJERNO ne ispisuje ovdje — vidi se tek kad se slika otvori.
+function _fotoPopup(x) {
+  if (!x) return;
+  let box = document.getElementById('por-pop-box');
+  if (!box) { box = document.createElement('div'); box.id = 'por-pop-box'; box.setAttribute('aria-live', 'polite'); document.body.appendChild(box); }
+  const k = document.createElement('div'); k.className = 'por-pop por-pop-foto'; k.setAttribute('role', 'alert'); k.dataset.id = x.id || '';
+  const th = x.foto && x.foto.thumb ? '<img class="prm-th-pop" alt="" src="' + _escHtml(x.foto.thumb) + '">' : '<div class="prm-av" style="background:' + _escHtml(_primBojaOd(x.od)) + '">📷</div>';
+  k.innerHTML = th + '<div class="por-pop-b"><b>' + _escHtml(x.odIme || 'Kolega') + '</b><p>📷 Nova fotografija</p>' +
+    '<div class="por-pop-a"><button type="button" class="pri por-otv">🖼 Otvori</button></div></div>' +
+    '<button type="button" class="por-pop-x" aria-label="Zatvori obavijest">✕</button>';
+  const skini = () => { k.remove(); if (!box.children.length) box.remove(); };
+  k.querySelector('.por-pop-x').addEventListener('click', skini);
+  k.querySelector('.por-otv').addEventListener('click', () => { skini(); _primFotoOtvori(x.id); });
   box.insertBefore(k, box.firstChild);
   while (box.children.length > _POR_POP_MAX) box.lastChild.remove();
 }
@@ -39747,6 +39801,9 @@ async function _primljeniSnimiLokalno(lista, id, vrsta, naziv, odId, odIme, t, s
   if (!(await _kmlcSave('primljeno:' + id, sadrzaj))) { _primLog('lokalni upis', false, 0, 'IndexedDB upis nije uspio (memorija?)', Math.round(sadrzaj.length / 1024)); return null; }
   const stavka = { id, vrsta, naziv: String(naziv || 'Podatak').slice(0, 120), od: odId, odIme: odIme || 'Kolega', t, kb: Math.round(sadrzaj.length / 1024), vidjeno: false };
   if (_porukaJe(stavka)) { const p = _porukaIzKml(sadrzaj); if (p) { stavka.poruka = p.tekst; if (p.lok) stavka.lok = p.lok; } }
+  else if (vrsta === 'kml' && /^Foto /.test(stavka.naziv)) {
+    try { const f = _primFotoIzKml(sadrzaj); if (f) stavka.foto = { thumb: await _primFotoThumb(f.slika) }; } catch (e) {}
+  }
   lista.unshift(stavka);
   if (!_primljeniSpremi(lista)) { lista.shift(); try { await _kmlcDelete('primljeno:' + id); } catch (e) {} _primLog('lokalni upis', false, 0, 'Lista nije sačuvana (localStorage pun)', stavka.kb); return null; }
   _primLog('lokalni upis', true, 0, stavka.naziv, stavka.kb);
@@ -40191,12 +40248,13 @@ function _primRedHtml(x, sad) {
       '<button type="button" class="pri" onclick="azurirajAplikaciju()">⬇ Ažuriraj</button>' +
       '<button type="button" class="opa" onclick="_primljeniObrisi(\'' + id + '\')">Obriši</button></div></div>';
   }
-  const foto = /^Foto /.test(String(x.naziv || ''));
-  const ikona = foto ? '📷' : (_PRIM_IKONA[x.vrsta] || '🗺'), vrsta = foto ? 'Fotografija' : (_PRIM_VRSTA_TXT[x.vrsta] || 'Fajl');
-  return '<div class="prm-red prm-v-' + (foto ? 'foto' : _escHtml(x.vrsta || 'kml')) + (!x.vidjeno ? ' novo' : '') + '"><div class="prm-ico">' + ikona + '</div><div class="prm-info"><b>' + _escHtml(x.naziv) + '</b>' +
+  const foto = !!x.foto || /^Foto /.test(String(x.naziv || ''));
+  const th = x.foto && x.foto.thumb ? '<img class="prm-th" alt="" src="' + _escHtml(x.foto.thumb) + '">' : '';
+  const ikona = foto ? (th || '📷') : (_PRIM_IKONA[x.vrsta] || '🗺'), vrsta = foto ? 'Fotografija' : (_PRIM_VRSTA_TXT[x.vrsta] || 'Fajl');
+  return '<div class="prm-red prm-v-' + (foto ? 'foto' : _escHtml(x.vrsta || 'kml')) + (!x.vidjeno ? ' novo' : '') + '"><div class="prm-ico"' + (foto ? ' onclick="_primFotoOtvori(\'' + id + '\')"' : '') + '>' + ikona + '</div><div class="prm-info"><b>' + _escHtml(x.naziv) + '</b>' +
     '<small>' + vrsta + ' · od ' + _escHtml(x.odIme) + ' · ' + _dozStarost(sad - x.t) + ' · ' + x.kb + ' KB</small></div>' + novo + '<div class="prm-akcije">' +
-    '<button type="button" class="pri" onclick="_primljeniNaKarti(\'' + id + '\')">🗺 Na karti</button>' +
-    '<button type="button" onclick="_primljeniPreimenuj(\'' + id + '\')">✎ Naziv</button>' +
+    (foto ? '<button type="button" class="pri" onclick="_primFotoOtvori(\'' + id + '\')">🖼 Otvori</button><button type="button" onclick="_primljeniNaKarti(\'' + id + '\')">🗺 Na karti</button>'
+      : '<button type="button" class="pri" onclick="_primljeniNaKarti(\'' + id + '\')">🗺 Na karti</button><button type="button" onclick="_primljeniPreimenuj(\'' + id + '\')">✎ Naziv</button>') +
     '<button type="button" onclick="_primljeniDalje(\'' + id + '\')">↪ Dalje</button>' +
     '<button type="button" class="opa" onclick="_primljeniObrisi(\'' + id + '\')" aria-label="Obriši">🗑</button></div></div>';
 }
@@ -40772,6 +40830,16 @@ async function _porukeObrisiSve() {
   for (const x of por) { try { await _kmlcDelete('primljeno:' + x.id); } catch (e) {} }
   _primljeniSpremi(sve.filter(x => !_porukaJe(x)));
   _primljeniBadge(); _primljeniRender();
+}
+async function _primFotoOtvori(id) {
+  const lista = _primljeniUcitaj(), x = lista.find(a => a.id === id);
+  if (!x) return;
+  const kml = await _kmlcGet('primljeno:' + id);
+  const f = typeof kml === 'string' ? _primFotoIzKml(kml) : null;
+  if (!f) { showToast('Fotografija nije pronađena na telefonu'); return; }
+  if (!x.vidjeno) { x.vidjeno = true; _primljeniSpremi(lista); try { _primljeniBadge(); } catch (e) {} }
+  const meta = [x.odIme ? 'od ' + x.odIme : '', f.vrijeme, f.odjel ? 'odjel ' + f.odjel : ''].filter(Boolean).join(' · ');
+  _fotoPrikaziSrc(f.slika, meta || x.naziv, null, f.opis);
 }
 async function _primljeniNaKarti(id) {
   const lista = _primljeniUcitaj(), x = lista.find(a => a.id === id);
