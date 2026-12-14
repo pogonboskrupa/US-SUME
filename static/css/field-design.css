@@ -2731,3 +2731,11 @@ html[data-field-theme=day] #primljeni-panel .prm-por.moja.odl.st-nepoznato .prm-
 html[data-field-theme=day] #primljeni-panel .prm-por.moja.odl.st-nepoznato .prm-por-f small,html[data-field-theme=day] #primljeni-panel .prm-por.moja.odl.st-greska .prm-por-f small{color:#991b1b}
 html[data-field-theme=day] #primljeni-panel .prm-odabir-bar .prm-odb-x{color:#b91c1c;border-color:#fca5a5}
 html[data-field-theme=day] #primljeni-panel .prm-chk{color:#fff}
+
+/* Primljeni podaci — status isporuke i pristupačnost (v5.6.2) */
+#primljeni-panel .prm-isp{color:#4ade80;font-weight:700}
+html[data-field-theme=day] #primljeni-panel .prm-isp{color:#15803d}
+#primljeni-panel .prm-jos{border-style:solid;margin-top:6px}
+#primljeni-panel .prm-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#primljeni-panel .prm-x{font-size:18px;font-weight:800}
+#primljeni-panel .prm-tabovi button:focus-visible,#primljeni-panel .prm-razg:focus-visible,#primljeni-panel .prm-red.prm-odb:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}

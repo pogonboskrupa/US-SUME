@@ -50,7 +50,7 @@ async def main():
                 {id:'f2', vrsta:'kml', naziv:'Foto 18.11.26 10:15 · odjel 42', od:'k2', odIme:'Edin Edić', t:sad-86400000, kb:310, vidjeno:true},
                 {id:'f3', vrsta:'poligon', naziv:'Izmjerena površina sječe', od:'k2', odIme:'Edin Edić', t:sad-2*86400000, kb:3, vidjeno:true}];
               localStorage.setItem('tvlake_primljeni_v1:' + uid, JSON.stringify(l));
-              localStorage.setItem('tvlake_poslani_v1:' + uid, JSON.stringify([{t:sad-60000, vrsta:'kml', naziv:'✉ Gdje si?', kome:'Ana Anić'},{t:sad-3600000, vrsta:'trag', naziv:'Trag jutro', kome:'Edin Edić'}]));
+              localStorage.setItem('tvlake_poslani_v1:' + uid, JSON.stringify([{t:sad-60000, vrsta:'kml', naziv:'✉ Gdje si?', kome:'Ana Anić', ids:['k1'], imena:['Ana Anić'], srv:['s9'], prim:['s9']},{t:sad-3600000, vrsta:'trag', naziv:'Trag jutro', kome:'Edin Edić'}]));
               localStorage.setItem('tvlake_kontakti_v1:' + uid, JSON.stringify([{id:'k1', ime:'Ana Anić', sumarija:'Krupa'},{id:'k2', ime:'Edin Edić', sumarija:'Cazin'}]));
               localStorage.setItem('tvlake_odlazno_v1:' + uid, JSON.stringify([
                 {oid:'o1', t:sad-30000, vrsta:'kml', naziv:'✉ Krećem sad', kome:{id:'k1', ime:'Ana Anić'}, meta:{tekst:'Krećem sad prema rampi'}, status:'ceka', razlog:'nema veze', kb:1},
@@ -83,6 +83,12 @@ async def main():
                     st = await page.evaluate("[...document.querySelectorAll('#primljeni-panel .prm-odl-st')].map(x=>x.textContent).join('|')")
                     assert 'čeka signal' in st and 'nije potvrđeno' in st, st
                     assert await page.locator('#primljeni-panel .prm-odl button', has_text='Pošalji ponovo').count() == 1
+                    assert 'primljeno' in await page.evaluate("document.querySelector('#primljeni-panel .prm-isp').textContent")
+                    # tastatura: strelica desno sa kartice Poslano prelazi na Kolege
+                    await page.focus('#prm-tab-s'); await page.keyboard.press('ArrowRight')
+                    assert await page.evaluate("document.activeElement.id") == 'prm-tab-k'
+                    await page.evaluate("_primTabPostavi('s')")
+                    assert await page.evaluate("document.querySelector('#primljeni-panel .prm-x').getAttribute('aria-label')") == 'Zatvori primljene podatke'
                 if OUT:
                     await page.screenshot(path=f'{OUT}/prm-{tema}-{tab}.png')
             # Razgovor: moja poruka desno, primljena lijevo, pisanje dolje, bez horizontalnog skrola
@@ -96,6 +102,7 @@ async def main():
                 salji: el.querySelector('#prm-pisi-salji').disabled }; }""")
             assert r['over'] <= 1, r
             assert 'Gdje si' in (r['mojaTxt'] or ''), r
+            assert 'primljeno' in (r['mojaTxt'] or ''), ('status isporuke u oblačiću', r)
             assert 'rampe na ulazu' in (r['tudTxt'] or ''), r
             assert r['mojaDesno'], ('moja poruka desno', r)
             assert not r['mete'], ('premale mete u razgovoru', r)
