@@ -52,6 +52,9 @@ async def main():
               localStorage.setItem('tvlake_primljeni_v1:' + uid, JSON.stringify(l));
               localStorage.setItem('tvlake_poslani_v1:' + uid, JSON.stringify([{t:sad-60000, vrsta:'kml', naziv:'✉ Gdje si?', kome:'Ana Anić'},{t:sad-3600000, vrsta:'trag', naziv:'Trag jutro', kome:'Edin Edić'}]));
               localStorage.setItem('tvlake_kontakti_v1:' + uid, JSON.stringify([{id:'k1', ime:'Ana Anić', sumarija:'Krupa'},{id:'k2', ime:'Edin Edić', sumarija:'Cazin'}]));
+              localStorage.setItem('tvlake_odlazno_v1:' + uid, JSON.stringify([
+                {oid:'o1', t:sad-30000, vrsta:'kml', naziv:'✉ Krećem sad', kome:{id:'k1', ime:'Ana Anić'}, meta:{tekst:'Krećem sad prema rampi'}, status:'ceka', razlog:'nema veze', kb:1},
+                {oid:'o2', t:sad-20000, vrsta:'trag', naziv:'Trag popodne', kome:{id:'k2', ime:'Edin Edić'}, meta:null, status:'nepoznato', razlog:'timeout', kb:40}]));
               primljeniOtvori();
             }""", UID)
             await page.wait_for_selector('#primljeni-panel .prm-tabovi')
@@ -69,12 +72,17 @@ async def main():
                     # v5.6.0: lista razgovora (primljeno + moje poslano spojeno po kolegi)
                     assert await page.locator('#primljeni-panel .prm-razg').count() == 1, 'jedan razgovor (Ana)'
                     isj = await page.evaluate("document.querySelector('#primljeni-panel .prm-razg small').textContent")
-                    assert isj.startswith('Ti: Gdje si'), ('isječak je zadnja poruka (moja)', isj)
+                    assert isj.startswith('Ti: Krećem sad'), ('isječak je zadnja poruka (moja, iz reda za slanje)', isj)
                     assert await page.evaluate("document.querySelectorAll('#primljeni-panel .prm-razg.nepr').length") == 1
                     nep = await page.evaluate("JSON.parse(localStorage.getItem('tvlake_primljeni_v1:' + '11111111-1111-4111-8111-111111111111')).find(x=>x.id==='m1').vidjeno")
                     assert nep is False, 'lista razgovora ne označava poruku viđenom'
                 if tab == 'p':
                     assert await page.locator('#primljeni-panel .prm-red').count() == 3, 'poruke nisu među fajlovima'
+                if tab == 's':
+                    assert await page.locator('#primljeni-panel .prm-odl').count() == 2, 'red za slanje u Poslano'
+                    st = await page.evaluate("[...document.querySelectorAll('#primljeni-panel .prm-odl-st')].map(x=>x.textContent).join('|')")
+                    assert 'čeka signal' in st and 'nije potvrđeno' in st, st
+                    assert await page.locator('#primljeni-panel .prm-odl button', has_text='Pošalji ponovo').count() == 1
                 if OUT:
                     await page.screenshot(path=f'{OUT}/prm-{tema}-{tab}.png')
             # Razgovor: moja poruka desno, primljena lijevo, pisanje dolje, bez horizontalnog skrola
@@ -92,6 +100,8 @@ async def main():
             assert r['mojaDesno'], ('moja poruka desno', r)
             assert not r['mete'], ('premale mete u razgovoru', r)
             assert r['salji'], 'Pošalji ugašen dok je prazno'
+            odl = await page.evaluate("(()=>{const b=document.querySelector('#primljeni-panel .prm-por.odl');return b&&b.textContent})()")
+            assert odl and 'Krećem sad prema rampi' in odl and 'čeka signal' in odl, odl
             assert await page.locator('#primljeni-panel .prm-por-a button', has_text='Lokacija').count() == 1
             assert await page.evaluate("JSON.parse(localStorage.getItem('tvlake_primljeni_v1:' + '11111111-1111-4111-8111-111111111111')).find(x=>x.id==='m1').vidjeno") is True, 'otvoren razgovor označava viđeno'
             await page.fill('#prm-pisi-tekst', 'Nacrt za Anu')
@@ -99,6 +109,17 @@ async def main():
             if OUT:
                 await page.screenshot(path=f'{OUT}/prm-{tema}-razgovor.png')
             await page.evaluate("_primRazgovorZatvori()")
+            # Fajlovi: način odabira
+            await page.evaluate("_primTabPostavi('p')")
+            await page.click('#primljeni-panel .prm-odb-btn')
+            await page.click('#primljeni-panel .prm-red.prm-odb >> nth=0')
+            b2 = await page.evaluate("""() => { const el = document.getElementById('primljeni-panel'), bar = el.querySelector('.prm-odabir-bar');
+              return { izb: el.querySelectorAll('.prm-red.izb').length, bar: bar && bar.textContent, over: el.querySelector('.prm-body').scrollWidth - el.querySelector('.prm-body').clientWidth,
+                mete: [...bar.querySelectorAll('button')].filter(x => x.getBoundingClientRect().height < 40).length }; }""")
+            assert b2['izb'] == 1 and '1 odabrano' in b2['bar'] and 'Obriši (1)' in b2['bar'] and b2['over'] <= 1 and not b2['mete'], b2
+            if OUT:
+                await page.screenshot(path=f'{OUT}/prm-{tema}-odabir.png')
+            await page.evaluate("_primOdabirUkljuci(false); _primTabPostavi('m')")
             assert await page.locator('#primljeni-panel .prm-razg').count() == 1
             await page.evaluate("porukaNova('k1','Ana Anić')")
             assert await page.evaluate("document.querySelector('#por-tekst').value") == 'Nacrt za Anu', 'modal i razgovor dijele nacrt po kolegi'
