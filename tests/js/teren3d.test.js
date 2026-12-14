@@ -7,6 +7,9 @@ assert(bb.n > 43.01 && bb.s < 43.0 && d.nx * d.ny <= 64000 && d.nx >= 2);
 assert(T.uPoligonu(43.005, 16.005, ring) && !T.uPoligonu(43.02, 16.005, ring));
 const h = new Float32Array([NaN, 5, 7, 9]); assert(T.popuniRupe(h) && h[0] === 5);
 assert(!T.popuniRupe(new Float32Array([NaN, NaN])));
+{ // rupa se puni iz susjeda, ne minimumom (v5.5.8)
+  const g = new Float32Array([100, 110, 120, NaN, NaN, NaN, 300, 310, 320]); assert(T.popuniRupe(g, 3));
+  assert(g[3] > 150 && g[4] > 150 && g[5] > 150, 'rupe nisu ravna ploca na minimumu: ' + [g[3], g[4], g[5]]); }
 // nagib: padina 10 m na 30 m ⇒ ~33 %
 const nag = T.nagibi(new Float32Array([0, 10, 0, 10]), 2, 2, 30, 30); assert(Math.abs(nag[0] - 33.3) < 1);
 const n = T.normale(new Float32Array([0, 0, 0, 0]), 2, 2, 10, 10, 2); assert(Math.abs(n[1] - 1) < 1e-6);

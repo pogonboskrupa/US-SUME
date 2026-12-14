@@ -34,10 +34,31 @@
     return u;
   }
   // Rupe (NaN) se pune minimumom; false ako nema nijedne visine.
-  function popuniRupe(h) {
+  // Sa širinom mreže (w) rupe se popunjavaju iz susjeda (širenje od poznatih visina), da neučitana pločica ne
+  // ostavi ravnu ploču na najnižoj visini; bez w pada na minimum. Vraća false ako nema nijedne visine.
+  function popuniRupe(h, w) {
     let mn = Infinity;
     for (const v of h) if (Number.isFinite(v) && v < mn) mn = v;
     if (mn === Infinity) return false;
+    if (w > 1) {
+      const H = h.length / w;
+      for (let kor = 0; kor < w + H; kor++) {
+        const nov = []; let rupa = 0;
+        for (let i = 0; i < h.length; i++) {
+          if (Number.isFinite(h[i])) continue;
+          rupa++;
+          const x = i % w, y = (i - x) / w; let z = 0, n = 0;
+          for (const [a, b] of [[x - 1, y], [x + 1, y], [x, y - 1], [x, y + 1]]) {
+            if (a < 0 || b < 0 || a >= w || b >= H) continue;
+            const v = h[b * w + a]; if (Number.isFinite(v)) { z += v; n++; }
+          }
+          if (n) nov.push([i, z / n]);
+        }
+        if (!rupa) return true;
+        if (!nov.length) break;
+        for (const [i, v] of nov) h[i] = v;
+      }
+    }
     for (let i = 0; i < h.length; i++) if (!Number.isFinite(h[i])) h[i] = mn;
     return true;
   }
@@ -396,16 +417,19 @@
   let _terKes = new Map();
   async function terPlocica(z, tx, ty) {
     const k = z + '/' + tx + '/' + ty;
-    if (!_terKes.has(k)) {
-      _terKes.set(k, (async () => {
+    if (_terKes.has(k)) { const r = await _terKes.get(k); if (r) return r; _terKes.delete(k); }
+    // neuspjeh se NE kešira (ranije je null ostajao zauvijek pa dio terena ispadao ravan); do 3 pokušaja
+    for (let p = 0; p < 3; p++) {
+      const r = await (async () => {
         const get = root._getTerrariumTile, dek = root._terrariumDecodeTile;
         if (typeof get !== 'function' || typeof dek !== 'function') return null;
         const b = await get(z, tx, ty); if (!b) return null;
         const v = dek(b); if (b.close) b.close(); return v;
-      })().catch(() => null));
-      if (_terKes.size > 120) _terKes.delete(_terKes.keys().next().value);
+      })().catch(() => null);
+      if (r) { _terKes.set(k, Promise.resolve(r)); if (_terKes.size > 120) _terKes.delete(_terKes.keys().next().value); return r; }
+      if (p < 2) await new Promise(f => setTimeout(f, 400 * (p + 1)));
     }
-    return _terKes.get(k);
+    return null;
   }
   let _vlastitiDem = null;
   function vlastitiVisina(v, la, lo) {
@@ -465,6 +489,7 @@
       }
       brojac.z = z;
     }
+    brojac.rupe = h.reduce((a, v) => a + (Number.isFinite(v) ? 0 : 1), 0);
     if (napredak) napredak(1);
     return { h, brojac };
   }
@@ -1004,7 +1029,8 @@
     try { const r = await ucitajH(); hSir = r.h; demInfo = r.brojac; }
     catch (e) { if (_otvoren) { showToast('⚠ 3D: ' + e.message); zatvori(); } return; }
     if (!_otvoren || _otvoren.el !== el) return;
-    if (!popuniRupe(hSir)) { showToast('⚠ Nema visinskih podataka za ovo područje (treba internet)'); zatvori(); return; }
+    if (!popuniRupe(hSir, d.nx)) { showToast('⚠ Nema visinskih podataka za ovo područje (treba internet)'); zatvori(); return; }
+    if (demInfo && demInfo.rupe > 0) showToast('⚠ ' + Math.round(100 * demInfo.rupe / hSir.length) + ' % visina nije učitano (veza) — dio terena je procjena. Otvori ponovo kad ima signala.');
     h = S.glad > 0 ? glatkiReljef(hSir, d.nx, d.ny, S.glad) : hSir;
     nag = nagibiZajednicki(hSir, d.nx, d.ny, d.dx, d.dy, nagInfo);
     pr.st.z = S.z; pr.st.sjena = S.sjena ? 1 : 0;
@@ -1246,7 +1272,7 @@
     let reloadT = 0;
     async function ponovoVisine() {
       const id = ++reloadT; info('Učitavam visine…'); el.querySelector('#t3-info').classList.remove('blijedi');
-      try { const r = await ucitajH(); if (id !== reloadT || !_otvoren || _otvoren.el !== el) return; hSir = r.h; demInfo = r.brojac; if (!popuniRupe(hSir)) { showToast('⚠ Nema visina iz tog izvora'); return; } }
+      try { const r = await ucitajH(); if (id !== reloadT || !_otvoren || _otvoren.el !== el) return; hSir = r.h; demInfo = r.brojac; if (!popuniRupe(hSir, d.nx)) { showToast('⚠ Nema visina iz tog izvora'); return; } }
       catch (e) { showToast('⚠ ' + e.message); return; }
       primijeniReljef(); demStatus(); info('Visine učitane'); setTimeout(() => { const i = el.querySelector('#t3-info'); if (i) i.classList.add('blijedi'); }, 2500);
     }
