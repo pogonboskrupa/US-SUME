@@ -2806,3 +2806,15 @@ html[data-field-theme=day] .trp-seg button[aria-pressed=true]{background:#166534
 #foto-fullscreen .fz-odjel{position:relative;z-index:3;margin-top:8px;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid rgba(45,212,191,.6);background:rgba(20,184,166,.22);color:#fff;font:600 13px system-ui;cursor:pointer;max-width:92vw}
 #foto-fullscreen .fz-odjel[hidden]{display:none}
 #foto-fullscreen .fz-odjel[aria-pressed="true"]{background:#14b8a6;color:#04201c}
+
+/* Pošta: 5 kartica + galerija primljenih fotografija (v5.6.7) */
+#primljeni-panel .prm-tabovi{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:10px 8px 0}
+#primljeni-panel .prm-tabovi button{font-size:10.5px;padding:6px 1px;min-width:0}
+#primljeni-panel .prm-tabovi button .prm-tt{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#primljeni-panel .prm-gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+#primljeni-panel .prm-gal-c{position:relative;display:flex;flex-direction:column;gap:3px;padding:0;border:0;background:none;color:inherit;cursor:pointer;text-align:left;min-width:0}
+#primljeni-panel .prm-gal-c img,#primljeni-panel .prm-gal-ph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:flex;align-items:center;justify-content:center;background:#0b1220;font-size:28px;border:1px solid var(--field-border,#334155)}
+#primljeni-panel .prm-gal-c small{font-size:10.5px;color:var(--field-muted,#94a3b8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#primljeni-panel .prm-gal-c.nova::after{content:"";position:absolute;top:6px;right:6px;width:11px;height:11px;border-radius:50%;background:#22c55e;border:2px solid #fff}
+#primljeni-panel .prm-gal-c:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
+html[data-field-theme=day] #primljeni-panel .prm-gal-c img,html[data-field-theme=day] #primljeni-panel .prm-gal-ph{background:#e2e8f0}

@@ -11,7 +11,7 @@ const lista = [
   { id: 'a', naziv: 'Foto 1', foto: {} }, { id: 'k', naziv: 'trag.kml' }, { id: 'b', naziv: 'x', foto: {} }, { id: 'c', naziv: 'Foto 3' },
 ];
 const poz = [], toasts = [];
-const kod = '_fotoAlbumPrikazani=0;let _fotoAlbum={stavke:[],i:0};let _fotoAlbumPrikazani2;' + fn('_primFotoAlbum') + '\n' + fn('_primFotoOtvori', 'async ') + '\nreturn {_primFotoAlbum,_primFotoOtvori,set a(v){_fotoAlbum=v}};';
+const kod = '_fotoAlbumPrikazani=0;let _fotoAlbum={stavke:[],i:0};let _fotoAlbumPrikazani2;' + fn('_primJeFoto') + '\n' + fn('_primFotoAlbum') + '\n' + fn('_primFotoOtvori', 'async ') + '\nreturn {_primJeFoto,_primFotoAlbum,_primFotoOtvori,set a(v){_fotoAlbum=v}};';
 const m = new Function('_primljeniUcitaj', '_kmlcGet', '_primFotoIzKml', 'showToast', '_primljeniSpremi', '_primljeniBadge', '_fotoPrikaziSrc', '_fotoAlbumUI', 'var _fotoAlbumPrikazani=0;' + kod.replace('_fotoAlbumPrikazani=0;', ''))(
   () => lista, async id => (id === 'primljeno:b' ? null : '<kml>'), () => ({ slika: 's', opis: 'o' }), t => toasts.push(t), () => true, () => {}, (...a) => poz.push(a), () => {});
 const al = m._primFotoAlbum('b');

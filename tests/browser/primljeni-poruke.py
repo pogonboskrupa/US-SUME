@@ -60,13 +60,13 @@ async def main():
             await page.wait_for_selector('#primljeni-panel .prm-tabovi')
             sel = await page.evaluate("document.querySelector('#primljeni-panel .prm-tabovi [aria-selected=true]').textContent")
             assert 'Poruke' in sel, 'samo nepročitana poruka → otvara se na Porukama: ' + sel
-            for tab in ('m', 'p', 's', 'k'):
+            for tab in ('m', 'p', 'f', 's', 'k'):
                 await page.evaluate(f"_primTabPostavi('{tab}')")
                 m = await page.evaluate("""() => { const el = document.getElementById('primljeni-panel'), b = el.querySelector('.prm-body');
                   const sir = [...el.querySelectorAll('.prm-tabovi button')].map(x => x.getBoundingClientRect().width);
                   return { over: b.scrollWidth - b.clientWidth, page: document.documentElement.scrollWidth - innerWidth, sir, mete: [...el.querySelectorAll('button')].filter(x => x.offsetParent && x.getBoundingClientRect().height < 38).map(x => x.textContent.trim()).slice(0, 5) }; }""")
                 assert m['over'] <= 1 and m['page'] <= 1, (tema, tab, m)
-                assert min(m['sir']) > 70, ('kartice preuske', m['sir'])
+                assert min(m['sir']) > 58, ('kartice preuske', m['sir'])
                 assert not m['mete'], ('premale dodirne mete', tema, tab, m['mete'])
                 if tab == 'm':
                     # v5.6.0: lista razgovora (primljeno + moje poslano spojeno po kolegi)

@@ -22,5 +22,5 @@ const r=src.slice(src.indexOf("var _primTab"),src.indexOf('async function _priml
 assert(/_primTabPostavi/.test(src)&&/prm-tabovi/.test(src)&&/tabB\('s', '📤', 'Poslano'/.test(src));
 assert(/else if \(tab === 'p'\) \{[\s\S]*?Preuzmi šifrom[\s\S]*?\} else \{[\s\S]*?_poslaniObrisiSpisak/.test(r),'sadržaj je razdvojen po podtabu');
 assert(/oznaciVidjeno && tab === 'p'/.test(r),'fajlovi se označavaju viđenim samo na kartici Fajlovi; poruke tek u otvorenom razgovoru (v5.6.0)');
-assert(/_primTab = tab === 'm' \? 'm' : nep\.length && nep\.every\(_porukaJe\) \? 'm' : 'p';\s*_primljeniRender\(true\)/.test(src),'otvaranje panela počinje na Primljeno (Poruke samo kad čeka samo poruka)');
+assert(/_primTab = tab === 'm' \|\| tab === 'f' \? tab : nep\.length && nep\.every\(_porukaJe\) \? 'm' : nep\.length && nep\.every\(_primJeFoto\) \? 'f' : 'p';\s*_primljeniRender\(true\)/.test(src),'otvaranje panela počinje na Primljeno (Poruke samo kad čeka samo poruka)');
 console.log('OK odbaci + poslani spisak');

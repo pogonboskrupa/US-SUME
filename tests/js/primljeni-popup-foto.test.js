@@ -32,5 +32,5 @@ t('grupisanje po danima', () => {
   assert.strictEqual(sandbox(sad - 86400000 * 1.2, sad) === 'Jučer' || sandbox(sad - 86400000 * 1.2, sad) === 'Ove sedmice', true);
   assert.strictEqual(sandbox(sad - 86400000 * 30, sad), 'Ranije');
 });
-t('otvaranje panela na Porukama iz popupa', () => { assert(/primljeniOtvori\('m'\)/.test(fn('_porukaPopup')) && /tab === 'm' \? 'm'/.test(fn('primljeniOtvori'))); });
+t('otvaranje panela na Porukama iz popupa', () => { assert(/primljeniOtvori\('m'\)/.test(fn('_porukaPopup')) && /tab === 'm' \|\| tab === 'f' \? tab/.test(fn('primljeniOtvori'))); });
 console.log(n + ' testova');

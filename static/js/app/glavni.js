@@ -40024,8 +40024,8 @@ async function _kontaktiPozovi() {
     if (r.error) throw r.error;
     const kod = String(r.data);
     try { localStorage.setItem(_KONTAKTI_POZIV_KEY + (sbUser?.id || ''), String(Date.now() + 86400000)); } catch (e) {}
-    const txt = 'Dendro Map — poziv za dijeljenje. Kod: ' + kod + ' (važi 1 dan, može ga unijeti više kolega). U aplikaciji: Meni → Primljeni podaci → Kolege → Unesi kod koji sam dobio.';
-    const i = await _dlgActions('👥 Kod poziva: ' + kod + '\nIsti kod daj svim kolegama: unose ga u Meni → Primljeni podaci → Kolege. Važi 1 dan. Ko ga unese, vidi tebe i ti njega (oba smjera).', [
+    const txt = 'Dendro Map — poziv za dijeljenje. Kod: ' + kod + ' (važi 1 dan, može ga unijeti više kolega). U aplikaciji: Meni → Pošta → Kolege → Unesi kod koji sam dobio.';
+    const i = await _dlgActions('👥 Kod poziva: ' + kod + '\nIsti kod daj svim kolegama: unose ga u Meni → Pošta → Kolege. Važi 1 dan. Ko ga unese, vidi tebe i ti njega (oba smjera).', [
       { label: '📋 Kopiraj kod' }, { label: '📤 Podijeli porukom (Viber, WhatsApp…)' }, { label: 'Zatvori' }]);
     if (i === 0) { try { await navigator.clipboard.writeText(kod); showToast('📋 Kod kopiran: ' + kod); } catch (e) { showToast('Kod: ' + kod); } }
     else if (i === 1) {
@@ -40268,7 +40268,7 @@ function _primaocBiraj(lista, naziv, prikaziSumariju, grupe) {
 // Šifra za preuzimanje: velika, uz kopiranje i dijeljenje porukom.
 async function _sifraPrikazi(sifra, naziv) {
   const lijepa = sifra.length === 8 ? sifra.slice(0, 4) + ' ' + sifra.slice(4) : sifra;
-  const txt = 'Dendro Map — podatak „' + naziv + '“. Šifra za preuzimanje: ' + sifra + ' (važi 2 dana, može je preuzeti više ljudi). U aplikaciji: Meni → Primljeni podaci → Preuzmi šifrom.';
+  const txt = 'Dendro Map — podatak „' + naziv + '“. Šifra za preuzimanje: ' + sifra + ' (važi 2 dana, može je preuzeti više ljudi). U aplikaciji: Meni → Pošta → Preuzmi šifrom.';
   const i = await _dlgActions('🔑 Šifra: ' + lijepa + '\nVaži 2 dana i može je preuzeti više ljudi (cijela ekipa). Poslije isteka nestaje sa servera.', [
     { label: '📋 Kopiraj šifru' }, { label: '📤 Podijeli porukom (Viber, WhatsApp…)' }, { label: 'Zatvori' },
   ]);
@@ -40338,11 +40338,11 @@ const _PRIM_IKONA = { trag: '👣', poligon: '⬠', linija: '📏', kml: '🗺' 
 function primljeniOtvori(tab, razg) {
   try { if (typeof closeOznakePanel === 'function' && document.getElementById('oznake-panel')) closeOznakePanel(); } catch (e) {}
   let el = document.getElementById('primljeni-panel');
-  if (!el) { el = document.createElement('div'); el.id = 'primljeni-panel'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Primljeni podaci i poruke'); document.body.appendChild(el); }
+  if (!el) { el = document.createElement('div'); el.id = 'primljeni-panel'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-label', 'Pošta'); document.body.appendChild(el); }
   // Otvara se na Porukama kad čeka samo nepročitana poruka (bez novih fajlova).
   const nep = _primljeniUcitaj().filter(x => !x.vidjeno);
   _primRazg = razg ? { id: String(razg), ime: '' } : null;
-  _primTab = tab === 'm' ? 'm' : nep.length && nep.every(_porukaJe) ? 'm' : 'p';
+  _primTab = tab === 'm' || tab === 'f' ? tab : nep.length && nep.every(_porukaJe) ? 'm' : nep.length && nep.every(_primJeFoto) ? 'f' : 'p';
   _primljeniRender(true);
   _primljeniSync(true);
   try { _odlPokusaj().catch(() => {}); } catch (e) {}
@@ -40578,7 +40578,7 @@ function _primRedHtml(x, sad) {
   const id = _jsAttr(x.id), jeNovo = _primJeNovo(x), novo = jeNovo ? '<span class="prm-novo">NOVO</span>' : '';
   const odb = typeof _primOdabir !== 'undefined' && _primOdabir;
   if (odb) {
-    const izb = odb.has(x.id), f = !!x.foto || /^Foto /.test(String(x.naziv || ''));
+    const izb = odb.has(x.id), f = _primJeFoto(x);
     return '<div class="prm-red prm-odb prm-v-' + (f ? 'foto' : _escHtml(x.vrsta || 'kml')) + (izb ? ' izb' : '') + '" role="checkbox" aria-checked="' + izb + '" tabindex="0" onclick="_primOdaberi(\'' + id + '\')">' +
       '<span class="prm-ico prm-chk">' + (izb ? '✓' : '') + '</span><div class="prm-info"><b>' + _escHtml(x.naziv) + '</b><small>od ' + _escHtml(x.odIme) + ' · ' + _dozStarost(sad - x.t) + ' · ' + x.kb + ' KB</small></div>' + novo + '</div>';
   }
@@ -40588,7 +40588,7 @@ function _primRedHtml(x, sad) {
       '<button type="button" class="pri" onclick="azurirajAplikaciju()">⬇ Ažuriraj</button>' +
       '<button type="button" class="opa" onclick="_primljeniObrisi(\'' + id + '\')">Obriši</button></div></div>';
   }
-  const foto = !!x.foto || /^Foto /.test(String(x.naziv || ''));
+  const foto = _primJeFoto(x);
   const th = x.foto && x.foto.thumb ? '<img class="prm-th" alt="" src="' + _escHtml(x.foto.thumb) + '">' : '';
   const ikona = foto ? (th || '📷') : (_PRIM_IKONA[x.vrsta] || '🗺'), vrsta = foto ? 'Fotografija' : (_PRIM_VRSTA_TXT[x.vrsta] || 'Fajl');
   const ico = foto ? '<button type="button" class="prm-ico" aria-label="Otvori fotografiju" onclick="_primFotoOtvori(\'' + id + '\')">' + ikona + '</button>' : '<div class="prm-ico">' + ikona + '</div>';
@@ -40741,6 +40741,15 @@ function _primFiltrirano(lista) {
   const q = _primFilter.q.trim().toLowerCase(), v = _primFilter.v;
   return lista.filter(x => _primVrstaOk(x, v) && (!q || (String(x.naziv) + ' ' + String(x.odIme)).toLowerCase().includes(q)));
 }
+// Galerija primljenih fotografija (v5.6.7): mreža sličica, redoslijed isti kao u albumu (_primFotoAlbum).
+function _primGalerijaHtml(foto, sad) {
+  if (!foto.length) return '<p class="prm-prazno">Još nema primljenih fotografija. Kad ti kolega pošalje sliku, stiže ovdje i dobiješ obavijest.</p>';
+  return '<div class="prm-gal">' + foto.map(x => {
+    const th = x.foto && x.foto.thumb ? '<img alt="" src="' + _escHtml(x.foto.thumb) + '">' : '<span class="prm-gal-ph">📷</span>';
+    return '<button type="button" class="prm-gal-c' + (x.vidjeno ? '' : ' nova') + '" onclick="_primFotoOtvori(\'' + _jsAttr(x.id) + '\')" aria-label="Fotografija od ' + _escHtml(x.odIme || 'kolege') + '">' + th +
+      '<small>' + _escHtml(String(x.odIme || '').split(' ')[0] || 'Kolega') + ' · ' + _dozStarost(sad - x.t) + '</small></button>';
+  }).join('') + '</div>';
+}
 function _primListaHtml(lista) {
   const sad = Date.now(), sviR = _primFiltrirano(lista), lim = typeof _primPrikazN === 'number' ? _primPrikazN : 1e9, r = sviR.slice(0, lim);
   if (!r.length) return '<p class="prm-prazno">Nema rezultata za ovu pretragu.</p>';
@@ -40771,7 +40780,7 @@ function _primFiltriraj(q, v) {
   if (v !== undefined) document.querySelectorAll('#primljeni-panel .prm-filter-v button').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.v === _primFilter.v)));
 }
 function _primTabPostavi(t) {
-  _primTab = t === 's' ? 's' : t === 'k' ? 'k' : t === 'm' ? 'm' : 'p'; _primljeniRender(_primTab === 'p' || _primTab === 'm');
+  _primTab = t === 's' ? 's' : t === 'k' ? 'k' : t === 'm' ? 'm' : t === 'f' ? 'f' : 'p'; _primljeniRender(_primTab === 'p' || _primTab === 'm' || _primTab === 'f');
   if (_primTab === 'k') _kontaktiOsvjezi(true).then(() => { if (_primTab === 'k') _primljeniRender(); }).catch(() => {});
 }
 // ── GRUPE KOLEGA (samo admin) ──────────────────────────────────────────────────
@@ -41203,11 +41212,12 @@ function _primljeniRender(oznaciVidjeno) {
   const odlazno = _odlUcitaj();
   const stariSkrol = el.querySelector('.prm-body')?.scrollTop || 0, istiPrikaz = el.dataset.prikaz === tab + (_primRazg ? ':' + _primRazg.id : '');
   if (tab !== 'p') _primOdabir = null;
-  const NASLOV = { p: ['📥 Primljeni podaci', 'Fajlovi od kolega — čuvaju se samo na ovom telefonu'], m: ['✉ Poruke', 'Kratke poruke kolegama — uz poruku može ići i tvoja lokacija'], s: ['📤 Poslano', 'Šta si poslao, kome i kada (samo spisak na ovom telefonu)'], k: ['👥 Kolege', 'Ovima šalješ poruke, KML, trag, mjerenje i fotografiju'] }[tab];
+  const foto = lista.filter(_primJeFoto), nFoto = foto.filter(x => !x.vidjeno).length;
+  const NASLOV = { p: ['✉ Pošta', 'Fajlovi od kolega — čuvaju se samo na ovom telefonu'], f: ['✉ Pošta', 'Fotografije od kolega — dodir otvara album'], m: ['✉ Pošta', 'Kratke poruke kolegama — uz poruku može ići i tvoja lokacija'], s: ['✉ Pošta', 'Šta si poslao, kome i kada (samo spisak na ovom telefonu)'], k: ['✉ Pošta', 'Ovima šalješ poruke, KML, trag, mjerenje i fotografiju'] }[tab];
   const bdg = n => n ? '<span class="prm-bdg">' + (n > 9 ? '9+' : n) + '</span>' : '';
   const tabB = (k, ic, txt, n, br) => '<button type="button" role="tab" id="prm-tab-' + k + '" aria-controls="prm-panel" tabindex="' + (tab === k ? 0 : -1) + '" aria-selected="' + (tab === k) + '" onclick="_primTabPostavi(\'' + k + '\')"><span class="prm-tic">' + ic + bdg(n) + '</span><span class="prm-tt">' + txt + '</span><small>' + br + '</small></button>';
   let h = '<div class="prm-head"><button type="button" class="prm-x" onclick="_primljeniZatvori()" aria-label="Zatvori primljene podatke">✕</button><div><b>' + NASLOV[0] + '</b><small>' + NASLOV[1] + '</small></div></div>' +
-    '<div class="prm-tabovi" role="tablist">' + tabB('p', '📥', 'Fajlovi', nF, lista.length) + tabB('m', '✉', 'Poruke', nP, poruke.length) + tabB('s', '📤', 'Poslano', odlazno.length, poslani.length + odlazno.length) + tabB('k', '👥', 'Kolege', 0, kol.length) + '</div><div class="prm-body" id="prm-panel" role="tabpanel" aria-labelledby="prm-tab-' + tab + '">';
+    '<div class="prm-tabovi" role="tablist">' + tabB('p', '📥', 'Fajlovi', nF, lista.length) + tabB('f', '📷', 'Fotografije', nFoto, foto.length) + tabB('m', '✉', 'Poruke', nP, poruke.length) + tabB('s', '📤', 'Poslano', odlazno.length, poslani.length + odlazno.length) + tabB('k', '👥', 'Kolege', 0, kol.length) + '</div><div class="prm-body" id="prm-panel" role="tabpanel" aria-labelledby="prm-tab-' + tab + '">';
   if (tab === 'k') {
     const teren = isSpdField() && !isAdmin();
     h += '<div class="prm-kol-akcije"><button type="button" class="prm-btn pri" onclick="_kontaktiPozovi().then(()=>_primljeniRender())">📨 Pozovi kolegu<small>daj mu šifru od 5 cifara</small></button><button type="button" class="prm-btn" onclick="_kontaktiPrihvati().then(()=>_primljeniRender())">🔢 Unesi šifru<small>koju si dobio od kolege</small></button></div>';
@@ -41236,6 +41246,9 @@ function _primljeniRender(oznaciVidjeno) {
       }
       if (poruke.length) h += '<button type="button" class="prm-spisak" onclick="_porukeObrisiSve()">Obriši sve primljene poruke</button>';
     }
+  } else if (tab === 'f') {
+    h += '<button type="button" class="prm-btn pri prm-slika" onclick="_primUslikajPosalji()">📷 Uslikaj i pošalji kolegi<small>slika sa opisom i pozicijom, jednim dodirom do kolege</small></button>';
+    h += _primGalerijaHtml(foto, sad);
   } else if (tab === 'p') {
     h += _primSazetakHtml(lista, _primListaKB());
     h += '<button type="button" class="prm-btn pri prm-slika" onclick="_primUslikajPosalji()">📷 Uslikaj i pošalji kolegi<small>slika sa opisom i pozicijom, jednim dodirom do kolege</small></button>';
@@ -41284,8 +41297,8 @@ function _primljeniRender(oznaciVidjeno) {
   if (fokusTab) { try { document.getElementById('prm-tab-' + tab).focus(); } catch (e) {} }
   const tl = el.querySelector('.prm-tabovi');
   if (tl) tl.addEventListener('keydown', e => {
-    const red = ['p', 'm', 's', 'k'], i = red.indexOf(_primTab);
-    const j = e.key === 'ArrowRight' ? (i + 1) % 4 : e.key === 'ArrowLeft' ? (i + 3) % 4 : e.key === 'Home' ? 0 : e.key === 'End' ? 3 : -1;
+    const red = ['p', 'f', 'm', 's', 'k'], i = red.indexOf(_primTab);
+    const j = e.key === 'ArrowRight' ? (i + 1) % 5 : e.key === 'ArrowLeft' ? (i + 4) % 5 : e.key === 'Home' ? 0 : e.key === 'End' ? 4 : -1;
     if (j < 0) return;
     e.preventDefault(); _primTabPostavi(red[j]);
     try { document.getElementById('prm-tab-' + red[j]).focus(); } catch (err) {}
@@ -41361,7 +41374,7 @@ async function _porukeObrisiSve() {
 }
 // Album primljenih fotografija (v5.6.5): listanje po redoslijedu liste Fajlovi; sadržaj se čita lijeno iz IDB-a.
 function _primFotoAlbum(id) {
-  const foto = _primljeniUcitaj().filter(a => !!a.foto || /^Foto /.test(String(a.naziv || '')));
+  const foto = _primljeniUcitaj().filter(_primJeFoto);
   const stavke = foto.map((a, j) => ({ otvori: () => _primFotoOtvori(a.id, { stavke, i: j }) }));
   return { stavke, i: Math.max(0, foto.findIndex(a => a.id === id)) };
 }
@@ -41376,7 +41389,7 @@ async function _primFotoOtvori(id, album) {
     if (album && typeof _fotoAlbum !== 'undefined' && _fotoAlbum.stavke === album.stavke) { _fotoAlbum.i = Math.max(0, Math.min(_fotoAlbum.stavke.length - 1, _fotoAlbumPrikazani)); _fotoAlbumUI(); }
     return;
   }
-  if (!x.vidjeno) { x.vidjeno = true; _primljeniSpremi(lista); try { _primljeniBadge(); } catch (e) {} }
+  if (!x.vidjeno) { x.vidjeno = true; _primljeniSpremi(lista); try { _primljeniBadge(); if (document.getElementById('primljeni-panel')) _primljeniRender(); } catch (e) {} }
   const meta = [x.odIme ? 'od ' + x.odIme : '', f.vrijeme, f.odjel ? 'odjel ' + f.odjel : ''].filter(Boolean).join(' · ');
   _fotoAlbumPrikazani = album ? album.i : _primFotoAlbum(id).i;
   _fotoPrikaziSrc(f.slika, meta || x.naziv, null, f.opis, album || _primFotoAlbum(id));
