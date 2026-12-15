@@ -8729,7 +8729,7 @@ async function _fotoPosalji(tsKey) {
   let kml = _fotoToKml(f, slika);
   if (new Blob([kml]).size > _PRIM_MAX_BAJTA && f.thumb) kml = _fotoToKml(f, f.thumb);
   const dt = new Date(f.ts).toLocaleString('hr', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
-  await podaciPosalji('kml', 'Foto ' + dt + (f.odjel ? ' · odjel ' + f.odjel : ''), kml);
+  await podaciPosalji('kml', 'Foto ' + dt + (f.odjel ? ' · odjel ' + f.odjel : ''), kml, { meta: { ts: f.ts, thumb: f.thumb, opis: f.opis } });
 }
 
 // ─ Share dialog ─
@@ -40146,7 +40146,7 @@ async function podaciPosalji(vrsta, naziv, kml, opts) {
     try {
       const r = await _withTimeout(sb.rpc('posalji_podatke_svima', { p_vrsta: vrsta, p_naziv: String(naziv).slice(0, 120), p_sadrzaj: kml }), 60000);
       if (r.error) throw r.error;
-      try { _poslaniDodaj(vrsta, naziv, '📣 svi korisnici (' + r.data + ')'); } catch (e) {}
+      try { _poslaniDodaj(vrsta, naziv, '📣 svi korisnici (' + r.data + ')', opts.meta); } catch (e) {}
       showToast('✓ Poslano svima: ' + r.data + ' korisnika');
       return true;
     } catch (e) {
@@ -40157,7 +40157,7 @@ async function podaciPosalji(vrsta, naziv, kml, opts) {
     try {
       const r = await _withTimeout(sb.rpc('posalji_podatke_sifrom', { p_vrsta: vrsta, p_naziv: String(naziv).slice(0, 120), p_sadrzaj: kml }), 25000);
       if (r.error) throw r.error;
-      try { _poslaniDodaj(vrsta, naziv, '🔑 šifra ' + String(r.data)); } catch (e) {}
+      try { _poslaniDodaj(vrsta, naziv, '🔑 šifra ' + String(r.data), opts.meta); } catch (e) {}
       _sifraPrikazi(String(r.data), naziv);
       return true;
     } catch (e) { showToast(poruka(e)); }
@@ -40360,6 +40360,9 @@ function _poslaniDodaj(vrsta, naziv, kome, meta) {
     if (Array.isArray(meta.imena) && meta.imena.length) z.imena = meta.imena.slice(0, 50).map(n => String(n).slice(0, 80));
     if (Array.isArray(meta.srv) && meta.srv.length) z.srv = meta.srv.slice(0, 50).map(String);
     if (meta.tekst != null) z.tekst = String(meta.tekst).slice(0, 1000);
+    if (Number.isFinite(Number(meta.ts)) && meta.ts) z.ts = Number(meta.ts);
+    if (typeof meta.thumb === 'string' && /^data:image\//.test(meta.thumb) && meta.thumb.length <= 6144) z.thumb = meta.thumb;
+    if (meta.opis) z.opis = String(meta.opis).slice(0, 200);
     if (Array.isArray(meta.lok) && meta.lok.length === 2 && meta.lok.every(Number.isFinite)) z.lok = meta.lok.slice();
   }
   a.unshift(z);
@@ -40748,6 +40751,31 @@ function _primGalerijaHtml(foto, sad) {
     const th = x.foto && x.foto.thumb ? '<img alt="" src="' + _escHtml(x.foto.thumb) + '">' : '<span class="prm-gal-ph">📷</span>';
     return '<button type="button" class="prm-gal-c' + (x.vidjeno ? '' : ' nova') + '" onclick="_primFotoOtvori(\'' + _jsAttr(x.id) + '\')" aria-label="Fotografija od ' + _escHtml(x.odIme || 'kolege') + '">' + th +
       '<small>' + _escHtml(String(x.odIme || '').split(' ')[0] || 'Kolega') + ' · ' + _dozStarost(sad - x.t) + '</small></button>';
+  }).join('') + '</div>';
+}
+function _poslanaJeFoto(z) { return !!z && (!!z.thumb || !!z.ts || /^Foto /.test(String(z.naziv || ''))); }
+var _primFotoPod = (function () { try { return localStorage.getItem('tvlake_prm_foto_pod') === 's' ? 's' : 'p'; } catch (e) { return 'p'; } })();
+function _primFotoPodPostavi(p) {
+  _primFotoPod = p === 's' ? 's' : 'p';
+  try { localStorage.setItem('tvlake_prm_foto_pod', _primFotoPod); } catch (e) {}
+  _primljeniRender();
+}
+function _primFotoPodHtml(nP, nS) {
+  const b = (k, l, n) => '<button type="button" role="tab" id="prm-fpod-' + k + '" aria-selected="' + (_primFotoPod === k) + '" onclick="_primFotoPodPostavi(\'' + k + '\')">' + l + ' (' + n + ')</button>';
+  return '<div class="prm-podtabovi" role="tablist" aria-label="Fotografije">' + b('p', 'Primljene', nP) + b('s', 'Poslane', nS) + '</div>';
+}
+function _poslanaFotoOtvori(ts) {
+  if (ts && _locFotos.some(x => x.ts === ts)) openFotoFullscreen(ts);
+  else showToast('Fotografija više nije na ovom telefonu');
+}
+function _primPoslaneFotoHtml(poslane, sad) {
+  if (!poslane.length) return '<p class="prm-prazno">Još nisi poslao nijednu fotografiju. Uslikaj sliku i pošalji je kolegi — pojaviće se ovdje.</p>';
+  return '<div class="prm-gal">' + poslane.map(z => {
+    const th = z.thumb ? '<img alt="" src="' + _escHtml(z.thumb) + '">' : '<span class="prm-gal-ph">📷</span>';
+    const ko = String((z.imena && z.imena[0]) || z.kome || '').split(' ')[0] || 'kolega';
+    const st = typeof _poslStatusTxt === 'function' ? _poslStatusTxt(z) : '';
+    return '<button type="button" class="prm-gal-c" onclick="_poslanaFotoOtvori(' + (Number(z.ts) || 0) + ')" aria-label="Poslana fotografija za ' + _escHtml(ko) + '">' + th +
+      '<small>→ ' + _escHtml(ko) + ' · ' + _dozStarost(sad - z.t) + (st ? ' · ' + st : '') + '</small></button>';
   }).join('') + '</div>';
 }
 function _primListaHtml(lista) {
@@ -41248,7 +41276,9 @@ function _primljeniRender(oznaciVidjeno) {
     }
   } else if (tab === 'f') {
     h += '<button type="button" class="prm-btn pri prm-slika" onclick="_primUslikajPosalji()">📷 Uslikaj i pošalji kolegi<small>slika sa opisom i pozicijom, jednim dodirom do kolege</small></button>';
-    h += _primGalerijaHtml(foto, sad);
+    const poslFoto = poslani.filter(_poslanaJeFoto);
+    h += _primFotoPodHtml(foto.length, poslFoto.length);
+    h += _primFotoPod === 's' ? _primPoslaneFotoHtml(poslFoto, sad) : _primGalerijaHtml(foto, sad);
   } else if (tab === 'p') {
     h += _primSazetakHtml(lista, _primListaKB());
     h += '<button type="button" class="prm-btn pri prm-slika" onclick="_primUslikajPosalji()">📷 Uslikaj i pošalji kolegi<small>slika sa opisom i pozicijom, jednim dodirom do kolege</small></button>';
@@ -41306,7 +41336,7 @@ function _primljeniRender(oznaciVidjeno) {
   el.dataset.prikaz = tab + (_primRazg ? ':' + _primRazg.id : '');
   if (istiPrikaz && !otvoren) { const b = el.querySelector('.prm-body'); if (b) b.scrollTop = stariSkrol; }
   if (tab === 'p') _primZauzeceOsvjezi();
-  if (tab === 's' || otvoren) _poslStatusOsvjezi().catch(() => {});
+  if (tab === 's' || (tab === 'f' && _primFotoPod === 's') || otvoren) _poslStatusOsvjezi().catch(() => {});
   // Fajlovi: viđeni čim se kartica otvori, ali NOVO ostaje do zatvaranja panela. Poruke: viđene tek kad se otvori njihov razgovor.
   const cilj = oznaciVidjeno && tab === 'p' ? sve.filter(x => !x.vidjeno && !_porukaJe(x)) : [];
   if (cilj.length) { cilj.forEach(x => { x.vidjeno = true; _primNovoSesija.add(x.id); }); _primljeniSpremi(sve); _primljeniBadge(); }

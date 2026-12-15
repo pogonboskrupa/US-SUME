@@ -5509,3 +5509,8 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 
 ### Pošta — kartice staju i uz širi font (v5.6.8)
 - CI za v5.6.7 pao na `primljene-fotografije.py` (naziv "Fotografije" odsječen — CI font je širi od lokalnog). Kartice sad 10 px, `letter-spacing:-.2px`; provjereno i sa DejaVu Sans. Release v5.6.7 nije nastao, sadržaj je u v5.6.8.
+
+### Pošta — Fotografije: podtabovi Primljene / Poslane (v5.6.9)
+- Kartica Fotografije ima podtabove `.prm-podtabovi` (`_primFotoPod` 'p'/'s', pamti se u `tvlake_prm_foto_pod`, `_primFotoPodPostavi`). **Primljene** = postojeća mreža; **Poslane** = `_primPoslaneFotoHtml` nad zapisima iz `_poslaniUcitaj()` koje prepoznaje `_poslanaJeFoto` (ima `thumb`/`ts` ili naziv "Foto …").
+- `_fotoPosalji` sad prosljeđuje `meta {ts, thumb, opis}`; `_poslaniDodaj` ih čuva (`thumb` samo `data:image/…` ≤ 6 KB zbog localStorage kvote) i to i za slanje "svima"/šifrom. Stari zapisi bez sličice se vide kao 📷 i otvaraju se samo ako je slika još u `_locFotos` (`_poslanaFotoOtvori`). Fotografije ostaju i u Fajlovima/Poslano. Status "✓✓ primljeno" iz `_poslStatusTxt`; osvježavanje statusa i kad je otvoren podtab Poslane.
+- Testovi: `primljene-fotografije.test.js`, `tests/browser/primljene-fotografije.py`.

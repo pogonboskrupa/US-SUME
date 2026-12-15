@@ -53,6 +53,23 @@ async def main():
             assert await page.locator('#primljeni-panel .prm-red').count() == 4, 'Fajlovi imaju i fotografije i trag'
             for k in ('ArrowRight','ArrowRight'):
                 await page.keyboard.press(k)
+            # v5.6.9: podtabovi Primljene / Poslane
+            await page.evaluate("""() => { const c=document.createElement('canvas'); c.width=40; c.height=40; const g=c.getContext('2d'); g.fillStyle='#08c'; g.fillRect(0,0,40,40); const th=c.toDataURL('image/jpeg');
+              _locFotos.push({ts:777, thumb:th, la:44, lo:17});
+              _poslaniSnimi([{t:Date.now()-5000, vrsta:'kml', naziv:'Foto a', kome:'Eso', imena:['Eso Esić'], ts:777, thumb:th}, {t:Date.now()-9000, vrsta:'kml', naziv:'Foto stara', kome:'Ana'}, {t:Date.now(), vrsta:'trag', naziv:'Trag', kome:'Ana'}]); }""")
+            await page.evaluate("() => _primTabPostavi('f')")
+            assert await page.locator('#primljeni-panel .prm-podtabovi button').count() == 2
+            assert await page.locator('#primljeni-panel .prm-gal-c').count() == 3, 'podtab Primljene'
+            await page.evaluate("() => _primFotoPodPostavi('s')")
+            assert await page.locator('#primljeni-panel .prm-gal-c').count() == 2, 'podtab Poslane (bez traga)'
+            assert await page.locator('#primljeni-panel .prm-gal-ph').count() == 1, 'stari zapis bez sličice'
+            ov = await page.evaluate("document.documentElement.scrollWidth-innerWidth")
+            assert ov <= 1, ov
+            await page.screenshot(path=f'/tmp/pf-poslane-{tema}.png')
+            await page.locator('#primljeni-panel .prm-gal-c').first.click()
+            await page.wait_for_function("getComputedStyle(document.getElementById('foto-fullscreen')).display!=='none'")
+            await page.evaluate("() => closeFotoFullscreen()")
+            await page.evaluate("() => _primFotoPodPostavi('p')")
             assert not err, err
             await ctx.close()
         await b.close()

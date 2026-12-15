@@ -15,4 +15,20 @@ assert(/prm-gal-c nova/.test(h) && /_primFotoOtvori\('a'\)/.test(h) && /prm-gal-
 assert(/Još nema primljenih fotografija/.test(gal([], 1)));
 assert(/tabB\('f', '📷', 'Fotografije'/.test(src) && /red = \['p', 'f', 'm', 's', 'k'\]/.test(src));
 assert(/Pošta<span id="mdrop-primljeni-cnt"/.test(html) && !/Primljeni podaci i poruke/.test(html + src.replace(/\/\/.*$/gm, '')));
+
+// v5.6.9: podtabovi Primljene / Poslane
+const jeP = new Function(fn('_poslanaJeFoto') + '\nreturn _poslanaJeFoto;')();
+assert(jeP({ thumb: 'data:image/jpeg;x' }) && jeP({ ts: 5 }) && jeP({ naziv: 'Foto 1.1.' }) && !jeP({ naziv: 'Trag 1' }) && !jeP(null));
+const pos = new Function('_escHtml', '_dozStarost', '_poslStatusTxt', fn('_primPoslaneFotoHtml') + '\nreturn _primPoslaneFotoHtml;')(x => x, () => 'sada', z => z.prim ? '✓✓ primljeno' : '');
+assert(/Još nisi poslao/.test(pos([], 1)));
+const hp = pos([{ t: 1, ts: 7, thumb: 'data:image/png;a', imena: ['Ana Anić'], prim: ['1'] }, { t: 1, naziv: 'Foto stara', kome: 'Eso' }], 2);
+assert(/_poslanaFotoOtvori\(7\)/.test(hp) && /→ Ana ·/.test(hp) && /✓✓ primljeno/.test(hp) && /prm-gal-ph/.test(hp) && /→ Eso/.test(hp));
+const dodaj = new Function('_poslaniUcitaj', '_poslaniSnimi', fn('_poslaniDodaj') + '\nreturn _poslaniDodaj;');
+let sn; dodaj(() => [], a => { sn = a; })('kml', 'Foto x', 'Ana', { ts: 9, thumb: 'data:image/jpeg;b', opis: 'Panj' });
+assert(sn[0].ts === 9 && sn[0].thumb === 'data:image/jpeg;b' && sn[0].opis === 'Panj');
+dodaj(() => [], a => { sn = a; })('kml', 'Foto x', 'Ana', { ts: 9, thumb: 'http://x', opis: '' });
+assert(!sn[0].thumb);
+dodaj(() => [], a => { sn = a; })('kml', 'Foto x', 'Ana', { ts: 9, thumb: 'data:image/jpeg;' + 'a'.repeat(7000) });
+assert(!sn[0].thumb);
+assert(/_primFotoPod === 's' \? _primPoslaneFotoHtml/.test(src) && /meta: \{ ts: f\.ts, thumb: f\.thumb/.test(src));
 console.log('ok primljene-fotografije');
