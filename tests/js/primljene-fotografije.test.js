@@ -22,7 +22,7 @@ assert(jeP({ thumb: 'data:image/jpeg;x' }) && jeP({ ts: 5 }) && jeP({ naziv: 'Fo
 const pos = new Function('_escHtml', '_dozStarost', '_poslStatusTxt', fn('_primPoslaneFotoHtml') + '\nreturn _primPoslaneFotoHtml;')(x => x, () => 'sada', z => z.prim ? '✓✓ primljeno' : '');
 assert(/Još nisi poslao/.test(pos([], 1)));
 const hp = pos([{ t: 1, ts: 7, thumb: 'data:image/png;a', imena: ['Ana Anić'], prim: ['1'] }, { t: 1, naziv: 'Foto stara', kome: 'Eso' }], 2);
-assert(/_poslanaFotoOtvori\(7\)/.test(hp) && /→ Ana ·/.test(hp) && /✓✓ primljeno/.test(hp) && /prm-gal-ph/.test(hp) && /→ Eso/.test(hp));
+assert(/_poslanaFotoOtvori\(1\)/.test(hp) && /→ Ana ·/.test(hp) && /✓✓ primljeno/.test(hp) && /prm-gal-ph/.test(hp) && /→ Eso/.test(hp));
 const dodaj = new Function('_poslaniUcitaj', '_poslaniSnimi', fn('_poslaniDodaj') + '\nreturn _poslaniDodaj;');
 let sn; dodaj(() => [], a => { sn = a; })('kml', 'Foto x', 'Ana', { ts: 9, thumb: 'data:image/jpeg;b', opis: 'Panj' });
 assert(sn[0].ts === 9 && sn[0].thumb === 'data:image/jpeg;b' && sn[0].opis === 'Panj');
@@ -31,4 +31,14 @@ assert(!sn[0].thumb);
 dodaj(() => [], a => { sn = a; })('kml', 'Foto x', 'Ana', { ts: 9, thumb: 'data:image/jpeg;' + 'a'.repeat(7000) });
 assert(!sn[0].thumb);
 assert(/_primFotoPod === 's' \? _primPoslaneFotoHtml/.test(src) && /meta: \{ ts: f\.ts, thumb: f\.thumb/.test(src));
+// v5.7.0: stari zapis bez ts se nalazi po vremenu iz naziva; rezerva = sličica
+const nadji = new Function('_locFotos', fn('_poslanaFotoNadji') + '\nreturn _poslanaFotoNadji;');
+const t0 = new Date(2026, 11, 14, 10, 32, 20).getTime();
+const lf = [{ ts: t0, odjel: '12' }, { ts: t0 + 3600000, odjel: '' }];
+assert(nadji(lf)({ naziv: 'Foto 14.12.26, 10:32 · odjel 12' }) === t0);
+assert(nadji(lf)({ naziv: 'Foto 14.12.26, 10:32 · odjel 99' }) === 0);
+assert(nadji(lf)({ naziv: 'Foto 14.12.2026. 10:32' }) === t0);
+assert(nadji(lf)({ naziv: 'Foto 14.12.26, 11:50' }) === 0 && nadji(lf)({ ts: t0, naziv: 'x' }) === t0 && nadji(lf)({ naziv: 'Trag' }) === 0);
+assert(/ts: opts\.meta\.ts, thumb: opts\.meta\.thumb, opis: opts\.meta\.opis/.test(src));
+assert(/_fotoPrikaziSrc\(z\.thumb, null, null, z\.opis\)/.test(src));
 console.log('ok primljene-fotografije');

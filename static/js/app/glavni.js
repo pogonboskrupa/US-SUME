@@ -40125,7 +40125,7 @@ async function podaciPosalji(vrsta, naziv, kml, opts) {
   const odl = typeof _odlDodaj === 'function' && !svima && !sifrom;
   const odlSacuvaj = async (lista, status, razlog) => {
     let n = 0;
-    for (const k of lista) if (await _odlDodaj(vrsta, naziv, kml, k, opts.meta ? { tekst: opts.meta.tekst, lok: opts.meta.lok } : null, status, razlog)) n++;
+    for (const k of lista) if (await _odlDodaj(vrsta, naziv, kml, k, opts.meta ? { tekst: opts.meta.tekst, lok: opts.meta.lok, ts: opts.meta.ts, thumb: opts.meta.thumb, opis: opts.meta.opis } : null, status, razlog)) n++;
     if (n) showToast(status === 'ceka' ? '💾 Sačuvano — šalje se samo čim bude signala (' + n + ')' : '⚠ Nije potvrđeno da je stiglo (' + n + ') — provjeri u Poslano i pošalji ponovo ako treba');
     return n > 0;
   };
@@ -40764,9 +40764,28 @@ function _primFotoPodHtml(nP, nS) {
   const b = (k, l, n) => '<button type="button" role="tab" id="prm-fpod-' + k + '" aria-selected="' + (_primFotoPod === k) + '" onclick="_primFotoPodPostavi(\'' + k + '\')">' + l + ' (' + n + ')</button>';
   return '<div class="prm-podtabovi" role="tablist" aria-label="Fotografije">' + b('p', 'Primljene', nP) + b('s', 'Poslane', nS) + '</div>';
 }
-function _poslanaFotoOtvori(ts) {
-  if (ts && _locFotos.some(x => x.ts === ts)) openFotoFullscreen(ts);
-  else showToast('Fotografija više nije na ovom telefonu');
+// Poslana fotografija: stari zapisi (prije v5.6.9) nemaju ts — traži se po vremenu iz naziva ("Foto dd.mm.gg, hh:mm").
+function _poslanaFotoNadji(z) {
+  if (z.ts && _locFotos.some(x => x.ts === z.ts)) return z.ts;
+  const m = /^Foto\s+(\d{1,2})\.(\d{1,2})\.(\d{2,4})[.,]?\s+(\d{1,2}):(\d{2})/.exec(String(z.naziv || ''));
+  if (!m) return 0;
+  let g = Number(m[3]); if (g < 100) g += 2000;
+  const t = new Date(g, Number(m[2]) - 1, Number(m[1]), Number(m[4]), Number(m[5])).getTime();
+  const od = (/ · odjel (.+)$/.exec(String(z.naziv || '')) || [])[1];
+  const c = _locFotos.filter(x => x.ts >= t && x.ts < t + 60000 && (!od || String(x.odjel || '') === od));
+  return c.length ? c[0].ts : 0;
+}
+function _poslanaFotoOtvori(t) {
+  const l = _poslaniUcitaj(), z = l.find(x => Number(x.t) === Number(t));
+  if (!z) return;
+  const ts = _poslanaFotoNadji(z);
+  if (ts) {
+    if (z.ts !== ts) { z.ts = ts; _poslaniSnimi(l); }
+    openFotoFullscreen(ts);
+  } else if (z.thumb) {
+    showToast('Puna fotografija nije na telefonu — prikazana je sličica');
+    _fotoPrikaziSrc(z.thumb, null, null, z.opis);
+  } else showToast('Fotografija više nije na ovom telefonu');
 }
 function _primPoslaneFotoHtml(poslane, sad) {
   if (!poslane.length) return '<p class="prm-prazno">Još nisi poslao nijednu fotografiju. Uslikaj sliku i pošalji je kolegi — pojaviće se ovdje.</p>';
@@ -40774,7 +40793,7 @@ function _primPoslaneFotoHtml(poslane, sad) {
     const th = z.thumb ? '<img alt="" src="' + _escHtml(z.thumb) + '">' : '<span class="prm-gal-ph">📷</span>';
     const ko = String((z.imena && z.imena[0]) || z.kome || '').split(' ')[0] || 'kolega';
     const st = typeof _poslStatusTxt === 'function' ? _poslStatusTxt(z) : '';
-    return '<button type="button" class="prm-gal-c" onclick="_poslanaFotoOtvori(' + (Number(z.ts) || 0) + ')" aria-label="Poslana fotografija za ' + _escHtml(ko) + '">' + th +
+    return '<button type="button" class="prm-gal-c" onclick="_poslanaFotoOtvori(' + (Number(z.t) || 0) + ')" aria-label="Poslana fotografija za ' + _escHtml(ko) + '">' + th +
       '<small>→ ' + _escHtml(ko) + ' · ' + _dozStarost(sad - z.t) + (st ? ' · ' + st : '') + '</small></button>';
   }).join('') + '</div>';
 }

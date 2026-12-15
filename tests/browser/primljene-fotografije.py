@@ -69,6 +69,13 @@ async def main():
             await page.locator('#primljeni-panel .prm-gal-c').first.click()
             await page.wait_for_function("getComputedStyle(document.getElementById('foto-fullscreen')).display!=='none'")
             await page.evaluate("() => closeFotoFullscreen()")
+            # v5.7.0: slike nema u _locFotos, ali sličica je sačuvana -> otvara se sličica; stari zapis po nazivu
+            await page.evaluate("() => { const i=_locFotos.findIndex(x=>x.ts===777); _locFotos.splice(i,1); }")
+            await page.locator('#primljeni-panel .prm-gal-c').first.click()
+            await page.wait_for_function("getComputedStyle(document.getElementById('foto-fullscreen')).display!=='none'")
+            await page.evaluate("() => closeFotoFullscreen()")
+            nadjen = await page.evaluate("() => { const t=new Date(2026,11,14,10,32,5).getTime(); _locFotos.push({ts:t,thumb:'x',la:44,lo:17}); return _poslanaFotoNadji({naziv:'Foto 14.12.26, 10:32'})===t; }")
+            assert nadjen, 'stari zapis po nazivu'
             await page.evaluate("() => _primFotoPodPostavi('p')")
             assert not err, err
             await ctx.close()
