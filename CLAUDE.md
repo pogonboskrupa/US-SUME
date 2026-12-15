@@ -5517,3 +5517,6 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 
 ### Poslane fotografije — otvaranje bez `ts` i sa rezervom (v5.7.0)
 - Dodir na poslanu fotografiju je javljao "nije na ovom telefonu": zapisi poslani prije v5.6.9 nemaju `ts`, a odlazni red (`_odlDodaj`) je gubio `ts/thumb/opis` (nosio samo `tekst/lok`). Sad red čuva sva tri polja; `_poslanaFotoNadji(z)` za stari zapis traži sliku u `_locFotos` po vremenu iz naziva ("Foto dd.mm.gg, hh:mm", ±1 min, i odjel ako ga naziv ima) i upisuje `ts`; ako slike nema, otvara se sačuvana sličica (`z.thumb`), toast "nije na ovom telefonu" samo bez ičega. Dugme nosi `z.t` (jedinstveno vrijeme slanja), ne `ts`. Test: `primljene-fotografije.test.js`, `primljene-fotografije.py`.
+
+### Poslane fotografije — format datuma u nazivu zavisi od WebView-a (v5.7.1)
+- v5.7.0 nije pomogla na telefonu: regex za naziv "Foto dd.mm.gg, hh:mm" je tražio tačke bez razmaka, a `toLocaleString('hr')` na Androidu daje i "14. 12. 26. 10:32" (ili en-US "12/14/26, 10:32 AM" kad WebView nema hr). `_poslanaFotoNadji` sad uzima brojeve uz bilo koji separator, AM/PM, i isprobava redoslijed dan/mjesec i mjesec/dan (prihvata onaj koji pogađa sliku u `_locFotos`). Sličica starih zapisa bez `thumb` se uzima iz pronađene slike u `_locFotos` pri crtanju.

@@ -40767,13 +40767,21 @@ function _primFotoPodHtml(nP, nS) {
 // Poslana fotografija: stari zapisi (prije v5.6.9) nemaju ts — traži se po vremenu iz naziva ("Foto dd.mm.gg, hh:mm").
 function _poslanaFotoNadji(z) {
   if (z.ts && _locFotos.some(x => x.ts === z.ts)) return z.ts;
-  const m = /^Foto\s+(\d{1,2})\.(\d{1,2})\.(\d{2,4})[.,]?\s+(\d{1,2}):(\d{2})/.exec(String(z.naziv || ''));
+  const naz = String(z.naziv || '');
+  // Format zavisi od WebView-a: "14. 12. 26. 10:32", "14.12.2026, 10:32" ili "12/14/26, 10:32 AM" — uzimaju se brojevi, redoslijed dan/mjesec se isprobava oba.
+  const m = /^Foto\s+(\d{1,2})\D+(\d{1,2})\D+(\d{2,4})\D+(\d{1,2}):(\d{2})\s*(AM|PM)?/i.exec(naz);
   if (!m) return 0;
   let g = Number(m[3]); if (g < 100) g += 2000;
-  const t = new Date(g, Number(m[2]) - 1, Number(m[1]), Number(m[4]), Number(m[5])).getTime();
-  const od = (/ · odjel (.+)$/.exec(String(z.naziv || '')) || [])[1];
-  const c = _locFotos.filter(x => x.ts >= t && x.ts < t + 60000 && (!od || String(x.odjel || '') === od));
-  return c.length ? c[0].ts : 0;
+  let h = Number(m[4]); const ap = (m[6] || '').toUpperCase();
+  if (ap === 'PM' && h < 12) h += 12; else if (ap === 'AM' && h === 12) h = 0;
+  const od = (/ · odjel (.+)$/.exec(naz) || [])[1];
+  for (const [d, mj] of [[Number(m[1]), Number(m[2])], [Number(m[2]), Number(m[1])]]) {
+    if (mj < 1 || mj > 12 || d < 1 || d > 31) continue;
+    const t = new Date(g, mj - 1, d, h, Number(m[5])).getTime();
+    const c = _locFotos.filter(x => x.ts >= t && x.ts < t + 60000 && (!od || String(x.odjel || '') === od));
+    if (c.length) return c[0].ts;
+  }
+  return 0;
 }
 function _poslanaFotoOtvori(t) {
   const l = _poslaniUcitaj(), z = l.find(x => Number(x.t) === Number(t));
@@ -40790,7 +40798,8 @@ function _poslanaFotoOtvori(t) {
 function _primPoslaneFotoHtml(poslane, sad) {
   if (!poslane.length) return '<p class="prm-prazno">Još nisi poslao nijednu fotografiju. Uslikaj sliku i pošalji je kolegi — pojaviće se ovdje.</p>';
   return '<div class="prm-gal">' + poslane.map(z => {
-    const th = z.thumb ? '<img alt="" src="' + _escHtml(z.thumb) + '">' : '<span class="prm-gal-ph">📷</span>';
+    let tb = z.thumb; if (!tb) { const ts = _poslanaFotoNadji(z), lf = ts && _locFotos.find(x => x.ts === ts); if (lf && lf.thumb) tb = lf.thumb; }
+    const th = tb ? '<img alt="" src="' + _escHtml(tb) + '">' : '<span class="prm-gal-ph">📷</span>';
     const ko = String((z.imena && z.imena[0]) || z.kome || '').split(' ')[0] || 'kolega';
     const st = typeof _poslStatusTxt === 'function' ? _poslStatusTxt(z) : '';
     return '<button type="button" class="prm-gal-c" onclick="_poslanaFotoOtvori(' + (Number(z.t) || 0) + ')" aria-label="Poslana fotografija za ' + _escHtml(ko) + '">' + th +

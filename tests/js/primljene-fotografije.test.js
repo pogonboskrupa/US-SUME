@@ -19,7 +19,7 @@ assert(/Pošta<span id="mdrop-primljeni-cnt"/.test(html) && !/Primljeni podaci i
 // v5.6.9: podtabovi Primljene / Poslane
 const jeP = new Function(fn('_poslanaJeFoto') + '\nreturn _poslanaJeFoto;')();
 assert(jeP({ thumb: 'data:image/jpeg;x' }) && jeP({ ts: 5 }) && jeP({ naziv: 'Foto 1.1.' }) && !jeP({ naziv: 'Trag 1' }) && !jeP(null));
-const pos = new Function('_escHtml', '_dozStarost', '_poslStatusTxt', fn('_primPoslaneFotoHtml') + '\nreturn _primPoslaneFotoHtml;')(x => x, () => 'sada', z => z.prim ? '✓✓ primljeno' : '');
+const pos = new Function('_escHtml', '_dozStarost', '_poslStatusTxt', '_poslanaFotoNadji', '_locFotos', fn('_primPoslaneFotoHtml') + '\nreturn _primPoslaneFotoHtml;')(x => x, () => 'sada', z => z.prim ? '✓✓ primljeno' : '', z => z.naziv === 'Foto nadjena' ? 5 : 0, [{ ts: 5, thumb: 'data:image/png;nadjena' }]);
 assert(/Još nisi poslao/.test(pos([], 1)));
 const hp = pos([{ t: 1, ts: 7, thumb: 'data:image/png;a', imena: ['Ana Anić'], prim: ['1'] }, { t: 1, naziv: 'Foto stara', kome: 'Eso' }], 2);
 assert(/_poslanaFotoOtvori\(1\)/.test(hp) && /→ Ana ·/.test(hp) && /✓✓ primljeno/.test(hp) && /prm-gal-ph/.test(hp) && /→ Eso/.test(hp));
@@ -41,4 +41,7 @@ assert(nadji(lf)({ naziv: 'Foto 14.12.2026. 10:32' }) === t0);
 assert(nadji(lf)({ naziv: 'Foto 14.12.26, 11:50' }) === 0 && nadji(lf)({ ts: t0, naziv: 'x' }) === t0 && nadji(lf)({ naziv: 'Trag' }) === 0);
 assert(/ts: opts\.meta\.ts, thumb: opts\.meta\.thumb, opis: opts\.meta\.opis/.test(src));
 assert(/_fotoPrikaziSrc\(z\.thumb, null, null, z\.opis\)/.test(src));
+assert(/nadjena/.test(pos([{ t: 3, naziv: 'Foto nadjena', kome: 'X' }], 4)));
+const lf2 = [{ ts: t0, odjel: '' }];
+assert(nadji(lf2)({ naziv: 'Foto 14. 12. 26. 10:32' }) === t0 && nadji(lf2)({ naziv: 'Foto 12/14/26, 10:32 AM' }) === t0);
 console.log('ok primljene-fotografije');
