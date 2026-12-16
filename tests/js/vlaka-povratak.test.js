@@ -56,7 +56,7 @@ function env(opts) {
   const v = { nm: 'T1', pts: (opts.pocetne || []).map(q => ({ ...q })), poly: { setLatLngs() {}, addLatLng() {} } };
   const vlake = [v].concat(opts.ostale || []);
   const imena = ['_rtLa', '_rtLo', '_vlVrhSumnjiv', '_vlRetraceSkiniSiljak', '_vlRetraceSirina', '_vlRetraceTest', '_vlUgaoSkretanja', '_vlRetraceObreziVrh',
-    '_vlRetraceZastita', '_vlakaProcessGpsPoint', 'dst'];
+    '_vlRetraceZastita', '_vlakaProcessGpsPoint', 'dst', '_vlDwR', '_vlDwTeziste', '_vlDwKvalifikuje', '_vlDwellKorak', '_vlDwZavrsi'];
   const src =
     'const MPDEG = 111320, GPS_MAX_ACC = ' + konst('GPS_MAX_ACC') + ', GPS_MAX_JUMP = ' + konst('GPS_MAX_JUMP') +
     ', GPS_MAX_SPEED = ' + konst('GPS_MAX_SPEED') + ', GPS_MIN_DIST = ' + konst('GPS_MIN_DIST') +
@@ -64,7 +64,7 @@ function env(opts) {
     ', _VL_RETRACE_MIN_W = 6, _VL_RETRACE_MAX_W = 9;\n' +
     'let recOn = true, recPaused = false, actI = 0, _lastFixRaw = null, _pendingJumpFix = null, ' +
     '_lastRecTime = 0, _lastPtAcceptedAt = 0, _parentReturnIdx = null, _parentReturnTrimToIdx = -1, ' +
-    '_vlRetrace = null, _vlSesijaPocetak = {}, _vlNastavakJavljen = {};\nconst _VL_NASTAVAK_MAX_M = ' + konst('_VL_NASTAVAK_MAX_M') + ';\n' +
+    '_vlRetrace = null, _vlSesijaPocetak = {}, _vlNastavakJavljen = {}, _vlDw = null, _recNastavakGap = false;\n' + HTML.match(/const _VL_DW_MIN_N[^;]+;/)[0] + '\nconst _VL_NASTAVAK_MAX_M = ' + konst('_VL_NASTAVAK_MAX_M') + ';\n' +
     'const _forestMode = false; function _gpsDistMul() { return 0.35; }\n' +
     'function addPt(i, la, lo, al, gap) { const w = vlake[i]; if (w.pts.length) { const l = w.pts[w.pts.length-1]; if (dst(l.la,l.lo,la,lo) < 0.1) return; } w.pts.push({ la, lo, al, ...(gap ? { gap: true } : {}) }); }\n' +
     imena.map(extractFn).join('\n') +
@@ -311,7 +311,7 @@ t('pojednostavljenje na kraju: samo dio iz sesije, spoj kraka ostaje na istoj ta
   const krak = { nm: 'T1.1', projektId: 'p', pts: [{ ...pts[70] }, uLL(70, 20)], junctionOnParent: 70 };
   const vl = [mat, krak];
   const f = new Function('vlake', 'turf', 'MPDEG', '_forestMode',
-    ['dst', '_findJunctionIdx', '_parentOf', '_vlakaSimplifyTolM', '_simplifyRecordedPts', '_vlSimplifySesija'].map(extractFn).join('\n') +
+    ['dst', '_findJunctionIdx', '_parentOf', '_vlakaSimplifyTolM', '_simplifyRecordedPts', '_vlSimplifySesija', '_zbijPetljeProlaz', '_zbijPetlje'].map(extractFn).join('\n') +
     '\nreturn _vlSimplifySesija;')(vl, turf, 111320, false);
   const prije = pts.slice(0, 31).map(p => p.la + ',' + p.lo).join('|');
   assert.ok(f(0, 30), 'ništa nije pojednostavljeno');
