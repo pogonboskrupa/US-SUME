@@ -14262,11 +14262,69 @@ function _menuRacunBroj() {
   const n = [...document.querySelectorAll('#menu-racun .mdrop-item')].filter(b => !b.hidden && b.style.display !== 'none').length;
   el.textContent = n === 1 ? '1 stavka' : n >= 2 && n <= 4 ? n + ' stavke' : n + ' stavki';
 }
+// Sklapanje sekcija Menija (v5.7.3). Stanje po sekciji u localStorage; zadano je sklopljen
+// samo "Račun i pomoć" (rijetke stavke). Pretraga privremeno otvara sekcije sa pogotkom,
+// a prazna pretraga vraća sačuvano stanje.
+function _menuSekKljuc(k) { return 'tvlake_menu_sek_' + k; }
+function _menuSekSklopljena(k) {
+  let v = null; try { v = localStorage.getItem(_menuSekKljuc(k)); } catch (e) {}
+  return v == null ? k === 'rac' : v === '1';
+}
+function _menuSekPostavi(sec, sklop) {
+  if (!sec) return;
+  if (sec.tagName === 'DETAILS') { sec.open = !sklop; return; }
+  sec.classList.toggle('sklop', !!sklop);
+  const h = sec.querySelector(':scope > .mdrop-hdr'); if (h) h.setAttribute('aria-expanded', String(!sklop));
+}
+function _menuSekPrimijeni() {
+  document.querySelectorAll('#menu-dropdown [data-sek]').forEach(sec => _menuSekPostavi(sec, _menuSekSklopljena(sec.dataset.sek)));
+}
+function _menuSek(e) {
+  if (e && e.target && e.target.closest && e.target.closest('.mdrop-tema')) return;   // prekidač Dnevnog moda nije sklapanje
+  const sec = e && e.currentTarget && e.currentTarget.closest ? e.currentTarget.closest('[data-sek]') : null;
+  if (!sec) return;
+  const sklop = !sec.classList.contains('sklop');
+  _menuSekPostavi(sec, sklop);
+  try { localStorage.setItem(_menuSekKljuc(sec.dataset.sek), sklop ? '1' : '0'); } catch (e2) {}
+}
+// <details> "Račun i pomoć": pamti se samo ručno otvaranje/zatvaranje, ne ono koje uradi pretraga.
+function _menuSekRacun(d) {
+  if (!d || (typeof _menuTraziAktivna !== 'undefined' && _menuTraziAktivna)) return;
+  try { localStorage.setItem(_menuSekKljuc('rac'), d.open ? '0' : '1'); } catch (e) {}
+}
+// Pretraga Menija: natpis + title + data-kw, bez razlike u dijakritici i velikim slovima.
+var _menuTraziAktivna = false;
+function _menuNorm(t) {
+  return String(t || '').toLowerCase().replace(/[čć]/g, 'c').replace(/đ/g, 'dj').replace(/š/g, 's').replace(/ž/g, 'z');
+}
+function _menuTrazi(q) {
+  const m = document.getElementById('menu-dropdown'); if (!m) return;
+  const rijeci = _menuNorm(q).trim().split(/\s+/).filter(Boolean);
+  _menuTraziAktivna = rijeci.length > 0;
+  let ukupno = 0;
+  m.querySelectorAll('.mdrop-section').forEach(sec => {
+    let pogodaka = 0;
+    sec.querySelectorAll('.mdrop-item').forEach(b => {
+      const t = _menuNorm(b.textContent + ' ' + (b.title || '') + ' ' + (b.dataset.kw || ''));
+      const ok = !rijeci.length || rijeci.every(r => t.includes(r));
+      b.toggleAttribute('data-nema', !ok);
+      if (ok && !b.hidden && b.style.display !== 'none') pogodaka++;
+    });
+    const tema = sec.querySelector('.mdrop-tema');
+    if (tema && rijeci.length && rijeci.every(r => _menuNorm('dnevni mod tema svijetla izgled').includes(r))) pogodaka++;
+    sec.toggleAttribute('data-nema', rijeci.length > 0 && pogodaka === 0);
+    if (rijeci.length && pogodaka && sec.dataset.sek) _menuSekPostavi(sec, false);
+    ukupno += pogodaka;
+  });
+  if (!rijeci.length) _menuSekPrimijeni();
+  const nema = document.getElementById('menu-trazi-nema'); if (nema) nema.hidden = !rijeci.length || ukupno > 0;
+}
 function toggleMenuDropdown(e) {
   if (e) { e.stopPropagation(); e.preventDefault(); }
   const dd = document.getElementById('menu-dropdown');
   if (dd.style.display === 'none') {
     _menuIdentityRender();
+    try { _menuSekPrimijeni(); } catch (e2) {}
     const btn = document.getElementById('menu-btn');
     const r = btn.getBoundingClientRect();
     // Stvarna širina (zavisi od najduže vidljive stavke i uloge korisnika) — fiksna
@@ -14301,6 +14359,8 @@ function toggleMenuDropdown(e) {
 }
 function closeMenuDropdown() {
   document.getElementById('menu-dropdown').style.display = 'none';
+  const q = document.getElementById('menu-trazi');
+  if (q && q.value) { q.value = ''; try { _menuTrazi(''); } catch (e) {} }
   document.getElementById('menu-btn')?.setAttribute('aria-expanded','false');
 }
 let _mjtrgReturnFocus = null;

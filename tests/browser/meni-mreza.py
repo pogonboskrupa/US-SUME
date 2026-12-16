@@ -35,7 +35,7 @@ for css in ['field-design.css', 'navigation-design.css', 'terrain-workspace.css'
 js = 'const APP_VER=' + json.dumps(VERSION) + ''';
 let sbUser={id:'A'},sbProfile={id:'A',ime:'Emina',prezime:'Projektant',sumarija:'Šumarija Bos.Krupa'};
 const isVodeci=()=>false,isSpdField=()=>false,showToast=()=>{};
-''' + '\n'.join(function(n) for n in ['_nalogInicijali', '_menuRacunBroj', '_menuIdentityRender', 'toggleMenuDropdown', 'closeMenuDropdown'])
+''' + '\n'.join(function(n) for n in ['_nalogInicijali', '_menuRacunBroj','_menuSekKljuc','_menuSekSklopljena','_menuSekPostavi','_menuSekPrimijeni','_menuSek','_menuSekRacun','_menuNorm','_menuTrazi', '_menuIdentityRender', 'toggleMenuDropdown', 'closeMenuDropdown'])
 js += '\n' + (ROOT / 'static/js/field-design.js').read_text()
 fixture = ('<!DOCTYPE html><html lang="bs"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'
            + styles + '#menu-btn{position:fixed;right:8px;top:4px}</style></head><body>' + sprite
@@ -111,6 +111,33 @@ async def main():
         assert await page.locator('#field-theme-toggle').get_attribute('aria-pressed') in ('true', 'false')
         assert await page.locator('#field-theme-toggle svg use').get_attribute('href') == 'static/icons/navigation.svg#dm-sun'
         assert await page.locator('#field-theme-toggle .mdrop-sw').count() == 1
+        # Pretraga (v5.7.3): "mjer" ostavlja Mjerenja, nepostojeća riječ daje poruku, zatvaranje briše pretragu.
+        await page.evaluate("()=>{closeMenuDropdown()}");await page.locator('#menu-btn').click();await page.wait_for_timeout(450)
+        await page.locator('#menu-trazi').fill('mjer')
+        vid = await page.evaluate("()=>[...document.querySelectorAll('#menu-dropdown .mdrop-item')].filter(b=>b.offsetParent!==null).map(b=>b.textContent.trim())")
+        assert any('Mjerenja' in v for v in vid) and not any('Učitaj kartu' in v for v in vid), vid
+        await page.locator('#menu-trazi').fill('stampa')
+        vid = await page.evaluate("()=>[...document.querySelectorAll('#menu-dropdown .mdrop-item')].filter(b=>b.offsetParent!==null).map(b=>b.textContent.trim())")
+        assert vid == ['Print / štampa'], vid
+        await page.locator('#menu-trazi').fill('xyzqw')
+        assert await page.locator('#menu-trazi-nema').is_visible()
+        await page.evaluate("()=>closeMenuDropdown()")
+        assert await page.locator('#menu-trazi').input_value() == ''
+        # Sklapanje: dodir na zaglavlje sklapa sekciju i to se pamti; prekidač Dnevnog moda ne sklapa Izgled.
+        await page.locator('#menu-btn').click();await page.wait_for_timeout(450)
+        await page.locator('.mdrop-sek-karte > .mdrop-hdr').click()
+        assert not await page.locator('#menu-installed-maps').is_visible()
+        assert await page.evaluate("localStorage.getItem('tvlake_menu_sek_karte')") == '1'
+        await page.evaluate("()=>closeMenuDropdown()");await page.locator('#menu-btn').click();await page.wait_for_timeout(450)
+        assert not await page.locator('#menu-installed-maps').is_visible()
+        await page.locator('#menu-trazi').fill('instalirane')
+        assert await page.locator('#menu-installed-maps').is_visible(), 'pretraga otvara sklopljenu sekciju'
+        await page.locator('#menu-trazi').fill('')
+        assert not await page.locator('#menu-installed-maps').is_visible(), 'prazna pretraga vraća sklopljeno'
+        await page.locator('#field-theme-toggle').click()
+        assert await page.locator('.mdrop-sek-izg .mdrop-item').first.is_visible()
+        await page.locator('.mdrop-sek-karte > .mdrop-hdr').press('Enter')
+        assert await page.locator('#menu-installed-maps').is_visible()
         assert not errors, errors
         await browser.close()
     print('OK Meni: mreža pločica')

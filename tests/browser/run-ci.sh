@@ -21,7 +21,6 @@ PARALELNO=(
   tests/browser/terrain-workspace-243.py
   tests/browser/inline-split-startup.py
   tests/browser/labele-vlaka.py
-  tests/browser/offline-import-240.py
   tests/browser/explorer-full-239.py
   tests/browser/explorer-glide.py
   tests/browser/explorer-lite.py
@@ -72,6 +71,7 @@ PARALELNO=(
   tests/browser/doznaka-gps-controls-267.py
 )
 SAMI_LISTA=(
+  tests/browser/offline-import-240.py
   tests/browser/teren3d.py
   tests/browser/kml-50000.py
   tests/browser/kml-tacke-canvas.py
