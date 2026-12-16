@@ -11526,7 +11526,7 @@ function _crashSaveVlaka(sila) {
   let tekst;
   try {
     tekst = JSON.stringify({
-      pts: v.pts.map(p => [p.la, p.lo, p.al ?? p.elev ?? null]),
+      pts: v.pts.map(p => [p.la, p.lo, p.al ?? p.elev ?? null, p.ac ?? null, p.t ?? null]),
       nm: v.nm, br: v.br, kr: v.kr, color: v.color,
       projektId: v.projektId || _aktivniProjektId,
       sbId: v.sbId || null,
@@ -11727,7 +11727,7 @@ async function _crashCheck() {
       // trasu brojala dvaput u dužini i gustoći mreže — oporavak ide u nju.
       const postojeci = _vlakaZaOporavak(snapV);
       const newI = postojeci >= 0 ? postojeci : _recoverVlakaSnapshot(snapV);
-      const snapPts = snapV.pts.map(([la, lo, el]) => ({ la, lo, al: el ?? 0 }));
+      const snapPts = snapV.pts.map(([la, lo, el, ac, t]) => Object.assign({ la, lo, al: el ?? 0 }, ac != null ? { ac } : {}, t != null ? { t } : {}));
       let lokalniRep = [];
       if (postojeci < 0 || snapPts.length >= vlake[newI].pts.length) vlake[newI].pts = snapPts;
       else lokalniRep = vlake[newI].pts.slice(snapPts.length);  // lokalno je novije od snimka
@@ -12363,7 +12363,192 @@ function _segGrade(pts, i) {
   return Math.min(60, (dh / hd) * 100);
 }
 
+// ── Visinski profil vlake: DEM + GPS (v5.7.5) ────────────────────────────────
+// Do sada se nagib računao iz GPS visine (EMA) na segmentima od 3–5 m. Vertikalni
+// šum GPS-a pod krošnjama je nekoliko metara, pa 1 m šuma na 3 m segmenta daje
+// lažnih 33 % i "max nagib" je bio precijenjen. Sada se linija preuzorkuje na
+// 10 m; visina dolazi iz terena (Terrarium DEM, isti keš kao N.V./mjerenje,
+// izglađen Gaussom σ = 15 m duž linije), a GPS je samo dopuna: njegovo
+// odstupanje od DEM-a (bez stalnog pomaka elipsoida) se izgladi na σ = 25 m i
+// dodaje SAMO kad je konzistentno (rasipanje ≤ 1,5 m, iznos ≤ 8 m) — tada GPS
+// opisuje stvaran usjek/nasip koji DEM od ~30 m ne vidi. Nagib je razlika
+// visina u prozoru od 20 m (DEM) ili 30 m (samo GPS, kad DEM-a nema).
+function _vlPreuzorkuj(pts, korak) {
+  const out = [];
+  if (!pts || pts.length < 2) return out;
+  const imaAl = q => Number.isFinite(q.al) && q.al !== 0;
+  let s = 0, slj = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const a = pts[i - 1], b = pts[i];
+    const d = dst(a.la, a.lo, b.la, b.lo);
+    while (slj <= s + d + 1e-9) {
+      const f = d > 0 ? (slj - s) / d : 0;
+      out.push({ s: slj, la: a.la + (b.la - a.la) * f, lo: a.lo + (b.lo - a.lo) * f,
+        al: imaAl(a) && imaAl(b) ? a.al + (b.al - a.al) * f : null });
+      slj += korak;
+    }
+    s += d;
+  }
+  const z = pts[pts.length - 1];
+  if (!out.length || s - out[out.length - 1].s > 0.5) out.push({ s, la: z.la, lo: z.lo, al: imaAl(z) ? z.al : null });
+  return out;
+}
+function _vlVisinskiProfil(uz, dem) {
+  const n = uz ? uz.length : 0;
+  if (n < 2) return null;
+  const S = uz.map(u => u.s);
+  const korak = Math.max(1, S[n - 1] / (n - 1));
+  const kon = x => x != null && Number.isFinite(x);
+  const popuni = arr => {
+    const out = arr.slice(), idx = [];
+    out.forEach((x, i) => { if (kon(x)) idx.push(i); });
+    if (!idx.length) return null;
+    for (let i = 0; i < n; i++) {
+      if (kon(out[i])) continue;
+      let l = -1, r = -1;
+      for (const k of idx) { if (k < i) l = k; else { r = k; break; } }
+      out[i] = l < 0 ? arr[r] : r < 0 ? arr[l] : arr[l] + (arr[r] - arr[l]) * (S[i] - S[l]) / (S[r] - S[l]);
+    }
+    return out;
+  };
+  const gauss = (arr, sigM) => {
+    const sg = Math.max(0.5, sigM / korak), R = Math.ceil(sg * 2.5);
+    return arr.map((_, i) => {
+      let sw = 0, sv = 0;
+      for (let k = Math.max(0, i - R); k <= Math.min(n - 1, i + R); k++) { const w = Math.exp(-0.5 * ((k - i) / sg) ** 2); sw += w; sv += w * arr[k]; }
+      return sv / sw;
+    });
+  };
+  const gps = uz.map(u => u.al);
+  const nGps = gps.filter(kon).length;
+  let h = null, izvor = null, polu = 10;
+  const nDem = dem ? dem.filter(kon).length : 0;
+  if (nDem >= 0.8 * n) {
+    h = gauss(popuni(dem), 15);
+    izvor = 'dem';
+    if (nGps >= 0.8 * n) {
+      const r = gps.map((g, i) => kon(g) ? g - h[i] : null);
+      const sr = r.filter(kon).sort((a, b) => a - b), med = sr[Math.floor(sr.length / 2)];
+      const rr = popuni(r.map(x => kon(x) ? x - med : null));
+      const rs = gauss(rr, 25);
+      let sk = 0, kk = 0, mx = 0;
+      rr.forEach((x, i) => { sk += (x - rs[i]) ** 2; kk++; mx = Math.max(mx, Math.abs(rs[i])); });
+      if (Math.sqrt(sk / kk) <= 1.5 && mx <= 8) { h = h.map((x, i) => x + rs[i]); izvor = 'dem+gps'; }
+    }
+  } else if (nGps >= 0.8 * n) {
+    h = gauss(popuni(gps), 10); izvor = 'gps'; polu = 15;
+  } else return null;
+  const g = h.map((_, k) => {
+    let i0 = k, i1 = k;
+    while (i0 > 0 && S[k] - S[i0] < polu) i0--;
+    while (i1 < n - 1 && S[i1] - S[k] < polu) i1++;
+    const ds = S[i1] - S[i0];
+    return ds >= 1 ? Math.min(60, Math.abs(h[i1] - h[i0]) / ds * 100) : -1;
+  });
+  return { izvor, s: S, h, g };
+}
+// Nagib po ORIGINALNOM segmentu (isti oblik kao ranije: indeks i = pts[i]→pts[i+1],
+// -1 za segment kraći od 1 m): najveći nagib uzorka unutar segmenta, a kad
+// uzorka nema (kratak segment) — vrijednost na sredini segmenta.
+function _vlNagibiSegmenti(pts, prof) {
+  const out = [];
+  let c = 0, k = 0;
+  const S = prof.s, G = prof.g, n = S.length;
+  for (let i = 1; i < pts.length; i++) {
+    const d = dst(pts[i - 1].la, pts[i - 1].lo, pts[i].la, pts[i].lo);
+    const c1 = c + d;
+    if (d < 1) { out.push(-1); c = c1; continue; }
+    let mx = -1;
+    while (k < n && S[k] < c - 1e-9) k++;
+    for (let j = k; j < n && S[j] <= c1 + 1e-9; j++) if (G[j] > mx) mx = G[j];
+    if (mx < 0) {
+      const m = (c + c1) / 2;
+      let j = 0;
+      while (j < n - 1 && S[j + 1] < m) j++;
+      mx = Math.max(G[j] ?? -1, G[Math.min(n - 1, j + 1)] ?? -1);
+    }
+    out.push(mx);
+    c = c1;
+  }
+  return out;
+}
+// DEM visine uzoraka — globalni keš po zaokruženoj koordinati (~1 m), puni se
+// asinhrono (isti DEM keš kao mjerenje). Dok ne stigne, nagib ide iz GPS-a.
+var _vlDemTacke = new Map(), _vlDemVerzija = 0, _vlDemRed = new Map(), _vlDemRadi = false, _vlDemOsvTimer = null;
+function _vlDemKljuc(la, lo) { return la.toFixed(5) + ',' + lo.toFixed(5); }
+function _vlProfilZa(pts) {
+  if (!pts || pts.length < 2) return null;
+  const n = pts.length, a = pts[0], b = pts[n - 1];
+  const ver = typeof _vlDemVerzija !== 'undefined' ? _vlDemVerzija : 0;
+  const sig = n + ':' + a.la + ',' + a.lo + ':' + b.la + ',' + b.lo + ':' + ver;
+  if (pts._prof && pts._prof.sig === sig) return pts._prof.p;
+  const uz = _vlPreuzorkuj(pts, 10);
+  let dem = null;
+  if (typeof _vlDemTacke !== 'undefined') {
+    let fali = false;
+    dem = uz.map(u => { const h = _vlDemTacke.get(_vlDemKljuc(u.la, u.lo)); if (h === undefined) fali = true; return h; });
+    if (fali && typeof _vlDemZatrazi === 'function') _vlDemZatrazi(uz);
+  }
+  const p = _vlVisinskiProfil(uz, dem);
+  try { Object.defineProperty(pts, '_prof', { value: { sig, p }, writable: true, configurable: true, enumerable: false }); } catch (e) {}
+  return p;
+}
+function _vlDemZatrazi(uz) {
+  if (typeof _msrDemElevTacka !== 'function') return;
+  uz.forEach(u => { const k = _vlDemKljuc(u.la, u.lo); if (!_vlDemTacke.has(k)) _vlDemRed.set(k, u); });
+  if (_vlDemRadi || !_vlDemRed.size) return;
+  _vlDemRadi = true;
+  (async () => {
+    let novih = 0;
+    try {
+      while (_vlDemRed.size) {
+        const [k, u] = _vlDemRed.entries().next().value;
+        _vlDemRed.delete(k);
+        let h = null;
+        try { h = await _msrDemElevTacka(u.la, u.lo); } catch (e) {}
+        _vlDemTacke.set(k, h != null && isFinite(h) ? h : null);
+        if (h != null) novih++;
+        if (_vlDemTacke.size > 60000) _vlDemTacke.delete(_vlDemTacke.keys().next().value);
+      }
+    } finally {
+      _vlDemRadi = false;
+      if (novih) { _vlDemVerzija++; _vlNagibOsvjeziUskoro(); }
+    }
+  })();
+}
+function _vlNagibOsvjeziUskoro() {
+  clearTimeout(_vlDemOsvTimer);
+  _vlDemOsvTimer = setTimeout(() => {
+    try { if (_activeTab === 'vlake') rndList(); } catch (e) {}
+    try { vlake.forEach(v => { if (v && v._steepPolys && v._steepPolys.length) _updateSteepOverlay(v); }); } catch (e) {}
+  }, 500);
+}
+if (typeof window !== 'undefined' && window.addEventListener)
+  window.addEventListener('online', () => { for (const [k, h] of _vlDemTacke) if (h === null) _vlDemTacke.delete(k); });
+
+// Kvalitet GPS-a snimljene vlake (v5.7.5): tačke pamte tačnost (`ac`). Vraća
+// null kad manje od pola tačaka ima tačnost (stara/nacrtana vlaka — "nije
+// mjereno" nije isto što i loše).
+function _vlKvalitet(pts) {
+  if (!pts || pts.length < 2) return null;
+  const sa = pts.filter(p => Number.isFinite(p.ac));
+  if (sa.length < pts.length / 2) return null;
+  const acs = sa.map(p => p.ac).sort((a, b) => a - b);
+  let uk = 0, slab = 0, prekida = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const d = dst(pts[i - 1].la, pts[i - 1].lo, pts[i].la, pts[i].lo);
+    uk += d;
+    if (Number.isFinite(pts[i].ac) && pts[i].ac > 12) slab += d;
+    if (pts[i].gap) prekida++;
+  }
+  const med = acs[Math.floor(acs.length / 2)];
+  const udio = uk > 0 ? slab / uk : 0;
+  return { med, udioSlab: Math.round(udio * 100), prekida, dobar: med <= 10 && udio < 0.25 };
+}
+
 function _smoothedGrades(pts) {
+  const _prof = typeof _vlProfilZa === 'function' ? _vlProfilZa(pts) : null;
+  if (_prof) return _vlNagibiSegmenti(pts, _prof);
   const raw = [];
   for (let i = 1; i < pts.length; i++) raw.push(_segGrade(pts, i));
   if (raw.length < 3) return raw;
@@ -12393,7 +12578,8 @@ function _smoothedGrades(pts) {
 // nule — "nije mjereno" nije isto što i "ravno"; ista logika kao _elevHtml.
 function _vlNagibStat(pts, limitPct) {
   if (!pts || pts.length < 2) return null;
-  if (!pts.some(p => (p.al || 0) !== 0)) return null;
+  const _prof = typeof _vlProfilZa === 'function' ? _vlProfilZa(pts) : null;
+  if (!pts.some(p => (p.al || 0) !== 0) && !(_prof && _prof.izvor !== 'gps')) return null;
   const lim = limitPct > 0 ? limitPct : 20;
   const grades = _smoothedGrades(pts);
   let max = 0, prekoM = 0, sumGD = 0, mjerenoM = 0, ukupnoM = 0;
@@ -12413,7 +12599,8 @@ function _vlNagibStat(pts, limitPct) {
     prekoM: Math.round(prekoM),
     ukupnoM: Math.round(ukupnoM),
     pct: ukupnoM > 0 ? (prekoM / ukupnoM) * 100 : 0,
-    limit: lim
+    limit: lim,
+    izvor: _prof ? _prof.izvor : 'gps'
   };
 }
 
@@ -12446,7 +12633,7 @@ function _vlNagibSetLimit(v) {
 function _vlNagib(v, d) {
   if (!v || !v.pts || v.pts.length < 2) return null;
   const lim = _vlNagibLimit();
-  const sig = v.pts.length + ':' + Math.round(d || 0) + ':' + lim;
+  const sig = v.pts.length + ':' + Math.round(d || 0) + ':' + lim + ':' + (typeof _vlDemVerzija !== 'undefined' ? _vlDemVerzija : 0);
   if (v._ngC && v._ngC.sig === sig) return v._ngC.st;
   let pts = v.pts;
   if (!pts.some(p => (p.al || 0) !== 0)) {
@@ -16438,12 +16625,14 @@ function _stodaljShow() {
   if (saz) {
     if (zv) {
       const elv = _elevHtml(zv.pts);
+      const kv = typeof _vlKvalitet === 'function' ? _vlKvalitet(zv.pts) : null;
+      const kvTxt = kv ? (kv.dobar ? 'GPS ±' + kv.med + ' m' : '⚠ slab GPS ±' + kv.med + ' m' + (kv.udioSlab ? ' (' + kv.udioSlab + '% dužine)' : '')) : '';
       saz.innerHTML = `<div class="rs-karta">
         <div style="display:flex;align-items:center;gap:10px;">
           <span class="rs-swatch" style="height:28px;background:${_escHtml(zv.color || '#fbbf24')};"></span>
           <div style="flex:1;min-width:0;">
             <div style="color:#fbbf24;font-size:17px;font-weight:800;">${_escHtml(zv.nm)}</div>
-            ${elv || zv.lager ? `<div style="color:#94a3b8;font-size:12px;margin-top:2px;">${[elv, zv.lager ? 'lager ' + _escHtml(zv.lager) : ''].filter(Boolean).join(' · ')}</div>` : ''}
+            ${elv || zv.lager || kvTxt ? `<div style="color:#94a3b8;font-size:12px;margin-top:2px;">${[elv, zv.lager ? 'lager ' + _escHtml(zv.lager) : '', kvTxt].filter(Boolean).join(' · ')}</div>` : ''}
           </div>
         </div>
         <div class="rs-stat">
@@ -17960,7 +18149,12 @@ function _vlakaProcessGpsPoint(la, lo, ac, alt, gpsSpeed, tsMs, bypassPauzu) {
     showToast('⚠ GPS prekid ' + Math.round(gapMs / 1000) + 's — provjeri ovaj dio traga');
     _markGpsGapOnMap(sla, slo, gapMs);
   }
+  const _nPrije = v.pts.length;
   addPt(actI, sla, slo, alt, isGap);
+  if (v.pts.length > _nPrije) {   // v5.7.5: tačka pamti tačnost i vrijeme (kvalitet snimka)
+    const _lp = v.pts[v.pts.length - 1];
+    _lp.ac = Math.round(ac); _lp.t = Math.round(nowMs / 1000);
+  }
   _lastPtAcceptedAt = nowMs;
 }
 const _VL_NASTAVAK_MAX_M = 30;
@@ -18205,8 +18399,13 @@ function _vlDwZavrsi() {
   const dw = _vlDw;
   _vlDw = null;
   if (!dw || !dw.aktivan || !vlake[dw.idx]) return;
-  const c = _vlDwTeziste(dw.f);
+  const c = _vlDwTeziste(dw.f), v = vlake[dw.idx], n0 = v.pts.length;
   addPt(dw.idx, c.la, c.lo, c.al);
+  if (v.pts.length > n0) {
+    const lp = v.pts[v.pts.length - 1];
+    lp.ac = Math.round(Math.sqrt(1 / dw.f.reduce((s, x) => s + 1 / (x.ac * x.ac), 0)));
+    lp.t = Math.round(dw.f[dw.f.length - 1].t / 1000);
+  }
 }
 let _vlNastavakJavljen = {};   // po vlaci, jednom po sesiji snimanja
 let _lastGpsFixTime = 0;  // timestamp zadnjeg uspješnog GPS fixa
@@ -20783,7 +20982,8 @@ function _vlNagibHtml(v, d) {
   const st = _vlNagib(v, d);
   if (!st) return '';
   const preko = st.prekoM > 0;
-  return `<span class="vnag" style="color:${_gradeColor(st.max)}" title="Najveći nagib ${st.max}%, prosjek ${st.avg}%">⛰${st.max}%</span>` +
+  const _izv = st.izvor === 'dem+gps' ? 'teren + GPS' : st.izvor === 'dem' ? 'teren (DEM)' : 'GPS visina';
+  return `<span class="vnag" style="color:${_gradeColor(st.max)}" title="Najveći nagib ${st.max}%, prosjek ${st.avg}% — izvor: ${_izv}">⛰${st.max}%</span>` +
     (preko ? `<span class="vnag-bad">${fmtL(st.prekoM)} preko ${st.limit}%</span>` : '');
 }
 
