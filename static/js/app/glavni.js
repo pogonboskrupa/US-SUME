@@ -20927,8 +20927,9 @@ function _renderVlakaRow(el, v, i, depth, dPre, grana) {
     }
   }
   const nagHtml = _vlNagibHtml(v, d);
-  const elevRow = (elvHtml || roadDistHtml || nagHtml)
-    ? `<div class="vcard-elev">${elvHtml}${roadDistHtml}${nagHtml}</div>` : '';
+  const kvalHtml = _vlKvalHtml(v);
+  const elevRow = (elvHtml || roadDistHtml || nagHtml || kvalHtml)
+    ? `<div class="vcard-elev">${elvHtml}${roadDistHtml}${nagHtml}${kvalHtml}</div>` : '';
   const displayColor=typeof _vlakaPrikazColor==='function'?_vlakaPrikazColor(v):v.color;
   const stripeStyle = isKrak ? `background:${displayColor};opacity:.6` : `background:${displayColor}`;
   const krakArrow   = isKrak ? `<span class="vcard-arrow">↳</span>` : '';
@@ -21037,6 +21038,48 @@ function _vlSazmiSveStanje() {
   const imaKrak = nasi.filter(v => nasi.some(k => k !== v && k.nm.split('.').slice(0, -1).join('.') === v.nm));
   return imaKrak.length > 0 && imaKrak.every(v => _vlSkupljeni.has(_vlSkupKljuc(v)));
 }
+// ── Kvalitet GPS-a i lager kao filteri liste (v5.7.6) ────────────────────────
+// Memo po objektu vlake i broju tačaka: rndList se tokom snimanja zove svake 2 s,
+// a _vlKvalitet je O(n) po vlaci. WeakMap (ne polje na vlaci) da se ništa ne
+// serijalizuje na server/localStorage.
+var _vlKvalMemo = new WeakMap();
+function _vlKvalZa(v) {
+  const n = v && v.pts ? v.pts.length : 0;
+  const m = _vlKvalMemo.get(v);
+  if (m && m.n === n) return m.k;
+  const k = _vlKvalitet(v.pts);
+  _vlKvalMemo.set(v, { n, k });
+  return k;
+}
+function _vlKvalSlab(v) { const k = _vlKvalZa(v); return !!k && !k.dobar; }
+function _vlBezLagera(v) { return !!v && v.pts.length >= 2 && (v.kr === 0 || !!v.naPutu) && !v.lager; }
+function _vlKvalHtml(v) {
+  const k = _vlKvalZa(v);
+  if (!k) return '';
+  const tit = `GPS tačnost: medijan ±${Math.round(k.med)} m, ${k.udioSlab}% dužine sa slabijom tačnošću (>12 m)` + (k.prekida ? `, ${k.prekida} prekida` : '');
+  return k.dobar
+    ? `<span class="vkv ok" title="${tit}">✓ GPS ±${Math.round(k.med)} m</span>`
+    : `<span class="vkv slab" title="${tit}">⚠ slab GPS</span>`;
+}
+var _vlFilter = (function () { try { const f = localStorage.getItem('tvlake_vl_filter'); return f === 'gps' || f === 'lager' ? f : 'sve'; } catch (e) { return 'sve'; } })();
+function _vlFilterOk(v) {
+  return _vlFilter === 'gps' ? _vlKvalSlab(v) : _vlFilter === 'lager' ? _vlBezLagera(v) : true;
+}
+function _vlFilterSet(f) {
+  _vlFilter = f === 'gps' || f === 'lager' ? f : 'sve';
+  try { localStorage.setItem('tvlake_vl_filter', _vlFilter); } catch (e) {}
+  rndList();
+}
+function _vlFilteriRender(nSlab, nBez) {
+  const el = document.getElementById('vl-filteri');
+  if (!el) return;
+  if (!nSlab && !nBez) { el.style.display = 'none'; _vlFilter = 'sve'; return; }
+  if (_vlFilter === 'gps' && !nSlab) _vlFilter = 'sve';
+  if (_vlFilter === 'lager' && !nBez) _vlFilter = 'sve';
+  const c = (f, txt) => `<button type="button" class="vlf${_vlFilter === f ? ' on' : ''}" aria-pressed="${_vlFilter === f}" onclick="_vlFilterSet('${f}')">${txt}</button>`;
+  el.style.display = 'flex';
+  el.innerHTML = c('sve', 'Sve') + (nSlab ? c('gps', `⚠ Slab GPS (${nSlab})`) : '') + (nBez ? c('lager', `Bez lagera (${nBez})`) : '');
+}
 function _vlNagibFilterToggle(on) { _vlSamoStrme = !!on; if (typeof _tabChanged === 'function') _tabChanged(); rndList(); }
 function _vlNagibTrakaRender(nVlaka, nPreko, prekoMUk, limit) {
   const el = document.getElementById('vl-nagib-traka');
@@ -21098,11 +21141,13 @@ function rndList() {
   // Ranije je red računao svoju dužinu sam, pa bi sažetak nagiba u zaglavlju
   // značio DRUGI prolaz kroz sve tačke pri svakom crtanju liste.
   const dMap = new Map();
-  let totalDist = 0, nPreko = 0, prekoMUk = 0;
+  let totalDist = 0, nPreko = 0, prekoMUk = 0, nSlab = 0, nBez = 0;
   allProjVlake.forEach(v => {
     const d = calcL(v.pts);
     dMap.set(v, d);
     totalDist += d;
+    if (_vlKvalSlab(v)) nSlab++;
+    if (_vlBezLagera(v)) nBez++;
     const st = _vlNagib(v, d);
     if (st && st.prekoM > 0) { nPreko++; prekoMUk += st.prekoM; }
   });
@@ -21134,6 +21179,7 @@ function rndList() {
   }
 
   _vlNagibTrakaRender(allProjVlake.length, nPreko, prekoMUk, nagLimit);
+  _vlFilteriRender(nSlab, nBez);
 
   if (!hasProj && !noProjects) {
     nv.style.display = 'block';
@@ -21194,7 +21240,7 @@ function rndList() {
   if (q || pendingOnly) {
     // Pretraga je RAVNA lista (kao filter nagiba) — krak koji odgovara mora se
     // vidjeti i kad mu matična vlaka ne odgovara. Indeks ostaje STVARNI indeks.
-    let arr = allProjVlake.filter(v => _vlOdgovara(v, q));
+    let arr = allProjVlake.filter(v => _vlOdgovara(v, q) && _vlFilterOk(v));
     if (pendingOnly) arr = arr.filter(v => _tabPending(v));
     if (_vlSamoStrme && nPreko > 0) arr = arr.filter(v => { const st = _vlNagib(v, dMap.get(v)); return st && st.prekoM > 0; });
     arr.sort(poNazivu).forEach(v => renderRow(v, vlIndex.get(v), v.kr === 0 ? 0 : 1, dMap.get(v)));
@@ -21211,9 +21257,18 @@ function rndList() {
     // `i` je i ovdje STVARNI indeks u vlake[] — filtriranje ne smije pomjeriti
     // vezu red ↔ podatak (vidi selI i tests/js/vlake-list.test.js).
     allProjVlake
-      .filter(v => { const st = _vlNagib(v, dMap.get(v)); return st && st.prekoM > 0; })
+      .filter(v => { const st = _vlNagib(v, dMap.get(v)); return st && st.prekoM > 0 && _vlFilterOk(v); })
       .sort((a, b) => (_vlNagib(b, dMap.get(b)).max - _vlNagib(a, dMap.get(a)).max))
       .forEach(v => renderRow(v, vlIndex.get(v), v.kr === 0 ? 0 : 1, dMap.get(v)));
+  } else if (_vlFilter !== 'sve') {
+    // Kao i filter nagiba: RAVNA lista sa STVARNIM indeksom, da krak koji ima
+    // problem bude vidljiv i kad mu matična vlaka nema.
+    const mx = v => { const st = _vlNagib(v, dMap.get(v)); return st ? st.max : -1; };
+    const arr = allProjVlake.filter(_vlFilterOk);
+    if (_vlSort === 'duzina') arr.sort((a, b) => (dMap.get(b) || 0) - (dMap.get(a) || 0) || poNazivu(a, b));
+    else if (_vlSort === 'nagib') arr.sort((a, b) => mx(b) - mx(a) || poNazivu(a, b));
+    else arr.sort(poNazivu);
+    arr.forEach(v => renderRow(v, vlIndex.get(v), v.kr === 0 ? 0 : 1, dMap.get(v)));
   } else {
     let roots = rootVlake;
     if (_vlSort === 'duzina') roots = rootVlake.slice().sort((a, b) => podstablo(b).m - podstablo(a).m || poNazivu(a, b));

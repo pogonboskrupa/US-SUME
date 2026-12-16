@@ -4929,6 +4929,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         <div class="workflow-actions"><button type="button" class="workflow-write" onclick="togSnimVlaku()"><svg class="ic"><use href="#ic-pocni"/></svg> Snimi</button><button type="button" class="workflow-write" onclick="startManualVlakaDraw()"><svg class="ic"><use href="#ic-crtaj"/></svg> Nacrtaj</button><button type="button" onclick="switchTab('projekat')">Sve vlake projekta ↗</button></div>
         <div id="vlake-proj-hdr" style="display:none;"></div>
         <div id="vl-nagib-traka" style="display:none;"></div>
+        <div id="vl-filteri" style="display:none;"></div>
         <!-- Pretraga i sortiranje (v1.7.2) — statični markup, pa ponovno crtanje
              liste ne dira polje u koje korisnik upravo kuca. -->
         <div id="vl-alati" style="display:none;">
@@ -5921,7 +5922,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v5.7.5';
+const APP_VER = 'v5.7.6';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima

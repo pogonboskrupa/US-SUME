@@ -16,6 +16,7 @@ PARALELNO=(
   tests/browser/primljeni-popup.py
   tests/browser/primljeni-album.py
   tests/browser/foto-odjel.py
+  tests/browser/vlake-lista.py
   tests/browser/primljene-fotografije.py
   tests/browser/kml-lijeno.py
   tests/browser/terrain-workspace-243.py

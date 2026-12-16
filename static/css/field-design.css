@@ -2838,3 +2838,15 @@ html[data-field-theme=day] .sdl-izlet-nasl { color:#9a3412; }
 html[data-field-theme=day] .sdl-izlet { background:#fff7ed; border-color:#fdba74; color:#7c2d12; }
 html[data-field-theme=day] .sdl-izlet-b { color:#9a3412; border-color:#c2410c; }
 html[data-field-theme=day] .sdl-izlet-uk { background:#c2410c; border-color:#c2410c; color:#fff; }
+
+/* v5.7.6 — filteri liste vlaka i bedž kvaliteta GPS-a */
+#vl-filteri{gap:6px;flex-wrap:wrap;margin:6px 0}
+#vl-filteri .vlf{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font-size:13px;font-weight:600;cursor:pointer}
+#vl-filteri .vlf.on{background:#0f766e;border-color:#2dd4bf;color:#fff}
+#vl .vcard-elev .vkv{font-weight:700}
+#vl .vcard-elev .vkv.ok{color:#4ade80}
+#vl .vcard-elev .vkv.slab{color:#fbbf24}
+html[data-field-theme=day] #vl-filteri .vlf{background:#fff;border-color:#94a3b8;color:#0f172a}
+html[data-field-theme=day] #vl-filteri .vlf.on{background:#0f766e;border-color:#0f766e;color:#fff}
+html[data-field-theme=day] #panel #vl .vcard-elev .vkv.ok{color:#14532d!important}
+html[data-field-theme=day] #panel #vl .vcard-elev .vkv.slab{color:#92400e!important}
