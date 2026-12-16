@@ -14,7 +14,7 @@ const h = gal([{ id: 'a', odIme: 'Ana Anić', t: 1, vidjeno: false, foto: { thum
 assert(/prm-gal-c nova/.test(h) && /_primFotoOtvori\('a'\)/.test(h) && /prm-gal-ph/.test(h) && /Ana ·/.test(h));
 assert(/Još nema primljenih fotografija/.test(gal([], 1)));
 assert(/tabB\('f', '📷', 'Fotografije'/.test(src) && /red = \['p', 'f', 'm', 's', 'k'\]/.test(src));
-assert(/Pošta<span id="mdrop-primljeni-cnt"/.test(html) && !/Primljeni podaci i poruke/.test(html + src.replace(/\/\/.*$/gm, '')));
+assert(/Pošta<\/span><span id="mdrop-primljeni-cnt"/.test(html) && !/Primljeni podaci i poruke/.test(html + src.replace(/\/\/.*$/gm, '')));
 
 // v5.6.9: podtabovi Primljene / Poslane
 const jeP = new Function(fn('_poslanaJeFoto') + '\nreturn _poslanaJeFoto;')();

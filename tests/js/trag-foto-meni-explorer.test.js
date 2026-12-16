@@ -27,8 +27,8 @@ assert(/async function _tragRegShare\(id, bezSlika\)/.test(src) && /if \(!bezSli
 assert(/async function _tragKmlSacuvaj\(id, bezSlika\)/.test(src));
 
 // 3) Explorer mod u meniju, odmah ispod "Dijeljenje kretanja".
-const i1 = html.indexOf('id="menu-share-kretanje"'), i2 = html.indexOf('id="menu-explorer-mod"'), i3 = html.indexOf('startLocPhoto()', i2);
-assert(i1 > 0 && i2 > i1 && i3 > i2 && i2 - i1 < 1200, 'Explorer mod stoji odmah ispod Dijeljenja kretanja');
+const i1 = html.indexOf('id="menu-share-kretanje"'), i2 = html.indexOf('id="menu-explorer-mod"');
+assert(i1 > 0 && i2 > i1 && i2 - i1 < 1200, 'Explorer mod stoji odmah ispod Dijeljenja kretanja');
 assert(/TerenWorkspace\.explorerMeni\(\)/.test(html) && /function explorerMeni\(\)/.test(tw) && /explorerMeni,/.test(tw));
 
 // 4) Traka stanja snimanja (● Trag · 1 min · 5 tač. · GPS 6 m …) više ne postoji.

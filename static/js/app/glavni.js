@@ -1865,18 +1865,18 @@ function _primijeniUlogeUI(data) {
   try { if (typeof _racuniMeniSync === 'function') _racuniMeniSync(); if (typeof _dijagMeniSync === 'function') _dijagMeniSync(); if (typeof _racuniSnimiTrenutni === 'function') _racuniSnimiTrenutni(); } catch(e) {}
   // Meni stavke
   const adminItem = document.getElementById('menu-admin-item');
-  if (adminItem) adminItem.style.display = isAdm ? 'block' : 'none';
+  if (adminItem) adminItem.style.display = isAdm ? '' : 'none';
   const gjItem = document.getElementById('menu-gj-item');
-  if (gjItem) gjItem.style.display = isAdm ? 'block' : 'none';
+  if (gjItem) gjItem.style.display = isAdm ? '' : 'none';
   const postavkeItem = document.getElementById('menu-postavke-item');
-  if (postavkeItem) postavkeItem.style.display = isAdm ? 'block' : 'none';
+  if (postavkeItem) postavkeItem.style.display = isAdm ? '' : 'none';
   const apkItem = document.getElementById('menu-apk-download');
   if (apkItem) apkItem.hidden = false;
   const debugItem = document.getElementById('menu-debug-item');
-  if (debugItem) debugItem.style.display = isAdm ? 'block' : 'none';
+  if (debugItem) debugItem.style.display = isAdm ? '' : 'none';
   // Izvještaji (sedmični/mjesečni po projektantu): nadzorni prikaz — admin + vodeći
   const izvItem = document.getElementById('mdrop-izvjestaji');
-  if (izvItem) izvItem.style.display = isAdm ? 'block' : 'none';
+  if (izvItem) izvItem.style.display = isAdm ? '' : 'none';
   const schoolReport = document.getElementById('menu-school-report');
   if (schoolReport) {
     schoolReport.hidden = !isVod;
@@ -14251,9 +14251,16 @@ function _menuIdentityRender() {
   if (ubtn) ubtn.disabled = !p;
   const role = document.getElementById('menu-user-role');
   if (role) role.textContent = p ? [p.is_admin ? 'Administrator' : typeof isVodeci === 'function' && isVodeci() ? 'Vodeći projektant' : typeof isSpdField === 'function' && isSpdField() ? 'Terenski korisnik' : 'Projektant',p.sumarija].filter(Boolean).join(' · ') : '';
+  _menuRacunBroj();
   const version = document.getElementById('menu-app-ver');
   if (version) version.textContent = 'Verzija ' + APP_VER;
   if(role&&p&&typeof AccessPolicy!=='undefined'){const trial=AccessPolicy.state(p);if(trial.kind==='trial')role.textContent+=' · Probni pristup još '+Math.ceil(trial.remaining/86400000)+' dana';}
+}
+// Broj vidljivih stavki u sklopljenoj sekciji "Račun i pomoć" (zavisi od uloge).
+function _menuRacunBroj() {
+  const el = document.getElementById('menu-racun-n'); if (!el) return;
+  const n = [...document.querySelectorAll('#menu-racun .mdrop-item')].filter(b => !b.hidden && b.style.display !== 'none').length;
+  el.textContent = n === 1 ? '1 stavka' : n >= 2 && n <= 4 ? n + ' stavke' : n + ' stavki';
 }
 function toggleMenuDropdown(e) {
   if (e) { e.stopPropagation(); e.preventDefault(); }
@@ -41523,7 +41530,7 @@ function _imeNorm() {
 function _dijagDozvoljeno() { return !!sbProfile; }
 function _dijagMeniSync() {
   const el = document.getElementById('menu-dijag-item');
-  if (el) el.style.display = _dijagDozvoljeno() && !sbProfile?.is_admin ? 'block' : 'none';   // admin je ima u Debug tabu
+  if (el) el.style.display = _dijagDozvoljeno() && !sbProfile?.is_admin ? '' : 'none';   // admin je ima u Debug tabu
 }
 // Greške stranice (za Dijagnostiku): zadnjih 20, bez ikakvog slanja.
 (function _gresheHvataj() {
@@ -41603,7 +41610,7 @@ function _racuniMeniSync() {
   const el = document.getElementById('menu-prebaci-item');
   if (!el) return;
   const vidljivo = !!sbUser && !!sbProfile && _racuniMoze();
-  el.style.display = vidljivo ? 'block' : 'none';
+  el.style.display = vidljivo ? '' : 'none';
   const lbl = document.getElementById('menu-prebaci-txt');
   if (lbl) { const d = _racuniDrugi(); lbl.textContent = d ? 'Prebaci na: ' + d.ime + (d.admin ? ' (administrator)' : '') : 'Prebaci na profil administratora'; }
 }

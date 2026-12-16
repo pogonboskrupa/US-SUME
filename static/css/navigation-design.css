@@ -116,3 +116,102 @@ html #action-bar:not(.rec-mode):not(.paused-mode):not(.trag-mode) #ab-loc{min-he
 html #action-bar.proj-mode #brec > span:not(.ab-ico){color:#fff!important;opacity:1;}
 html #action-bar #ab-loc > span:not(.ab-ico){white-space:nowrap;}
 @media (max-width:360px){html #action-bar #ab-loc > span:not(.ab-ico){font-size:10.5px;}}
+
+/* ── Meni: mreža pločica (v5.7.2) ──────────────────────────────────────────────
+   Svaka sekcija je mreža od 3 kolone; stavka je pločica (ikona + natpis). Jedna boja po
+   sekciji (--sek), red Server ("Hitno") nosi boje stanja. ID-jevi i onclick-ovi su isti
+   kao u listi, pa JS uloga/brojača ne zna za promjenu. Selektori nose "body" da bi bili
+   jači od starih pravila liste iznad i u field-design.css. */
+html body #menu-dropdown{--sek:#77bc9f;--sek-i:#1f6f54;--sek-ink:#e9fbf2;}
+html body #menu-dropdown .mdrop-sections{display:flex;flex-direction:column;gap:8px;padding:8px 10px 4px;}
+html body #menu-dropdown .mdrop-section:nth-child(n){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px;margin:0;background:var(--field-card);border:1px solid var(--field-border);border-radius:14px;grid-column:auto;}
+html body #menu-dropdown .mdrop-hitno{margin:8px 10px 0;}
+html body #menu-dropdown .mdrop-hdr:nth-child(n){grid-column:1/-1;display:flex;align-items:center;gap:7px;margin:0;padding:3px 6px 2px;min-height:0;background:none;border-radius:0;font:800 11px/1.3 system-ui;letter-spacing:.6px;text-transform:uppercase;color:var(--sek)!important;}
+html body #menu-dropdown .mdrop-hdr svg{display:none;}
+html body #menu-dropdown .mdrop-hdr::before{content:"";flex:0 0 4px;height:13px;border-radius:2px;background:var(--sek);}
+html body #menu-dropdown .mdrop-hitno .mdrop-hdr{display:none;}
+html body #menu-dropdown .mdrop-item{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:82px;margin:0;padding:8px 4px;border:1px solid var(--field-border);border-radius:12px;background:var(--field-bg);box-shadow:none;text-align:center;font:650 12.5px/1.2 system-ui;color:var(--field-ink)!important;overflow-wrap:normal;word-break:normal;hyphens:auto;}
+html body #menu-dropdown .mdrop-item[style*="display: block"],html body #menu-dropdown .mdrop-item[style*="display:block"]{display:flex!important;}
+html body #menu-dropdown .mdrop-item[hidden]{display:none!important;}
+html body #menu-dropdown .mdrop-item:hover,html body #menu-dropdown .mdrop-item:active{background:color-mix(in srgb,var(--sek) 14%,var(--field-bg));}
+html body #menu-dropdown .mdrop-item:focus-visible{outline:3px solid var(--sek);outline-offset:1px;}
+html body #menu-dropdown .mdrop-lbl{display:block;max-width:100%;}
+html body #menu-dropdown .mdrop-item small{display:block;margin-top:2px;font:500 11px/1.3 system-ui;color:var(--field-muted);opacity:1;}
+html body #menu-dropdown .mdrop-ico{flex:0 0 auto;width:34px;height:34px;margin:0;border-radius:10px;overflow:hidden;background:var(--sek-i);color:var(--sek-ink);box-shadow:none;--dm-accent:var(--sek-ink);display:flex;align-items:center;justify-content:center;}
+html body #menu-dropdown .mdrop-ico .dm-menu-svg{width:21px;height:21px;}
+html body #menu-dropdown .mdrop-ico.dm-map-art{background:none;box-shadow:inset 0 0 0 1px #0002;}
+html body #menu-dropdown .mdrop-ico.dm-map-art .dm-menu-svg{width:34px;height:34px;}
+/* Široka pločica (Rad na terenu) */
+html body #menu-dropdown .mdrop-siroka{grid-column:1/-1;flex-direction:row;justify-content:flex-start;gap:12px;min-height:60px;padding:8px 12px;text-align:left;font-size:14px;}
+html body #menu-dropdown .mdrop-siroka .mdrop-lbl{flex:1;}
+html body #menu-dropdown .mdrop-siroka .mdrop-arrow{margin-left:auto;font-size:22px;color:var(--field-muted);}
+/* Boja sekcije */
+html body #menu-dropdown .mdrop-sek-teren{--sek:#4ade80;--sek-i:#1f6f54;}
+html body #menu-dropdown .mdrop-sek-karte{--sek:#38bdf8;--sek-i:#1f5f86;}
+html body #menu-dropdown .mdrop-sek-proj{--sek:#fbbf24;--sek-i:#7a5a12;--sek-ink:#fff7e0;}
+html body #menu-dropdown .mdrop-sek-izg{--sek:#c4b5fd;--sek-i:#5b3f9a;}
+html body #menu-dropdown .mdrop-sek-rac{--sek:#94a3b8;--sek-i:#475569;}
+/* Hitno: Server, Pošta, Ažuriraj — boja nosi stanje */
+html body #menu-dropdown .mdrop-hitno .mdrop-item{min-height:74px;}
+html body #menu-dropdown #mdrop-server{background:#173b59;border-color:#467ca2;color:#f0f8ff!important;box-shadow:none;}
+html body #menu-dropdown #mdrop-server .mdrop-ico{background:#2b5d86;color:#e0f2fe;--dm-accent:#e0f2fe;}
+html body #menu-dropdown #mdrop-primljeni{background:#163a2b;border-color:#2f7a5a;}
+html body #menu-dropdown #mdrop-primljeni .mdrop-ico{background:#1f6f54;color:#e9fbf2;--dm-accent:#bbf7d0;}
+html body #menu-dropdown #menu-azuriraj{background:#3a2e10;border-color:#a8801f;color:#fde68a!important;box-shadow:none;}
+html body #menu-dropdown #menu-azuriraj .mdrop-ico{background:#8a6a14;color:#fff7e0;--dm-accent:#fde68a;}
+html body #menu-dropdown #menu-azuriraj.ima-novu{border-color:#fbbf24;box-shadow:0 0 0 2px #fbbf2455;}
+/* Bedževi u uglu pločice */
+html body #menu-dropdown .mdrop-bedz-w,html body #menu-dropdown .mdrop-azur-nova{position:absolute;top:5px;right:5px;margin:0;padding:0;}
+html body #menu-dropdown .mdrop-bedz{display:inline-block;min-width:18px;padding:1px 6px;border-radius:9px;font:800 10px/1.5 system-ui;white-space:nowrap;}
+html body #menu-dropdown .mdrop-bedz-srv{background:#f59e0b;color:#000;}
+html body #menu-dropdown .mdrop-bedz-pos{background:#22c55e;color:#04210f;}
+html body #menu-dropdown .mdrop-azur-nova{padding:1px 6px;border-radius:9px;background:#fbbf24;color:#1c1300;font:800 10px/1.5 system-ui;max-width:calc(100% - 10px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+/* Izgled: Dnevni mod je prekidač u zaglavlju sekcije */
+html body #menu-dropdown .mdrop-hdr-izg{padding-right:0;}
+html body #menu-dropdown .mdrop-tema{margin-left:auto;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 4px 0 8px;border:0;border-radius:10px;background:none;color:var(--field-ink);font:700 12.5px system-ui;letter-spacing:0;text-transform:none;cursor:pointer;}
+html body #menu-dropdown .mdrop-tema .mdrop-ico{display:none;}
+/* Stari .mdrop-hdr ima pointer-events:none (index.html) — prekidač i zaglavlje details moraju primati dodir. */
+html body #menu-dropdown .mdrop-tema,html body #menu-dropdown summary.mdrop-hdr{pointer-events:auto;}
+html body #menu-dropdown .mdrop-tema:focus-visible{outline:3px solid var(--sek);outline-offset:1px;}
+.mdrop-sw{position:relative;flex:0 0 auto;width:42px;height:24px;border-radius:12px;background:#0f1d17;border:2px solid #2dd4bf;}
+.mdrop-sw::after{content:"";position:absolute;top:3px;left:3px;width:14px;height:14px;border-radius:50%;background:#94a3b8;transition:left .15s;}
+[aria-pressed=true] .mdrop-sw{background:#0d9488;border-color:#0f766e;}
+[aria-pressed=true] .mdrop-sw::after{left:21px;background:#fff;}
+/* Račun i pomoć: <details>, zadano sklopljeno */
+html body #menu-dropdown details.mdrop-sek-rac:nth-child(n){display:block;}
+html body #menu-dropdown details.mdrop-sek-rac>summary{list-style:none;cursor:pointer;min-height:40px;}
+html body #menu-dropdown details.mdrop-sek-rac>summary::-webkit-details-marker{display:none;}
+html body #menu-dropdown .mdrop-rac-n{margin-left:auto;font:700 12px system-ui;letter-spacing:0;text-transform:none;color:var(--field-muted);}
+html body #menu-dropdown .mdrop-rac-n::after{content:" ▸";}
+html body #menu-dropdown details[open] .mdrop-rac-n::after{content:" ▾";}
+html body #menu-dropdown .mdrop-rac-g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px;}
+/* Odjava: traka, ne pločica — da se ne pogodi slučajno */
+html body #menu-dropdown .mdrop-odjava{display:flex;align-items:center;justify-content:center;gap:8px;width:calc(100% - 20px);min-height:46px;margin:4px 10px 8px;border:1px solid #7f1d1d;border-radius:12px;background:#2a1214;color:#f87171;font:700 14px system-ui;cursor:pointer;}
+html body #menu-dropdown .mdrop-odjava svg{width:20px;height:20px;}
+html body #menu-dropdown .mdrop-odjava:focus-visible{outline:3px solid #f87171;outline-offset:1px;}
+/* ŠPD prečice uz mrežu */
+html body #menu-dropdown #spd-menu-launch{margin:8px 10px 0;}
+/* Širina ekrana */
+@media(max-width:340px){html body #menu-dropdown .mdrop-section:nth-child(n),html body #menu-dropdown .mdrop-rac-g{grid-template-columns:repeat(2,minmax(0,1fr));}}
+@media(min-width:700px){html body #menu-dropdown .mdrop-section:nth-child(n),html body #menu-dropdown .mdrop-rac-g{grid-template-columns:repeat(3,minmax(0,1fr));}html body #menu-dropdown details.mdrop-sek-rac:nth-child(n){display:block;}}
+@media(prefers-reduced-motion:reduce){.mdrop-sw::after{transition:none;}}
+/* Dnevna tema */
+html[data-field-theme=day] body #menu-dropdown .mdrop-section{background:#fcfdfb;border-color:#b8cdc5;}
+html[data-field-theme=day] body #menu-dropdown .mdrop-item{background:#f2f7f3;border-color:#b8cdc5;color:#102033!important;}
+html[data-field-theme=day] body #menu-dropdown .mdrop-sek-teren{--sek:#15803d;}
+html[data-field-theme=day] body #menu-dropdown .mdrop-sek-karte{--sek:#0369a1;}
+html[data-field-theme=day] body #menu-dropdown .mdrop-sek-proj{--sek:#92400e;}
+html[data-field-theme=day] body #menu-dropdown .mdrop-sek-izg{--sek:#6d28d9;}
+html[data-field-theme=day] body #menu-dropdown .mdrop-sek-rac{--sek:#475569;}
+html[data-field-theme=day] body #menu-dropdown #mdrop-server{background:#dbeafe;border-color:#7fb0dd;color:#102a43!important;}
+html[data-field-theme=day] body #menu-dropdown #mdrop-primljeni{background:#dcfce7;border-color:#86c79f;color:#0f2e1f!important;}
+html[data-field-theme=day] body #menu-dropdown #menu-azuriraj{background:#fef3c7;border-color:#d6a63a;color:#5c3b00!important;}
+html[data-field-theme=day] body #menu-dropdown #menu-azuriraj.ima-novu{border-color:#b45309;box-shadow:0 0 0 2px #f59e0b66;}
+html[data-field-theme=day] body #menu-dropdown .mdrop-sw{background:#e2e8f0;border-color:#0f766e;}
+html[data-field-theme=day] body #menu-dropdown [aria-pressed=true] .mdrop-sw{background:#0d9488;}
+html[data-field-theme=day] body #menu-dropdown .mdrop-odjava{background:#fee2e2;border-color:#fca5a5;color:#b91c1c;}
+html[data-field-theme=day] body #menu-dropdown .mdrop-tema{color:#102033;}
+html[data-field-theme=day] body #menu-dropdown :is(#mdrop-server,#mdrop-primljeni,#menu-azuriraj):not(.ima-novu){box-shadow:none;}
+html[data-field-theme=day] body #menu-dropdown #mdrop-server .mdrop-ico{background:#1d5b8a;color:#fff;--dm-accent:#e0f2fe;}
+html[data-field-theme=day] body #menu-dropdown #mdrop-primljeni .mdrop-ico{background:#15803d;color:#fff;--dm-accent:#dcfce7;}
+html[data-field-theme=day] body #menu-dropdown #menu-azuriraj .mdrop-ico{background:#a16207;color:#fff;--dm-accent:#fef3c7;}
