@@ -134,7 +134,13 @@ function create(options){
  function interval(){return isLite()?450:250;}
  function preference(){try{return root.localStorage.getItem(preferenceKey)!=='false';}catch(e){return true;}}
  const ui=(id,text)=>{const el=g(id);if(el&&el.textContent!==String(text))el.textContent=text;};
- function heading(now){const c=options.getCompass();if(c&&finite(c.value)&&now-c.ts<5000)return {value:norm(c.value),source:'Kompas'};if(course&&now-course.ts<12000)return {value:course.value,source:'Smjer kretanja'};return null;}
+ let hoda=false;
+ // Pri hodanju vodi smjer kretanja (telefon u ruci se stalno okreće, smjer hoda je stabilan); kompas je za stajanje i sporo kretanje. Histereza: ulaz ≥1,0 m/s, izlaz <0,5 m/s ili kurs stariji od 4 s.
+ function heading(now){
+  const svjez=course&&now-course.ts<4000,br=svjez&&finite(course.speed)?course.speed:0;
+  if(!hoda&&svjez&&br>=1)hoda=true;else if(hoda&&(!svjez||br<.5))hoda=false;
+  if(hoda)return {value:course.value,source:'Smjer kretanja'};
+  const c=options.getCompass();if(c&&finite(c.value)&&now-c.ts<5000)return {value:norm(c.value),source:c.nagnut?'Kompas · nagnut':'Kompas'};if(course&&now-course.ts<12000)return {value:course.value,source:'Smjer kretanja'};return null;}
  const overlaySelector='[aria-modal="true"],[role="dialog"],.rs-sheet,.ab-pop,#menu-dropdown,#layer-sheet,#tacka-modal,#profil-modal,#trag-reg-modal,#dlg-overlay,#mapfav-modal,#granice-modal,#offline-modal,#sqlmap-modal,#tem-modal,#stil-modal,#upd-bg,#trag-quick-meta,#guide-draw-banner,#draw-banner,#doz-draw-banner,#project-draw-toolbar,#msr-draw-banner';
  const reserveIds=['action-bar','rec-banner','rec-bar'];
  function shown(el){
@@ -241,7 +247,7 @@ function create(options){
  function schedule(){if(target&&pending==null)pending=root.requestAnimationFrame(render);}
  function stop(){
   session++;frameStop();document.body.classList.remove('explorer-lite');if(timer)root.clearInterval(timer);timer=null;if(pending!=null)root.cancelAnimationFrame(pending);pending=null;if(deferred!=null)root.clearTimeout(deferred);deferred=null;
-  view.stop();lastCamera=null;yaw=0;baseAngle=0;baseInit=false;if(goal){map.removeLayer(goal);goal=null;}target=null;course=null;previous=null;
+  view.stop();lastCamera=null;yaw=0;baseAngle=0;baseInit=false;if(goal){map.removeLayer(goal);goal=null;}target=null;course=null;hoda=false;previous=null;
   document.body.classList.remove('explorer-follow','explorer-chrome','explorer-nav','explorer-crowded','explorer-free');chrome=null;
   if(g('explorer-top'))g('explorer-top').hidden=true;
   if(g('explorer-you'))g('explorer-you').hidden=true;
@@ -272,8 +278,8 @@ function create(options){
   onFix(p){
    if(!target)return;
    const now=Date.now(),ts=finite(p.ts)?p.ts:now;
-   if(finite(p.heading)&&finite(p.speed)&&p.speed>=.6&&finite(p.ac)&&p.ac<=35)course={value:norm(p.heading),ts};
-   else if(previous&&ts-previous.ts>0&&ts-previous.ts<12000&&finite(p.ac)&&p.ac<=20&&previous.ac<=20&&distance(previous,p)>Math.max(5,p.ac))course={value:bearing(previous,p),ts};
+   if(finite(p.heading)&&finite(p.speed)&&p.speed>=.6&&finite(p.ac)&&p.ac<=35)course={value:norm(p.heading),ts,speed:p.speed};
+   else if(previous&&ts-previous.ts>0&&ts-previous.ts<12000&&finite(p.ac)&&p.ac<=20&&previous.ac<=20&&distance(previous,p)>Math.max(5,p.ac))course={value:bearing(previous,p),ts,speed:distance(previous,p)/((ts-previous.ts)/1000)};
    previous={...p,ts};schedule();
   },
   setVisible(on){visible=!!on;paint();if(target&&visible&&!blocked){lastView=0;render();}},

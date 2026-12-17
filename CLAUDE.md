@@ -5555,3 +5555,9 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 - `_vlKvalZa` memoizira po objektu vlake i broju tačaka u `WeakMap` (rndList ide svake 2 s tokom snimanja; ništa se ne serijalizuje). Filter nagiba (`_vlSamoStrme`, `tab-data.js`) je nepromijenjen i kombinuje se sa novim (AND).
 - "⚠ izlet?" iz plana NIJE rađeno: izleti se računaju samo pri Završi i ne pamte se na vlaci.
 - Testovi: `tests/js/vlake-nagib.test.js` (+5; harness rndList dobio nove funkcije), `tests/browser/vlake-lista.py` (360 noć / 390 dan, čipovi, indeksi, mete ≥ 44 px, bez horizontalnog skrola).
+
+### Explorer 3D — kompas uz nagib i smjer hoda (v5.7.7)
+- Prijava: kamera se "puno pomjera lijevo-desno", sumnja da telefon mora biti položen. Tačno: `_onDeviceOrientation` je smjer računao kao `360 − alpha`, a to važi samo kad telefon leži. `alpha` je Eulerov ugao oko Z ose UREĐAJA, pa pri nagibu (hod sa telefonom u ruci, beta 30–80°) poskakuje (gimbal). Izmjereno simulacijom drhtaja ruke (±6/10/6° oko osa uređaja): staro odstupanje do 35° (prosjek 7–13°), novo ≤ 2°.
+- `_kompasSmjer(alpha, beta, gamma)`: kad je nagnut uzima horizontalnu projekciju ose −Z (smjer kamere/lica korisnika), kad leži vrh telefona kao prije; prijelaz po veličini projekcije (0,42→0,82), kružno miješanje. `_onDeviceOrientation` zaglađuje jače (0,12 umjesto 0,25) u nagibu 55–125° (`_kompasNestabilanNagib`); `getCompass` nosi `nagnut`. iOS `webkitCompassHeading` netaknut.
+- Explorer `heading()`: pri hodanju vodi **smjer kretanja** (GPS kurs), ne kompas — ulaz ≥ 1,0 m/s, izlaz < 0,5 m/s ili kurs stariji od 4 s (`hoda`, `course.speed`); stajanje i sporo kretanje ostaju na kompasu, `#ex-heading` piše "Kompas · nagnut" kad je nagib nestabilan. Pod krošnjama je i GPS kurs šumovit — na terenu treba potvrditi.
+- Test: `tests/js/kompas-nagib.test.js` (7).

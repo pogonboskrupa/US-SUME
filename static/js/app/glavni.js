@@ -12283,7 +12283,7 @@ try { L.control.scale({ metric: true, imperial: false, position: 'bottomright', 
 window.Explorer = ExplorerNavigation.create({
   map,
   getPosition: () => lastP ? {...lastP,ts:_onPLastFixTs || 0} : null,
-  getCompass: () => ({value:_compassHeading == null ? null : (_compassHeading + (screen.orientation?.angle || window.orientation || 0) + 360) % 360,ts:_compassLastUpdT}),
+  getCompass: () => ({value:_compassHeading == null ? null : (_compassHeading + (screen.orientation?.angle || window.orientation || 0) + 360) % 360,ts:_compassLastUpdT,nagnut:typeof _compassNagnut !== 'undefined' && _compassNagnut}),
   isGpsOn: () => gpsOn,
   isLite: () => !!window.DendroRender?.state?.lite,
   isRelief: () => { _exReljefPrimijeni(); return !!_exReljefOn; },
@@ -17469,12 +17469,42 @@ function togCompassCone() {
   if (_compassConeOn && _compassHeading != null) _updCompassOnMarker(_compassHeading);
 }
 
+// Smjer u koji telefon GLEDA, uz ispravku za nagib (v5.7.7). `360 - alpha` važi
+// samo kad telefon leži vodoravno: alpha je Eulerov ugao oko Z ose UREĐAJA, pa se
+// pri nagibu (šumar hoda i gleda ekran: beta 30–80°) ponaša kao gimbal-lock i
+// poskakuje i za desetine stepeni uz sitan pokret ručnog zgloba. Zato se, kad je
+// telefon nagnut, uzima horizontalna projekcija ose -Z (smjer kamere na poleđini),
+// a kad leži (-Z gleda u zemlju i projekcija nestaje) vrh telefona, kao i prije.
+// Težina je po veličini projekcije m = sin(ugao -Z od vertikale): 0,42 (nagib 25°)
+// do 0,82 (nagib 55°); miješanje ide kružno (sin/cos), ne običnim prosjekom.
+function _kompasSmjer(alpha, beta, gamma) {
+  if (typeof alpha !== 'number' || !isFinite(alpha)) return null;
+  const stari = (((360 - alpha) % 360) + 360) % 360;
+  if (typeof beta !== 'number' || typeof gamma !== 'number' || !isFinite(beta) || !isFinite(gamma)) return stari;
+  const r = Math.PI / 180, x = beta * r, y = gamma * r, z = alpha * r;
+  const cY = Math.cos(y), cZ = Math.cos(z), sX = Math.sin(x), sY = Math.sin(y), sZ = Math.sin(z);
+  const vx = -cZ * sY - sZ * sX * cY, vy = -sZ * sY + cZ * sX * cY;
+  const m = Math.hypot(vx, vy);
+  const w = Math.min(1, Math.max(0, (m - 0.42) / (0.82 - 0.42)));
+  if (w <= 0) return stari;
+  const nov = Math.atan2(vx, vy) / r;
+  if (w >= 1) return ((nov % 360) + 360) % 360;
+  const sx = (1 - w) * Math.sin(stari * r) + w * Math.sin(nov * r);
+  const cx = (1 - w) * Math.cos(stari * r) + w * Math.cos(nov * r);
+  return ((Math.atan2(sx, cx) / r) % 360 + 360) % 360;
+}
+// Nagib u kojem je alpha nepouzdan (blizu uspravnog) — tu se jače zaglađuje.
+function _kompasNestabilanNagib(beta) {
+  return typeof beta === 'number' && isFinite(beta) && Math.abs(beta) >= 55 && Math.abs(beta) <= 125;
+}
+var _compassNagnut = false;
+
 function _onDeviceOrientation(e) {
   let heading = null;
   if (typeof e.webkitCompassHeading === 'number') {
     heading = e.webkitCompassHeading;
   } else if (e.alpha !== null && e.alpha !== undefined) {
-    heading = (360 - e.alpha) % 360;
+    heading = _kompasSmjer(e.alpha, e.beta, e.gamma);
   }
   if (heading === null) return;
 
@@ -17486,12 +17516,14 @@ function _onDeviceOrientation(e) {
   // Niskopropusni filter (eksponencijalno zaglađivanje, kružno-svjesno) — sirovi
   // magnetometar jitteruje +-nekoliko stepeni u mjestu, pa bez ovoga kupola/igla
   // vidno "trepere". Kraća put (diff) umjesto sirove razlike izbjegava lažni
-  // veliki skok kad heading pređe 359°→0° granicu.
+  // veliki skok kad heading pređe 359°→0° granicu. Pri nagibu bliskom uspravnom
+  // faktor je manji (0,12), jer je tu i ispravljen smjer osjetljiviji.
+  _compassNagnut = _kompasNestabilanNagib(e.beta);
   if (_compassHeading == null) {
     _compassHeading = heading;
   } else {
     const diff = ((heading - _compassHeading + 540) % 360) - 180;
-    _compassHeading = (_compassHeading + diff * 0.25 + 360) % 360;
+    _compassHeading = (_compassHeading + diff * (_compassNagnut ? 0.12 : 0.25) + 360) % 360;
   }
   _updCompassOnMarker(_compassHeading);
 }
