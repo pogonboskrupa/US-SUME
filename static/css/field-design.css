@@ -2850,3 +2850,19 @@ html[data-field-theme=day] #vl-filteri .vlf{background:#fff;border-color:#94a3b8
 html[data-field-theme=day] #vl-filteri .vlf.on{background:#0f766e;border-color:#0f766e;color:#fff}
 html[data-field-theme=day] #panel #vl .vcard-elev .vkv.ok{color:#14532d!important}
 html[data-field-theme=day] #panel #vl .vcard-elev .vkv.slab{color:#92400e!important}
+
+/* Upravljanje projektima: izbor šumarije i pogled liste (v5.7.8) */
+.pm-chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin:0 -2px;scrollbar-width:thin}
+.pm-chips[hidden]{display:none}
+.pm-chip{flex:0 0 auto;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--field-border);background:var(--field-card);color:var(--field-ink);font:600 13px system-ui;white-space:nowrap;cursor:pointer}
+.pm-chip b{margin-left:4px;color:var(--field-muted);font-weight:700}
+.pm-chip.on{background:#14b8a6;border-color:#14b8a6;color:#04201c}.pm-chip.on b{color:#04201c}
+.pm-views{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:3px;border:1px solid var(--field-border);border-radius:12px;background:var(--field-card);margin:0 0 8px}
+.pm-view-btn{min-height:44px;border:0;border-radius:9px;background:transparent;color:var(--field-muted);font:600 12.5px system-ui;cursor:pointer;min-width:0}
+.pm-view-btn.on{background:#14b8a6;color:#04201c}
+.pm-card-rad{display:block;font-size:11.5px;color:#fbbf24;margin:2px 0}
+html #pm-modal .pm-gj-hdr small{font-weight:500;opacity:.85}
+html[data-field-theme=day] .pm-chip.on,html[data-field-theme=day] .pm-view-btn.on{background:#0f766e;border-color:#0f766e;color:#fff}
+html[data-field-theme=day] .pm-chip.on b{color:#fff}
+html[data-field-theme=day] .pm-card-rad{color:#92400e}
+html[data-field-theme=day] .pm-sum-hdr{color:#92400e!important}

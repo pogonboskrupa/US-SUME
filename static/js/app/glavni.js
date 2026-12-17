@@ -25868,6 +25868,105 @@ function _fmtDateTime(s) {
 let _pmDetailId = null;
 let _pmLastData = null;
 let _pmSearch = '', _pmFilter = 'all';
+let _pmSum = '';
+let _pmView = (function(){ try { const v = localStorage.getItem('tvlake_pm_view'); return ['gj','kreiranje','rad','projektant'].includes(v) ? v : 'gj'; } catch(e) { return 'gj'; } })();
+const _PM_MJESECI = ['Januar','Februar','Mart','April','Maj','Juni','Juli','August','Septembar','Oktobar','Novembar','Decembar'];
+
+// Čista funkcija: stavke {r, owner, zadnja(ms|null), len(m), sumarija} -> grupe za prikaz.
+// Grupa: {naslov, sum:true} je samo zaglavlje šumarije; inače {naslov, stavke}.
+function _pmGrupisi(items, view, opts) {
+  opts = opts || {};
+  const now = opts.now || Date.now();
+  const skupSum = !!opts.skupSum;
+  const dat = it => String((it.r && it.r.datum) || '');
+  const poDat = (a, b) => dat(b).localeCompare(dat(a));
+  const out = [];
+  const sumGrupe = fn => {
+    const m = new Map();
+    for (const it of items) { const k = it.sumarija || '—'; if (!m.has(k)) m.set(k, []); m.get(k).push(it); }
+    for (const k of [...m.keys()].sort((a, b) => a.localeCompare(b, 'bs'))) {
+      if (skupSum) out.push({ naslov: k, sum: true, stavke: [] });
+      fn(m.get(k));
+    }
+  };
+  if (view === 'kreiranje') {
+    const gr = new Map();
+    for (const it of items.slice().sort(poDat)) {
+      const d = dat(it).slice(0, 7), k = /^\d{4}-\d{2}$/.test(d) ? d : '';
+      if (!gr.has(k)) gr.set(k, []);
+      gr.get(k).push(it);
+    }
+    for (const [k, st] of gr) out.push({ naslov: k ? _PM_MJESECI[+k.slice(5) - 1] + ' ' + k.slice(0, 4) : 'Bez datuma', stavke: st });
+  } else if (view === 'rad') {
+    const dan = 86400000, kante = [['Danas', dan], ['Ove sedmice', 7 * dan], ['Ovog mjeseca', 30 * dan], ['Ranije', Infinity]];
+    const bucket = new Map(kante.map(k => [k[0], []]).concat([['Bez rada', []]]));
+    for (const it of items.slice().sort((a, b) => (b.zadnja || 0) - (a.zadnja || 0))) {
+      if (!Number.isFinite(it.zadnja) || !it.zadnja) { bucket.get('Bez rada').push(it); continue; }
+      const dt = now - it.zadnja;
+      bucket.get(kante.find(k => dt < k[1])[0]).push(it);
+    }
+    for (const [k, st] of bucket) if (st.length) out.push({ naslov: k, stavke: st });
+  } else if (view === 'projektant') {
+    const poOwner = arr => {
+      const m = new Map();
+      for (const it of arr) { const k = it.owner || 'Nepoznat'; if (!m.has(k)) m.set(k, []); m.get(k).push(it); }
+      for (const k of [...m.keys()].sort((a, b) => a.localeCompare(b, 'bs'))) {
+        const st = m.get(k).sort(poDat), km = st.reduce((n, i) => n + (i.len || 0), 0) / 1000;
+        out.push({ naslov: k, podnaslov: st.length + ' ' + (st.length === 1 ? 'projekat' : 'projekata') + ' · ' + km.toFixed(1) + ' km', stavke: st });
+      }
+    };
+    sumGrupe(poOwner);
+  } else {
+    // Po GJ: ulazni redoslijed je već sortiran (GJ, datum)
+    const gjGrupe = arr => {
+      const m = new Map();
+      for (const it of arr) { const k = (it.r && it.r.gj) || ''; if (!m.has(k)) m.set(k, []); m.get(k).push(it); }
+      for (const [k, st] of m) out.push({ naslov: k ? 'GJ ' + k : 'Bez GJ', gj: true, stavke: st });
+    };
+    sumGrupe(gjGrupe);
+  }
+  return out;
+}
+function _pmZadnjiRad(ts) {
+  if (!Number.isFinite(ts) || !ts) return '';
+  const d = Math.floor((Date.now() - ts) / 86400000);
+  return d <= 0 ? 'danas' : d === 1 ? 'jučer' : 'prije ' + d + ' d';
+}
+function _pmGrupeHtml(grupe, kartica) {
+  let h = '';
+  for (const g of grupe) {
+    if (g.sum) { h += `<div class="pm-gj-hdr pm-sum-hdr" style="color:#fbbf24;">🏛 ${_esc(g.naslov)}</div>`; continue; }
+    h += `<div class="pm-gj-hdr">${g.gj ? '🗂 ' : ''}${_esc(g.naslov)}${g.podnaslov ? ' <small>· ' + _esc(g.podnaslov) + '</small>' : ''}</div>`;
+    for (const it of g.stavke) h += kartica(it);
+  }
+  return h;
+}
+function _pmViewHtml() {
+  const v = [['gj', 'Po GJ'], ['kreiranje', 'Kreirano'], ['rad', 'Rad'], ['projektant', 'Projektant']];
+  return v.map(([k, l]) => `<button type="button" class="pm-view-btn${_pmView === k ? ' on' : ''}" aria-pressed="${_pmView === k}" onclick="_pmViewSet('${k}')">${l}</button>`).join('');
+}
+function _pmViewSet(k) {
+  _pmView = k;
+  try { localStorage.setItem('tvlake_pm_view', k); } catch(e) {}
+  _pmRenderList();
+}
+function _pmSumSet(k) {
+  _pmSum = k || '';
+  try { localStorage.setItem('tvlake_pm_sum', _pmSum); } catch(e) {}
+  _pmRenderList();
+}
+function _pmChipsRender() {
+  const box = document.getElementById('pm-sum-chips');
+  if (!box) return;
+  const rows = (_pmNadzor && isAdmin() && Array.isArray(_pmAdminRows)) ? _pmAdminRows : null;
+  if (!rows) { box.hidden = true; box.innerHTML = ''; return; }
+  const cnt = new Map();
+  rows.forEach(r => { const k = r.sumarija || '—'; cnt.set(k, (cnt.get(k) || 0) + 1); });
+  if (_pmSum && !cnt.has(_pmSum)) _pmSum = '';
+  const chip = (k, l, n) => `<button type="button" class="pm-chip${_pmSum === k ? ' on' : ''}" aria-pressed="${_pmSum === k}" data-sum="${_escHtml(k)}" onclick="_pmSumSet(this.dataset.sum)">${_esc(l)} <b>${n}</b></button>`;
+  box.innerHTML = chip('', 'Sve', rows.length) + [...cnt.keys()].sort((a, b) => a.localeCompare(b, 'bs')).map(k => chip(k, k, cnt.get(k))).join('');
+  box.hidden = false;
+}
 
 function _pmFilterList(query,mode) {
   if (query !== undefined) _pmSearch = String(query);
@@ -25877,7 +25976,7 @@ function _pmFilterList(query,mode) {
 function _pmMatchProject(p,owner) {
   const q=_pmSearch.trim().toLocaleLowerCase('bs');
   const text=[p.odjel,p.gj,p.sumarija,p.datum,owner].filter(Boolean).join(' ').toLocaleLowerCase('bs');
-  return (!q || text.includes(q)) && (_pmFilter==='all' || _pmFilter==='active' && p.id===_aktivniProjektId || _pmFilter==='mine' && p.korisnik_id===sbUser?.id || _pmFilter==='shared' && p.korisnik_id!==sbUser?.id);
+  return (!q || text.includes(q)) && (!_pmSum || p.sumarija===_pmSum) && (_pmFilter==='all' || _pmFilter==='active' && p.id===_aktivniProjektId || _pmFilter==='mine' && p.korisnik_id===sbUser?.id || _pmFilter==='shared' && p.korisnik_id!==sbUser?.id);
 }
 function _pmListCaption(shown,total) {
   const el=document.getElementById('pm-list-caption');
@@ -25887,12 +25986,13 @@ function _pmProjectRows(p) {
   if(typeof _serverProjektModel==='function')return _serverProjektModel(p.id).rows.filter(r=>r.metres!==null);
   return vlake.filter(v=>v.projektId===p.id && (v.pts || []).length>=2).map(v=>({...v,korisnik_id:sbUser?.id}));
 }
-function _pmCardHtml(p,owner,nV,nK,len) {
+function _pmCardHtml(p,owner,nV,nK,len,zadnja) {
   const active=p.id===_aktivniProjektId;
+  const rad=(_pmView==='rad'&&_pmZadnjiRad(zadnja))?`<span class="pm-card-rad">Zadnji rad: ${_escHtml(_pmZadnjiRad(zadnja))}</span>`:'';
   return `<button type="button" class="pm-card${active?' pm-current':''}" data-project="${_escHtml(p.id)}" onclick="_pmOpenDetail(this.dataset.project)">
     <span class="pm-card-top"><span class="pm-card-odjel">${_escHtml(/^odjel/i.test(p.odjel || '') ? p.odjel : 'Odjel '+(p.odjel || '—'))}</span>${active?'<span class="pm-card-akt">Aktivan</span>':''}<span class="pm-card-arrow" aria-hidden="true">›</span></span>
     <span class="pm-card-gj">${_escHtml(p.gj || 'Gospodarska jedinica nije unesena')}</span>
-    <span class="pm-card-owner">Vlasnik: ${_escHtml(owner)}</span>
+    <span class="pm-card-owner">Vlasnik: ${_escHtml(owner)}</span>${rad}
     <span class="pm-card-metrics"><span><b>${nV}</b><small>Vlaka</small></span><span><b>${nK}</b><small>Krakova</small></span><span><b>${fmtL(len)}</b><small>Ukupna dužina</small></span></span>
     <span class="pm-card-foot"><span>Kreirano ${_escHtml(fmtDateShort(p.datum))}</span><span>${Number(p.povrsina)>0?fmtHa(Number(p.povrsina)):'Površina —'}</span></span>
   </button>`;
@@ -25913,6 +26013,7 @@ async function showProjectManagement(nadzor = false) {
   _pmNadzor = isAdmin() || (leading && nadzor === true);
   const current = () => request === _pmRequestSeq && sbUser?.id === owner && sbProfile?.sumarija === school;
   _pmSearch='';_pmFilter='all';
+  try { _pmSum = (isAdmin() && _pmNadzor) ? (localStorage.getItem('tvlake_pm_sum') || '') : ''; } catch(e) { _pmSum = ''; }
   const search=document.getElementById('pm-search'),filter=document.getElementById('pm-filter');
   if(search)search.value='';if(filter){filter.value='all';filter.hidden=_pmNadzor;}
   const reports=document.getElementById('pm-school-actions');
@@ -25962,6 +26063,8 @@ function _pmShowList() {
 
 function _pmRenderList() {
   let el = document.getElementById('pm-list');
+  const vb = document.getElementById('pm-view'); if (vb) vb.innerHTML = _pmViewHtml();
+  _pmChipsRender();
   if (_pmNadzor) { _pmRenderAdminList(el); return; }
   if (!_projekti.length) {
     _pmListCaption(0,0);
@@ -25996,25 +26099,16 @@ function _pmRenderList() {
   el = document.getElementById('pm-list-inner');
 
   const sorted = (typeof _sortByGjDatum === 'function') ? _sortByGjDatum(_projekti) : _projekti.slice();
-  const byGj = new Map();
+  const items = [];
   for (const p of sorted) {
     if(!_pmMatchProject(p,_pmUserName(p.korisnik_id)))continue;
-    const key = p.gj || '';
-    if (!byGj.has(key)) byGj.set(key, []);
-    byGj.get(key).push(p);
+    const pv = projectRows.get(p.id);
+    const ts = pv.map(v => Date.parse(v.updatedAt || v.updated_at || '')).filter(Number.isFinite);
+    items.push({ r: p, owner: _pmUserName(p.korisnik_id), sumarija: p.sumarija, zadnja: ts.length ? Math.max(...ts) : null,
+      len: pv.reduce((s, v) => s + calcL(v.pts), 0), nV: pv.filter(v => (v.kr || 0) === 0).length, nK: pv.filter(v => v.kr > 0).length });
   }
-  let html = '';
-  _pmListCaption([...byGj.values()].reduce((n,ps)=>n+ps.length,0),_projekti.length);
-  for (const [gj, projekti] of byGj) {
-    html += `<div class="pm-gj-hdr">${gj ? '🗂 GJ ' + _esc(gj) : 'Bez GJ'}</div>`;
-    for (const p of projekti) {
-      const pv = projectRows.get(p.id);
-      const nV = pv.filter(v => (v.kr || 0) === 0).length;
-      const nK = pv.filter(v => v.kr > 0).length;
-      const len = pv.reduce((s, v) => s + calcL(v.pts), 0);
-      html += _pmCardHtml(p,_pmUserName(p.korisnik_id),nV,nK,len);
-    }
-  }
+  _pmListCaption(items.length,_projekti.length);
+  const html = _pmGrupeHtml(_pmGrupisi(items, _pmView, {}), it => _pmCardHtml(it.r, it.owner, it.nV, it.nK, it.len, it.zadnja));
   el.innerHTML = html || '<div class="pm-empty">Nema projekata za ovu pretragu ili filter.</div>';
 }
 
@@ -26058,24 +26152,13 @@ function _pmRenderAdminList(el) {
   </div><div id="pm-list-inner"></div>`;
   el = document.getElementById('pm-list-inner');
 
-  // Grupisanje: ŠUMARIJA → GJ (RPC već sortira sumarija, gj, datum DESC)
-  let html = '', curSum = null, curGj = null;
+  // Grupisanje po izabranom pogledu (_pmView); admin: šumarija je nivo iznad
   const filtered=rows.filter(r=>_pmMatchProject(r,r.vlasnik || _pmUserName(r.korisnik_id)));
   _pmListCaption(filtered.length,rows.length);
-  for (const r of filtered) {
-    const s = r.sumarija || '—';
-    if (s !== curSum) {
-      curSum = s; curGj = null;
-      // Vodeći vidi samo SVOJU šumariju (naziv je već u naslovu modala) — bez 🏛 headera
-      if (sbProfile?.is_admin) html += `<div class="pm-gj-hdr" style="color:#fbbf24;">🏛 ${_esc(s)}</div>`;
-    }
-    const g = r.gj || '';
-    if (g !== curGj) {
-      curGj = g;
-      html += `<div class="pm-gj-hdr">${g ? '🗂 GJ ' + _esc(g) : 'Bez GJ'}</div>`;
-    }
-    html += _pmCardHtml(r,r.vlasnik || _pmUserName(r.korisnik_id),Number(r.maticnih || 0),Number(r.krakova || 0),Number(r.ukupno_m || 0));
-  }
+  const items = filtered.map(r => ({ r, owner: r.vlasnik || _pmUserName(r.korisnik_id), sumarija: r.sumarija || '—',
+    zadnja: Date.parse(r.zadnja_izmjena || ''), len: Number(r.ukupno_m || 0), nV: Number(r.maticnih || 0), nK: Number(r.krakova || 0) }));
+  const skupSum = !!sbProfile?.is_admin && !_pmSum && _pmView !== 'kreiranje' && _pmView !== 'rad';
+  let html = _pmGrupeHtml(_pmGrupisi(items, _pmView, { skupSum }), it => _pmCardHtml(it.r, it.owner, it.nV, it.nK, it.len, it.zadnja));
 
   // Vodeći: sekcija doznake šumarije (read-only pregled sa statistikama)
   if (isVodeci() && Array.isArray(_pmDozRows) && _pmDozRows.length) {
