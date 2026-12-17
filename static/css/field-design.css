@@ -2866,3 +2866,6 @@ html[data-field-theme=day] .pm-chip.on,html[data-field-theme=day] .pm-view-btn.o
 html[data-field-theme=day] .pm-chip.on b{color:#fff}
 html[data-field-theme=day] .pm-card-rad{color:#92400e}
 html[data-field-theme=day] .pm-sum-hdr{color:#92400e!important}
+
+/* v5.7.9: poruke dijaloga mogu imati više redova (npr. upute za bateriju) */
+#dlg-msg{white-space:pre-line}

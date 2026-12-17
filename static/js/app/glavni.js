@@ -16192,19 +16192,37 @@ async function showDeviceSettings() {
   const method=['openBattery','openAutostart','openAppSettings'][choice];
   if(method && typeof bridge[method] === 'function')try{bridge[method]();}catch(e){showToast('Otvori Postavke → Aplikacije → Dendro Map');}
 }
-const _BATT_HINT_KEY = 'tvlake_batt_hint_shown';
-async function _checkBatteryOptHint() {
+// Podsjetnik se pokazuje pri snimanju TRAGA i VLAKE dok izuzeće nije uključeno:
+// jednom po pokretanju aplikacije (ne pri svakoj vlaci — dosadilo bi), a trajno
+// se gasi izborom "Ne podsjećaj više". Raniji ključ tvlake_batt_hint_shown se
+// namjerno ignoriše: bio je "pitaj samo jednom", pa je ko je jednom odbio
+// ostajao bez ikakvog upozorenja, a snimak se ipak prekidao.
+const _BATT_HINT_NE_KEY = 'tvlake_batt_hint_ne';
+let _battHintSesija = false;
+function _battHintTekst() {
+  return 'Telefon (Xiaomi, Samsung, Huawei…) može ugasiti aplikaciju usred snimanja, pa trag ili vlaka dobiju rupe i ravne linije. Isključi optimizaciju baterije:\n'
+    + '1. Dodirni "Otvori postavke baterije" i izaberi "Dozvoli" (ili "Bez ograničenja").\n'
+    + '2. Xiaomi: Postavke → Aplikacije → Dendro Map → Autostart (uključi) i Štednja baterije → Bez ograničenja.\n'
+    + '3. Samsung: Baterija → Dendro Map → Neograničeno; isključi "Stavi nekorištene aplikacije na spavanje".';
+}
+async function _checkBatteryOptHint(label) {
   if (typeof AndroidGps === 'undefined' || typeof AndroidGps.hasBatteryOptExemption !== 'function') return;
-  if (localStorage.getItem(_BATT_HINT_KEY)) return;
+  if (label && label !== 'trag') return;  // pojas doznake ima svoj tok; ovdje samo trag i vlaka
+  if (_battHintSesija) return;
+  try { if (localStorage.getItem(_BATT_HINT_NE_KEY)) return; } catch(e) {}
   let exempt = true;
   try { exempt = AndroidGps.hasBatteryOptExemption(); } catch(e) { return; }
-  localStorage.setItem(_BATT_HINT_KEY, '1');  // pitaj samo jednom, bez obzira na odgovor
   if (exempt) return;
-  const ok = await _dlgConfirm(
-    'Da GPS snimanje ne prekine telefonski poziv ili druga aplikacija, dozvoli ovoj aplikaciji rad bez ograničenja baterije.',
-    { title: '🔋 Pouzdano snimanje u pozadini', okLabel: 'Otvori postavke' }
-  );
-  if (ok) { try { AndroidGps.requestBatteryOptExemption(); } catch(e) {} }
+  _battHintSesija = true;
+  const izbor = await _dlg({title:'🔋 Isključi optimizaciju baterije', mode:'actions', msg:_battHintTekst(),
+    actions:[
+      {label:'<b>Otvori postavke baterije</b><small>Dozvoli rad bez ograničenja</small>'},
+      {label:'<b>Autostart i ostale postavke</b><small>Prečice za tvoj telefon</small>'},
+      {label:'<b>Ne podsjećaj više</b><small>Znam, to je već podešeno</small>'}
+    ]});
+  if (izbor === 0) { try { AndroidGps.requestBatteryOptExemption(); } catch(e) {} }
+  else if (izbor === 1) { try { await showDeviceSettings(); } catch(e) {} }
+  else if (izbor === 2) { try { localStorage.setItem(_BATT_HINT_NE_KEY, '1'); } catch(e) {} }
 }
 
 // Provjera je li odobrenje u međuvremenu OPOZVANO.
@@ -18646,7 +18664,7 @@ function _bgRecStart(label) {
   }
   if (label) _startRecNotification(label, '');
   else _startRecNotification();  // vlaka — čita ime + trenutnu dužinu iz vlake[actI]
-  _checkBatteryOptHint();  // sva tri tipa snimanja pate od istog OEM battery-killer problema
+  _checkBatteryOptHint(label);  // trag i vlaka (doznaka se preskače unutra)
 }
 
 // ── Traka snimanja na svim panelima (v3.116.0) ────────────────────────────
