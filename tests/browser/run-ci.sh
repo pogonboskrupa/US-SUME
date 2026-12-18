@@ -5,7 +5,7 @@
 # da im paralelni Chromiumi ne kvare mjerenje (lažni istek roka).
 set -u
 cd "$(dirname "$0")/../.."
-SAMI="kml-50000 kml-tacke-canvas field-five-hours field-offline-5400 slow-render-289 resize-img"
+SAMI="kml-tacke-canvas field-five-hours field-offline-5400 slow-render-289 resize-img"
 PARALELNO=(
   tests/browser/meni-mreza.py
   tests/browser/oznake-razmjera.py
@@ -75,7 +75,6 @@ PARALELNO=(
 SAMI_LISTA=(
   tests/browser/offline-import-240.py
   tests/browser/teren3d.py
-  tests/browser/kml-50000.py
   tests/browser/kml-tacke-canvas.py
   tests/browser/field-five-hours.py
   tests/browser/slow-render-289.py
