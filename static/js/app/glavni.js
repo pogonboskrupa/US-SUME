@@ -17817,6 +17817,19 @@ function _gpsLiveRender() {
 }
 setInterval(() => { try { _gpsLiveRender(); } catch (e) {} }, 1000);
 
+// Praćenje pozicije: karta se pomjera tek kad tačka izađe iz središnjeg dijela ekrana. Svaki panTo
+// završava sa `moveend`, a on ponovo crta SVE canvas slojeve (vlake, tragove, KML) i piše u
+// localStorage — na svaki GPS fiks (~1/s) to je bio trajan zastoj. Izmjereno (isprekidane linije,
+// CPU 4×): ~0,7 s po moveend-u za 3k tačaka. Pri hodu (1,5 m/s) središnja zona od 22 % kraće
+// stranice ekrana znači pomak karte svakih nekoliko desetaka sekundi umjesto svake sekunde.
+const _PRATI_MRTVA_ZONA = 0.22;
+function _pratiPan(la, lo) {
+  try {
+    const sz = map.getSize(), q = map.latLngToContainerPoint([la, lo]);
+    if (Math.hypot(q.x - sz.x / 2, q.y - sz.y / 2) < Math.min(sz.x, sz.y) * _PRATI_MRTVA_ZONA) return;
+  } catch (e) {}
+  map.panTo([la, lo], { animate: true, duration: 0.5 });
+}
 function onP(p) {
   // Dok dopuna iz native bafera traje (ima predahe — await), živi fiks čeka da
   // ona završi. Inače bi pomjerio _onPLastFixTs na "sada", pa bi dopuna ostatak
@@ -17906,11 +17919,11 @@ function onP(p) {
 
   // Dug dodir na Centriraj = "Prati me": karta ide za pozicijom (prekida se povlačenjem karte)
   // Explorer 3D sam vodi kameru; panTo uz njega bi se tukao s njom (zastoji, karta "bježi" čim se lokacija uključi).
-  if (_pratiMe && !_userPannedAway && !_recFreeView && !_explorerVodiKameru()) map.panTo([la, lo], { animate: true, duration: 0.5 });
+  if (_pratiMe && !_userPannedAway && !_recFreeView && !_explorerVodiKameru()) _pratiPan(la, lo);
 
   // Prati lokaciju kad se snima vlaka ili trag (osim u slobodnom pogledu)
   if (((recOn && !recPaused) || _tragOn) && !_recFreeView && !(typeof window !== 'undefined' && (window.Explorer?.active && _activeTab === 'karta'))) {
-    map.panTo([la, lo], { animate: true, duration: 0.5 });
+    _pratiPan(la, lo);
   }
 
   // Navigacija do tačke — ažuriraj panel i liniju

@@ -5589,3 +5589,8 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 - Uzrok (izmjereno, ne na telefonu): `_updRecPreview` je na SVAKI GPS fiks zvao `setLatLngs` na pregledu segmenta u `_vlakeRenderer`, istom canvasu kao sve vlake projekta; Leaflet canvas pri promjeni jedne linije ponovo crta SVE linije renderera. Headless Chromium, CPU 4×, 100×100 isprekidanih tačaka: 935 ms po fiksu u zajedničkom canvasu, 17 ms u zasebnom (pune linije 24 ms — isprekidane su ~40× skuplje, a zadani stil vlake je isprekidan).
 - Sad `_zivaRenderer(pane)` daje zaseban canvas (`pointer-events:none`, da ne krade klikove — zamka v3.101.0) za pregled segmenta vlake (`vlakeLines`) i živi segment traga (`tragMsrLines`). Pane i z-order su isti. NIJE dirano: `_tragLine` (addLatLng samo na prihvaćenu tačku) i `posCr` krug lokacije (dijeli podrazumijevani canvas sa KML-om — kandidat ako i dalje štekne uz velike KML slojeve). Novi sloj koji se mijenja na svaki fiks ide kroz `_zivaRenderer`.
 - Na telefonu nepotvrđeno. Test: `tests/js/ziva-linija-renderer.test.js` (struktura izvora).
+
+### Mrtva zona praćenja pozicije — manje `moveend` pri snimanju (v5.8.4)
+- `onP` je na svaki GPS fiks (~1/s) zvao `map.panTo`, a svaki `moveend` ponovo crta SVE canvas slojeve (vlake, tragovi, KML) i piše `tvlake_last_pos` u localStorage. Izmjereno (headless, CPU 4×, isprekidane linije): ~0,7 s po `moveend` za 3k tačaka, ~2,4 s za 10k.
+- `_pratiPan(la, lo)` pomjera kartu samo kad tačka izađe iz središnjeg dijela (`_PRATI_MRTVA_ZONA` = 22 % kraće stranice ekrana). Ručno vraćanje poslije povlačenja (`_pratiDragEnd`) je nepromijenjeno. Na telefonu nepotvrđeno.
+- Otvoreno: `addLatLng` aktivne vlake je i dalje u zajedničkom `_vlakeRenderer` (potpuni prcrtaj po tački).

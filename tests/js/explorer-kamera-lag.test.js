@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict');
 const src = require('./_izvor').izvor();
 const ex = require('fs').readFileSync(__dirname + '/../../static/js/explorer-navigation.js', 'utf8');
-assert(/!_explorerVodiKameru\(\)\) map\.panTo/.test(src), 'onP ne radi panTo dok Explorer vodi kameru');
+assert(/!_explorerVodiKameru\(\)\) _pratiPan/.test(src), 'onP ne radi panTo dok Explorer vodi kameru');
 assert(/function _pratiUkljuciZadano\(\) \{\s*if \(_explorerVodiKameru\(\)\) return;/.test(src), 'lokacija uključena u Exploreru ne pali Prati me');
 assert(/function fabLokacija\(\)[\s\S]{0,400}_explorerVodiKameru\(\)\) \{ if \(!lastP\) startGPS\(\); return; \}/.test(src), 'Centriraj ne mijenja pogled u Exploreru');
 assert(/_rawPanBy\(off\)/.test(ex) && /moveEndZakazi\(\)/.test(ex), 'kamera pomjera pločicu bez moveend na svaki korak');
