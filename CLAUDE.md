@@ -5579,3 +5579,8 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 - **Sheme su inline SVG** (`<figure class="help-figure">`, boje iz palete, tekst `currentColor`): tok telefon→server→kolege, trake tabova po profilu, Meni, tok projektanta, popup Moja lokacija, trag sa pauzom i slikom, slanje šifrom. SVG su sheme, ne snimci ekrana, i to piše u opisu; svaka ima `aria-label` i `figcaption`. Tvrdnje u uputama su provjerene prema kodu (npr. Šumski mod = stroži filter GPS fiksova, ne "prikaz za šumu").
 - Test: `tests/js/upute-struktura.test.js`, `upute-uloge.test.js`, browser `project-vlake-220.py` (projektant i terenski kroz stvarni `showHelp`).
 
+
+### Upravljanje projektima — prikaz na karti bez aktiviranja, podtab "Aktivni odjeli" (v5.8.2)
+- Admin i vodeći ne moraju "Aktiviraj projekat": **Prikaži na karti** (`_pmShowOnMap`) sada povuče vlake odjela (server `vlake` po `projekt_id`, rezerva lokalno) i nacrta ih kao neinteraktivne linije u zasebnoj grupi (`_pmKartaGrp`, `_pmKartaSet`: id → {grp, pts}) — ne dira `vlake[]`, aktivni projekat ni članstvo. Svaki poziv prvo briše ranije prikazano (jedan projekat odjednom).
+- Podtab **Aktivni odjeli** (`#pm-tabs`, `_pmTab`): isti filteri, šumarija-čipovi i pogledi (GJ / Kreirano / Rad / Projektant, `_pmGrupisi`) kao Projekti, ali redovi su kvačice (`_pmOdjelRed`, `_pmKartaToggle`) — čekirani odjeli su na karti (više njih može), brojač u naslovu taba. Bez povezivanja sa aktivnim projektom.
+- Nepotvrđeno na telefonu; tumačenje "jedan projekat" (dugme Prikaži) naspram "čekirani odjeli" (podtab) je moje — ispraviti ako je mišljeno drugačije. Test: `tests/js/upravljanje-projektima.test.js`.

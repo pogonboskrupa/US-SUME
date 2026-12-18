@@ -25959,6 +25959,67 @@ function _pmGrupeHtml(grupe, kartica) {
   }
   return h;
 }
+let _pmTab = 'proj';
+function _pmKartica(it) {
+  return _pmTab === 'aktivni' ? _pmOdjelRed(it) : _pmCardHtml(it.r, it.owner, it.nV, it.nK, it.len, it.zadnja);
+}
+function _pmTabsHtml() {
+  const n = _pmKartaSet.size;
+  const t = [['proj', 'Projekti'], ['aktivni', 'Aktivni odjeli' + (n ? ' (' + n + ')' : '')]];
+  return t.map(([k, l]) => `<button type="button" class="pm-view-btn${_pmTab === k ? ' on' : ''}" role="tab" aria-selected="${_pmTab === k}" onclick="_pmTabSet('${k}')">${l}</button>`).join('');
+}
+function _pmTabSet(k) { _pmTab = k === 'aktivni' ? 'aktivni' : 'proj'; _pmRenderList(); }
+function _pmOdjelRed(it) {
+  const p = it.r, on = _pmKartaSet.has(p.id);
+  const odj = /^odjel/i.test(p.odjel || '') ? p.odjel : 'Odjel ' + (p.odjel || '—');
+  const rad = _pmZadnjiRad(it.zadnja);
+  return `<label class="pm-odjel-red${on ? ' on' : ''}"><input type="checkbox" ${on ? 'checked' : ''} data-project="${_escHtml(p.id)}" onchange="_pmKartaToggle(this.dataset.project,this.checked)"><span class="pm-odjel-t"><b>${_escHtml(odj)}</b><small>${_escHtml(p.gj ? 'GJ ' + p.gj : 'bez GJ')} · ${_escHtml(it.owner || '')} · ${fmtL(it.len || 0)}${rad ? ' · rad ' + _escHtml(rad) : ''}</small></span></label>`;
+}
+// Odjeli prikazani na karti bez aktiviranja projekta (nadzor): id -> { grp, pts }
+const _pmKartaSet = new Map();
+let _pmKartaGrp = null;
+async function _pmKartaVlake(p) {
+  let rows = [];
+  if (_mrezaProbaj() && typeof sb !== 'undefined') {
+    try {
+      const { data } = await sb.from('vlake').select('nm,kr,pts').eq('projekt_id', p.id);
+      if (data) rows = data;
+    } catch(e) {}
+  }
+  if (!rows.length) rows = _pmProjectRows(p);
+  return rows.filter(r => (r.pts || []).length >= 2);
+}
+async function _pmKartaUkljuci(id) {
+  const p = (_pmNadzor && Array.isArray(_pmAdminRows) ? _pmAdminRows : _projekti).find(x => x.id === id) || _projekti.find(x => x.id === id);
+  if (!p || _pmKartaSet.has(id)) return !!p;
+  const rows = await _pmKartaVlake(p);
+  if (!rows.length) { showToast('Odjel nema vlaka za prikaz'); return false; }
+  if (!_pmKartaGrp) _pmKartaGrp = L.layerGroup();
+  if (!map.hasLayer(_pmKartaGrp)) _pmKartaGrp.addTo(map);
+  const grp = L.featureGroup(), pts = [];
+  const boja = (p.id === _aktivniProjektId) ? '#4ade80' : '#38bdf8';
+  rows.forEach(r => {
+    const ll = r.pts.map(pt => [pt.la, pt.lo]);
+    ll.forEach(x => pts.push(L.latLng(x[0], x[1])));
+    L.polyline(ll, { color: boja, weight: r.kr > 0 ? 2 : 3, opacity: .9, interactive: false }).addTo(grp);
+  });
+  grp.addTo(_pmKartaGrp);
+  _pmKartaSet.set(id, { grp, pts });
+  return true;
+}
+function _pmKartaIskljuci(id) {
+  const e = _pmKartaSet.get(id);
+  if (!e) return;
+  try { _pmKartaGrp.removeLayer(e.grp); } catch(x) {}
+  _pmKartaSet.delete(id);
+  if (!_pmKartaSet.size && _pmKartaGrp && map.hasLayer(_pmKartaGrp)) map.removeLayer(_pmKartaGrp);
+}
+function _pmKartaOcisti() { [..._pmKartaSet.keys()].forEach(_pmKartaIskljuci); }
+async function _pmKartaToggle(id, on) {
+  if (on) { if (!(await _pmKartaUkljuci(id))) { _pmRenderList(); return; } }
+  else _pmKartaIskljuci(id);
+  _pmRenderList();
+}
 function _pmViewHtml() {
   const v = [['gj', 'Po GJ'], ['kreiranje', 'Kreirano'], ['rad', 'Rad'], ['projektant', 'Projektant']];
   return v.map(([k, l]) => `<button type="button" class="pm-view-btn${_pmView === k ? ' on' : ''}" aria-pressed="${_pmView === k}" onclick="_pmViewSet('${k}')">${l}</button>`).join('');
@@ -26082,6 +26143,7 @@ function _pmShowList() {
 function _pmRenderList() {
   let el = document.getElementById('pm-list');
   const vb = document.getElementById('pm-view'); if (vb) vb.innerHTML = _pmViewHtml();
+  const tb = document.getElementById('pm-tabs'); if (tb) tb.innerHTML = _pmTabsHtml();
   _pmChipsRender();
   if (_pmNadzor) { _pmRenderAdminList(el); return; }
   if (!_projekti.length) {
@@ -26126,7 +26188,7 @@ function _pmRenderList() {
       len: pv.reduce((s, v) => s + calcL(v.pts), 0), nV: pv.filter(v => (v.kr || 0) === 0).length, nK: pv.filter(v => v.kr > 0).length });
   }
   _pmListCaption(items.length,_projekti.length);
-  const html = _pmGrupeHtml(_pmGrupisi(items, _pmView, {}), it => _pmCardHtml(it.r, it.owner, it.nV, it.nK, it.len, it.zadnja));
+  const html = _pmGrupeHtml(_pmGrupisi(items, _pmView, {}), _pmKartica);
   el.innerHTML = html || '<div class="pm-empty">Nema projekata za ovu pretragu ili filter.</div>';
 }
 
@@ -26176,7 +26238,7 @@ function _pmRenderAdminList(el) {
   const items = filtered.map(r => ({ r, owner: r.vlasnik || _pmUserName(r.korisnik_id), sumarija: r.sumarija || '—',
     zadnja: Date.parse(r.zadnja_izmjena || ''), len: Number(r.ukupno_m || 0), nV: Number(r.maticnih || 0), nK: Number(r.krakova || 0) }));
   const skupSum = !!sbProfile?.is_admin && !_pmSum && _pmView !== 'kreiranje' && _pmView !== 'rad';
-  let html = _pmGrupeHtml(_pmGrupisi(items, _pmView, { skupSum }), it => _pmCardHtml(it.r, it.owner, it.nV, it.nK, it.len, it.zadnja));
+  let html = _pmGrupeHtml(_pmGrupisi(items, _pmView, { skupSum }), _pmKartica);
 
   // Vodeći: sekcija doznake šumarije (read-only pregled sa statistikama)
   if (isVodeci() && Array.isArray(_pmDozRows) && _pmDozRows.length) {
@@ -26320,21 +26382,23 @@ async function _pmOpenDetail(id) {
   d.innerHTML = _pmBuildDetail(p, vlakeRows, logRows);
 }
 
-function _pmShowOnMap() {
-  const p = _pmNadzor && Array.isArray(_pmAdminRows) ? _pmAdminRows.find(x => x.id === _pmDetailId) : _projekti.find(x => x.id === _pmDetailId);
+async function _pmShowOnMap() {
+  const id = _pmDetailId;
+  const p = _pmNadzor && Array.isArray(_pmAdminRows) ? _pmAdminRows.find(x => x.id === id) : _projekti.find(x => x.id === id);
   if (!p) return;
   closeProjectManagement();
   switchTab('karta');
-  // Prvo probaj fit na stvarne vlake projekta
+  // Samo jedan projekat odjednom; aktiviranje nije potrebno.
+  _pmKartaOcisti();
+  const aktivan = vlake.some(v => v.projektId === id && v.poly && map.hasLayer(v.poly));
+  let ok = aktivan ? true : await _pmKartaUkljuci(id);
   let pts = [];
-  if (_pmLastData && _pmLastData.vlakeRows) {
-    _pmLastData.vlakeRows.forEach(r => (r.pts || []).forEach(pt => pts.push(L.latLng(pt.la, pt.lo))));
-  }
+  if (_pmKartaSet.has(id)) pts = _pmKartaSet.get(id).pts;
+  else if (_pmLastData && _pmLastData.vlakeRows) _pmLastData.vlakeRows.forEach(r => (r.pts || []).forEach(pt => pts.push(L.latLng(pt.la, pt.lo))));
   if (pts.length) { map.fitBounds(L.latLngBounds(pts), { padding: [40, 40] }); return; }
-  // Fallback: granica odjela (poštujući GJ)
   const bounds = p.odjel ? _findOdjelBounds(p.odjel, p.gj) : null;
   if (bounds) map.fitBounds(bounds, { padding: [30, 30] });
-  else showToast('Projekat nema vlaka ni KML odjela za prikaz');
+  else if (ok !== false) showToast('Projekat nema vlaka ni KML odjela za prikaz');
 }
 
 async function _pmAktiviraj() {

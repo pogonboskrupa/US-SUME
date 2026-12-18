@@ -5922,7 +5922,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v5.8.1';
+const APP_VER = 'v5.8.2';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -6418,7 +6418,7 @@ function _loadLocalVlake() {
       <button id="pm-close-btn" aria-label="Zatvori upravljanje projektima" onclick="closeProjectManagement()"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
     </div>
     <div id="pm-body">
-      <div id="pm-list-wrap"><div id="pm-school-actions" class="pm-actions" hidden><button type="button" class="pm-act-btn" onclick="closeProjectManagement();showIzvjestaji()">Projektanti · sedmični i mjesečni učinak</button></div><div class="pm-intro"><b>Projekti na jednom mjestu</b><p>Odjel, gospodarska jedinica i projektanti, uz dužine i izvještaje.</p></div><div class="pm-toolbar"><input id="pm-search" type="search" aria-label="Pretraži projekte" placeholder="Odjel, G.J. ili projektant…" oninput="_pmFilterList(this.value)"><select id="pm-filter" aria-label="Filter projekata" onchange="_pmFilterList(undefined,this.value)"><option value="all">Svi projekti</option><option value="active">Aktivni projekat</option><option value="mine">Moji projekti</option><option value="shared">Dijeljeni sa mnom</option></select></div><div id="pm-sum-chips" class="pm-chips" role="group" aria-label="Šumarija" hidden></div><div id="pm-view" class="pm-views" role="group" aria-label="Pogled liste"></div><p id="pm-list-caption" class="pm-caption"></p><div class="pm-data-note">Prikaz zadnjih dostupnih podataka. Zajedničke vlake osvježi u Serveru.</div><div id="pm-list"></div></div>
+      <div id="pm-list-wrap"><div id="pm-school-actions" class="pm-actions" hidden><button type="button" class="pm-act-btn" onclick="closeProjectManagement();showIzvjestaji()">Projektanti · sedmični i mjesečni učinak</button></div><div class="pm-intro"><b>Projekti na jednom mjestu</b><p>Odjel, gospodarska jedinica i projektanti, uz dužine i izvještaje.</p></div><div class="pm-toolbar"><input id="pm-search" type="search" aria-label="Pretraži projekte" placeholder="Odjel, G.J. ili projektant…" oninput="_pmFilterList(this.value)"><select id="pm-filter" aria-label="Filter projekata" onchange="_pmFilterList(undefined,this.value)"><option value="all">Svi projekti</option><option value="active">Aktivni projekat</option><option value="mine">Moji projekti</option><option value="shared">Dijeljeni sa mnom</option></select></div><div id="pm-tabs" class="pm-views" role="tablist" aria-label="Prikaz"></div><div id="pm-sum-chips" class="pm-chips" role="group" aria-label="Šumarija" hidden></div><div id="pm-view" class="pm-views" role="group" aria-label="Pogled liste"></div><p id="pm-list-caption" class="pm-caption"></p><div class="pm-data-note">Prikaz zadnjih dostupnih podataka. Zajedničke vlake osvježi u Serveru.</div><div id="pm-list"></div></div>
       <div id="pm-detail" style="display:none;"><div id="pm-detail-body"></div></div>
     </div>
   </div>
