@@ -2869,3 +2869,15 @@ html[data-field-theme=day] .pm-sum-hdr{color:#92400e!important}
 
 /* v5.7.9: poruke dijaloga mogu imati više redova (npr. upute za bateriju) */
 #dlg-msg{white-space:pre-line}
+
+/* Upute: kartice profila, razdjelnici tema i prečice (v5.8.0) */
+.help-prof{display:grid;grid-template-columns:1fr;gap:10px;margin:4px 0 10px;}
+@media (min-width:560px){.help-prof{grid-template-columns:1fr 1fr;}}
+.help-prof>div{border:1px solid var(--field-border);border-left:4px solid var(--c,#29996c);border-radius:12px;background:var(--field-bg);padding:12px 14px;}
+.help-prof b{display:block;font-size:15px;margin-bottom:4px;color:var(--field-ink);}
+.help-prof span{display:block;font-size:14px;line-height:1.65;color:var(--field-muted);}
+.help-prof span b{display:inline;font-size:inherit;margin:0;}
+html .help-skok{display:block;margin-top:10px;min-height:44px;padding:8px 12px;border:1px solid var(--field-border);border-radius:10px;background:transparent;color:var(--field-ink);font:700 14px/1.4 system-ui;text-align:left;cursor:pointer;}
+.help-grp{max-width:720px;margin:20px auto 8px;font:800 12px/1.4 system-ui;letter-spacing:.7px;text-transform:uppercase;color:var(--field-muted);display:flex;align-items:center;gap:10px;}
+.help-grp::after{content:"";flex:1;height:1px;background:var(--field-border);}
+.help-grp[hidden]{display:none;}

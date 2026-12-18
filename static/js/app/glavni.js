@@ -40090,7 +40090,7 @@ function showHelp() {
     el.hidden = !el.dataset.uloge.split(/\s+/).includes(uloga);
   });
   // Dio za slanje fajlova koji se tiče tebe je otvoren
-  document.querySelectorAll('#help-pane-fajlovi .help-sec[data-uloge]').forEach(sec => {
+  document.querySelectorAll('#help-modal .help-sec[data-otvori]').forEach(sec => {
     const h = sec.querySelector('.help-sec-hdr'), b = sec.querySelector('.help-sec-body');
     if (!sec.hidden && h && b && !b.classList.contains('open')) toggleHelpSec(h);
   });
@@ -40108,9 +40108,14 @@ function helpTab(id, btn) {
   document.querySelectorAll('.help-tab').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   document.getElementById('help-body').scrollTop = 0;
-  ['gen','vlake','doznaka','fajlovi','simboli'].forEach(t => {
+  ['gen','projektant','teren','simboli'].forEach(t => {
     document.getElementById('help-pane-' + t).style.display = (t === id) ? '' : 'none';
   });
+}
+// Prečica iz kartice profila na njegov tab (tab mora biti vidljiv za tvoju ulogu).
+function helpIdi(id) {
+  const btn = [...document.querySelectorAll('#help-tabs .help-tab')].find(b => !b.hidden && (b.getAttribute('onclick') || '').includes("'" + id + "'"));
+  if (btn) helpTab(id, btn);
 }
 function toggleHelpSec(hdr) {
   const arrow = hdr.querySelector('.h-arrow');

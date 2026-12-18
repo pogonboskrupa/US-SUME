@@ -5571,3 +5571,10 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 ### Podsjetnik na optimizaciju baterije pri snimanju traga i vlake (v5.7.9)
 - `_checkBatteryOptHint(label)` (iz `_bgRecStart`) sad pokazuje dijalog sa uputama (opšti korak + Xiaomi autostart/štednja + Samsung "Neograničeno"/spavanje aplikacija) i radnjama: Otvori postavke baterije (`requestBatteryOptExemption`), Autostart i ostale postavke (`showDeviceSettings`), Ne podsjećaj više (`tvlake_batt_hint_ne`). Važi za **trag i vlaku**, ne za pojas doznake; samo kad izuzeće NIJE uključeno; jednom po pokretanju aplikacije (`_battHintSesija`), ne pri svakoj vlaci.
 - Raniji ključ `tvlake_batt_hint_shown` ("pitaj samo jednom, ikad") se ignoriše: ko je jednom odbio ostajao je bez upozorenja a snimak se i dalje prekidao. `#dlg-msg` ima `white-space:pre-line` za višeredne poruke. Test: `tests/js/baterija-podsjetnik.test.js`.
+
+### Upute za korištenje po profilima, sa shemama (v5.8.0)
+- Tabovi u `#help-modal`: **O aplikaciji** (svi) · **Projektant** (`data-uloge="projektant vodeci admin"`) · **Terenski profil** (`data-uloge="teren"`) · **Simboli**. Stari tabovi Prvi koraci/Vlake/Doznaka/Slanje fajlova su spojeni: Vlake i Doznaka su teme unutar Projektanta (razdvojene `.help-grp` zaglavljima), slanje fajlova je po jedna tema u svakom profilu (`data-otvori` = otvara se samo od sebe).
+- `showHelp` skriva sve sa `data-uloge` koje ne važi za ulogu (`_helpUloga`); kartice profila u O aplikaciji imaju prečice `helpIdi('projektant'|'teren')`. Nova tema za profil ide u njegov pane, ne u `gen`.
+- **Sheme su inline SVG** (`<figure class="help-figure">`, boje iz palete, tekst `currentColor`): tok telefon→server→kolege, trake tabova po profilu, Meni, tok projektanta, popup Moja lokacija, trag sa pauzom i slikom, slanje šifrom. SVG su sheme, ne snimci ekrana, i to piše u opisu; svaka ima `aria-label` i `figcaption`. Tvrdnje u uputama su provjerene prema kodu (npr. Šumski mod = stroži filter GPS fiksova, ne "prikaz za šumu").
+- Test: `tests/js/upute-struktura.test.js`, `upute-uloge.test.js`, browser `project-vlake-220.py` (projektant i terenski kroz stvarni `showHelp`).
+
