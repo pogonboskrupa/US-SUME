@@ -5594,3 +5594,7 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 - `onP` je na svaki GPS fiks (~1/s) zvao `map.panTo`, a svaki `moveend` ponovo crta SVE canvas slojeve (vlake, tragovi, KML) i piše `tvlake_last_pos` u localStorage. Izmjereno (headless, CPU 4×, isprekidane linije): ~0,7 s po `moveend` za 3k tačaka, ~2,4 s za 10k.
 - `_pratiPan(la, lo)` pomjera kartu samo kad tačka izađe iz središnjeg dijela (`_PRATI_MRTVA_ZONA` = 22 % kraće stranice ekrana). Ručno vraćanje poslije povlačenja (`_pratiDragEnd`) je nepromijenjeno. Na telefonu nepotvrđeno.
 - Otvoreno: `addLatLng` aktivne vlake je i dalje u zajedničkom `_vlakeRenderer` (potpuni prcrtaj po tački).
+
+### Vlaka koja se snima ide u zaseban canvas (v5.8.5)
+- `addPt` je na svaku prihvaćenu tačku zvao `v.poly.addLatLng` u zajedničkom `_vlakeRenderer`-u, pa se svaki put ponovo crtale SVE vlake projekta (isprekidane linije su ~40× skuplje od punih). Sad `_polyUZivo(v)` pri prvoj tački snimanja premješta poly u `_zivaRenderer('vlakeLines')` (isti canvas kao pregled segmenta), a `_polyVratiSve()` u `stopRec` ih vraća u zajednički renderer. Klik na vlaku ide kroz proximity fallback u oba slučaja (`_zivaRenderer` ima `pointer-events:none`).
+- Harnessi koji izvlače `addPt` po imenu moraju dobiti `_polyUZivo`, `_polyPremjesti`, `_polyVratiSve`. Na telefonu nepotvrđeno.

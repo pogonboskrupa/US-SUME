@@ -16489,6 +16489,7 @@ function stopRec() {
   _vlRetrace = null;
   _recPauzaMjesto = null; _recNastavakGap = false;
   recOn = false; recPaused = false; _recParentIdx = null;
+  _polyVratiSve();
   _recPauzaCrtaj();
   _parentReturnIdx=null;_parentReturnTrimToIdx=-1;
   _pauziZavrsi(_recPauseWin);     // stop usred pauze bi inače ostavio vječno otvoren interval
@@ -20892,6 +20893,30 @@ function _scheduleOvlRnd() {
     if (_activeTab === 'vlake') rndList();
   }, 2000);
 }
+// Vlaka koja se snima ide u zaseban canvas: addLatLng u zajedničkom _vlakeRenderer-u ponovo crta
+// SVE vlake projekta na svaku prihvaćenu tačku. Poslije snimanja se vraća (_polyVratiSve), da
+// sloj ne ostane u odvojenom canvasu (klik ide kroz proximity fallback u oba slučaja).
+function _polyPremjesti(poly, renderer) {
+  try {
+    if (!poly || !poly._map && !map.hasLayer(poly)) return;
+    poly.remove();
+    poly.options.renderer = renderer;
+    poly.addTo(map);
+  } catch (e) {}
+}
+function _polyUZivo(v) {
+  const poly = v && v.poly;
+  if (!poly || poly._zivo) return;
+  poly._zivo = true;
+  try { _polyPremjesti(poly, _zivaRenderer('vlakeLines')); } catch (e) {}
+}
+function _polyVratiSve() {
+  try {
+    vlake.forEach(v => {
+      if (v && v.poly && v.poly._zivo) { v.poly._zivo = false; _polyPremjesti(v.poly, _vlakeRenderer); }
+    });
+  } catch (e) {}
+}
 function addPt(i, la, lo, al, gap) {
   const v = vlake[i];
   if (v.pts.length > 0) {
@@ -20902,6 +20927,7 @@ function addPt(i, la, lo, al, gap) {
     if (dst(last.la, last.lo, la, lo) < minDist) return;
   }
   v.pts.push({la, lo, al, ...(gap ? { gap: true } : {})});
+  if (recOn) _polyUZivo(v);
   v.poly.addLatLng([la, lo]);
   scheduleVlakaSave(i);
   if (v.pts.length === 2 || (v.kr > 0 && v.pts.length === 1)) updateVlakaLabel(i);
