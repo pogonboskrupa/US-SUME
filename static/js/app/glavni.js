@@ -12326,6 +12326,20 @@ map.createPane('tragMsrLines'); map.getPane('tragMsrLines').style.zIndex = 410;
   map.on('moveend zoomend', () => { if (_interEndT) clearTimeout(_interEndT); _interEndT = setTimeout(() => { _mapInteracting = false; }, 250); });
 })();
 const _vlakeRenderer = L.canvas({ pane: 'vlakeLines', padding: 0.3 });
+// Linije koje se mijenjaju na SVAKI GPS fiks (pregled segmenta, živi segment traga) ne smiju
+// dijeliti canvas sa ostalim vlakama/tragovima: Leaflet canvas pri svakoj promjeni jedne linije
+// ponovo crta SVE linije tog renderera. Izmjereno (isprekidanih 10k tačaka, CPU 4x): 935 ms
+// u zajedničkom canvasu naspram 17 ms u zasebnom. Canvas ne hvata dodire (pointer-events:none),
+// pa ne krade klikove (zamka v3.101.0).
+const _zivaRendereri = {};
+function _zivaRenderer(pane) {
+  if (!_zivaRendereri[pane]) {
+    const r = L.canvas({ pane, padding: 0.3 });
+    r.on('add', () => { try { r._container.style.pointerEvents = 'none'; } catch (e) {} });
+    _zivaRendereri[pane] = r;
+  }
+  return _zivaRendereri[pane];
+}
 
 function _hexToRgb(h){h=h.replace('#','');if(h.length===3)h=h[0]+h[0]+h[1]+h[1]+h[2]+h[2];return[parseInt(h.slice(0,2),16),parseInt(h.slice(2,4),16),parseInt(h.slice(4,6),16)];}
 function _rgbToHex(r,g,b){return '#'+[r,g,b].map(c=>Math.max(0,Math.min(255,Math.round(c))).toString(16).padStart(2,'0')).join('');}
@@ -17682,7 +17696,7 @@ function _updRecPreview(la, lo) {
   const pth = [[last.la, last.lo], [la, lo]];
   if (!_recPrevLine) {
     _recPrevLine = L.polyline(pth, { color: v.color || '#4ade80', weight: 3, opacity: 0.55,
-      dashArray: '6 8', interactive: false, pane: 'vlakeLines', renderer: _vlakeRenderer }).addTo(map);
+      dashArray: '6 8', interactive: false, pane: 'vlakeLines', renderer: _zivaRenderer('vlakeLines') }).addTo(map);
   } else {
     _recPrevLine.setLatLngs(pth);
     if (_recPrevLine.options.color !== (v.color || '#4ade80')) _recPrevLine.setStyle({ color: v.color || '#4ade80' });
@@ -20628,7 +20642,7 @@ function _addTragPoint(la, lo, ac, al, sp, nowOverride, bypassPauzu) {
     const segLatLngs = [[last[0], last[1]], [la, lo]];
     if (!_tragLiveSeg) {
       _tragLiveSeg = L.polyline(segLatLngs,
-        { color: '#f97316', weight: _lineStyle.tragW, opacity: 0.85, interactive: false, pane: 'tragMsrLines' }).addTo(map);
+        { color: '#f97316', weight: _lineStyle.tragW, opacity: 0.85, interactive: false, pane: 'tragMsrLines', renderer: _zivaRenderer('tragMsrLines') }).addTo(map);
     } else {
       _tragLiveSeg.setLatLngs(segLatLngs);
     }
