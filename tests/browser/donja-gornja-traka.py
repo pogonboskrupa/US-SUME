@@ -72,6 +72,8 @@ async def main():
         await page.wait_for_timeout(200)
         assert await page.evaluate("getComputedStyle(document.getElementById('ab-loc-popup')).display!=='none'"), 'popup se ne otvara'
         assert await page.evaluate("getComputedStyle(document.getElementById('ab-loc')).visibility") == 'hidden', 'pilula vidljiva uz otvoren prozor'
+        gp = await page.evaluate("(()=>{const pr=document.getElementById('ab-loc').getBoundingClientRect();const mr=document.getElementById('ab-loc-popup').getBoundingClientRect();return {pilulaDno:pr.bottom,modalDno:mr.bottom}})()")
+        assert abs(gp['modalDno'] - gp['pilulaDno']) <= 2, ('donja ivica prozora nije na mjestu pilule', gp)
         await page.evaluate("_toggleLocPopup()")
         await page.wait_for_timeout(50)
         assert await page.evaluate("getComputedStyle(document.getElementById('ab-loc')).visibility") == 'visible', 'pilula se nije vratila'

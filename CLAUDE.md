@@ -5619,3 +5619,6 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 - **Greška iz v5.8.9**: korak `tabbar` u `_startupRestore` je stajao unutar uslova "ima mreže", pa se bez signala nije izvršavao. Sada je van njega.
 - `body.loc-pop-otvoren` (MutationObserver nad `style` elementa `#ab-loc-popup`) krije pilulu Lokacija dok je prozor otvoren.
 - Test: `tests/browser/donja-gornja-traka.py`. **Harnessi traže doslovno `<div id="nv-badge">`** — ne dodavati atribute tom tagu (title se postavlja iz JS-a).
+
+### Prozor "Moja lokacija" se spušta na mjesto pilule (v5.9.1)
+- Kad je u donjoj traci samo pilula Lokacija (`solo-loc`), pilula je skrivena dok je prozor otvoren, pa se prozor spušta (`bottom: safe-area + 12px`, pravilo uz `body.loc-pop-otvoren`) i njegova donja ivica stane tačno na mjesto pilule. Uz punu traku (projekat, snimanje) prozor je i dalje iznad trake. Test: `tests/browser/donja-gornja-traka.py`.

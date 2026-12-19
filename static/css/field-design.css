@@ -2965,3 +2965,7 @@ body.tb-karta.tb-skrivena #nv-badge[data-net=slaba] #nv-net{display:inline-block
 #tab-bar.tb-lp,#nv-badge.tb-lp{transition:filter .15s;filter:brightness(1.35)}
 /* v5.9.0: pilula Lokacija nestaje dok je otvoren prozor "Moja lokacija" */
 body.loc-pop-otvoren #action-bar.solo-loc #ab-loc{visibility:hidden!important;pointer-events:none!important}
+
+/* v5.9.1: kad je samo pilula Lokacija (solo-loc), prozor "Moja lokacija" se spušta tako da mu donja ivica
+   stane na mjesto pilule (pilula je skrivena dok je prozor otvoren). Pilula: padding 12px + safe-area. */
+html body.loc-pop-otvoren #action-bar.solo-loc #ab-loc-popup{bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
