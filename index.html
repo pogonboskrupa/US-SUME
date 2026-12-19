@@ -4896,8 +4896,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 
   <div id="offline-import-status" hidden role="status" aria-live="polite"><span aria-hidden="true">↓</span><div><b id="offline-import-name"></b><small>Karta je otvorena · spremam kopiju za naredno pokretanje</small><progress id="offline-import-progress" max="100" value="0"></progress></div><strong id="offline-import-percent">0%</strong></div>
   <div id="main">
-    <button type="button" id="tb-tgl" onclick="_tbToggle()" aria-label="Sakrij traku s tabovima" title="Sakrij / prikaži traku s tabovima"><span class="tb-tgl-meni" aria-hidden="true">☰</span><span class="tb-tgl-str" aria-hidden="true">▲</span></button>
-
+    
     <div id="panel">
 
       <!-- SNIMANJE -->
@@ -5727,6 +5726,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 
       <!-- N.V. + razmjera + MGI koordinate badge top-left (kompaktni horizontalni red) -->
       <div id="nv-badge">
+        <span id="nv-net" aria-hidden="true"></span>
         <span class="nv-cell nv-cell-nv" title="Nadmorska visina"><span class="nv-ic">⛰</span><span id="nv-val">— m</span></span>
         <span class="nv-cell nv-cell-xy" id="nv-koord" onclick="_nvKopirajKoord()" title="MGI koordinate — dodirni za kopiranje" role="button" aria-label="Kopiraj koordinate">
           <span class="nv-lbl">Y</span><span id="omgi-y" class="nv-coord">—</span><span class="nv-lbl">X</span><span id="omgi-x" class="nv-coord">—</span>
@@ -5923,7 +5923,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v5.8.9';
+const APP_VER = 'v5.9.0';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima

@@ -71,31 +71,53 @@ async def main():
         await page.click('#ab-loc')
         await page.wait_for_timeout(200)
         assert await page.evaluate("getComputedStyle(document.getElementById('ab-loc-popup')).display!=='none'"), 'popup se ne otvara'
+        assert await page.evaluate("getComputedStyle(document.getElementById('ab-loc')).visibility") == 'hidden', 'pilula vidljiva uz otvoren prozor'
         await page.evaluate("_toggleLocPopup()")
+        await page.wait_for_timeout(50)
+        assert await page.evaluate("getComputedStyle(document.getElementById('ab-loc')).visibility") == 'visible', 'pilula se nije vratila'
 
-        # Plan 2: jezičak sakriva traku
-        tg = await bb(page, '#tb-tgl'); tb = await bb(page, '#tab-bar'); nv = await bb(page, '#nv-badge')
-        assert tg and tg['vis'] and tb['vis'], (tg, tb)
-        assert nv['y'] >= tg['y'] + tg['h'] - 1, ('jezičak prekriva koordinate', tg, nv)
-        await page.click('#tb-tgl')
-        await page.wait_for_timeout(200)
-        assert not (await bb(page, '#tab-bar'))['vis'], 'traka nije sakrivena'
-        tg2 = await bb(page, '#tb-tgl'); nv2 = await bb(page, '#nv-badge')
-        assert tg2['vis'] and tg2['y'] < 4, tg2
-        assert nv2['y'] >= tg2['y'] + tg2['h'] - 1, ('jezičak prekriva koordinate', tg2, nv2)
+        # Dugo držanje: gornja traka se sakriva, traka koordinata ostaje na istom mjestu
+        tb = await bb(page, '#tab-bar'); nv = await bb(page, '#nv-badge')
+        assert tb['vis'], tb
+        nv_top = await page.evaluate("getComputedStyle(document.getElementById('nv-badge')).top")
+        assert nv_top == '4px', ('traka koordinata pomjerena', nv_top)
+        async def drzi(sel, ms=750):
+            b_ = await bb(page, sel)
+            await page.mouse.move(b_['x'] + 8, b_['y'] + b_['h'] / 2)
+            await page.mouse.down(); await page.wait_for_timeout(ms); await page.mouse.up()
+            await page.wait_for_timeout(200)
+        # kratak dodir na traku ne sakriva
+        await drzi('#tab-bar', 150)
+        assert (await bb(page, '#tab-bar'))['vis'], 'kratak dodir sakrio traku'
+        await page.evaluate("closeMenuDropdown()")
+        await page.evaluate("toggleMenuDropdown()")  # kao touchstart na Meni prije dugog držanja
+        await drzi('#tab-bar')
+        assert await page.evaluate("document.getElementById('menu-dropdown').style.display") == 'none', 'Meni ostao otvoren poslije dugog držanja'
+        await drzi('#nv-badge')
+        await drzi('#tab-bar')
+        assert not (await bb(page, '#tab-bar'))['vis'], 'dugo držanje nije sakrilo traku'
         assert await page.evaluate("localStorage.getItem('tvlake_tabbar_skrivena')==='1'")
+        assert await page.evaluate("_activeTab") == 'karta', 'klik poslije dugog držanja promijenio tab'
+        nv_top2 = await page.evaluate("getComputedStyle(document.getElementById('nv-badge')).top")
+        assert nv_top2 == '4px', nv_top2
+        # offline tačka na traci koordinata
+        await page.evaluate("_setOfflineMode(true)")
+        await page.wait_for_timeout(100)
+        dot = await page.evaluate("(()=>{const c=getComputedStyle(document.getElementById('nv-net'));return {d:c.display,bg:c.backgroundColor}})()")
+        assert dot['d'] != 'none' and dot['bg'] == 'rgb(220, 38, 38)', dot
         if SNIMI: await page.screenshot(path=f'{SNIMI}/p2-skrivena.png')
-        # drugi tab → traka vidljiva, jezička nema
+        # drugi tab → traka vidljiva
         await page.evaluate("switchTab('teren')")
         await page.wait_for_timeout(150)
         assert (await bb(page, '#tab-bar'))['vis'], 'na drugom tabu nema trake'
-        assert not (await bb(page, '#tb-tgl'))['vis'], 'jezičak van Karte'
         await page.evaluate("switchTab('karta')")
         await page.wait_for_timeout(150)
         assert not (await bb(page, '#tab-bar'))['vis'], 'izbor se nije zapamtio'
-        await page.click('#tb-tgl')
-        await page.wait_for_timeout(150)
-        assert (await bb(page, '#tab-bar'))['vis']
+        # dugo držanje trake koordinata vraća traku
+        await drzi('#nv-badge')
+        assert (await bb(page, '#tab-bar'))['vis'], 'dugo držanje koordinata nije vratilo traku'
+        assert await page.evaluate("getComputedStyle(document.getElementById('nv-net')).display") == 'none', 'tačka uz vidljivu traku'
+        await page.evaluate("_setOfflineMode(false)")
         assert not err, err
         await b.close()
 

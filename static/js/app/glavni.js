@@ -365,6 +365,11 @@ function _netBadgeSync() {
   const el = document.getElementById('offline-badge');
   if (!el) return;
   const k = _netKvalitet();
+  // Ista tačka i na traci koordinata — kad je gornja traka sakrivena, ova se ne vidi.
+  try {
+    const t = document.getElementById('nv-badge');
+    if (t && t.setAttribute) t.setAttribute('data-net', (_isOfflineMode || k === 'nema') ? 'nema' : (k === 'slaba' ? 'slaba' : ''));
+  } catch (e) {}
   if (_isOfflineMode || k === 'nema') {
     el.style.display = 'inline-block';
     el.style.background = '#dc2626';
@@ -2058,10 +2063,10 @@ function _startupRestore() {
     if (_mrezaProbaj() && sbUser && sbProfile) {
   // v1.9.6: stavke koje više ne idu na server (tragovi, dnevnik, oznake) izbaci
   // iz reda odmah — inače bi ih brojač/panel prikazivali dok se red ne pošalje.
-  korak('tabbar', () => _tbSync());
   korak('syncBadge', () => { _redUkloni(op => _SERVER_SAMO_LOKALNO.has(op.type)); _updSyncBadge(); });
     }
     korak('ostaci',    () => { _ostaciUklonjenihFunkcija(); });
+    korak('tabbar',    () => { _tbSync(); _tbInit(); });
     korak('msrReg',    () => _msrRegLoad());
     korak('refRepo',   () => _refRepoLoad());
     korak('tacke',     () => _restoreTacke());
@@ -28357,13 +28362,51 @@ function _tbSync() {
   b.classList.toggle('tb-karta', naKarti);
   b.classList.toggle('tb-skrivena', naKarti && _tbSkrivenaPostavka());
   const sad = b.classList.contains('tb-skrivena');
-  const t = document.getElementById('tb-tgl');
-  if (t) t.setAttribute('aria-label', sad ? 'Prikaži traku s tabovima' : 'Sakrij traku s tabovima');
   if (prije !== sad) { try { setTimeout(() => { try { map.invalidateSize(); } catch (e) {} }, 60); } catch (e) {} }
 }
 function _tbToggle() {
-  try { localStorage.setItem('tvlake_tabbar_skrivena', _tbSkrivenaPostavka() ? '0' : '1'); } catch (e) {}
+  const sakrij = !_tbSkrivenaPostavka();
+  try { localStorage.setItem('tvlake_tabbar_skrivena', sakrij ? '1' : '0'); } catch (e) {}
   _tbSync();
+  if (sakrij) {
+    let prvi = true; try { prvi = localStorage.getItem('tvlake_tabbar_hint') !== '1'; localStorage.setItem('tvlake_tabbar_hint', '1'); } catch (e) {}
+    try { showToast(prvi ? 'Gornja traka sakrivena — dugo drži traku koordinata da je vratiš' : 'Gornja traka sakrivena'); } catch (e) {}
+  }
+}
+// Dugo držanje: #tab-bar sakriva traku, #nv-badge je vraća. Klik koji slijedi
+// odmah poslije dugog držanja se guta (inače bi otvorio tab / kopirao koordinate).
+var _tbLpGutaDo = 0;
+function _tbDugoDrzanje(el, kad) {
+  if (!el || el._tbLp) return; el._tbLp = 1;
+  let tm = null, x0 = 0, y0 = 0;
+  const stop = () => { if (tm) { clearTimeout(tm); tm = null; } el.classList.remove('tb-lp'); };
+  el.addEventListener('pointerdown', e => {
+    if (!document.body.classList.contains('tb-karta')) return;
+    x0 = e.clientX; y0 = e.clientY; stop();
+    el.classList.add('tb-lp');
+    tm = setTimeout(() => { tm = null; el.classList.remove('tb-lp'); if (!kad()) return;
+      _tbLpGutaDo = Date.now() + 700;
+      try { navigator.vibrate && navigator.vibrate(30); } catch (e) {}
+      // Meni se otvara već na touchstart — dugo držanje preko njega ga ne smije ostaviti otvorenog.
+      try { const dd = document.getElementById('menu-dropdown'); if (dd && dd.style.display !== 'none') closeMenuDropdown(); } catch (e) {}
+      _tbToggle();
+    }, 600);
+  });
+  el.addEventListener('pointermove', e => { if (tm && Math.hypot(e.clientX - x0, e.clientY - y0) > 10) stop(); });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, stop);
+  el.addEventListener('contextmenu', e => { if (document.body.classList.contains('tb-karta')) e.preventDefault(); });
+}
+function _tbInit() {
+  if (_tbInit._ok) return; _tbInit._ok = 1;
+  document.addEventListener('click', e => { if (Date.now() < _tbLpGutaDo) { e.stopPropagation(); e.preventDefault(); } }, true);
+  _tbDugoDrzanje(document.getElementById('tab-bar'), () => !_tbSkrivenaPostavka());
+  _tbDugoDrzanje(document.getElementById('nv-badge'), () => _tbSkrivenaPostavka());
+  try { const nb = document.getElementById('nv-badge'); if (nb && !nb.title) nb.title = 'Dugo drži za prikaz ili sakrivanje gornje trake'; } catch (e) {}
+  // Pilula Lokacija se krije dok je prozor otvoren — prozor se otvara/zatvara na
+  // mnogo mjesta (style.display), pa se prati sam element umjesto svakog poziva.
+  const lp = document.getElementById('ab-loc-popup');
+  const usk = () => { try { document.body.classList.toggle('loc-pop-otvoren', !!lp && lp.style.display !== 'none' && lp.style.display !== ''); } catch (e) {} };
+  if (lp && typeof MutationObserver === 'function') { new MutationObserver(usk).observe(lp, { attributes: true, attributeFilter: ['style'] }); usk(); }
 }
 
 function _abVisinaSync() {

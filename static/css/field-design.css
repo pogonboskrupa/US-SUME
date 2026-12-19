@@ -2954,19 +2954,14 @@ html[data-field-theme=day] #action-bar.solo-loc #ab-loc.gps-ok .ab-ico{backgroun
 html[data-field-theme=day] #action-bar.solo-loc #ab-loc.gps-trazi{background:#fef3c7!important;border-color:#a16207!important;color:#713f12!important}
 html[data-field-theme=day] #action-bar.solo-loc #ab-loc.gps-trazi .ab-ico{background:#a16207!important}
 
-/* v5.8.9 — Plan 2: gornja traka s tabovima se na Karti sakriva jezičkom; ostali tabovi je uvijek imaju. */
-#tb-tgl{display:none}
-body.tb-karta #tb-tgl{display:flex;position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:960;align-items:center;justify-content:center;gap:4px;min-width:48px;height:22px;padding:0 10px;border:1.5px solid #2dd4bf;border-top:0;border-radius:0 0 12px 12px;background:#13232b;color:#5eead4;font:800 12px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.35)}
-body.tb-karta #tb-tgl:after{content:"";position:absolute;left:-10px;right:-10px;top:0;bottom:-12px}
-body.tb-karta #tb-tgl .tb-tgl-meni{display:none}
-body.tb-karta.tb-skrivena #tb-tgl{min-width:64px;height:28px;font-size:14px}
-body.tb-karta.tb-skrivena #tb-tgl .tb-tgl-meni{display:inline}
-body.tb-karta.tb-skrivena #tb-tgl .tb-tgl-str{transform:rotate(180deg);display:inline-block}
+/* v5.9.0 — gornja traka s tabovima se na Karti sakriva DUGIM DRŽANJEM trake, a vraća dugim držanjem
+   trake koordinata (#nv-badge). Bez jezička: ništa ne zauzima prostor niti gura traku koordinata. */
 body.tb-karta.tb-skrivena #tab-bar{display:none!important}
-body.tb-karta #nv-badge{top:26px}
-body.tb-karta.tb-skrivena #nv-badge{top:32px}
-html body.tb-karta #map-ctrl-bar,html body.tb-karta #scale-menu{top:calc(var(--map-controls-top,44px) + 22px)}
-html body.tb-karta.tb-skrivena #map-ctrl-bar,html body.tb-karta.tb-skrivena #scale-menu{top:calc(var(--map-controls-top,44px) + 28px)}
-html[data-field-theme=day] body.tb-karta #tb-tgl{background:#fff;color:#0f766e;border-color:#0f766e}
-body.stampa-on #tb-tgl,body.t3-otvoren #tb-tgl{display:none!important}
-@media print{#tb-tgl{display:none!important}}
+#tab-bar,#nv-badge{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html body.tb-karta #nv-badge{pointer-events:auto}
+#nv-net{display:none;width:9px;height:9px;border-radius:50%;flex-shrink:0;align-self:center;margin:0 2px 0 6px}
+body.tb-karta.tb-skrivena #nv-badge[data-net=nema] #nv-net{display:inline-block;background:#dc2626;box-shadow:0 0 0 2px rgba(220,38,38,.35)}
+body.tb-karta.tb-skrivena #nv-badge[data-net=slaba] #nv-net{display:inline-block;background:#f59e0b;box-shadow:0 0 0 2px rgba(245,158,11,.35)}
+#tab-bar.tb-lp,#nv-badge.tb-lp{transition:filter .15s;filter:brightness(1.35)}
+/* v5.9.0: pilula Lokacija nestaje dok je otvoren prozor "Moja lokacija" */
+body.loc-pop-otvoren #action-bar.solo-loc #ab-loc{visibility:hidden!important;pointer-events:none!important}
