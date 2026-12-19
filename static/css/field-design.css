@@ -2906,3 +2906,30 @@ html #pm-modal .pm-card-rad{display:inline-block;margin-top:2px;padding:1px 8px;
 html[data-field-theme=day] #pm-modal .pm-card-metrics>span{background:#f1f5f9}
 html[data-field-theme=day] #pm-modal .pm-gj-hdr{background:#fff}
 html[data-field-theme=day] #pm-modal .pm-card-rad{background:#ccfbf1;color:#0f766e}
+
+/* Moja lokacija (v5.8.7): stanje se vidi bojom, tekstom i položajem prekidača — crveno ISKLJ / zeleno UKLJ */
+html #ab-loc-popup.gps-off .abp-head{background:#3a1518;border:2px solid #ef4444}
+html #ab-loc-popup:not(.gps-off) .abp-head{background:#0d3b24;border:2px solid #22c55e}
+html #ab-loc-popup.gps-off :is(.abp-title,#gps-info){color:#fecaca}
+html #ab-loc-popup .abp-dot{width:14px;height:14px}
+html #ab-loc-popup.gps-off .abp-dot{background:#ef4444;box-shadow:0 0 0 4px rgba(239,68,68,.3)}
+html #ab-loc-popup:not(.gps-off) .abp-dot.dobar{animation:abpDot 1.6s ease-in-out infinite}
+html #ab-loc-popup .abp-swwrap .gps-switch{width:84px;height:40px;border-radius:20px;box-sizing:border-box;font:800 12px/1 system-ui,sans-serif;display:flex;align-items:center}
+html #ab-loc-popup .abp-swwrap .gps-switch-knob{top:2px;left:2px;width:32px;height:32px}
+html #ab-loc-popup .abp-swwrap .gps-switch:not(.on){background:#5b1d22;border:2px solid #ef4444;padding-left:42px;color:#fca5a5}
+html #ab-loc-popup .abp-swwrap .gps-switch:not(.on):before{content:"ISKLJ"}
+html #ab-loc-popup .abp-swwrap .gps-switch.on{background:#16a34a;border:2px solid #86efac;padding-left:9px;color:#fff}
+html #ab-loc-popup .abp-swwrap .gps-switch.on:before{content:"UKLJ"}
+html #ab-loc-popup .abp-swwrap .gps-switch.on .gps-switch-knob{left:46px;background:#fff}
+html #ab-loc-popup .abp-ukljuci{display:none!important}
+html #ab-loc-popup.gps-off .abp-ukljuci{display:flex!important;min-height:54px;font-size:18px;font-weight:800;background:#22c55e;color:#052e16;margin-bottom:8px}
+html #ab-loc-popup.gps-off .abp-samo-gps{opacity:.35}
+html[data-field-theme=day] #ab-loc-popup.gps-off .abp-head{background:#fee2e2;border-color:#dc2626}
+html[data-field-theme=day] #ab-loc-popup.gps-off :is(.abp-title,#gps-info){color:#991b1b}
+html[data-field-theme=day] #ab-loc-popup:not(.gps-off) .abp-head{background:#dcfce7;border-color:#16a34a}
+html[data-field-theme=day] #ab-loc-popup:not(.gps-off) :is(.abp-title,#gps-info){color:#14532d}
+html[data-field-theme=day] #ab-loc-popup:not(.gps-off) #gps-age{color:#166534}
+html[data-field-theme=day] #ab-loc-popup .abp-swwrap .gps-switch:not(.on){background:#fee2e2;border-color:#dc2626;color:#b91c1c}
+html[data-field-theme=day] #ab-loc-popup .abp-swwrap .gps-switch.on{background:#15803d;border-color:#14532d}
+html[data-field-theme=day] #ab-loc-popup.gps-off .abp-ukljuci{background:#15803d;color:#fff}
+html[data-field-theme=day] #ab-loc-popup:not(.gps-off) .abp-more{background:#fff;color:#166534;border-color:#16a34a}

@@ -17171,7 +17171,7 @@ function _locStatusRender() {
   const ton = !gpsOn ? 'off' : (ac == null || s > 30) ? 'trazi' : ac <= 5 ? 'dobar' : ac <= 15 ? 'srednji' : 'slab';
   if (dot) dot.className = 'abp-dot ' + ton;
   // Prekidač je prvi element: naslov i natpis uz njega prate stanje, a ≡ (više opcija) pokazuje da je nešto uključeno.
-  const ttl = document.getElementById('abp-title'); if (ttl) ttl.textContent = gpsOn ? 'Lokacija uključena' : 'Lokacija isključena';
+  const ttl = document.getElementById('abp-title'); if (ttl) ttl.textContent = gpsOn ? 'Lokacija UKLJUČENA' : 'Lokacija ISKLJUČENA';
   const swl = document.getElementById('abp-swl'); if (swl) swl.textContent = gpsOn ? 'ISKLJUČI' : 'UKLJUČI';
   const mb = document.getElementById('abp-more');
   if (mb) {
@@ -17455,7 +17455,7 @@ function stopGPS() {
   try { const c = map.getCenter(); debouncedUpdElev(c.lat, c.lng, 100); } catch(e) {}
   if (_compassConeOn) togCompassCone();
   _clearRadiusRings(); _radiusOn = false;
-  document.getElementById('gps-info').textContent = 'Isključen';
+  document.getElementById('gps-info').textContent = 'Karta ne prati tvoju poziciju';
   _updGpsSwitch();
   _updMcdDist();
 }

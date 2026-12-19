@@ -5604,3 +5604,6 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 - **`_vlDuzinaBrzo(v)`**: inkrementalna dužina vlake za `updBan` (bio `calcL` dvaput po tački = O(n) po tački); pri skraćenju/zamjeni niza računa ispočetka.
 - **Prikaži na karti / Aktivni odjeli** sada crtaju i brojeve vlaka/krakova (`_lblIdealno` + `_lblIcon`, klasa `.vlaka-lbl`, pa ih declutter i razmjera tretiraju kao pri snimanju). Kartice projekata imaju pločice metrika i sticky zaglavlja grupa (CSS na kraju `field-design.css`).
 - Testovi: `tests/js/vlaka-stekanje-586.test.js`; harnessi koji izvlače `_sbFlushVlakaImpl` ne smiju koristiti globale koji ne postoje u sandboxu (`recOn` se čita preko `typeof`).
+
+### Moja lokacija — stanje GPS-a se vidi odmah (v5.8.7)
+- Prekidač i zaglavlje modala `#ab-loc-popup` prate stanje bojom, tekstom i položajem: isključeno = crveno polje, natpis "Lokacija ISKLJUČENA", prekidač sa ISKLJ i veliko zeleno dugme "Uključi lokaciju" (`.abp-ukljuci`, ranije skriveno); uključeno = zeleno polje, "UKLJUČENA", prekidač sa UKLJ. Natpisi prekidača su CSS `:before` (ID-jevi i `toggleGPS` isti). Slika/Tačka su prigušene dok je isključeno. Samo CSS na kraju `field-design.css` + dva teksta u `_locStatusRender`/`stopGPS`; dnevna tema ima svoja pravila. Na telefonu nije gledano.
