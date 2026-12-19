@@ -2931,3 +2931,42 @@ html[data-field-theme=day] #ab-loc-popup:not(.gps-off) #gps-age{color:#166534}
 html[data-field-theme=day] #ab-loc-popup .abp-swwrap .gps-switch:not(.on){background:#fee2e2;border-color:#dc2626;color:#b91c1c}
 html[data-field-theme=day] #ab-loc-popup .abp-swwrap .gps-switch.on{background:#15803d;border-color:#14532d}
 html[data-field-theme=day] #ab-loc-popup:not(.gps-off) .abp-more{background:#fff;color:#166534;border-color:#16a34a}
+
+/* v5.8.9 — Plan 1: kad je u donjoj traci samo Lokacija, nema pune trake nego plutajuće dugme
+   (pilula) dolje u sredini, a boja kaže stanje GPS-a: crveno isključeno, žuto traži, zeleno radi. */
+html #action-bar.solo-loc{background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;pointer-events:none;justify-content:center;padding-top:0;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
+html #action-bar.solo-loc > *{pointer-events:auto}
+html #action-bar.solo-loc #ab-loc-wrap{flex:0 0 auto!important}
+html #action-bar.solo-loc #ab-loc{display:grid!important;grid-template-columns:36px auto;grid-template-rows:auto auto;column-gap:9px;align-items:center;justify-items:start;min-height:52px!important;height:52px;padding:0 18px 0 8px!important;margin:0!important;border-radius:28px!important;border:2px solid #ef4444!important;background:#2a1416!important;color:#fecaca!important;box-shadow:0 6px 18px rgba(0,0,0,.45)!important;flex:none}
+html #action-bar.solo-loc #ab-loc .ab-ico{grid-row:1/3;width:36px!important;height:36px!important;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#5b1d22!important;color:#fca5a5!important;--dm-accent:#fca5a5}
+html #action-bar.solo-loc #ab-loc .ab-ico svg{width:22px;height:22px}
+html #action-bar.solo-loc #ab-loc > span:not(.ab-ico){font-size:14px;font-weight:800;line-height:1.05;align-self:end}
+html #action-bar.solo-loc #ab-loc .ab-sub{display:block!important;font-size:11.5px;font-weight:600;opacity:.9;line-height:1.1;align-self:start;margin:0}
+html #action-bar.solo-loc #ab-loc.gps-ok{border-color:#22c55e!important;background:#0d3b24!important;color:#dcfce7!important}
+html #action-bar.solo-loc #ab-loc.gps-ok .ab-ico{background:#16a34a!important;color:#fff!important;--dm-accent:#fff}
+html #action-bar.solo-loc #ab-loc.gps-trazi{border-color:#eab308!important;background:#3a2c08!important;color:#fef3c7!important}
+html #action-bar.solo-loc #ab-loc.gps-trazi .ab-ico{background:#a16207!important;color:#fff!important;--dm-accent:#fff}
+html[data-field-theme=day] #action-bar.solo-loc{background:transparent!important}
+html[data-field-theme=day] #action-bar.solo-loc #ab-loc{background:#fee2e2!important;border-color:#dc2626!important;color:#7f1d1d!important}
+html[data-field-theme=day] #action-bar.solo-loc #ab-loc .ab-ico{background:#dc2626!important;color:#fff!important}
+html[data-field-theme=day] #action-bar.solo-loc #ab-loc.gps-ok{background:#dcfce7!important;border-color:#15803d!important;color:#14532d!important}
+html[data-field-theme=day] #action-bar.solo-loc #ab-loc.gps-ok .ab-ico{background:#15803d!important}
+html[data-field-theme=day] #action-bar.solo-loc #ab-loc.gps-trazi{background:#fef3c7!important;border-color:#a16207!important;color:#713f12!important}
+html[data-field-theme=day] #action-bar.solo-loc #ab-loc.gps-trazi .ab-ico{background:#a16207!important}
+
+/* v5.8.9 — Plan 2: gornja traka s tabovima se na Karti sakriva jezičkom; ostali tabovi je uvijek imaju. */
+#tb-tgl{display:none}
+body.tb-karta #tb-tgl{display:flex;position:absolute;top:0;left:50%;transform:translateX(-50%);z-index:960;align-items:center;justify-content:center;gap:4px;min-width:48px;height:22px;padding:0 10px;border:1.5px solid #2dd4bf;border-top:0;border-radius:0 0 12px 12px;background:#13232b;color:#5eead4;font:800 12px/1 system-ui,sans-serif;cursor:pointer;box-shadow:0 3px 8px rgba(0,0,0,.35)}
+body.tb-karta #tb-tgl:after{content:"";position:absolute;left:-10px;right:-10px;top:0;bottom:-12px}
+body.tb-karta #tb-tgl .tb-tgl-meni{display:none}
+body.tb-karta.tb-skrivena #tb-tgl{min-width:64px;height:28px;font-size:14px}
+body.tb-karta.tb-skrivena #tb-tgl .tb-tgl-meni{display:inline}
+body.tb-karta.tb-skrivena #tb-tgl .tb-tgl-str{transform:rotate(180deg);display:inline-block}
+body.tb-karta.tb-skrivena #tab-bar{display:none!important}
+body.tb-karta #nv-badge{top:26px}
+body.tb-karta.tb-skrivena #nv-badge{top:32px}
+html body.tb-karta #map-ctrl-bar,html body.tb-karta #scale-menu{top:calc(var(--map-controls-top,44px) + 22px)}
+html body.tb-karta.tb-skrivena #map-ctrl-bar,html body.tb-karta.tb-skrivena #scale-menu{top:calc(var(--map-controls-top,44px) + 28px)}
+html[data-field-theme=day] body.tb-karta #tb-tgl{background:#fff;color:#0f766e;border-color:#0f766e}
+body.stampa-on #tb-tgl,body.t3-otvoren #tb-tgl{display:none!important}
+@media print{#tb-tgl{display:none!important}}

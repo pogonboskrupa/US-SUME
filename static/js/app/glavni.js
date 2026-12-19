@@ -2058,6 +2058,7 @@ function _startupRestore() {
     if (_mrezaProbaj() && sbUser && sbProfile) {
   // v1.9.6: stavke koje više ne idu na server (tragovi, dnevnik, oznake) izbaci
   // iz reda odmah — inače bi ih brojač/panel prikazivali dok se red ne pošalje.
+  korak('tabbar', () => _tbSync());
   korak('syncBadge', () => { _redUkloni(op => _SERVER_SAMO_LOKALNO.has(op.type)); _updSyncBadge(); });
     }
     korak('ostaci',    () => { _ostaciUklonjenihFunkcija(); });
@@ -28250,7 +28251,7 @@ function _updFabVisibility() {
     show('ab-nazad',false); show('ab-krak-l',false); show('ab-krak-d',false);
     show('ab-pauza',false); show('ab-kraj',false);
     show('ab-trag-pauza', true); show('ab-trag-kraj', true); show('ab-trag-foto', true); show('ab-trag-ured', true); _tragFotoBroj();
-    if (ab) { ab.classList.remove('rec-mode', 'paused-mode'); ab.classList.add('trag-mode'); }
+    if (ab) { ab.classList.remove('rec-mode', 'paused-mode'); ab.classList.add('trag-mode'); ab.classList.remove('solo-loc'); }
     return;
   }
 
@@ -28273,7 +28274,12 @@ function _updFabVisibility() {
     }
     show('ab-nazad',false); show('ab-krak-l',false); show('ab-krak-d',false);
     show('ab-pauza',false); show('ab-kraj',  false);
-    if (ab) { ab.classList.remove('rec-mode', 'paused-mode'); ab.classList.toggle('proj-mode', hasProj && !spdField && !ro); }
+    if (ab) {
+      ab.classList.remove('rec-mode', 'paused-mode'); ab.classList.toggle('proj-mode', hasProj && !spdField && !ro);
+      // Samo Lokacija (pregledni nalog): umjesto pune trake plutajuće dugme (v5.8.9).
+      const vid = id => { const el = g(id); return !!el && el.style.display !== 'none'; };
+      ab.classList.toggle('solo-loc', !vid('brec') && !vid('btragovi') && !vid('ab-izmjeri-wrap'));
+    }
     try { _abPodnaslovi(); } catch (e) {}
     return;
   }
@@ -28292,7 +28298,7 @@ function _updFabVisibility() {
     if (ico) ico.innerHTML = '<svg class="ic"><use href="#ic-pocni"/></svg>'; if (txt) txt.textContent = 'Nastavi';
     const bPauza = g('ab-pauza');
     if (bPauza) bPauza.classList.add('resuming');
-    if (ab) { ab.classList.remove('rec-mode'); ab.classList.add('paused-mode'); }
+    if (ab) { ab.classList.remove('rec-mode'); ab.classList.add('paused-mode'); ab.classList.remove('solo-loc'); }
   } else if (hasParent) {
     // Na kraku (snima): [↩ Vrati se] [⊕L] [⊕D] [⏸ Pauza] — bez Završi
     show('ab-nazad', true); show('ab-krak-l', true); show('ab-krak-d', true);
@@ -28302,7 +28308,7 @@ function _updFabVisibility() {
     if (ico) ico.innerHTML = '<svg class="ic"><use href="#ic-pauza"/></svg>'; if (txt) txt.textContent = 'Pauza';
     const bPauza = g('ab-pauza');
     if (bPauza) bPauza.classList.remove('resuming');
-    if (ab) { ab.classList.add('rec-mode'); ab.classList.remove('paused-mode'); }
+    if (ab) { ab.classList.add('rec-mode'); ab.classList.remove('paused-mode', 'solo-loc'); }
   } else {
     // Na glavnoj vlaci (snima): [⊕L] [⊕D] [⏸ Pauza] — bez Završi
     show('ab-nazad', false); show('ab-krak-l', true); show('ab-krak-d', true);
@@ -28312,7 +28318,7 @@ function _updFabVisibility() {
     if (ico) ico.innerHTML = '<svg class="ic"><use href="#ic-pauza"/></svg>'; if (txt) txt.textContent = 'Pauza';
     const bPauza = g('ab-pauza');
     if (bPauza) bPauza.classList.remove('resuming');
-    if (ab) { ab.classList.add('rec-mode'); ab.classList.remove('paused-mode'); }
+    if (ab) { ab.classList.add('rec-mode'); ab.classList.remove('paused-mode', 'solo-loc'); }
   }
 }
 
@@ -28341,6 +28347,25 @@ function _abPodnaslovi() {
 // Traka snimanja (#rec-banner) stoji IZNAD #action-bar-a — --ab-h nosi njegovu
 // stvarnu visinu (mijenja se sa labelama i safe-area), a body.ab-on sakriva
 // dugmad u traci koja #action-bar već ima.
+// Gornja traka s tabovima se na Karti može sakriti (v5.8.9): više mjesta za kartu.
+// Izbor se pamti; ostali tabovi uvijek imaju traku (inače ne bi bilo navigacije).
+function _tbSkrivenaPostavka() { try { return localStorage.getItem('tvlake_tabbar_skrivena') === '1'; } catch (e) { return false; } }
+function _tbSync() {
+  const b = document.body; if (!b) return;
+  const naKarti = (typeof _activeTab === 'undefined' ? 'karta' : _activeTab) === 'karta';
+  const prije = b.classList.contains('tb-skrivena');
+  b.classList.toggle('tb-karta', naKarti);
+  b.classList.toggle('tb-skrivena', naKarti && _tbSkrivenaPostavka());
+  const sad = b.classList.contains('tb-skrivena');
+  const t = document.getElementById('tb-tgl');
+  if (t) t.setAttribute('aria-label', sad ? 'Prikaži traku s tabovima' : 'Sakrij traku s tabovima');
+  if (prije !== sad) { try { setTimeout(() => { try { map.invalidateSize(); } catch (e) {} }, 60); } catch (e) {} }
+}
+function _tbToggle() {
+  try { localStorage.setItem('tvlake_tabbar_skrivena', _tbSkrivenaPostavka() ? '0' : '1'); } catch (e) {}
+  _tbSync();
+}
+
 function _abVisinaSync() {
   const ab = document.getElementById('action-bar');
   const h = ab && ab.style.display !== 'none' ? ab.offsetHeight : 0;
@@ -28372,6 +28397,7 @@ function switchTab(tab) {
     if (typeof _lblEditToggle === 'function' && tab !== 'karta' && _lblEdit) _lblEditToggle(false);
   }
   _activeTab = tab;
+  try { _tbSync(); } catch (e) {}
   if (typeof window !== 'undefined') window.Explorer?.setVisible(tab==='karta');
   if (prev === 'doznaka' && tab !== 'doznaka') {
     dozCancelDraw();
