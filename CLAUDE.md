@@ -5598,3 +5598,9 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 ### Vlaka koja se snima ide u zaseban canvas (v5.8.5)
 - `addPt` je na svaku prihvaćenu tačku zvao `v.poly.addLatLng` u zajedničkom `_vlakeRenderer`-u, pa se svaki put ponovo crtale SVE vlake projekta (isprekidane linije su ~40× skuplje od punih). Sad `_polyUZivo(v)` pri prvoj tački snimanja premješta poly u `_zivaRenderer('vlakeLines')` (isti canvas kao pregled segmenta), a `_polyVratiSve()` u `stopRec` ih vraća u zajednički renderer. Klik na vlaku ide kroz proximity fallback u oba slučaja (`_zivaRenderer` ima `pointer-events:none`).
 - Harnessi koji izvlače `addPt` po imenu moraju dobiti `_polyUZivo`, `_polyPremjesti`, `_polyVratiSve`. Na telefonu nepotvrđeno.
+
+### Štekanje uz puno vlaka + Upravljanje projektima: brojevi vlaka na karti (v5.8.6)
+- **Puni lokalni upis svih vlaka** (`_saveLocalVlake`: JSON + sinhroni localStorage, raste sa CIJELIM skupom, ne sa vlakom koja se snima) se u `_sbFlushVlakaImpl` tokom snimanja radi najviše na 30 s (`_sbFlushVlakaImpl._lu`), osim kad se broj vlaka promijenio (`_n`); aktivnu vlaku štiti crash snimak (30 s), a `stopRec` upisuje odmah. Izmjereno samo stringify na desktopu: 50×800 tač. = 3,3 MB / 22 ms, 100×1000 = 8,3 MB / 46 ms (plus sinhroni upis; kvota ~5 MB).
+- **`_vlDuzinaBrzo(v)`**: inkrementalna dužina vlake za `updBan` (bio `calcL` dvaput po tački = O(n) po tački); pri skraćenju/zamjeni niza računa ispočetka.
+- **Prikaži na karti / Aktivni odjeli** sada crtaju i brojeve vlaka/krakova (`_lblIdealno` + `_lblIcon`, klasa `.vlaka-lbl`, pa ih declutter i razmjera tretiraju kao pri snimanju). Kartice projekata imaju pločice metrika i sticky zaglavlja grupa (CSS na kraju `field-design.css`).
+- Testovi: `tests/js/vlaka-stekanje-586.test.js`; harnessi koji izvlače `_sbFlushVlakaImpl` ne smiju koristiti globale koji ne postoje u sandboxu (`recOn` se čita preko `typeof`).

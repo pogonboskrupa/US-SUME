@@ -7041,7 +7041,9 @@ async function _sbFlushVlakaImpl(v, i, _retried) {
     const _clean = v.pts.filter(p => p && Number.isFinite(p.la) && Number.isFinite(p.lo));
     if (_clean.length !== v.pts.length) v.pts = _clean;
   }
-  _saveLocalVlake();                           // uvijek spremi lokalno odmah (sync)
+  // Puni upis SVIH vlaka (JSON + localStorage, raste sa cijelim skupom, ne sa ovom vlakom) tokom
+  // snimanja najviše na 30 s; aktivnu vlaku do tada štiti crash snimak, a stopRec upisuje odmah.
+  if (!(typeof recOn !== 'undefined' && recOn && v === vlake[actI] && Date.now() - (_sbFlushVlakaImpl._lu || 0) < 30000 && vlake.length === _sbFlushVlakaImpl._n)) { _saveLocalVlake(); _sbFlushVlakaImpl._lu = Date.now(); _sbFlushVlakaImpl._n = vlake.length; }
   if (!sbUser || !sbProfile) return;           // bez prijave — samo lokalni keš
   // Ne guraj prazne vlake (0 tačaka) na server koje nikad nisu ni snimljene —
   // sprječava gomilanje praznih redova. Ako već ima sbId, dozvoli (može biti brisanje tačaka).
@@ -16490,6 +16492,7 @@ function stopRec() {
   _recPauzaMjesto = null; _recNastavakGap = false;
   recOn = false; recPaused = false; _recParentIdx = null;
   _polyVratiSve();
+  _saveLocalVlake(); try { _sbFlushVlakaImpl._lu = Date.now(); } catch (e) {}
   _recPauzaCrtaj();
   _parentReturnIdx=null;_parentReturnTrimToIdx=-1;
   _pauziZavrsi(_recPauseWin);     // stop usred pauze bi inače ostavio vječno otvoren interval
@@ -20939,15 +20942,28 @@ function addPt(i, la, lo, al, gap) {
     drawBuffers();
   }
 }
+// Dužina vlake koja se snima: calcL je O(n) pa je na svaku tačku (i dvaput) rastao trošak sa dužinom
+// vlake. Pamti se zbir do zadnje poznate tačke i dodaju se samo novi segmenti; ako se niz
+// skratio ili zamijenio (trim, povratak), računa se ispočetka.
+const _duzKes = new WeakMap();
+function _vlDuzinaBrzo(v) {
+  const pts = v.pts, n = pts.length, k = _duzKes.get(v);
+  let d = 0, od = 1;
+  if (k && k.n <= n && k.n > 0 && pts[k.n - 1] === k.last && pts[0] === k.prvi) { d = k.d; od = k.n; }
+  for (let i = od; i < n; i++) d += dst(pts[i-1].la, pts[i-1].lo, pts[i].la, pts[i].lo);
+  _duzKes.set(v, { n, last: pts[n - 1], prvi: pts[0], d });
+  return d;
+}
 function updBan() {
   if(typeof VlakaDirection!=='undefined')VlakaDirection.refreshRecording();
   if (actI === null) return;
   const v = vlake[actI];
   if (recOn) {
     document.getElementById('rec-nm').textContent = v.nm;
-    document.getElementById('rec-stats').textContent = `${fmtL(calcL(v.pts))} · ${v.pts.length} tač.`;
+    const _dz = fmtL(_vlDuzinaBrzo(v));
+    document.getElementById('rec-stats').textContent = `${_dz} · ${v.pts.length} tač.`;
     const lenEl = document.getElementById('rsb-len');
-    if (lenEl) lenEl.textContent = fmtL(calcL(v.pts));
+    if (lenEl) lenEl.textContent = _dz;
     _updSlope();  // D3-N: "nagib u realnom vremenu" se ranije osvježavao samo na pauzi/nastavku
     // D3-R: notifikacija se ranije osvježavala samo svakih 10 PRIHVAĆENIH tačaka —
     // u rijetkom terenu (filteri odbace većinu fikseva) tekst je znao kasniti minutama.
@@ -26049,13 +26065,25 @@ async function _pmKartaUkljuci(id) {
   if (!rows.length) { showToast('Odjel nema vlaka za prikaz'); return false; }
   if (!_pmKartaGrp) _pmKartaGrp = L.layerGroup();
   if (!map.hasLayer(_pmKartaGrp)) _pmKartaGrp.addTo(map);
-  const grp = L.featureGroup(), pts = [];
+  const grp = L.featureGroup(), pts = [], zauzeto = [];
   const boja = (p.id === _aktivniProjektId) ? '#4ade80' : '#38bdf8';
   rows.forEach(r => {
     const ll = r.pts.map(pt => [pt.la, pt.lo]);
     ll.forEach(x => pts.push(L.latLng(x[0], x[1])));
     L.polyline(ll, { color: boja, weight: r.kr > 0 ? 2 : 3, opacity: .9, interactive: false }).addTo(grp);
+    // Broj vlake/kraka na karti zadano, kao pri snimanju (isti .vlaka-lbl, pa ga declutter i razmjera tretiraju isto)
+    try {
+      if (r.nm) {
+        const lp = _lblIdealno(r.pts, r.nm, [], r.pts.length > 40 && !(r.kr > 0) ? 2 : 1, zauzeto);
+        lp.forEach(q => {
+          if (isNaN(q.la) || isNaN(q.lo)) return;
+          zauzeto.push({ la: q.la, lo: q.lo, r: q.win / 2 });
+          L.marker([q.la, q.lo], { icon: _lblIcon(r.nm, q.deg), interactive: false, keyboard: false, zIndexOffset: 500, pane: 'vlakeLabels' }).addTo(grp);
+        });
+      }
+    } catch (e) {}
   });
+  try { _scheduleDeclutterLabels(); } catch (e) {}
   grp.addTo(_pmKartaGrp);
   _pmKartaSet.set(id, { grp, pts });
   return true;
