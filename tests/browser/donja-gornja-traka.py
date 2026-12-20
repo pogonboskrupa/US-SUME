@@ -82,7 +82,12 @@ async def main():
         tb = await bb(page, '#tab-bar'); nv = await bb(page, '#nv-badge')
         assert tb['vis'], tb
         nv_top = await page.evaluate("getComputedStyle(document.getElementById('nv-badge')).top")
-        assert nv_top == '66px', ('traka koordinata nije ispod gornje trake (v6.0.0 overlay)', nv_top)
+        assert nv_top == '59px', ('traka koordinata nije ispod gornje trake (v6.0.2)', nv_top)
+        # v6.0.2: ista staklena podloga na svim kontrolama nad kartom, trake ~15 % niže
+        st3 = await page.evaluate("(()=>{const o={};for(const s of ['#tab-bar','#nv-badge','#ab-loc','#map-zoom-btns','#layer-switch-btn','#tb-btn'])o[s]=[getComputedStyle(document.querySelector(s)).backgroundColor,Math.round(document.querySelector(s).getBoundingClientRect().height)];return o})()")
+        for k, v in st3.items():
+            assert v[0] == 'rgba(10, 18, 30, 0.21)', (k, v)
+        assert st3['#tab-bar'][1] <= 51 and st3['#nv-badge'][1] <= 30, st3
         async def drzi(sel, ms=750):
             b_ = await bb(page, sel)
             await page.mouse.move(b_['x'] + 8, b_['y'] + b_['h'] / 2)
@@ -95,17 +100,16 @@ async def main():
         await page.evaluate("toggleMenuDropdown()")  # kao touchstart na Meni prije dugog držanja
         await drzi('#tab-bar')
         assert await page.evaluate("document.getElementById('menu-dropdown').style.display") == 'none', 'Meni ostao otvoren poslije dugog držanja'
-        await drzi('#nv-badge')
         await drzi('#tab-bar')
         assert not (await bb(page, '#tab-bar'))['vis'], 'dugo držanje nije sakrilo traku'
+        assert not (await bb(page, '#nv-badge'))['vis'], 'traka koordinata nije sakrivena zajedno sa gornjom'
         assert await page.evaluate("localStorage.getItem('tvlake_tabbar_skrivena')==='1'")
         assert await page.evaluate("_activeTab") == 'karta', 'klik poslije dugog držanja promijenio tab'
-        nv_top2 = await page.evaluate("getComputedStyle(document.getElementById('nv-badge')).top")
-        assert nv_top2 == '4px', nv_top2
-        # offline tačka na traci koordinata
+        assert (await bb(page, '#tb-btn'))['y'] <= 10, 'dugme nije na vrhu uz sakrivene trake'
+        # offline tačka na dugmetu za trake
         await page.evaluate("_setOfflineMode(true)")
         await page.wait_for_timeout(100)
-        dot = await page.evaluate("(()=>{const c=getComputedStyle(document.getElementById('nv-net'));return {d:c.display,bg:c.backgroundColor}})()")
+        dot = await page.evaluate("(()=>{const c=getComputedStyle(document.getElementById('tb-btn'),'::after');return {d:c.content,bg:c.backgroundColor}})()")
         assert dot['d'] != 'none' and dot['bg'] == 'rgb(220, 38, 38)', dot
         if SNIMI: await page.screenshot(path=f'{SNIMI}/p2-skrivena.png')
         # drugi tab → traka vidljiva
@@ -115,10 +119,16 @@ async def main():
         await page.evaluate("switchTab('karta')")
         await page.wait_for_timeout(150)
         assert not (await bb(page, '#tab-bar'))['vis'], 'izbor se nije zapamtio'
-        # dugo držanje trake koordinata vraća traku
-        await drzi('#nv-badge')
-        assert (await bb(page, '#tab-bar'))['vis'], 'dugo držanje koordinata nije vratilo traku'
-        assert await page.evaluate("getComputedStyle(document.getElementById('nv-net')).display") == 'none', 'tačka uz vidljivu traku'
+        # dugme vraća obje trake
+        await page.click('#tb-btn')
+        await page.wait_for_timeout(150)
+        assert (await bb(page, '#tab-bar'))['vis'] and (await bb(page, '#nv-badge'))['vis'], 'dugme nije vratilo trake'
+        assert await page.evaluate("getComputedStyle(document.getElementById('tb-btn'),'::after').content") == 'none', 'tačka uz vidljivu traku'
+        await page.click('#tb-btn')
+        await page.wait_for_timeout(150)
+        assert not (await bb(page, '#tab-bar'))['vis'], 'dugme nije sakrilo trake'
+        if SNIMI: await page.screenshot(path=f'{SNIMI}/p2-dugme.png')
+        await page.click('#tb-btn')
         await page.evaluate("_setOfflineMode(false)")
         assert not err, err
         await b.close()
@@ -126,6 +136,8 @@ async def main():
         # Obični projektant: puna traka, nije solo
         b, page, err = await pokreni(p, False)
         assert not await page.evaluate("document.getElementById('action-bar').classList.contains('solo-loc')"), 'projektant ne smije imati solo-loc'
+        ab = await page.evaluate("(()=>{const e=document.getElementById('action-bar');return [getComputedStyle(e).backgroundColor,Math.round(e.getBoundingClientRect().height)]})()")
+        assert ab[0] == 'rgba(10, 18, 30, 0.21)' and ab[1] <= 52, ('donja traka', ab)
         assert not err, err
         await b.close()
 

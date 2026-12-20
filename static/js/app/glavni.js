@@ -367,8 +367,8 @@ function _netBadgeSync() {
   const k = _netKvalitet();
   // Ista tačka i na traci koordinata — kad je gornja traka sakrivena, ova se ne vidi.
   try {
-    const t = document.getElementById('nv-badge');
-    if (t && t.setAttribute) t.setAttribute('data-net', (_isOfflineMode || k === 'nema') ? 'nema' : (k === 'slaba' ? 'slaba' : ''));
+    const dn = (_isOfflineMode || k === 'nema') ? 'nema' : (k === 'slaba' ? 'slaba' : '');
+    for (const id of ['nv-badge', 'tb-btn']) { const t = document.getElementById(id); if (t && t.setAttribute) t.setAttribute('data-net', dn); }
   } catch (e) {}
   if (_isOfflineMode || k === 'nema') {
     el.style.display = 'inline-block';
@@ -28362,7 +28362,7 @@ function _abPodnaslovi() {
 // Traka snimanja (#rec-banner) stoji IZNAD #action-bar-a — --ab-h nosi njegovu
 // stvarnu visinu (mijenja se sa labelama i safe-area), a body.ab-on sakriva
 // dugmad u traci koja #action-bar već ima.
-// Gornja traka s tabovima se na Karti može sakriti (v5.8.9): više mjesta za kartu.
+// Gornja traka s tabovima i traka koordinata se na Karti mogu sakriti (v5.8.9, v6.0.2 dugme #tb-btn): više mjesta za kartu.
 // Izbor se pamti; ostali tabovi uvijek imaju traku (inače ne bi bilo navigacije).
 function _tbSkrivenaPostavka() { try { return localStorage.getItem('tvlake_tabbar_skrivena') === '1'; } catch (e) { return false; } }
 function _tbSync() {
@@ -28372,6 +28372,10 @@ function _tbSync() {
   b.classList.toggle('tb-karta', naKarti);
   b.classList.toggle('tb-skrivena', naKarti && _tbSkrivenaPostavka());
   const sad = b.classList.contains('tb-skrivena');
+  try {
+    const bt = document.getElementById('tb-btn');
+    if (bt) { const t = sad ? 'Prikaži gornje trake' : 'Sakrij gornje trake'; bt.title = t; bt.setAttribute('aria-label', t); bt.setAttribute('aria-pressed', sad ? 'true' : 'false'); }
+  } catch (e) {}
   const kartaPrije = b._tbKartaPrije; b._tbKartaPrije = naKarti;
   if (prije !== sad || (kartaPrije !== undefined && kartaPrije !== naKarti)) { try { setTimeout(() => { try { map.invalidateSize(); } catch (e) {} }, 60); } catch (e) {} }
 }
@@ -28381,10 +28385,10 @@ function _tbToggle() {
   _tbSync();
   if (sakrij) {
     let prvi = true; try { prvi = localStorage.getItem('tvlake_tabbar_hint') !== '1'; localStorage.setItem('tvlake_tabbar_hint', '1'); } catch (e) {}
-    try { showToast(prvi ? 'Gornja traka sakrivena — dugo drži traku koordinata da je vratiš' : 'Gornja traka sakrivena'); } catch (e) {}
+    try { showToast(prvi ? 'Gornje trake sakrivene — dugme sa strelicom desno ih vraća' : 'Gornje trake sakrivene'); } catch (e) {}
   }
 }
-// Dugo držanje: #tab-bar sakriva traku, #nv-badge je vraća. Klik koji slijedi
+// Dugo držanje #tab-bar sakriva trake (v6.0.2: vraća ih dugme #tb-btn; traka koordinata se krije zajedno). Klik koji slijedi
 // odmah poslije dugog držanja se guta (inače bi otvorio tab / kopirao koordinate).
 var _tbLpGutaDo = 0;
 function _tbDugoDrzanje(el, kad) {
@@ -28411,8 +28415,6 @@ function _tbInit() {
   if (_tbInit._ok) return; _tbInit._ok = 1;
   document.addEventListener('click', e => { if (Date.now() < _tbLpGutaDo) { e.stopPropagation(); e.preventDefault(); } }, true);
   _tbDugoDrzanje(document.getElementById('tab-bar'), () => !_tbSkrivenaPostavka());
-  _tbDugoDrzanje(document.getElementById('nv-badge'), () => _tbSkrivenaPostavka());
-  try { const nb = document.getElementById('nv-badge'); if (nb && !nb.title) nb.title = 'Dugo drži za prikaz ili sakrivanje gornje trake'; } catch (e) {}
   // Pilula Lokacija se krije dok je prozor otvoren — prozor se otvara/zatvara na
   // mnogo mjesta (style.display), pa se prati sam element umjesto svakog poziva.
   const lp = document.getElementById('ab-loc-popup');

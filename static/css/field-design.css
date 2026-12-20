@@ -3057,3 +3057,43 @@ html:not([data-field-theme=day]) #action-bar.teren-traka :is(#btragovi,#ab-izmje
 html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc.gps-ok{border-color:rgba(74,222,128,.8)!important}
 html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc.gps-trazi{border-color:rgba(251,191,36,.85)!important}
 html:not([data-field-theme=day]) #action-bar.teren-traka #brec{background:rgba(234,88,12,.55)!important;border:1px solid rgba(255,255,255,.5)!important}
+
+/* v6.0.2 — jedna staklena podloga za sve kontrole nad kartom (gornja i donja traka, traka koordinata,
+   +/− i dugmad desno), 20 % providnija od v6.0.1 (.26 → .21); trake ~15 % niže. Dugme #tb-btn krije/vraća
+   gornju traku zajedno sa trakom koordinata. Na slabom uređaju (render-lite) bez zamućenja: blur se
+   ponovo računa u svakom frame-u dok se karta vuče (zato ga je v4.3.0 skinuo sa kontrola). */
+html #tb-btn{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;padding:0;cursor:pointer;color:#e2e8f0;position:relative;-webkit-tap-highlight-color:transparent;background:rgba(15,23,42,.82);border:1px solid rgba(148,163,184,.28)}
+html #tb-btn .ic{width:21px;height:21px;margin:0;vertical-align:0;stroke-width:2.6;transition:transform .2s}
+html body.tb-skrivena #tb-btn .ic{transform:rotate(180deg)}
+html #tb-btn:active{transform:scale(.93)}
+html body.tb-skrivena #tb-btn[data-net=nema]::after,html body.tb-skrivena #tb-btn[data-net=slaba]::after{content:'';position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#dc2626;box-shadow:0 0 0 2px rgba(220,38,38,.35)}
+html body.tb-skrivena #tb-btn[data-net=slaba]::after{background:#f59e0b;box-shadow:0 0 0 2px rgba(245,158,11,.35)}
+html body.tb-karta.tb-skrivena #nv-badge{display:none!important}
+html body.tb-karta.tb-skrivena :is(#map-ctrl-bar,#scale-menu){top:8px!important}
+html:not([data-field-theme=day]) #tab-bar,html:not([data-field-theme=day]) #action-bar.teren-traka{background:rgba(10,18,30,.21)!important}
+html:not([data-field-theme=day]) :is(#nv-badge,#map-zoom-btns,#layer-switch-btn,#map-fav-btn,#oznake-btn,#tb-btn){background:rgba(10,18,30,.21)!important;-webkit-backdrop-filter:blur(16px) saturate(1.5)!important;backdrop-filter:blur(16px) saturate(1.5)!important;border:1px solid rgba(255,255,255,.35)!important;box-shadow:0 4px 18px rgba(0,0,0,.22)!important}
+html:not([data-field-theme=day]) #action-bar.teren-traka{-webkit-backdrop-filter:blur(16px) saturate(1.5)!important;backdrop-filter:blur(16px) saturate(1.5)!important}
+html:not([data-field-theme=day]) :is(#nv-badge,#nv-badge *,#map-zoom-btns button,#layer-switch-btn,#map-fav-btn,#oznake-btn,#tb-btn){text-shadow:0 0 2px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.8),0 1px 1px #000}
+html:not([data-field-theme=day]) :is(#map-zoom-btns,#layer-switch-btn,#map-fav-btn,#oznake-btn,#tb-btn) .ic{filter:drop-shadow(0 0 1px rgba(0,0,0,.95)) drop-shadow(0 0 2px rgba(0,0,0,.7))}
+html:not([data-field-theme=day]) #nv-badge :is(.nv-lbl,.nv-dd){color:#cbd5e1}
+html:not([data-field-theme=day]) #nv-badge .nv-cell{border-left-color:rgba(255,255,255,.28)}
+html.render-lite :is(#tab-bar,#action-bar,#nv-badge,#map-zoom-btns,#layer-switch-btn,#map-fav-btn,#oznake-btn,#tb-btn){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-field-theme=day] #tb-btn{background:#fff;color:#102033;border-color:#64748b}
+/* visine: gornja 59 → ~50, koordinate 34 → ~29, donja 60 → ~51 px */
+body.tb-karta:not(.tb-skrivena){--tb-off:55px}
+html body.tb-karta:not(.tb-skrivena) #tab-bar{padding:2px 4px!important}
+html body.tb-karta:not(.tb-skrivena) #tab-bar .tab-btn{min-height:44px!important;font-size:10px!important;gap:0!important;padding-top:1px!important;padding-bottom:1px!important}
+html body.tb-karta:not(.tb-skrivena) #tab-bar .tab-btn .tbi{width:20px!important;height:20px!important;padding:1px 9px!important}
+html body.tb-karta #nv-badge{padding-top:1px!important;padding-bottom:1px!important;min-height:29px!important}
+html body.tb-karta #nv-badge .nv-cell{padding-top:2px;padding-bottom:2px}
+html body.tb-karta:not(.tb-skrivena) :is(#map-ctrl-bar,#scale-menu){top:calc(var(--tb-off) + 41px)!important}
+html #action-bar.teren-traka{padding:3px 5px!important;min-height:0!important;height:auto!important}
+html #action-bar.teren-traka :is(#btragovi,#ab-izmjeri,#ab-loc,#brec)>span:not(.ab-ico){font-size:12px!important;line-height:1.15!important}
+html #action-bar.teren-traka :is(#btragovi,#ab-izmjeri,#ab-loc,#brec){min-height:37px!important;height:43px!important;max-height:43px;padding-top:2px!important;padding-bottom:2px!important}
+html #action-bar.teren-traka .ab-ico{width:21px!important;height:21px!important;margin:0!important}
+html #action-bar.teren-traka :is(#btragovi,#ab-izmjeri,#ab-loc,#brec){line-height:1.1!important;font-size:11.5px!important;gap:1px!important}
+html #action-bar.teren-traka .ab-ico svg{width:14px;height:14px}
+html #action-bar.teren-traka :is(#ab-izmjeri-wrap,#ab-loc-wrap){padding:0!important;align-items:stretch}
+html #action-bar.teren-traka :is(#ab-izmjeri-wrap,#ab-loc-wrap)>button{margin:0!important}
+html:not([data-field-theme=day]) #action-bar.solo-loc #ab-loc{background:rgba(10,18,30,.21)!important;-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5)}
+html:not([data-field-theme=day]) #action-bar.solo-loc #ab-loc{text-shadow:0 0 2px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.8),0 1px 1px #000}
