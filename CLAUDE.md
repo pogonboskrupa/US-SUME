@@ -5653,3 +5653,6 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 ### Gornja traka kao staklena kapsula nad kartom (v6.0.0)
 - Na Karti (`body.tb-karta:not(.tb-skrivena)`) `#tab-bar` je `position:absolute` (top 6, left/right 6, radius 20) sa providnom podlogom i blurom iz v5.9.9 — sada ima šta zamutiti, jer je preko karte. Na ostalim tabovima ostaje obična traka u rasporedu (sadržaj mora početi ispod nje). Dugo držanje i dalje sakriva traku.
 - Pomaci: `--tb-off` (62 px) spušta `#nv-badge`, a `#map-ctrl-bar`/`#scale-menu` idu na `--tb-off + 46`. `_tbSync` zove `map.invalidateSize()` i pri prelasku Karta ↔ drugi tab (visina `#main` se mijenja). **Novi element zalijepljen za vrh karte mora uzeti `--tb-off`**, inače ga traka prekriva. Na telefonu nije gledano.
+
+### Staklene trake, varijanta A (v6.0.1)
+- Na zahtjev (izabrana varijanta A od tri prijedloga): noćna tema, `#tab-bar` i `#action-bar.teren-traka` imaju podlogu `rgba(10,18,30,.26)` + blur 16 i svijetao rub. Čitljivost nosi obris (višeslojni tamni `text-shadow` na slovima, `drop-shadow` na ikonama), ne neprozirna podloga. Pravila su pod `html:not([data-field-theme=day])`, pa dnevna tema (kontrast-testovi) ostaje kakva je bila. Aktivni tab Vlake zadržava svoju zelenu (`#166534`, test `menu-print-day`). Na telefonu nije gledano; WebView bez `backdrop-filter` gubi samo zamućenje.

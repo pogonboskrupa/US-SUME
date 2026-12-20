@@ -3045,3 +3045,15 @@ html body.tb-karta:not(.tb-skrivena) #tab-bar .tab-btn{min-height:44px!important
 html body.tb-karta:not(.tb-skrivena) #tab-bar .tab-btn .tbi{width:22px!important;height:22px!important;padding:2px 10px!important}
 html body.tb-karta:not(.tb-skrivena) #nv-badge{top:calc(var(--tb-off) + 4px)}
 html[data-field-theme=day] body.tb-karta:not(.tb-skrivena) #tab-bar{border-color:rgba(15,23,42,.14)!important}
+
+/* v6.0.1 — varijanta A "Staklo": što providnije, a čitljivost nosi obris slova i ikona
+   (višeslojna tamna sjena), ne neprozirna podloga. Samo noćna tema; dnevna ostaje kakva jeste. */
+html:not([data-field-theme=day]) #tab-bar,html:not([data-field-theme=day]) #action-bar.teren-traka{background:rgba(10,18,30,.26)!important;-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5);border:1px solid rgba(255,255,255,.35)!important;box-shadow:0 4px 18px rgba(0,0,0,.22)!important}
+html:not([data-field-theme=day]) body:not(.tb-karta) #tab-bar,html:not([data-field-theme=day]) body.tb-karta.tb-skrivena #tab-bar{border-width:0 0 1px!important;box-shadow:none!important}
+html:not([data-field-theme=day]) #tab-bar .tab-btn,html:not([data-field-theme=day]) #action-bar.teren-traka button{color:#fff!important;text-shadow:0 0 2px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.8),0 1px 1px #000}
+html:not([data-field-theme=day]) #tab-bar .tab-btn .tbi,html:not([data-field-theme=day]) #action-bar.teren-traka svg{filter:drop-shadow(0 0 1px rgba(0,0,0,.95)) drop-shadow(0 0 2px rgba(0,0,0,.7))}
+html:not([data-field-theme=day]) #tab-bar .tab-btn.active:not(#vlake-tab-btn) .tbi{background:rgba(8,115,79,.75)!important;box-shadow:0 0 0 1px rgba(255,255,255,.6)!important}
+html:not([data-field-theme=day]) #action-bar.teren-traka :is(#btragovi,#ab-izmjeri,#ab-loc),html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc:is(.gps-ok,.gps-trazi){background:rgba(255,255,255,.10)!important;border:1px solid rgba(255,255,255,.35)!important;box-shadow:none!important}
+html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc.gps-ok{border-color:rgba(74,222,128,.8)!important}
+html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc.gps-trazi{border-color:rgba(251,191,36,.85)!important}
+html:not([data-field-theme=day]) #action-bar.teren-traka #brec{background:rgba(234,88,12,.55)!important;border:1px solid rgba(255,255,255,.5)!important}
