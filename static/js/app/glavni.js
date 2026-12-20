@@ -42571,6 +42571,7 @@ async function _racuniSnimiTrenutni(sesija) {
   _racuniMeniSync();
 }
 // ── Pregled kao (admin) ────────────────────────────────────────────────
+var _pregledBarZa = null, _pregledBarTimer = 0;
 var _PREGLED_IMENA = { '': 'Administrator', projektant: 'Projektant', teren: 'Terenski profil' };
 function _pregledMeniSync() {
   const el = document.getElementById('menu-pregled-item');
@@ -42579,13 +42580,23 @@ function _pregledMeniSync() {
   if (lbl) lbl.textContent = 'Pregled kao: ' + _PREGLED_IMENA[_pregledAktivan() ? _pregledKao : ''];
   let bar = document.getElementById('pregled-kao-bar');
   if (_pregledAktivan()) {
-    if (!bar) {
-      bar = document.createElement('div'); bar.id = 'pregled-kao-bar';
-      bar.innerHTML = '<span id="pregled-kao-txt"></span><button type="button" onclick="pregledKaoPostavi(\'\')">Vrati se</button>';
-      document.body.appendChild(bar);
+    // Poruka je samo podsjetnik: 3 s po promjeni profila, ne stalno na ekranu
+    // (povratak na admina je uvijek u Meniju → "Pregled kao").
+    if (_pregledBarZa !== _pregledKao) {
+      _pregledBarZa = _pregledKao;
+      if (!bar) {
+        bar = document.createElement('div'); bar.id = 'pregled-kao-bar';
+        bar.innerHTML = '<span id="pregled-kao-txt"></span><button type="button" onclick="pregledKaoPostavi(\'\')">Vrati se</button>';
+        document.body.appendChild(bar);
+      }
+      document.getElementById('pregled-kao-txt').textContent = 'Pregled kao: ' + _PREGLED_IMENA[_pregledKao];
+      clearTimeout(_pregledBarTimer);
+      _pregledBarTimer = setTimeout(() => { document.getElementById('pregled-kao-bar')?.remove(); }, 3000);
     }
-    document.getElementById('pregled-kao-txt').textContent = 'Pregled kao: ' + _PREGLED_IMENA[_pregledKao];
-  } else if (bar) bar.remove();
+  } else {
+    _pregledBarZa = null; clearTimeout(_pregledBarTimer);
+    if (bar) bar.remove();
+  }
 }
 function pregledKaoPostavi(v) {
   v = v === 'projektant' || v === 'teren' ? v : '';

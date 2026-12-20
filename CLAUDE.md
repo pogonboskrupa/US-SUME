@@ -5664,3 +5664,7 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 
 ### Donja traka ostajala uz 3D teren (v6.0.3)
 - Pravilo `html #action-bar.teren-traka:not([style*="display: none"]):not(...){display:flex!important}` je specifičnije od `body.t3-otvoren #action-bar`, `body.stampa-on #action-bar` i `body.doz-gps-controls-on #action-bar`, pa je donja traka (terenski i projektant) ostajala preko 3D terena, Štampe i GPS kontrola doznake. Sad jedno jače pravilo na kraju `field-design.css` sa `:not(#x):not(#y)`; 3D teren krije i `#tab-bar`, `#map-ctrl-bar`, `#scale-menu`. **Novi preko-cijelog-ekrana prikaz koji krije donju traku mora ući u taj selektor** (obično pravilo `body.stanje #action-bar` ne pobjeđuje). Test: `tests/browser/donja-gornja-traka.py`.
+
+### Poruka "Pregled kao" samo 3 s; trake 15 % providnije (v6.0.4)
+- Narandžasta traka `#pregled-kao-bar` se pokaže 3 s poslije promjene profila (`_pregledBarZa`/`_pregledBarTimer` u `_pregledMeniSync`), pa nestaje; ne vraća se pri svakom osvježavanju UI-ja. Povratak na admina je uvijek u Meniju → "Pregled kao: …". Gašenje pregleda briše traku i tajmer.
+- Podloga staklenih kontrola (gornja/donja traka, koordinate, +/−, dugmad desno) u noćnoj temi je `rgba(10,18,30,.18)` (bilo .21 = 15 % providnije); dnevna tema nepromijenjena.

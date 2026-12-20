@@ -3070,8 +3070,8 @@ html body.tb-skrivena #tb-btn[data-net=nema]::after,html body.tb-skrivena #tb-bt
 html body.tb-skrivena #tb-btn[data-net=slaba]::after{background:#f59e0b;box-shadow:0 0 0 2px rgba(245,158,11,.35)}
 html body.tb-karta.tb-skrivena #nv-badge{display:none!important}
 html body.tb-karta.tb-skrivena :is(#map-ctrl-bar,#scale-menu){top:8px!important}
-html:not([data-field-theme=day]) #tab-bar,html:not([data-field-theme=day]) #action-bar.teren-traka{background:rgba(10,18,30,.21)!important}
-html:not([data-field-theme=day]) :is(#nv-badge,#map-zoom-btns,#layer-switch-btn,#map-fav-btn,#oznake-btn,#tb-btn){background:rgba(10,18,30,.21)!important;-webkit-backdrop-filter:blur(16px) saturate(1.5)!important;backdrop-filter:blur(16px) saturate(1.5)!important;border:1px solid rgba(255,255,255,.35)!important;box-shadow:0 4px 18px rgba(0,0,0,.22)!important}
+html:not([data-field-theme=day]) #tab-bar,html:not([data-field-theme=day]) #action-bar.teren-traka{background:rgba(10,18,30,.18)!important}
+html:not([data-field-theme=day]) :is(#nv-badge,#map-zoom-btns,#layer-switch-btn,#map-fav-btn,#oznake-btn,#tb-btn){background:rgba(10,18,30,.18)!important;-webkit-backdrop-filter:blur(16px) saturate(1.5)!important;backdrop-filter:blur(16px) saturate(1.5)!important;border:1px solid rgba(255,255,255,.35)!important;box-shadow:0 4px 18px rgba(0,0,0,.22)!important}
 html:not([data-field-theme=day]) #action-bar.teren-traka{-webkit-backdrop-filter:blur(16px) saturate(1.5)!important;backdrop-filter:blur(16px) saturate(1.5)!important}
 html:not([data-field-theme=day]) :is(#nv-badge,#nv-badge *,#map-zoom-btns button,#layer-switch-btn,#map-fav-btn,#oznake-btn,#tb-btn){text-shadow:0 0 2px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.8),0 1px 1px #000}
 html:not([data-field-theme=day]) :is(#map-zoom-btns,#layer-switch-btn,#map-fav-btn,#oznake-btn,#tb-btn) .ic{filter:drop-shadow(0 0 1px rgba(0,0,0,.95)) drop-shadow(0 0 2px rgba(0,0,0,.7))}
@@ -3095,7 +3095,7 @@ html #action-bar.teren-traka :is(#btragovi,#ab-izmjeri,#ab-loc,#brec){line-heigh
 html #action-bar.teren-traka .ab-ico svg{width:14px;height:14px}
 html #action-bar.teren-traka :is(#ab-izmjeri-wrap,#ab-loc-wrap){padding:0!important;align-items:stretch}
 html #action-bar.teren-traka :is(#ab-izmjeri-wrap,#ab-loc-wrap)>button{margin:0!important}
-html:not([data-field-theme=day]) #action-bar.solo-loc #ab-loc{background:rgba(10,18,30,.21)!important;-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5)}
+html:not([data-field-theme=day]) #action-bar.solo-loc #ab-loc{background:rgba(10,18,30,.18)!important;-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5)}
 html:not([data-field-theme=day]) #action-bar.solo-loc #ab-loc{text-shadow:0 0 2px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.8),0 1px 1px #000}
 
 /* v6.0.3 — preko cijelog ekrana (3D teren, Štampa, GPS kontrole doznake) donja traka MORA nestati.
