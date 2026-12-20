@@ -5628,3 +5628,7 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 
 ### Admin: "Pregled kao" Projektant / Terenski profil (v5.9.3)
 - Meni → "Pregled kao: …" (samo pravi admin, `pregledKaoOtvori`) bira Administrator / Projektant / Terenski profil. `_pregledKao` (`tvlake_pregled_kao`) mijenja SAMO `isAdmin/isSpd/isSpdField/isReadOnly` i `_primijeniUlogeUI` (tabovi, meni, dugmad) — nalog, token i server ostaju adminski (RLS se ne mijenja), a kod koji čita `sbProfile.is_admin` direktno i dalje vidi admina. Narandžasta traka `#pregled-kao-bar` + "Vrati se" stalno kaže da je prikaz simuliran. Služi da admin vidi šta svaka uloga ima; upis u simulaciji ide kao admin. Test: `tests/js/pregled-kao.test.js`. Na telefonu nepotvrđeno.
+
+### Server: ime projekta u historiji slanja; brisanje odjela traži migraciju (v5.9.4)
+- Slanje obrisane vlake je pisalo "Projekat · <uuid>" jer projekta više nema u `_projekti`. `server-panel.js` sada pamti imena (`tvlake_server_proj_imena_v1`, popunjava ih `label()` i `sync()` do 200) i `prj()` ih zamjenjuje i u starim zapisima — samo ako je ime ikad viđeno na tom telefonu; stari zapis projekta koji nikad nije viđen ostaje sa ID-jem.
+- "Brisanje odjela" u Doznaci pada sa PGRST202 dok se **ručno ne pokrene `20261009_doz_atomic_delete.sql`** u Supabase SQL Editoru (+ `NOTIFY pgrst, 'reload schema';`). Kod je ispravan; poruka sada kaže koju migraciju, a Debug → Provjera migracija ima red za nju.

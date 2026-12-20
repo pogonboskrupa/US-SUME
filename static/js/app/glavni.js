@@ -39864,7 +39864,7 @@ async function dozDeleteOdjel() {
     const {data,error}=await sb.rpc('codex_delete_doz_project',{pid:projectId});
     if(sbUser?.id!==owner)return;
     if(error){
-      if(error.code==='PGRST202')throw Error('Sigurno brisanje odjela još nije omogućeno na serveru. Administrator treba omogućiti sigurno brisanje odjela; nijedan podatak nije obrisan.');
+      if(error.code==='PGRST202')throw Error('Brisanje odjela nije moguće: na serveru nije pokrenuta migracija 20261009_doz_atomic_delete.sql (Supabase → SQL Editor). Nijedan podatak nije obrisan.');
       throw error;
     }
     if(data?.deleted!==true || data?.project_id!==projectId)throw Error('Server nije potvrdio brisanje odjela; lokalna kopija je sačuvana');
@@ -40564,6 +40564,7 @@ function _perfDiagRender(elId) {
 // Migracije koje mijenjaju samo tijelo funkcije (isti potpis) odavde se ne mogu
 // razlikovati od starije verzije — navedene su zasebno kao "ne može se provjeriti".
 const _MIGR_PROVJERE = [
+  { mig: '20261009_doz_atomic_delete', opis: 'sigurno brisanje odjela doznake', tip: 'rpc-tip', fn: 'codex_delete_doz_project', args: { pid: 'x' } },
   { mig: '20261009_app_user_activity', opis: 'aktivnost korisnika', tip: 'tabela', t: 'app_user_activity' },
   { mig: '20261101_karte_katalog_admin', opis: 'katalog karata (admin)', tip: 'tabela', t: 'karte_katalog' },
   { mig: '20261101_karte_katalog_admin', opis: 'admin_set_karta_katalog', tip: 'rpc-tip', fn: 'admin_set_karta_katalog', args: { p_kljuc: 'x', p_sakriveno: 'x', p_naziv: 'x', p_opis: 'x', p_redoslijed: 'x' } },
