@@ -5632,3 +5632,6 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 ### Server: ime projekta u historiji slanja; brisanje odjela traži migraciju (v5.9.4)
 - Slanje obrisane vlake je pisalo "Projekat · <uuid>" jer projekta više nema u `_projekti`. `server-panel.js` sada pamti imena (`tvlake_server_proj_imena_v1`, popunjava ih `label()` i `sync()` do 200) i `prj()` ih zamjenjuje i u starim zapisima — samo ako je ime ikad viđeno na tom telefonu; stari zapis projekta koji nikad nije viđen ostaje sa ID-jem.
 - "Brisanje odjela" u Doznaci pada sa PGRST202 dok se **ručno ne pokrene `20261009_doz_atomic_delete.sql`** u Supabase SQL Editoru (+ `NOTIFY pgrst, 'reload schema';`). Kod je ispravan; poruka sada kaže koju migraciju, a Debug → Provjera migracija ima red za nju.
+
+### Donja traka terenskog profila (v5.9.5)
+- `_updFabVisibility` za `isSpdField()`: Tragovi · Izmjeri · Lokacija (dugme Centar je skriveno — centriranje je u modalu Lokacija), klasa `teren-traka` na `#action-bar` daje tri jednake pločice sa ikonom u obojenom kvadratu i bez podnaslova (CSS na kraju `field-design.css`; Lokacija: crveno/žuto/zeleno po stanju GPS-a). U Terenu je skriven red "Bez aktivnog projekta" (`#trn-active-project`).

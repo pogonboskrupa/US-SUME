@@ -2978,3 +2978,33 @@ html body.loc-pop-otvoren #action-bar.solo-loc #ab-loc-popup{bottom:calc(env(saf
 /* v5.9.3: admin "Pregled kao" — traka koja stalno kaže da je prikaz simuliran */
 #pregled-kao-bar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 70px);transform:translateX(-50%);z-index:3500;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:999px;background:#f59e0b;color:#1c1917;font:700 12px system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.4)}
 #pregled-kao-bar button{min-height:32px;border:0;border-radius:999px;padding:0 12px;background:#1c1917;color:#fde68a;font:700 12px system-ui,sans-serif}
+
+/* v5.9.5 — donja traka terenskog profila: tri jednake pločice (Tragovi · Izmjeri · Lokacija), bez podnaslova i bez Centra.
+   Ikona u obojenom kvadratu; Lokacija prati stanje GPS-a (crveno isključeno / žuto traži / zeleno radi). */
+html #action-bar.teren-traka{display:grid!important;grid-template-columns:repeat(3,1fr);gap:8px;padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px))}
+html #action-bar.teren-traka > *{min-width:0}
+html #action-bar.teren-traka #ab-izmjeri-wrap,html #action-bar.teren-traka #ab-loc-wrap{display:flex!important;width:100%}
+html #action-bar.teren-traka :is(#btragovi,#ab-izmjeri,#ab-loc){width:100%;min-height:62px;border-radius:16px;border:1px solid #243449;background:#111c2f;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-weight:700;font-size:13px;color:#e2e8f0}
+html #action-bar.teren-traka .ab-ico{width:30px!important;height:30px!important;border-radius:10px;display:grid!important;place-items:center;color:#fff;--dm-accent:#fff}
+html #action-bar.teren-traka .ab-ico svg{width:19px;height:19px}
+html #action-bar.teren-traka #btragovi .ab-ico{background:linear-gradient(#fb923c,#ea580c)}
+html #action-bar.teren-traka #ab-izmjeri .ab-ico{background:linear-gradient(#2dd4bf,#0d9488)}
+html #action-bar.teren-traka #ab-loc .ab-ico{background:#ef4444;position:relative}
+html #action-bar.teren-traka #ab-loc{border-color:#7f1d1d;background:#1f1114}
+html #action-bar.teren-traka #ab-loc.gps-trazi{border-color:#854d0e;background:#1f1a0e}
+html #action-bar.teren-traka #ab-loc.gps-trazi .ab-ico{background:#f59e0b}
+html #action-bar.teren-traka #ab-loc.gps-ok{border-color:#166534;background:#0f2417}
+html #action-bar.teren-traka #ab-loc.gps-ok .ab-ico{background:#22c55e}
+html #action-bar.teren-traka .ab-sub,html #action-bar.teren-traka #ab-loc-acc{display:none!important}
+html[data-field-theme=day] #action-bar.teren-traka :is(#btragovi,#ab-izmjeri){background:#fff;border-color:#cbd5e1;color:#102033}
+html[data-field-theme=day] #action-bar.teren-traka #ab-loc{background:#fee2e2;border-color:#dc2626;color:#7f1d1d}
+html[data-field-theme=day] #action-bar.teren-traka #ab-loc.gps-trazi{background:#fef3c7;border-color:#a16207;color:#713f12}
+html[data-field-theme=day] #action-bar.teren-traka #ab-loc.gps-ok{background:#dcfce7;border-color:#15803d;color:#14532d}
+html #action-bar.teren-traka #btragovi .ab-ico{background:linear-gradient(#fb923c,#ea580c)!important}
+html #action-bar.teren-traka #ab-izmjeri .ab-ico{background:linear-gradient(#2dd4bf,#0d9488)!important}
+html #action-bar.teren-traka #ab-loc .ab-ico{background:#ef4444!important}
+html #action-bar.teren-traka #ab-loc.gps-trazi .ab-ico{background:#f59e0b!important}
+html #action-bar.teren-traka #ab-loc.gps-ok .ab-ico{background:#22c55e!important}
+html #action-bar.teren-traka :is(#btragovi,#ab-izmjeri,#ab-loc) > span:not(.ab-ico){font-size:13px!important;font-weight:700!important;line-height:1.1;color:inherit!important;opacity:1}
+html #action-bar.teren-traka :is(#btragovi,#ab-izmjeri,#ab-loc) .ab-ico svg{color:#fff!important;stroke:currentColor}
+#trn-active-project{display:none!important} /* v5.9.5: terenski profil nema projekte */

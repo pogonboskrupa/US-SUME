@@ -28273,7 +28273,7 @@ function _updFabVisibility() {
       show('brec', false);
            show('btragovi', true);   // terenski profili: "Tragovi" otvara panel sa snimanjem + bazom
       show('ab-izmjeri-wrap', true);
-      show('ab-centar', true);
+      show('ab-centar', false);   // centriranje je u modalu Lokacija (v5.9.5)
     } else {
       // Sa projektom: Snimi vlaku se pojavi, Snimi trag + Izmjeri nestanu.
       // Bez projekta: Snimi trag + Izmjeri. Tragovi dugme uvijek dostupno.
@@ -28287,6 +28287,7 @@ function _updFabVisibility() {
     show('ab-pauza',false); show('ab-kraj',  false);
     if (ab) {
       ab.classList.remove('rec-mode', 'paused-mode'); ab.classList.toggle('proj-mode', hasProj && !spdField && !ro);
+      ab.classList.toggle('teren-traka', spdField);
       // Samo Lokacija (pregledni nalog): umjesto pune trake plutajuće dugme (v5.8.9).
       const vid = id => { const el = g(id); return !!el && el.style.display !== 'none'; };
       ab.classList.toggle('solo-loc', !vid('brec') && !vid('btragovi') && !vid('ab-izmjeri-wrap'));
