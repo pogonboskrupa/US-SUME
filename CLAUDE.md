@@ -5668,3 +5668,6 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 ### Poruka "Pregled kao" samo 3 s; trake 15 % providnije (v6.0.4)
 - Narandžasta traka `#pregled-kao-bar` se pokaže 3 s poslije promjene profila (`_pregledBarZa`/`_pregledBarTimer` u `_pregledMeniSync`), pa nestaje; ne vraća se pri svakom osvježavanju UI-ja. Povratak na admina je uvijek u Meniju → "Pregled kao: …". Gašenje pregleda briše traku i tajmer.
 - Podloga staklenih kontrola (gornja/donja traka, koordinate, +/−, dugmad desno) u noćnoj temi je `rgba(10,18,30,.18)` (bilo .21 = 15 % providnije); dnevna tema nepromijenjena.
+
+### Prozor "Moja lokacija" tik iznad donje trake (v6.0.5)
+- `.ab-pop` je imao fiksan `bottom: 68px`, pa je uz staklenu kapsulu (`teren-traka`, 51 px + margina) ostajalo ~19 px praznine. Traka ima `backdrop-filter`, što je čini okvirom za `position:fixed` potomke — zato je `bottom: calc(100% + 5px)` (100% = visina trake) i važi za `#ab-loc-popup` i `#ab-izmjeri-menu`; izmjereno razmak 4 px. Uz `solo-loc` (samo pilula) vrijedi staro pravilo iz v5.9.1.

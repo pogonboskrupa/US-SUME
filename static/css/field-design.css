@@ -3105,3 +3105,7 @@ html body.t3-otvoren #action-bar.teren-traka:not(#x):not(#y),
 html body.stampa-on #action-bar.teren-traka:not(#x):not(#y),
 html body.doz-gps-controls-on #action-bar.teren-traka:not(#x):not(#y),
 html body.t3-otvoren #tab-bar,html body.t3-otvoren #map-ctrl-bar,html body.t3-otvoren #scale-menu,html body.t3-otvoren #pregled-kao-bar{display:none!important}
+
+/* v6.0.5: prozor "Moja lokacija" stoji tik iznad staklene donje trake (bilo fiksnih 68 px = ~19 px praznine).
+   Traka ima backdrop-filter pa je ona okvir za fixed potomke — 100% je njena visina. */
+html #action-bar.teren-traka:not(.solo-loc) #ab-loc-popup,html #action-bar.teren-traka:not(.solo-loc) #ab-izmjeri-menu{bottom:calc(100% + 5px)}
