@@ -28372,7 +28372,8 @@ function _tbSync() {
   b.classList.toggle('tb-karta', naKarti);
   b.classList.toggle('tb-skrivena', naKarti && _tbSkrivenaPostavka());
   const sad = b.classList.contains('tb-skrivena');
-  if (prije !== sad) { try { setTimeout(() => { try { map.invalidateSize(); } catch (e) {} }, 60); } catch (e) {} }
+  const kartaPrije = b._tbKartaPrije; b._tbKartaPrije = naKarti;
+  if (prije !== sad || (kartaPrije !== undefined && kartaPrije !== naKarti)) { try { setTimeout(() => { try { map.invalidateSize(); } catch (e) {} }, 60); } catch (e) {} }
 }
 function _tbToggle() {
   const sakrij = !_tbSkrivenaPostavka();

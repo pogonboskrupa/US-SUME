@@ -5649,3 +5649,7 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 
 ### Niža staklena traka + ista podloga gore (v5.9.9)
 - Donja kapsula je niža (pločice 46 px, ikona 24 px, margina 4 px, radius 18) pa strši samo malo; `#tab-bar` (svi profili) dobija istu providnu podlogu i hairline kao donja traka (visina nepromijenjena, 57,7 px na 360 px). Gornja traka je u toku rasporeda, pa blur nema nad čim — ostaje samo boja. Na telefonu nije gledano.
+
+### Gornja traka kao staklena kapsula nad kartom (v6.0.0)
+- Na Karti (`body.tb-karta:not(.tb-skrivena)`) `#tab-bar` je `position:absolute` (top 6, left/right 6, radius 20) sa providnom podlogom i blurom iz v5.9.9 — sada ima šta zamutiti, jer je preko karte. Na ostalim tabovima ostaje obična traka u rasporedu (sadržaj mora početi ispod nje). Dugo držanje i dalje sakriva traku.
+- Pomaci: `--tb-off` (62 px) spušta `#nv-badge`, a `#map-ctrl-bar`/`#scale-menu` idu na `--tb-off + 46`. `_tbSync` zove `map.invalidateSize()` i pri prelasku Karta ↔ drugi tab (visina `#main` se mijenja). **Novi element zalijepljen za vrh karte mora uzeti `--tb-off`**, inače ga traka prekriva. Na telefonu nije gledano.

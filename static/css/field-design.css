@@ -3035,3 +3035,13 @@ html #action-bar.teren-traka .ab-ico{width:24px!important;height:24px!important;
 html #action-bar.teren-traka .ab-ico svg{width:16px;height:16px}
 html #tab-bar{background:rgba(10,18,30,.46)!important;-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid rgba(255,255,255,.14)}
 html[data-field-theme=day] #tab-bar{background:rgba(248,250,252,.58)!important;border-bottom-color:rgba(15,23,42,.14)!important}
+
+/* v6.0.0 — gornja traka na Karti je staklena kapsula NAD kartom (overlay), pa blur ima nad čim raditi.
+   Na ostalim tabovima ostaje obična traka u rasporedu (sadržaj mora početi ispod nje). */
+body.tb-karta:not(.tb-skrivena){--tb-off:62px}
+html body.tb-karta:not(.tb-skrivena) :is(#map-ctrl-bar,#scale-menu){top:calc(var(--tb-off) + 46px)!important}
+html body.tb-karta:not(.tb-skrivena) #tab-bar{position:absolute!important;z-index:1500;top:6px;left:6px;right:6px;border-radius:20px!important;border:1px solid rgba(255,255,255,.14)!important;padding:3px 4px!important;min-height:0!important}
+html body.tb-karta:not(.tb-skrivena) #tab-bar .tab-btn{min-height:44px!important;font-size:10.5px!important;gap:1px!important}
+html body.tb-karta:not(.tb-skrivena) #tab-bar .tab-btn .tbi{width:22px!important;height:22px!important;padding:2px 10px!important}
+html body.tb-karta:not(.tb-skrivena) #nv-badge{top:calc(var(--tb-off) + 4px)}
+html[data-field-theme=day] body.tb-karta:not(.tb-skrivena) #tab-bar{border-color:rgba(15,23,42,.14)!important}

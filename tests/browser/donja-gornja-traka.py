@@ -82,7 +82,7 @@ async def main():
         tb = await bb(page, '#tab-bar'); nv = await bb(page, '#nv-badge')
         assert tb['vis'], tb
         nv_top = await page.evaluate("getComputedStyle(document.getElementById('nv-badge')).top")
-        assert nv_top == '4px', ('traka koordinata pomjerena', nv_top)
+        assert nv_top == '66px', ('traka koordinata nije ispod gornje trake (v6.0.0 overlay)', nv_top)
         async def drzi(sel, ms=750):
             b_ = await bb(page, sel)
             await page.mouse.move(b_['x'] + 8, b_['y'] + b_['h'] / 2)
