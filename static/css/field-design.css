@@ -3028,4 +3028,10 @@ html #action-bar.teren-traka #ab-loc.gps-ok{background:rgba(34,197,94,.22);borde
 html #action-bar.teren-traka #ab-loc.gps-trazi{background:rgba(245,158,11,.2);border-color:rgba(251,191,36,.55)}
 html[data-field-theme=day] #action-bar.teren-traka{background:rgba(248,250,252,.58)!important;border-color:rgba(15,23,42,.14)!important}
 html[data-field-theme=day] #action-bar.teren-traka :is(#btragovi,#ab-izmjeri,#ab-loc):not(#ab-loc.gps-ok):not(#ab-loc.gps-trazi){background:rgba(255,255,255,.55);border-color:rgba(15,23,42,.16);color:#102033}
-html #tab-bar{border-bottom:1px solid rgba(255,255,255,.12)}
+/* v5.9.9 niža staklena traka, tanka margina; ista podloga na gornjoj traci (svi profili) */
+html #action-bar.teren-traka{left:4px!important;right:4px!important;bottom:calc(4px + env(safe-area-inset-bottom,0px))!important;border-radius:18px;padding:4px 5px;gap:5px}
+html #action-bar.teren-traka :is(#btragovi,#ab-izmjeri,#ab-loc,#brec){min-height:46px;border-radius:13px;gap:1px;font-size:12px}
+html #action-bar.teren-traka .ab-ico{width:24px!important;height:24px!important;border-radius:8px}
+html #action-bar.teren-traka .ab-ico svg{width:16px;height:16px}
+html #tab-bar{background:rgba(10,18,30,.46)!important;-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid rgba(255,255,255,.14)}
+html[data-field-theme=day] #tab-bar{background:rgba(248,250,252,.58)!important;border-bottom-color:rgba(15,23,42,.14)!important}

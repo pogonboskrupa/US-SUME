@@ -5646,3 +5646,6 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 
 ### Staklena donja traka (v5.9.8)
 - `#action-bar.teren-traka` (terenski i projektant, bez snimanja) je plutajuća providna kapsula (margina 8 px, radius 22, `rgba(10,18,30,.46)` + `backdrop-filter: blur(14px)`), pločice `rgba(255,255,255,.08)`, Lokacija zelena/žuta providna; dnevna tema ima svoja pravila. Gornja traka (`#tab-bar`) je samo dobila hairline: u toku je izgleda (ne preko karte), pa blura nema nad čim — prava providnost traži da traka postane overlay nad kartom (promjena rasporeda, `invalidateSize`, offseti `#nv-badge`), nije rađeno. Na telefonu nije gledano; WebView bez `backdrop-filter` gubi samo zamućenje.
+
+### Niža staklena traka + ista podloga gore (v5.9.9)
+- Donja kapsula je niža (pločice 46 px, ikona 24 px, margina 4 px, radius 18) pa strši samo malo; `#tab-bar` (svi profili) dobija istu providnu podlogu i hairline kao donja traka (visina nepromijenjena, 57,7 px na 360 px). Gornja traka je u toku rasporeda, pa blur nema nad čim — ostaje samo boja. Na telefonu nije gledano.
