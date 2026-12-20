@@ -1847,7 +1847,7 @@ function _primijeniUlogeUI(data) {
   // element MORA biti eksplicitno postavljen u OBA smjera. Jednosmjerno sakrivanje
   // (samo if-grana bez else) preživi iz prethodne prijave → projektant poslije
   // ŠPD-terenskog naloga na istom uređaju ostane bez Projekat/Vlake/Doznaka tabova.
-  const isAdm = !!data.is_admin;   // admin: nadzor i lokalni alati Terena
+  const isAdm = _pregledAktivan() ? false : !!data.is_admin;   // admin: nadzor i lokalni alati Terena
   const isFld = isSpdField();      // ŠPD terenski: samo navigacija/orijentacija
   const isVod = isVodeci();        // projektant + zaseban izvještaj svoje šumarije
 
@@ -1867,6 +1867,7 @@ function _primijeniUlogeUI(data) {
   if (vlkBtn)      vlkBtn.style.display      = isFld ? 'none' : '';
   if (dozTab)      dozTab.style.display      = (isAdm || isFld) ? 'none' : '';
 
+  try { _pregledMeniSync(); } catch(e) {}
   try { if (typeof _racuniMeniSync === 'function') _racuniMeniSync(); if (typeof _dijagMeniSync === 'function') _dijagMeniSync(); if (typeof _racuniSnimiTrenutni === 'function') _racuniSnimiTrenutni(); } catch(e) {}
   // Meni stavke
   const adminItem = document.getElementById('menu-admin-item');
@@ -10088,9 +10089,14 @@ function sbStartRealtime() {
 proj4.defs('MGI-ZONE6', '+proj=tmerc +lat_0=0 +lon_0=18 +k=0.9999 +x_0=6500000 +y_0=0 +ellps=bessel +towgs84=682,-203,480,0,0,0,0 +units=m +no_defs');
 
 // ŠPD US ŠUME šumarija — terenski/pregledni nalozi
-function isSpd() { return sbProfile?.sumarija === 'ŠPD US ŠUME'; }
+// "Pregled kao" (v5.9.3): admin može privremeno vidjeti aplikaciju kao projektant ili terenski profil.
+// Mijenja SAMO ono što uloga-funkcije vraćaju (tabovi, meni, dugmad); nalog i server ostaju adminski.
+var _pregledKao = (function () { try { const v = localStorage.getItem('tvlake_pregled_kao'); return v === 'projektant' || v === 'teren' ? v : ''; } catch (e) { return ''; } })();
+function _stvarnoAdmin() { return !!sbProfile?.is_admin; }
+function _pregledAktivan() { return !!_pregledKao && _stvarnoAdmin(); }
+function isSpd() { return _pregledAktivan() ? _pregledKao === 'teren' : sbProfile?.sumarija === 'ŠPD US ŠUME'; }
 // Admin — nadzorni nalog (SPD USSUME): pregled svih projekata po šumarijama
-function isAdmin() { return !!sbProfile?.is_admin; }
+function isAdmin() { return _pregledAktivan() ? false : !!sbProfile?.is_admin; }
 // ŠPD US ŠUME terenski korisnik (nije admin): samo navigacija/orijentacija, bez projekata
 function isSpdField() { return isSpd() && !isAdmin(); }
 
@@ -42555,6 +42561,41 @@ async function _racuniSnimiTrenutni(sesija) {
     if (_racuniSpremi(a)) { try { localStorage.removeItem(_RACUNI_OCEKUJE); } catch (e) {} }
   } catch (e) {}
   _racuniMeniSync();
+}
+// ── Pregled kao (admin) ────────────────────────────────────────────────
+var _PREGLED_IMENA = { '': 'Administrator', projektant: 'Projektant', teren: 'Terenski profil' };
+function _pregledMeniSync() {
+  const el = document.getElementById('menu-pregled-item');
+  if (el) el.style.display = _stvarnoAdmin() ? '' : 'none';
+  const lbl = document.getElementById('menu-pregled-txt');
+  if (lbl) lbl.textContent = 'Pregled kao: ' + _PREGLED_IMENA[_pregledAktivan() ? _pregledKao : ''];
+  let bar = document.getElementById('pregled-kao-bar');
+  if (_pregledAktivan()) {
+    if (!bar) {
+      bar = document.createElement('div'); bar.id = 'pregled-kao-bar';
+      bar.innerHTML = '<span id="pregled-kao-txt"></span><button type="button" onclick="pregledKaoPostavi(\'\')">Vrati se</button>';
+      document.body.appendChild(bar);
+    }
+    document.getElementById('pregled-kao-txt').textContent = 'Pregled kao: ' + _PREGLED_IMENA[_pregledKao];
+  } else if (bar) bar.remove();
+}
+function pregledKaoPostavi(v) {
+  v = v === 'projektant' || v === 'teren' ? v : '';
+  if (!_stvarnoAdmin()) return;
+  _pregledKao = v;
+  try { v ? localStorage.setItem('tvlake_pregled_kao', v) : localStorage.removeItem('tvlake_pregled_kao'); } catch (e) {}
+  try { _primijeniUlogeUI(sbProfile); } catch (e) {}
+  if (typeof switchTab === 'function') switchTab('karta');
+  showToast(v ? '👁 Pregled kao: ' + _PREGLED_IMENA[v] + ' — samo prikaz, nalog ostaje adminski' : '✓ Vraćen administratorski prikaz');
+}
+async function pregledKaoOtvori() {
+  if (!_stvarnoAdmin()) return;
+  const i = await _dlgActions('Pregled kao', [
+    { label: 'Administrator<br><span style="font-size:11px;opacity:.7;">Nadzor, korisnici, postavke</span>' },
+    { label: 'Projektant<br><span style="font-size:11px;opacity:.7;">Projekti, vlake, doznaka</span>' },
+    { label: 'Terenski profil<br><span style="font-size:11px;opacity:.7;">Navigacija, tragovi, tačke, mjerenja</span>' },
+  ]);
+  if (i === 0) pregledKaoPostavi(''); else if (i === 1) pregledKaoPostavi('projektant'); else if (i === 2) pregledKaoPostavi('teren');
 }
 function _racuniDrugi() { return _racuniUcitaj().find(x => x.uid !== sbUser?.id) || null; }
 function _racuniMeniSync() {

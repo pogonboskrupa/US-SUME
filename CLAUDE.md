@@ -5625,3 +5625,6 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 
 ### Panel Tragovi — samo pregled (v5.9.2)
 - Na zahtjev: skriven red projekta (`.data-context`, koji `tab-data.js` ubacuje u svaki panel) i naslov "Tragovi i mjerenja" sa sažetkom (`.tv-head`) u `#tragovi-panel` — CSS na kraju `field-design.css`. Elementi (`#tv-sum`) ostaju u DOM-u jer ih puni `_tragoviRender` (test `tragovi-panel`). Brojevi su i dalje na tabovima Tragovi/Mjerenja.
+
+### Admin: "Pregled kao" Projektant / Terenski profil (v5.9.3)
+- Meni → "Pregled kao: …" (samo pravi admin, `pregledKaoOtvori`) bira Administrator / Projektant / Terenski profil. `_pregledKao` (`tvlake_pregled_kao`) mijenja SAMO `isAdmin/isSpd/isSpdField/isReadOnly` i `_primijeniUlogeUI` (tabovi, meni, dugmad) — nalog, token i server ostaju adminski (RLS se ne mijenja), a kod koji čita `sbProfile.is_admin` direktno i dalje vidi admina. Narandžasta traka `#pregled-kao-bar` + "Vrati se" stalno kaže da je prikaz simuliran. Služi da admin vidi šta svaka uloga ima; upis u simulaciji ide kao admin. Test: `tests/js/pregled-kao.test.js`. Na telefonu nepotvrđeno.

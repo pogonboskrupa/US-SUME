@@ -16,10 +16,10 @@ function fn(name) {
 const els = {};
 const mk = id => els[id] || (els[id] = { id, style: {}, hidden: false, querySelector: () => null, parentElement: { style: {} } });
 ['admin-tab-btn', 'postavke-tab-btn', 'teren-tab-btn', 'menu-admin-item'].forEach(mk);
-const sandbox = new Function('document', '_updFabVisibility', 'isSpdField', 'isVodeci',
+const sandbox = new Function('document', '_updFabVisibility', 'isSpdField', 'isVodeci', '_pregledAktivan', '_pregledMeniSync',
   fn('_primijeniUlogeUI') + '; return _primijeniUlogeUI;')(
   { getElementById: id => els[id] || null, querySelector: () => null },
-  () => {}, () => false, () => false);
+  () => {}, () => false, () => false, () => false, () => {});
 let ok = 0;
 els['admin-tab-btn'].style.display = 'none';
 sandbox({ id: 'a', is_admin: true });
