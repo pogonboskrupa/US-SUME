@@ -2969,3 +2969,8 @@ body.loc-pop-otvoren #action-bar.solo-loc #ab-loc{visibility:hidden!important;po
 /* v5.9.1: kad je samo pilula Lokacija (solo-loc), prozor "Moja lokacija" se spušta tako da mu donja ivica
    stane na mjesto pilule (pilula je skrivena dok je prozor otvoren). Pilula: padding 12px + safe-area. */
 html body.loc-pop-otvoren #action-bar.solo-loc #ab-loc-popup{bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
+
+/* v5.9.2: panel Tragovi pokazuje samo pregled (akcije, prikaz na karti, liste). Red projekta nije relevantan
+   za tragove (ide se u Projekte), a naslov "Tragovi i mjerenja" + sažetak ponavljaju brojeve sa tabova ispod. */
+#tragovi-panel>.data-context,#tragovi-panel>.tv-head{display:none!important}
+#tragovi-panel{padding-top:10px}

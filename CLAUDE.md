@@ -5622,3 +5622,6 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 
 ### Prozor "Moja lokacija" se spušta na mjesto pilule (v5.9.1)
 - Kad je u donjoj traci samo pilula Lokacija (`solo-loc`), pilula je skrivena dok je prozor otvoren, pa se prozor spušta (`bottom: safe-area + 12px`, pravilo uz `body.loc-pop-otvoren`) i njegova donja ivica stane tačno na mjesto pilule. Uz punu traku (projekat, snimanje) prozor je i dalje iznad trake. Test: `tests/browser/donja-gornja-traka.py`.
+
+### Panel Tragovi — samo pregled (v5.9.2)
+- Na zahtjev: skriven red projekta (`.data-context`, koji `tab-data.js` ubacuje u svaki panel) i naslov "Tragovi i mjerenja" sa sažetkom (`.tv-head`) u `#tragovi-panel` — CSS na kraju `field-design.css`. Elementi (`#tv-sum`) ostaju u DOM-u jer ih puni `_tragoviRender` (test `tragovi-panel`). Brojevi su i dalje na tabovima Tragovi/Mjerenja.
