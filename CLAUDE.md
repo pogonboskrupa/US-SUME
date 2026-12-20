@@ -5671,3 +5671,6 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 
 ### Prozor "Moja lokacija" tik iznad donje trake (v6.0.5)
 - `.ab-pop` je imao fiksan `bottom: 68px`, pa je uz staklenu kapsulu (`teren-traka`, 51 px + margina) ostajalo ~19 px praznine. Traka ima `backdrop-filter`, što je čini okvirom za `position:fixed` potomke — zato je `bottom: calc(100% + 5px)` (100% = visina trake) i važi za `#ab-loc-popup` i `#ab-izmjeri-menu`; izmjereno razmak 4 px. Uz `solo-loc` (samo pilula) vrijedi staro pravilo iz v5.9.1.
+
+### Sakrivena gornja traka vrijedi na svim tabovima (v6.0.6)
+- Prijava: poslije sakrivanja trake (dugme `#tb-btn`/dugo držanje) traka se vraćala čim se pređe na drugi tab (npr. Meni → Tragovi). `_tbSync` je `tb-skrivena` primjenjivao samo na Karti. Sad izbor (`tvlake_tabbar_skrivena`) važi svuda: CSS `body.tb-skrivena #tab-bar{display:none}`, a van Karte je vraća jezičak `#tb-handle` (64×22 px, gore u sredini, prvo dijete `<body>`). Na Karti ostaje `#tb-btn`. Bez sakrivene trake ponašanje je isto kao prije. Test: `tests/browser/donja-gornja-traka.py`. Na telefonu nije gledano.

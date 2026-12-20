@@ -112,10 +112,22 @@ async def main():
         dot = await page.evaluate("(()=>{const c=getComputedStyle(document.getElementById('tb-btn'),'::after');return {d:c.content,bg:c.backgroundColor}})()")
         assert dot['d'] != 'none' and dot['bg'] == 'rgb(220, 38, 38)', dot
         if SNIMI: await page.screenshot(path=f'{SNIMI}/p2-skrivena.png')
-        # drugi tab → traka vidljiva
+        # drugi tab → sakrivena traka ostaje sakrivena, jezičak je vraća (v6.0.6)
         await page.evaluate("switchTab('teren')")
         await page.wait_for_timeout(150)
-        assert (await bb(page, '#tab-bar'))['vis'], 'na drugom tabu nema trake'
+        assert not (await bb(page, '#tab-bar'))['vis'], 'na drugom tabu traka se vratila'
+        assert (await bb(page, '#tb-handle'))['vis'], 'nema jezička na drugom tabu'
+        await page.click('#tb-handle')
+        await page.wait_for_timeout(150)
+        assert (await bb(page, '#tab-bar'))['vis'], 'jezičak nije vratio traku'
+        await page.evaluate("switchTab('karta')")
+        await page.wait_for_timeout(100)
+        await page.click('#tb-btn')
+        await page.wait_for_timeout(100)
+        await page.evaluate("switchTab('teren')")
+        await page.wait_for_timeout(100)
+        await page.evaluate("switchTab('karta')")
+        await page.wait_for_timeout(150)
         await page.evaluate("switchTab('karta')")
         await page.wait_for_timeout(150)
         assert not (await bb(page, '#tab-bar'))['vis'], 'izbor se nije zapamtio'

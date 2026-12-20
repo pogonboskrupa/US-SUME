@@ -2956,7 +2956,7 @@ html[data-field-theme=day] #action-bar.solo-loc #ab-loc.gps-trazi .ab-ico{backgr
 
 /* v5.9.0 — gornja traka s tabovima se na Karti sakriva DUGIM DRŽANJEM trake, a vraća dugim držanjem
    trake koordinata (#nv-badge). Bez jezička: ništa ne zauzima prostor niti gura traku koordinata. */
-body.tb-karta.tb-skrivena #tab-bar{display:none!important}
+body.tb-skrivena #tab-bar{display:none!important}
 #tab-bar,#nv-badge{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 html body.tb-karta #nv-badge{pointer-events:auto}
 #nv-net{display:none;width:9px;height:9px;border-radius:50%;flex-shrink:0;align-self:center;margin:0 2px 0 6px}
@@ -3109,3 +3109,9 @@ html body.t3-otvoren #tab-bar,html body.t3-otvoren #map-ctrl-bar,html body.t3-ot
 /* v6.0.5: prozor "Moja lokacija" stoji tik iznad staklene donje trake (bilo fiksnih 68 px = ~19 px praznine).
    Traka ima backdrop-filter pa je ona okvir za fixed potomke — 100% je njena visina. */
 html #action-bar.teren-traka:not(.solo-loc) #ab-loc-popup,html #action-bar.teren-traka:not(.solo-loc) #ab-izmjeri-menu{bottom:calc(100% + 5px)}
+
+/* v6.0.6: sakrivena gornja traka vrijedi na SVIM tabovima (bilo samo na Karti); vraća je jezičak #tb-handle (na Karti dugme #tb-btn). */
+#tb-handle{display:none}
+html body.tb-skrivena:not(.tb-karta) #tb-handle{display:flex;position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:3500;width:64px;height:22px;align-items:center;justify-content:center;padding:0;border-radius:0 0 12px 12px;background:rgba(10,18,30,.72);border:1px solid rgba(255,255,255,.3);border-top:0;color:#e2e8f0;cursor:pointer}
+html body.tb-skrivena:not(.tb-karta) #tb-handle .ic{width:18px;height:18px;margin:0;transform:rotate(180deg);stroke-width:2.8}
+html[data-field-theme=day] body.tb-skrivena:not(.tb-karta) #tb-handle{background:#fff;color:#102033;border-color:#64748b}

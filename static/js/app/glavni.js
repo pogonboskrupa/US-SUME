@@ -28363,14 +28363,14 @@ function _abPodnaslovi() {
 // stvarnu visinu (mijenja se sa labelama i safe-area), a body.ab-on sakriva
 // dugmad u traci koja #action-bar već ima.
 // Gornja traka s tabovima i traka koordinata se na Karti mogu sakriti (v5.8.9, v6.0.2 dugme #tb-btn): više mjesta za kartu.
-// Izbor se pamti; ostali tabovi uvijek imaju traku (inače ne bi bilo navigacije).
+// Izbor se pamti i važi na svim tabovima (v6.0.6); van Karte traku vraća jezičak #tb-handle.
 function _tbSkrivenaPostavka() { try { return localStorage.getItem('tvlake_tabbar_skrivena') === '1'; } catch (e) { return false; } }
 function _tbSync() {
   const b = document.body; if (!b) return;
   const naKarti = (typeof _activeTab === 'undefined' ? 'karta' : _activeTab) === 'karta';
   const prije = b.classList.contains('tb-skrivena');
   b.classList.toggle('tb-karta', naKarti);
-  b.classList.toggle('tb-skrivena', naKarti && _tbSkrivenaPostavka());
+  b.classList.toggle('tb-skrivena', _tbSkrivenaPostavka());
   const sad = b.classList.contains('tb-skrivena');
   try {
     const bt = document.getElementById('tb-btn');
