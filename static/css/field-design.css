@@ -3097,3 +3097,11 @@ html #action-bar.teren-traka :is(#ab-izmjeri-wrap,#ab-loc-wrap){padding:0!import
 html #action-bar.teren-traka :is(#ab-izmjeri-wrap,#ab-loc-wrap)>button{margin:0!important}
 html:not([data-field-theme=day]) #action-bar.solo-loc #ab-loc{background:rgba(10,18,30,.21)!important;-webkit-backdrop-filter:blur(16px) saturate(1.5);backdrop-filter:blur(16px) saturate(1.5)}
 html:not([data-field-theme=day]) #action-bar.solo-loc #ab-loc{text-shadow:0 0 2px rgba(0,0,0,.95),0 0 3px rgba(0,0,0,.8),0 1px 1px #000}
+
+/* v6.0.3 — preko cijelog ekrana (3D teren, Štampa, GPS kontrole doznake) donja traka MORA nestati.
+   Pravilo "teren-traka:not(..):not(..){display:flex!important}" je specifičnije od običnih
+   body.<stanje> #action-bar pravila, pa ih je tiho gazilo. */
+html body.t3-otvoren #action-bar.teren-traka:not(#x):not(#y),
+html body.stampa-on #action-bar.teren-traka:not(#x):not(#y),
+html body.doz-gps-controls-on #action-bar.teren-traka:not(#x):not(#y),
+html body.t3-otvoren #tab-bar,html body.t3-otvoren #map-ctrl-bar,html body.t3-otvoren #scale-menu,html body.t3-otvoren #pregled-kao-bar{display:none!important}

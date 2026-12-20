@@ -138,6 +138,12 @@ async def main():
         assert not await page.evaluate("document.getElementById('action-bar').classList.contains('solo-loc')"), 'projektant ne smije imati solo-loc'
         ab = await page.evaluate("(()=>{const e=document.getElementById('action-bar');return [getComputedStyle(e).backgroundColor,Math.round(e.getBoundingClientRect().height)]})()")
         assert ab[0] == 'rgba(10, 18, 30, 0.21)' and ab[1] <= 52, ('donja traka', ab)
+        # v6.0.3: preko cijelog ekrana (3D teren, Štampa, GPS kontrole doznake) donja traka mora nestati
+        for k in ['t3-otvoren', 'stampa-on', 'doz-gps-controls-on']:
+            await page.evaluate(f"document.body.classList.add('{k}')")
+            d = await page.evaluate("getComputedStyle(document.getElementById('action-bar')).display")
+            assert d == 'none', ('donja traka ostaje uz ' + k, d)
+            await page.evaluate(f"document.body.classList.remove('{k}')")
         assert not err, err
         await b.close()
 
