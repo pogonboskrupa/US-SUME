@@ -28289,10 +28289,11 @@ function _updFabVisibility() {
     show('ab-pauza',false); show('ab-kraj',  false);
     if (ab) {
       ab.classList.remove('rec-mode', 'paused-mode'); ab.classList.toggle('proj-mode', hasProj && !spdField && !ro);
-      ab.classList.toggle('teren-traka', spdField);
+
       // Samo Lokacija (pregledni nalog): umjesto pune trake plutajuće dugme (v5.8.9).
       const vid = id => { const el = g(id); return !!el && el.style.display !== 'none'; };
       ab.classList.toggle('solo-loc', !vid('brec') && !vid('btragovi') && !vid('ab-izmjeri-wrap'));
+      ab.classList.toggle('teren-traka', !ab.classList.contains('solo-loc'));   // isti izgled pločica za terenski profil i projektanta (v5.9.7)
     }
     try { _abPodnaslovi(); } catch (e) {}
     return;
@@ -28312,7 +28313,7 @@ function _updFabVisibility() {
     if (ico) ico.innerHTML = '<svg class="ic"><use href="#ic-pocni"/></svg>'; if (txt) txt.textContent = 'Nastavi';
     const bPauza = g('ab-pauza');
     if (bPauza) bPauza.classList.add('resuming');
-    if (ab) { ab.classList.remove('rec-mode'); ab.classList.add('paused-mode'); ab.classList.remove('solo-loc'); }
+    if (ab) { ab.classList.remove('rec-mode'); ab.classList.add('paused-mode'); ab.classList.remove('solo-loc', 'teren-traka'); }
   } else if (hasParent) {
     // Na kraku (snima): [↩ Vrati se] [⊕L] [⊕D] [⏸ Pauza] — bez Završi
     show('ab-nazad', true); show('ab-krak-l', true); show('ab-krak-d', true);
@@ -28322,7 +28323,7 @@ function _updFabVisibility() {
     if (ico) ico.innerHTML = '<svg class="ic"><use href="#ic-pauza"/></svg>'; if (txt) txt.textContent = 'Pauza';
     const bPauza = g('ab-pauza');
     if (bPauza) bPauza.classList.remove('resuming');
-    if (ab) { ab.classList.add('rec-mode'); ab.classList.remove('paused-mode', 'solo-loc'); }
+    if (ab) { ab.classList.add('rec-mode'); ab.classList.remove('paused-mode', 'solo-loc', 'teren-traka'); }
   } else {
     // Na glavnoj vlaci (snima): [⊕L] [⊕D] [⏸ Pauza] — bez Završi
     show('ab-nazad', false); show('ab-krak-l', true); show('ab-krak-d', true);
@@ -28332,7 +28333,7 @@ function _updFabVisibility() {
     if (ico) ico.innerHTML = '<svg class="ic"><use href="#ic-pauza"/></svg>'; if (txt) txt.textContent = 'Pauza';
     const bPauza = g('ab-pauza');
     if (bPauza) bPauza.classList.remove('resuming');
-    if (ab) { ab.classList.add('rec-mode'); ab.classList.remove('paused-mode', 'solo-loc'); }
+    if (ab) { ab.classList.add('rec-mode'); ab.classList.remove('paused-mode', 'solo-loc', 'teren-traka'); }
   }
 }
 

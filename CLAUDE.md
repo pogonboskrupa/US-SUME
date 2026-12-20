@@ -5638,3 +5638,8 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 
 ### Terenski profil — tokom snimanja traga nestaju Tragovi/Izmjeri/Lokacija (v5.9.6)
 - U grani `inTrag` `_updFabVisibility` za `isSpdField()` krije i `#ab-loc-wrap` i skida `teren-traka` (CSS te klase je forsirao `display:flex!important` na wrap-ove pa su pločice ostajale). Ostaju Pauza/Završi/Slika/Uredi. Lokacija se ne može otvoriti dok trag snima (na zahtjev); vraća se čim snimanje stane.
+
+### Donja traka projektanta — isti izgled pločica kao terenski profil (v5.9.7)
+- Klasa `teren-traka` sada važi za SVE modove bez snimanja i bez `solo-loc` (terenski profil i projektant): flex pločice sa ikonom u obojenom kvadratu, bez podnaslova. Uz aktivan projekat su četiri pločice (Snimi vlaku `flex:1.5`, Tragovi, Izmjeri, Lokacija); `#brec-nm` je skriven, `⋯` (`#brec-izbor`) je u uglu pločice. **Pazi**: pravilo `display:flex!important` za pločice je uslovljeno `:not([style*="display: none"])`, inače bi prebrisalo inline skrivanje (`show(id,false)`). Klasa se skida u svim modovima snimanja. Test: `tests/js/pregled-kao.test.js` nije dirnut; provjereno snimkom (bez projekta / sa projektom).
+- Prijedlog "staklo" za gornju i donju traku (providnost + blur, donja kao plutajuća kapsula) je samo slika, nije implementirano — čeka odobrenje.
+- Isto pravilo vrijedi i za samu traku: `#action-bar.teren-traka{display:flex!important}` je uslovljeno `:not([style*="display: none"])` — bez toga traka ostaje vidljiva dok se crta poligon/izvještaj (uhvatio `department-report-277`).
