@@ -28259,16 +28259,18 @@ function _updFabVisibility() {
   if (!inRec && inTrag) {
     show('brec', false); show('btrag', false); show('btragovi', false); show('ab-izmjeri-wrap', false);
     show('ab-centar', false);
+    show('ab-loc-wrap', !spdField);   // terenski profil: tokom snimanja traga samo kontrole traga (v5.9.6)
     show('ab-nazad',false); show('ab-krak-l',false); show('ab-krak-d',false);
     show('ab-pauza',false); show('ab-kraj',false);
     show('ab-trag-pauza', true); show('ab-trag-kraj', true); show('ab-trag-foto', true); show('ab-trag-ured', true); _tragFotoBroj();
-    if (ab) { ab.classList.remove('rec-mode', 'paused-mode'); ab.classList.add('trag-mode'); ab.classList.remove('solo-loc'); }
+    if (ab) { ab.classList.remove('rec-mode', 'paused-mode'); ab.classList.add('trag-mode'); ab.classList.remove('solo-loc', 'teren-traka'); }
     return;
   }
 
   if (!inRec) {
     const hasProj = !!_aktivniProjektId;
     const ro = typeof isReadOnly === 'function' && isReadOnly();
+    show('ab-loc-wrap', true);
     if (spdField) {
       show('brec', false);
            show('btragovi', true);   // terenski profili: "Tragovi" otvara panel sa snimanjem + bazom

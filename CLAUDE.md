@@ -5635,3 +5635,6 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 
 ### Donja traka terenskog profila (v5.9.5)
 - `_updFabVisibility` za `isSpdField()`: Tragovi · Izmjeri · Lokacija (dugme Centar je skriveno — centriranje je u modalu Lokacija), klasa `teren-traka` na `#action-bar` daje tri jednake pločice sa ikonom u obojenom kvadratu i bez podnaslova (CSS na kraju `field-design.css`; Lokacija: crveno/žuto/zeleno po stanju GPS-a). U Terenu je skriven red "Bez aktivnog projekta" (`#trn-active-project`).
+
+### Terenski profil — tokom snimanja traga nestaju Tragovi/Izmjeri/Lokacija (v5.9.6)
+- U grani `inTrag` `_updFabVisibility` za `isSpdField()` krije i `#ab-loc-wrap` i skida `teren-traka` (CSS te klase je forsirao `display:flex!important` na wrap-ove pa su pločice ostajale). Ostaju Pauza/Završi/Slika/Uredi. Lokacija se ne može otvoriti dok trag snima (na zahtjev); vraća se čim snimanje stane.
