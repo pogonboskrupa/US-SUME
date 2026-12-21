@@ -3118,5 +3118,6 @@ html[data-field-theme=day] body.tb-skrivena:not(.tb-karta) #tb-x{background:#fff
 html:not([data-field-theme=day]) body:not(.tb-karta) #tab-bar{background:#0f1a2b!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 
 /* v6.0.11: veći kontrast dugmadi na staklu — tamna podloga samo ispod samih dugmadi, traka ostaje providna */
-html:not([data-field-theme=day]) #action-bar.teren-traka button{background:rgba(2,8,16,.34)!important}
-html:not([data-field-theme=day]) #tab-bar .tab-btn:not(.active){background:rgba(2,8,16,.3)}
+/* v6.0.12: dugmad se razaznaju OBRISOM, ne tamnom podlogom — traka ostaje providna */
+html:not([data-field-theme=day]) #action-bar.teren-traka button,html:not([data-field-theme=day]) #tab-bar .tab-btn{background:transparent!important;border:1.5px solid rgba(255,255,255,.55)!important;box-shadow:0 0 0 1px rgba(0,0,0,.45)!important;box-sizing:border-box}
+html:not([data-field-theme=day]) #tab-bar .tab-btn.active{background:#166534!important}

@@ -5691,3 +5691,6 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 
 ### Staklo: još 10 % providnije + veći kontrast dugmadi (v6.0.11)
 - Alfa podloge `.12` → `.108` (browser je zaokružuje na `0.11`), obris slova/ikona jači, rub `.6`; uz to tamna podloga SAMO ispod pojedinačnih dugmadi (`#action-bar.teren-traka button`, `.tab-btn:not(.active)`) pa traka ostaje providna a dugmad se čitaju. Samo web (push samo na `claude/optimistic-archimedes-u9zsot`), bez APK-a. Na telefonu nije gledano.
+
+### Obris umjesto tamne podloge na dugmadima traka (v6.0.12)
+- Tamna podloga ispod dugmadi (v6.0.11) je uklonjena na zahtjev; dugmad (`#action-bar.teren-traka button`, `#tab-bar .tab-btn`) se razaznaju obrisom: `1.5px solid rgba(255,255,255,.55)` + tamni prsten `box-shadow 0 0 0 1px rgba(0,0,0,.45)`; podloga `transparent`, aktivni tab zelen. Redovi na kraju `field-design.css`. Samo web (push samo na `claude/optimistic-archimedes-u9zsot`). Na telefonu nije gledano.
