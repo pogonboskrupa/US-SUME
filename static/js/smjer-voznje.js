@@ -24,7 +24,7 @@
   return out;
  }
  function izracunaj(opt){
-  const {geometry,roads,elev}=opt,maxCells=opt.maxCells||20000,ravnoPct=opt.ravnoPct??3,daleko=opt.daleko||500,margina=opt.margina||1500;
+  const {geometry,roads,elev}=opt,maxCells=opt.maxCells||20000,padDoPct=opt.padDoPct??5,daleko=opt.daleko||500,margina=opt.margina||1500;
   const rings=ravnine(geometry);if(!rings.length)return {error:'Odjel nema poligon.'};
   let minLat=90,maxLat=-90,minLng=180,maxLng=-180;
   for(const r of rings)for(const p of r){if(p[1]<minLat)minLat=p[1];if(p[1]>maxLat)maxLat=p[1];if(p[0]<minLng)minLng=p[0];if(p[0]>maxLng)maxLng=p[0];}
@@ -75,7 +75,7 @@
      if(!n){bezPuta++;continue;}
      const d=Math.max(n.d,s/2),dz=n.p.h-h,g=dz/d;
      dSum+=n.d;dN++;if(n.d>daleko)dalekoN++;
-     const k=Math.abs(g)*100<ravnoPct?'ravno':g>0?'uspon':'pad';
+     const k=g*100>padDoPct?'uspon':'pad';
      br[k]++;zbir[k]+=Math.abs(g)*100;
      cls[j*cols+i]=k==='uspon'?1:k==='pad'?2:3;
     }

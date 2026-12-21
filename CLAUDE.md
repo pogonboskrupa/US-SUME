@@ -5713,3 +5713,6 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 - **Veži — boje**: tirkiz (`.prati`, `vezi-prati`) = sljedeća tačka SIGURNO prati liniju (isti niz kao sidro, zadnja tačka mjerenja je sidro); ružičasto = samo se veže na tačku/liniju i spojnica će biti prava. Prikazuje se i u pregledu prije klika i u prstenu poslije klika (`_msrVeziSlijedi`).
 - **Uzroci "povuče pravu liniju"**: (1) na zajedničkoj granici dva poligona hvatao se DRUGI niz — sad niz sidra ima prednost (`_msrVeziNadji(ll, prefNiz)`); (2) zatvarajuća ivica poligona (zadnja→prva tačka, Leaflet je ne ponavlja) nije bila dostupna ni za vezivanje ni za praćenje — `_msrVeziZatvori` zatvara prsten (WeakMap da identitet niza ostane isti). Prvi klik van KML-a ili na drugi sloj i dalje nema sidro (ružičasto).
 - Na telefonu nije probano. Testovi: `msr-vezi.test.js`, `department-report-277.py`.
+
+### Smjer vožnje — samo dvije boje, ravno je pad (v6.0.17)
+- Na zahtjev: uspon je tek nagib prema putu **iznad 5 %** (`padDoPct`, zadano 5); sve ostalo — nizbrdo, ravno i uzbrdo do 5 % — je **pad**. Klasa "ravno" se više ne pojavljuje (`ravno` ostaje u rezultatu kao 0 radi kompatibilnosti). Karta i traka: svijetla tirkizna `#38d9a9` = uspon, svijetlo plava `#74c0fc` = pad; tekst u traci je taman zbog kontrasta. Na telefonu nije gledano.

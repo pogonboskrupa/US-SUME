@@ -3,7 +3,7 @@
  'use strict';
  const node=id=>document.getElementById(id),SKEY='tvlake_department_report_v1_',MODEL=6,COLORS=['#36856b','#789a39','#c2a036','#cf7532','#b94c4f','#78456e'],ACOLORS=['#3588bd','#39926c','#d88438','#875caa'];
  let owner=null,state={},result=null,draft=null,draftLayer=null,boundary=null,boundaryHalo=null,terrain=null,edges=null,profileLayer=null,worker=null,cancelWorker=null,generation=0,busy=false,lastError='',loaded=null,legend=null,hitRenderer=null,autoTimer=null,autoOnline=null,autoAttempts=0,route=null,routeShown=false,routeLayer=null,routeBusy=false,roadDraft=null,roadDraftLayer=null;
- const RC={1:'#d9480f',2:'#1971c2',3:'#868e96'};
+ const RC={1:'#38d9a9',2:'#74c0fc',3:'#868e96'};
  const uid=()=>typeof sbUser!=='undefined'?sbUser?.id:null,key=()=>SKEY+encodeURIComponent(owner||''),valid=()=>owner&&uid()===owner;
  const toast=s=>showToast(s),number=(n,d=1)=>Number.isFinite(n)?n.toLocaleString('bs',{maximumFractionDigits:d}):'—';
  function save(){if(!valid())return false;try{localStorage.setItem(key(),JSON.stringify(state));return true;}catch(e){toast('Izbor nije sačuvan — provjeri memoriju uređaja');return false;}}
@@ -46,7 +46,7 @@
   min.textContent=state.legendMin?'＋':'−';min.setAttribute('aria-label',state.legendMin?'Proširi legendu':'Minimiziraj legendu');min.setAttribute('aria-expanded',String(!state.legendMin));min.onclick=()=>change('legendMin',!state.legendMin);
   off.textContent='×';off.setAttribute('aria-label','Ugasi legendu');off.onclick=()=>change('legendVisible',false);
   header.append(title,min,off);body.className='dr-legend-body';body.hidden=!!state.legendMin;
-  const rr=routeShown&&route?[{color:RC[1],name:'Uspon (uz stranu)',percent:route.uspon.percent},{color:RC[2],name:'Pad (niz stranu)',percent:route.pad.percent},{color:RC[3],name:'Ravno',percent:route.ravno.percent}]:null;
+  const rr=routeShown&&route?[{color:RC[1],name:'Uspon (uz stranu)',percent:route.uspon.percent},{color:RC[2],name:'Pad (niz stranu, ravno i do 5% uspona)',percent:route.pad.percent}]:null;
   const heading=document.createElement('b');heading.textContent=rr?'Smjer vožnje · '+number(route.ukupnoHa,2)+' ha':state.mode==='aspect'?'Ekspozicija · '+number(result.stats.areaHa,2)+' ha':'Nagib terena (%) · '+number(result.stats.areaHa,2)+' ha';body.append(heading);
   const rows=rr||(state.mode==='aspect'?result.stats.aspect:result.stats.slope);
   for(const row of rows){const line=document.createElement('div'),swatch=document.createElement('i'),name=document.createElement('span'),share=document.createElement('b');swatch.style.background=row.color;name.textContent=row.name;share.textContent=number(row.percent)+'%';line.append(swatch,name,share);body.append(line);}
@@ -168,11 +168,10 @@
  function routeHtml(r){
   const seg=(k,v)=>v.percent>=.5?'<i style="width:'+v.percent.toFixed(2)+'%;background:'+RC[k]+'">'+number(v.percent,0)+'%</i>':'';
   const row=(k,t,v,extra)=>'<div class="dr-route-row"><span><i style="background:'+RC[k]+'"></i>'+t+'</span><b>'+number(v.percent)+'% · '+number(v.ha,2)+' ha</b><small>'+extra+'</small></div>';
-  return '<div class="dr-route-bar" aria-hidden="true">'+seg(1,r.uspon)+seg(2,r.pad)+seg(3,r.ravno)+'</div>'
-   +'<p class="dr-summary"><b>'+number(r.uspon.percent,0)+'% uspon · '+number(r.pad.percent,0)+'% pad</b>'+(r.ravno.percent>=.5?' · '+number(r.ravno.percent,0)+'% ravno':'')+'</p>'
+  return '<div class="dr-route-bar" aria-hidden="true">'+seg(1,r.uspon)+seg(2,r.pad)+'</div>'
+   +'<p class="dr-summary"><b>'+number(r.uspon.percent,0)+'% uspon · '+number(r.pad.percent,0)+'% pad</b>'+'</p>'
    +row(1,'Uspon — uz stranu',r.uspon,'Traktor vuče uzbrdo ka putu'+(r.uspon.n?' · prosječan nagib izvlačenja '+number(r.uspon.prosjekNagib,0)+'%':''))
-   +row(2,'Pad — niz stranu',r.pad,'Traktor vuče nizbrdo ka putu'+(r.pad.n?' · prosječan nagib izvlačenja '+number(r.pad.prosjekNagib,0)+'%':''))
-   +row(3,'Ravno',r.ravno,'Nagib prema putu manji od 3%')
+   +row(2,'Pad — niz stranu',r.pad,'Nizbrdo, ravno i uzbrdo do 5% se računa kao pad'+(r.pad.n?' · prosječan nagib izvlačenja '+number(r.pad.prosjekNagib,0)+'%':''))
    +'<div class="dr-metrics dr-metrics-two"><div><small>Prosječna udaljenost do puta</small><b>'+number(r.prosjekUdaljenost,0)+' m</b></div><div><small>Dalje od '+r.daleko+' m</small><b>'+number(r.dalekoPercent,0)+'%</b></div></div>'
    +(r.bezVisinePercent>=5?'<p class="dr-route-note">⚠ Za '+number(r.bezVisinePercent,0)+'% površine nema DEM visina i nije uračunato.</p>':'')
    +'<p class="dr-route-note">Procjena: svaki dio odjela se veže za najbliži dio puta (zračno, bez prepreka i bez uzimanja u obzir nagiba samog puta). Stvarni pravac izvlačenja zavisi od terena i odluke radnika.</p>';

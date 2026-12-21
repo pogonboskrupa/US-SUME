@@ -21,9 +21,16 @@ t('put po sredini grebena → oko 50/50', () => {
   assert(Math.abs(r.uspon.percent - 50) < 8 && Math.abs(r.pad.percent - 50) < 8, r.uspon.percent + '/' + r.pad.percent);
   assert(Math.abs(r.uspon.percent + r.pad.percent + r.ravno.percent - 100) < 0.5);
 });
-t('ravan teren → sve ravno', () => {
+t('ravan teren → sve pad (ravno se računa kao pad)', () => {
   const r = izracunaj({ geometry: poly, roads: [putUz(lng0 - 0.0004)], elev: () => 500 });
-  assert(r.ravno.percent > 99);
+  assert(r.pad.percent > 99 && r.ravno.percent === 0 && r.uspon.percent === 0);
+});
+t('uspon tek iznad 5%: blag uspon (3%) je pad, strm (10%) je uspon', () => {
+  const put = putUz(lng0 - 0.0004);
+  const blag = izracunaj({ geometry: poly, roads: [put], elev: (la, lo) => 500 - 0.03 * 111320 * Math.abs(lo - (lng0 - 0.0004)) * Math.cos(la * Math.PI / 180) });
+  const strm = izracunaj({ geometry: poly, roads: [put], elev: (la, lo) => 500 - 0.10 * 111320 * Math.abs(lo - (lng0 - 0.0004)) * Math.cos(la * Math.PI / 180) });
+  assert(blag.uspon.percent < 5, 'blag ' + blag.uspon.percent);
+  assert(strm.uspon.percent > 90, 'strm ' + strm.uspon.percent);
 });
 t('bez puta → greška', () => {
   assert(izracunaj({ geometry: poly, roads: [], elev: elevIstok }).error);
