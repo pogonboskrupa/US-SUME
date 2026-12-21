@@ -122,10 +122,10 @@ async def main():
         await page.evaluate("document.getElementById('menu-dropdown').style.display='block'; switchTab('teren'); closeMenuDropdown()")
         await page.wait_for_timeout(150)
         assert not (await bb(page, '#tab-bar'))['vis'], 'iz Menija traka nije sakrivena'
-        assert (await bb(page, '#tb-handle'))['vis'], 'nema jezička'
-        await page.click('#tb-handle')
+        assert (await bb(page, '#tb-x'))['vis'], 'nema jezička'
+        await page.click('#tb-x')
         await page.wait_for_timeout(150)
-        assert (await bb(page, '#tab-bar'))['vis'], 'jezičak nije vratio traku'
+        assert await page.evaluate("_activeTab") == 'karta', 'X nije vratio na kartu'
         await page.evaluate("switchTab('karta')")
         await page.wait_for_timeout(150)
         await page.evaluate("switchTab('karta')")

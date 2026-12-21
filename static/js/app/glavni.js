@@ -28366,7 +28366,7 @@ function _abPodnaslovi() {
 // stvarnu visinu (mijenja se sa labelama i safe-area), a body.ab-on sakriva
 // dugmad u traci koja #action-bar već ima.
 // Gornja traka s tabovima i traka koordinata se na Karti mogu sakriti (v5.8.9, v6.0.2 dugme #tb-btn): više mjesta za kartu.
-// Na Karti se izbor pamti; van Karte se traka sama sakrije samo pri otvaranju panela iz Menija (v6.0.7), vraća je jezičak #tb-handle.
+// Na Karti se izbor pamti; van Karte se traka sama sakrije samo pri otvaranju panela iz Menija (v6.0.7), vraća je crveni X #tb-x (nazad na Kartu).
 function _tbSkrivenaPostavka() { try { return localStorage.getItem('tvlake_tabbar_skrivena') === '1'; } catch (e) { return false; } }
 function _tbSync() {
   const b = document.body; if (!b) return;

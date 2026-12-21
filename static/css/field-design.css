@@ -3110,8 +3110,9 @@ html body.t3-otvoren #tab-bar,html body.t3-otvoren #map-ctrl-bar,html body.t3-ot
    Traka ima backdrop-filter pa je ona okvir za fixed potomke — 100% je njena visina. */
 html #action-bar.teren-traka:not(.solo-loc) #ab-loc-popup,html #action-bar.teren-traka:not(.solo-loc) #ab-izmjeri-menu{bottom:calc(100% + 5px)}
 
-/* v6.0.6: sakrivena gornja traka vrijedi na SVIM tabovima (bilo samo na Karti); vraća je jezičak #tb-handle (na Karti dugme #tb-btn). */
-#tb-handle{display:none}
-html body.tb-skrivena:not(.tb-karta) #tb-handle{display:flex;position:fixed;top:0;left:50%;transform:translateX(-50%);z-index:3500;width:64px;height:22px;align-items:center;justify-content:center;padding:0;border-radius:0 0 12px 12px;background:rgba(10,18,30,.72);border:1px solid rgba(255,255,255,.3);border-top:0;color:#e2e8f0;cursor:pointer}
-html body.tb-skrivena:not(.tb-karta) #tb-handle .ic{width:18px;height:18px;margin:0;transform:rotate(180deg);stroke-width:2.8}
-html[data-field-theme=day] body.tb-skrivena:not(.tb-karta) #tb-handle{background:#fff;color:#102033;border-color:#64748b}
+/* v6.0.8: van Karte sakrivena traka se zatvara crvenim X (vodi na Kartu); traka van Karte je puna (bez stakla) da se ne preklapa sa tamnom podlogom panela. */
+#tb-x{display:none}
+html body.tb-skrivena:not(.tb-karta) #tb-x{display:flex;position:fixed;top:8px;right:8px;z-index:3500;width:40px;height:40px;align-items:center;justify-content:center;padding:0;border-radius:12px;background:#1e293b;border:1px solid rgba(248,113,113,.7);cursor:pointer}
+html body.tb-skrivena:not(.tb-karta) #tb-x .ic{width:22px;height:22px;margin:0}
+html[data-field-theme=day] body.tb-skrivena:not(.tb-karta) #tb-x{background:#fff;border-color:#b91c1c}
+html:not([data-field-theme=day]) body:not(.tb-karta) #tab-bar{background:#0f1a2b!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}

@@ -4558,7 +4558,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 <link rel="stylesheet" href="static/css/spd-profile.css">
 </head>
 <body>
-<button id="tb-handle" onclick="_tbToggle()" title="Prikaži gornju traku" aria-label="Prikaži gornju traku"><svg class="ic" viewBox="0 0 24 24"><polyline points="6 15 12 9 18 15"/></svg></button>
+<button id="tb-x" onclick="switchTab('karta')" title="Zatvori — nazad na kartu" aria-label="Zatvori i vrati se na kartu"><svg class="ic" viewBox="0 0 24 24"><use href="#ic-zatvori"/></svg></button>
 
 <!-- ═══ SVG SPRITE — ikonice dugmadi ═══════════════════════════════════════
      Zamjena za emoji na dugmadima: emoji se na svakom OEM-u/verziji Androida
@@ -5925,7 +5925,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.0.7';
+const APP_VER = 'v6.0.8';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
