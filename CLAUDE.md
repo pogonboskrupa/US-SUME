@@ -5719,3 +5719,8 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 
 ### Izmjeri — zadana boja svijetlo tirkizna (v6.0.18)
 - `_msrColor` zadano `#5eead4` (bilo `#fbbf24`), i rezerva pri učitavanju mjerenja bez boje. Već sačuvana mjerenja zadržavaju svoju boju; korisnikov izbor boje i dalje pobjeđuje. Na telefonu nije gledano.
+
+### Obojena dugmad, UKLJ/ISKLJ prekidači, zlatna slova gornje trake (v6.0.19)
+- Na zahtjev (noćna tema, kraj `field-design.css`): **Snimi trag** narandžasta (dok snima crvena), **Slika** plava, **Tačka** ljubičasta; u traci snimanja "Slikaj" i u Tragovima "Uslikaj" plavi. **Prekidači** (Šumski mod, Kompas, Radijus, Explorer, Prati me, Centriraj): uključeno = zelena ispuna + puni okvir + mali prekidač/tačka zelena, isključeno = tamna ispuna + isprekidan okvir + siva oznaka. **Slova gornje trake** (Meni, Karta…) svijetlo zlatna `#f6dc8a` (aktivni `#fff1b8`).
+- **Zamka**: popup `#ab-loc-popup` je DIJETE `#action-bar.teren-traka`, pa pravila za dugmad trake (`!important`, staklo, bijela slova) gaze i njegova dugmad — boje popupa moraju imati selektor `#action-bar.teren-traka #ab-loc-popup …` sa `!important`. Boje su pune (bez gradijenta): kontrast-provjera dnevnog moda ne računa gradijent. Dnevna tema ne dobija zlatna slova (kontrast), samo prekidače.
+- Test: `tests/js/boje-dugmad-619.test.js` (struktura), `day-all-panels-275`/`day-layout-274` (kontrast). Izgled popupa nije viđen na snimku (popup se u harnessu ne iscrtava) — provjereno samo izračunatim stilovima; na telefonu nije gledano.
