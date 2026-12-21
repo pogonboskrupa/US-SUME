@@ -5682,3 +5682,6 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 ### Crveni X umjesto jezička; traka van Karte bez stakla (v6.0.8)
 - Jezičak `#tb-handle` je zamijenjen crvenim X-om `#tb-x` (gore desno, 40 px, vidljiv samo kad je traka sakrivena van Karte): vodi na Kartu (`switchTab('karta')`). Traka se tako ne vraća van Karte nego se iz panela izlazi na kartu, gdje je dugme `#tb-btn`.
 - Van Karte (`body:not(.tb-karta)`) `#tab-bar` je puna tamna (`#0f1a2b`, bez blura): providno staklo se preklapalo sa tamnom podlogom panela. Staklo ostaje samo preko karte. Uzrok preklapanja nije potvrđen screenshotom — ako je na drugom mjestu (npr. Meni, prozori), poslati snimak. Na telefonu nije gledano.
+
+### Staklo 20 % providnije (v6.0.9)
+- Podloga staklenih traka i dugmadi na karti u noćnoj temi `rgba(10,18,30,.15)` → `.12` (tri mjesta na kraju `field-design.css`); dnevna tema nepromijenjena. Na telefonu nije gledano.
