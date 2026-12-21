@@ -5688,3 +5688,6 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 
 ### Staklo: blur 16 px → 2 px (v6.0.10)
 - Providnost se nije vidjela jer je `blur(16px) saturate(1.5)` zamutio kartu ispod do neprepoznatljivosti, pa je svaka alfa izgledala isto. Sada `blur(2px)` na trakama/dugmadima (noćna tema, kraj `field-design.css`); alfa ostaje `.12`. Samo web, bez APK-a.
+
+### Staklo: još 10 % providnije + veći kontrast dugmadi (v6.0.11)
+- Alfa podloge `.12` → `.108` (browser je zaokružuje na `0.11`), obris slova/ikona jači, rub `.6`; uz to tamna podloga SAMO ispod pojedinačnih dugmadi (`#action-bar.teren-traka button`, `.tab-btn:not(.active)`) pa traka ostaje providna a dugmad se čitaju. Samo web (push samo na `claude/optimistic-archimedes-u9zsot`), bez APK-a. Na telefonu nije gledano.

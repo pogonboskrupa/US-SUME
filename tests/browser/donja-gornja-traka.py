@@ -86,7 +86,7 @@ async def main():
         # v6.0.2: ista staklena podloga na svim kontrolama nad kartom, trake ~15 % niže
         st3 = await page.evaluate("(()=>{const o={};for(const s of ['#tab-bar','#nv-badge','#ab-loc','#map-zoom-btns','#layer-switch-btn','#tb-btn'])o[s]=[getComputedStyle(document.querySelector(s)).backgroundColor,Math.round(document.querySelector(s).getBoundingClientRect().height)];return o})()")
         for k, v in st3.items():
-            assert v[0] == 'rgba(10, 18, 30, 0.12)', (k, v)
+            assert v[0] == 'rgba(10, 18, 30, 0.11)', (k, v)
         assert st3['#tab-bar'][1] <= 51 and st3['#nv-badge'][1] <= 30, st3
         async def drzi(sel, ms=750):
             b_ = await bb(page, sel)
@@ -149,7 +149,7 @@ async def main():
         b, page, err = await pokreni(p, False)
         assert not await page.evaluate("document.getElementById('action-bar').classList.contains('solo-loc')"), 'projektant ne smije imati solo-loc'
         ab = await page.evaluate("(()=>{const e=document.getElementById('action-bar');return [getComputedStyle(e).backgroundColor,Math.round(e.getBoundingClientRect().height)]})()")
-        assert ab[0] == 'rgba(10, 18, 30, 0.12)' and ab[1] <= 52, ('donja traka', ab)
+        assert ab[0] == 'rgba(10, 18, 30, 0.11)' and ab[1] <= 52, ('donja traka', ab)
         # v6.0.3: preko cijelog ekrana (3D teren, Štampa, GPS kontrole doznake) donja traka mora nestati
         for k in ['t3-otvoren', 'stampa-on', 'doz-gps-controls-on']:
             await page.evaluate(f"document.body.classList.add('{k}')")
