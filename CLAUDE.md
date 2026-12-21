@@ -5716,3 +5716,6 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 
 ### Smjer vožnje — samo dvije boje, ravno je pad (v6.0.17)
 - Na zahtjev: uspon je tek nagib prema putu **iznad 5 %** (`padDoPct`, zadano 5); sve ostalo — nizbrdo, ravno i uzbrdo do 5 % — je **pad**. Klasa "ravno" se više ne pojavljuje (`ravno` ostaje u rezultatu kao 0 radi kompatibilnosti). Karta i traka: svijetla tirkizna `#38d9a9` = uspon, svijetlo plava `#74c0fc` = pad; tekst u traci je taman zbog kontrasta. Na telefonu nije gledano.
+
+### Izmjeri — zadana boja svijetlo tirkizna (v6.0.18)
+- `_msrColor` zadano `#5eead4` (bilo `#fbbf24`), i rezerva pri učitavanju mjerenja bez boje. Već sačuvana mjerenja zadržavaju svoju boju; korisnikov izbor boje i dalje pobjeđuje. Na telefonu nije gledano.

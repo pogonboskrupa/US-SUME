@@ -28590,7 +28590,7 @@ let _msrPts   = [];
 let _msrLayer = null;
 let _msrSavedLayer = null;
 let _msrElevCache = {};
-let _msrColor = '#fbbf24';
+let _msrColor = '#5eead4';
 let _msrMode  = 'dist'; // 'dist' | 'area' | 'nagib'
 
 function _msrSetMode(m) {
@@ -30018,7 +30018,7 @@ function _msrRegZoom(id) {
   // Učitaj mjerenje u aktivno stanje
   if (!_msrLayer) _msrLayer = L.layerGroup().addTo(map);
   _msrPts   = m.pts.map(p => ({...p}));
-  _msrColor = m.color || '#fbbf24';
+  _msrColor = m.color || '#5eead4';
   _msrMode  = m.mode  || 'dist';
   _msrSetMode(_msrMode);
   _msrRedraw();
