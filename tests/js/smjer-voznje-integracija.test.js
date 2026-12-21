@@ -1,0 +1,11 @@
+const assert = require('assert'); const fs = require('fs');
+const { izvor } = require('./_izvor');
+const h = izvor(), d = fs.readFileSync('static/js/department-report.js', 'utf8');
+const sw = fs.readFileSync('sw.js', 'utf8'), m = fs.readFileSync('android/assets-manifest.json', 'utf8');
+assert(/id="dr-tab-route"/.test(h) && /id="dr-panel-route"/.test(h));
+for (const id of ['dr-road-src', 'dr-road-clear', 'dr-road-info', 'dr-route-calc', 'dr-route-result', 'dr-route-map', 'dr-road-toolbar', 'dr-road-count', 'dr-road-hint', 'dr-road-save']) assert(h.includes('id="' + id + '"'), id);
+assert(h.indexOf('smjer-voznje.js') < h.indexOf('department-report.js"'), 'redoslijed skripti');
+assert(sw.includes('smjer-voznje.js') && m.includes('smjer-voznje.js'));
+assert(d.includes("const tabs=['overview','slope','aspect','route']"));
+for (const f of ['drawRoad', 'finishRoad', 'routeCalc', 'routeView', 'roadSrc', 'clearRoads']) assert(new RegExp('root.DepartmentReport=\\{[^}]*\\b' + f + '\\b').test(d), f);
+console.log('ok');

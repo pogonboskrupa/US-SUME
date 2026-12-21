@@ -18,7 +18,7 @@ def fn(name):
    if d==0:break
   k+=1
  return source[i:k+1]
-names=['promijeniPin','_nalogInicijali','_nalogEl','_nalogPoruka','_nalogOffline','nalogOtvori','nalogZatvori','nalogPinPrikazi','nalogSacuvajIme','nalogSacuvajPin','urediImePrezime','_menuIdentityRender','closeMenuDropdown','_nalogPripadnostPripremi','nalogSacuvajPripadnost','_jeTerenski','_pripSumarije','_pripadnostOpcije','_pripadnostGreska','_escHtml','_nalogRmPripremi','nalogSacuvajRadnoMjesto','_rmSvi','_rmLista','_rmNaziv','_rmOpcije','_rmListaUcitaj','_rmGreska']
+names=['promijeniPin','_nalogInicijali','_menuRacunBroj','_menuSekKljuc','_menuSekSklopljena','_menuSekPostavi','_menuSekPrimijeni','_menuSek','_menuSekRacun','_menuNorm','_menuTrazi','_nalogEl','_nalogPoruka','_nalogOffline','nalogOtvori','nalogZatvori','nalogPinPrikazi','nalogSacuvajIme','nalogSacuvajPin','urediImePrezime','_menuIdentityRender','closeMenuDropdown','_nalogPripadnostPripremi','nalogSacuvajPripadnost','_jeTerenski','_pripSumarije','_pripadnostOpcije','_pripadnostGreska','_escHtml','_nalogRmPripremi','nalogSacuvajRadnoMjesto','_rmSvi','_rmLista','_rmNaziv','_rmOpcije','_rmListaUcitaj','_rmGreska']
 esc=re.search(r"document\.addEventListener\('keydown', e => \{ if \(e\.key === 'Escape' && _nalogEl.*?\}\);",source)[0]
 js='''let sbUser={id:'U1'},sbProfile={id:'U1',ime:'Emina',prezime:'Projektant',sumarija:'Bos.Krupa'},APP_VER='v-test',calls=[];
 const showToast=t=>calls.push(t),SpdProfile={sync(){}},isVodeci=()=>false,isSpdField=()=>false,_OL={save(){},PROFILE:'p'},_SAVED_USER_KEY='k',_loadSavedUser=()=>null,_primijeniUlogeUI=()=>{},_withTimeout=(p)=>p,_offCredSpremi=async()=>{};

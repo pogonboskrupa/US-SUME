@@ -973,8 +973,8 @@ html #granice-list :is(.gl-group-name,.gl-group-meta,.gl-fold-arrow){color:var(-
 html #granice-list .gl-group-meta{color:var(--field-muted);}
 .le-fields input::placeholder,.le-fields textarea::placeholder{color:var(--field-muted);opacity:1;}
 /* Izvještaj odjela: pregledna analiza nezavisna od aktivnog projekta. */
-.dr-modal{position:fixed;inset:0;z-index:11000;background:#0007;display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;color:var(--field-ink);font:14px/1.5 system-ui;}.dr-modal[hidden],#dr-result[hidden],#dr-cancel-calc[hidden],#dr-draw-toolbar[hidden]{display:none!important;}.dr-sheet{width:min(100%,620px);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;background:var(--field-card);border:1px solid var(--field-border);border-radius:18px;overflow:hidden;}.dr-sheet>header{display:flex;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid var(--field-border);gap:12px;}.dr-sheet h2{font-size:20px;margin:0;}.dr-sheet header small{font-size:10px;letter-spacing:1px;color:var(--field-muted);}.dr-body{padding:16px;overflow:auto;}.dr-name{display:grid;gap:6px;font-size:12px;font-weight:600;}.dr-modal input[type=text],.dr-modal select{width:100%;box-sizing:border-box;padding:10px;min-height:44px;font:16px system-ui;color:var(--field-ink);background:var(--field-bg);border:1px solid var(--field-border);border-radius:10px;}.dr-modal input::placeholder{color:var(--field-muted);opacity:1;}.dr-modal button,#dr-draw-toolbar button{min-height:44px;min-width:44px;padding:10px;border:1px solid var(--field-border);border-radius:10px;background:var(--field-bg);color:var(--field-ink);font:600 12px system-ui;cursor:pointer;}.dr-modal button:disabled{cursor:default;color:var(--field-muted);}.dr-choose{display:flex;gap:8px;margin:12px 0;}.dr-choose>button{flex:1;}.dr-modal button.dr-primary{background:#1e40af;color:white;border-color:#1e40af;}.dr-modal button.dr-danger{color:#fca5a5;width:100%;margin-top:16px;}.dr-modal p{font-size:12px;color:var(--field-muted);line-height:1.6;overflow-wrap:anywhere;}.dr-modal h3{margin:18px 0 10px;font-size:15px;}.dr-legacy{border-bottom:1px solid var(--field-border);}.dr-legacy summary{cursor:pointer;padding:12px 0;color:var(--field-muted);font-size:12px;}.dr-legacy>button{width:100%;margin:0 0 12px;}.dr-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}.dr-metrics>div{background:var(--field-bg);border:1px solid var(--field-border);padding:10px 8px;border-radius:10px;}.dr-metrics small{display:block;font-size:11px;color:var(--field-muted);}.dr-metrics b{font-size:18px;}.dr-stat-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:10px 0;border-bottom:1px solid var(--field-border);}.dr-stat-row>span{display:flex;align-items:center;gap:8px;font-size:13px;}.dr-stat-row i{width:12px;height:12px;flex-shrink:0;border:1px solid var(--field-border);border-radius:4px;}.dr-stat-row>div{text-align:right;}.dr-stat-row small{display:block;font-size:10px;color:var(--field-muted);}.dr-stat-row progress{grid-column:1/-1;width:100%;height:6px;accent-color:var(--dr-color);border:0;border-radius:4px;overflow:hidden;}.dr-stat-row progress::-webkit-progress-bar{background:var(--field-bg);}.dr-stat-row progress::-webkit-progress-value{background:var(--dr-color);}.dr-map-options{border-top:1px solid var(--field-border);margin-top:16px;}.dr-map-options label{display:flex;align-items:center;gap:10px;margin:10px 0;min-height:44px;font-size:12px;}.dr-map-options select{flex:1;width:auto;}.dr-map-options input[type=checkbox]{width:22px;height:22px;accent-color:#2563eb;}
-#dr-draw-toolbar{position:fixed;z-index:12000;bottom:calc(76px + env(safe-area-inset-bottom));left:12px;right:12px;max-width:600px;margin:auto;padding:12px;background:var(--field-card);color:var(--field-ink);border:1px solid var(--field-border);border-radius:14px;font:13px/1.5 system-ui;}#dr-draw-toolbar>span{display:block;font-size:11px;color:var(--field-muted);}#dr-draw-toolbar>div{display:flex;gap:6px;margin-top:8px;}#dr-draw-toolbar button{flex:1;}html[data-field-theme=day] .dr-modal button.dr-danger{color:#991b1b;}.dr-modal :is(button,input,select,summary):focus-visible,#dr-draw-toolbar button:focus-visible{outline:3px solid #3b82f6;outline-offset:2px;}
+.dr-modal{position:fixed;inset:0;z-index:11000;background:#0007;display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box;color:var(--field-ink);font:14px/1.5 system-ui;}.dr-modal[hidden],#dr-result[hidden],#dr-cancel-calc[hidden],#dr-draw-toolbar[hidden],#dr-road-toolbar[hidden]{display:none!important;}.dr-sheet{width:min(100%,620px);max-height:calc(100dvh - 24px);display:flex;flex-direction:column;background:var(--field-card);border:1px solid var(--field-border);border-radius:18px;overflow:hidden;}.dr-sheet>header{display:flex;align-items:center;justify-content:space-between;padding:16px;border-bottom:1px solid var(--field-border);gap:12px;}.dr-sheet h2{font-size:20px;margin:0;}.dr-sheet header small{font-size:10px;letter-spacing:1px;color:var(--field-muted);}.dr-body{padding:16px;overflow:auto;}.dr-name{display:grid;gap:6px;font-size:12px;font-weight:600;}.dr-modal input[type=text],.dr-modal select{width:100%;box-sizing:border-box;padding:10px;min-height:44px;font:16px system-ui;color:var(--field-ink);background:var(--field-bg);border:1px solid var(--field-border);border-radius:10px;}.dr-modal input::placeholder{color:var(--field-muted);opacity:1;}.dr-modal button,#dr-draw-toolbar button,#dr-road-toolbar button{min-height:44px;min-width:44px;padding:10px;border:1px solid var(--field-border);border-radius:10px;background:var(--field-bg);color:var(--field-ink);font:600 12px system-ui;cursor:pointer;}.dr-modal button:disabled{cursor:default;color:var(--field-muted);}.dr-choose{display:flex;gap:8px;margin:12px 0;}.dr-choose>button{flex:1;}.dr-modal button.dr-primary{background:#1e40af;color:white;border-color:#1e40af;}.dr-modal button.dr-danger{color:#fca5a5;width:100%;margin-top:16px;}.dr-modal p{font-size:12px;color:var(--field-muted);line-height:1.6;overflow-wrap:anywhere;}.dr-modal h3{margin:18px 0 10px;font-size:15px;}.dr-legacy{border-bottom:1px solid var(--field-border);}.dr-legacy summary{cursor:pointer;padding:12px 0;color:var(--field-muted);font-size:12px;}.dr-legacy>button{width:100%;margin:0 0 12px;}.dr-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;}.dr-metrics>div{background:var(--field-bg);border:1px solid var(--field-border);padding:10px 8px;border-radius:10px;}.dr-metrics small{display:block;font-size:11px;color:var(--field-muted);}.dr-metrics b{font-size:18px;}.dr-stat-row{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 12px;padding:10px 0;border-bottom:1px solid var(--field-border);}.dr-stat-row>span{display:flex;align-items:center;gap:8px;font-size:13px;}.dr-stat-row i{width:12px;height:12px;flex-shrink:0;border:1px solid var(--field-border);border-radius:4px;}.dr-stat-row>div{text-align:right;}.dr-stat-row small{display:block;font-size:10px;color:var(--field-muted);}.dr-stat-row progress{grid-column:1/-1;width:100%;height:6px;accent-color:var(--dr-color);border:0;border-radius:4px;overflow:hidden;}.dr-stat-row progress::-webkit-progress-bar{background:var(--field-bg);}.dr-stat-row progress::-webkit-progress-value{background:var(--dr-color);}.dr-map-options{border-top:1px solid var(--field-border);margin-top:16px;}.dr-map-options label{display:flex;align-items:center;gap:10px;margin:10px 0;min-height:44px;font-size:12px;}.dr-map-options select{flex:1;width:auto;}.dr-map-options input[type=checkbox]{width:22px;height:22px;accent-color:#2563eb;}
+#dr-draw-toolbar,#dr-road-toolbar{position:fixed;z-index:12000;bottom:calc(76px + env(safe-area-inset-bottom));left:12px;right:12px;max-width:600px;margin:auto;padding:12px;background:var(--field-card);color:var(--field-ink);border:1px solid var(--field-border);border-radius:14px;font:13px/1.5 system-ui;}#dr-draw-toolbar>span,#dr-road-toolbar>span{display:block;font-size:11px;color:var(--field-muted);}#dr-draw-toolbar>div,#dr-road-toolbar>div{display:flex;gap:6px;margin-top:8px;}#dr-draw-toolbar button,#dr-road-toolbar button{flex:1;}html[data-field-theme=day] .dr-modal button.dr-danger{color:#991b1b;}.dr-modal :is(button,input,select,summary):focus-visible,#dr-draw-toolbar button:focus-visible,#dr-road-toolbar button:focus-visible{outline:3px solid #3b82f6;outline-offset:2px;}
 @media(max-width:359px){.dr-modal{padding:6px;}.dr-sheet{max-height:calc(100dvh - 12px);}.dr-body,.dr-sheet>header{padding:12px;}.dr-metrics b{font-size:16px;}}
 .boundary-only-option{display:flex;align-items:center;gap:12px;margin:12px 0;padding:12px;border:1px solid var(--field-border);border-radius:12px;background:var(--field-bg);color:var(--field-ink);font:13px/1.5 system-ui;cursor:pointer;}.boundary-only-option input{width:22px;height:22px;flex-shrink:0;accent-color:#2563eb;}.boundary-only-option span{min-width:0;}.boundary-only-option b,.boundary-only-option small{display:block;}.boundary-only-option small{font-size:11px;color:var(--field-muted);}
 .dr-current{display:grid;gap:4px;padding:14px;border:1px solid var(--field-border);border-left:3px solid #3b82f6;border-radius:12px;background:var(--field-bg);}.dr-current small{font-size:10px;letter-spacing:1px;color:var(--field-muted);}.dr-current b{font-size:14px;}.dr-current span{font-size:11px;color:var(--field-muted);}.dr-modal button.dr-danger{background:#572529;border-color:#ba595f;color:#ffe4e6;min-height:48px;}.dr-map-options{padding:0 12px 8px;border:1px solid var(--field-border);border-radius:12px;background:var(--field-bg);}
@@ -1007,7 +1007,7 @@ html[data-field-theme=day] .dr-modal button.dr-danger{background:#fff0f0;border-
 #department-report .dr-actions{display:flex;gap:8px;margin:8px 0 12px}
 #department-report .dr-actions>button{flex:1}
 @keyframes drPulse{50%{transform:scale(.88);opacity:.65}}
-#department-report .dr-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;position:sticky;top:0;z-index:1;padding:5px;border:1px solid var(--field-border);border-radius:12px;background:var(--field-bg)}
+#department-report .dr-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;position:sticky;top:0;z-index:1;padding:5px;border:1px solid var(--field-border);border-radius:12px;background:var(--field-bg)}
 #department-report .dr-tabs>button{border-color:transparent;background:transparent;padding:10px 4px;font-size:12px;min-width:0}
 #department-report .dr-tabs>button[aria-selected=true]{background:#1e40af;border-color:#1e40af;color:#fff;box-shadow:0 2px 5px #0002}
 #department-report .dr-tab-panel{padding:4px 0 0;outline-offset:-3px}
@@ -1241,7 +1241,7 @@ html #ls-basemap-grid .layer-opt .lopt-sub {font-size:10px;line-height:1.3;}
 #department-report .dr-kpis b small{display:inline;font-size:12px;font-weight:600}
 @media(max-width:420px){#department-report .dr-analysis-state>#dr-view{grid-column:2/-1;justify-self:start}}
 @media(max-width:359px){#department-report .dr-kpis{grid-template-columns:repeat(2,minmax(0,1fr))}#department-report .dr-kpis>div:last-child{grid-column:1/-1}}
-#dr-draw-toolbar #dr-draw-save{flex:1.6;font-weight:800;background:#16a34a;color:#fff;border-color:#15803d;min-height:44px;}#dr-draw-toolbar #dr-draw-save:disabled{opacity:.45;}
+#dr-road-toolbar #dr-road-save,#dr-draw-toolbar #dr-draw-save{flex:1.6;font-weight:800;background:#16a34a;color:#fff;border-color:#15803d;min-height:44px;}#dr-road-toolbar #dr-road-save:disabled,#dr-draw-toolbar #dr-draw-save:disabled{opacity:.45;}
 
 /* Dijeljenje kretanja (prozor, baner za izabranog primaoca, prečica u popupu lokacije) */
 #share-sheet .shr-row{display:flex;align-items:center;gap:10px;min-height:46px;padding:4px 6px;border-bottom:1px solid #1e293b;color:#e2e8f0;font-size:14px;}
@@ -2178,7 +2178,7 @@ html[data-field-theme=day] .inst-mem-row>button{color:#b91c1c;border-color:#fca5
  linear-gradient(28deg,#6f7d4a 0 30%,#4d6a39 30% 55%,#8a8a5c 55% 72%,#3f5c33 72%)}
 
 /* Explorer 3D: nagib kamere i okret prstima */
-#explorer-top>#ex-tilt{font:700 12px system-ui}
+#explorer-top>#ex-tilt,#explorer-top>#ex-vert{font:700 12px system-ui}
 #explorer-top>button.ex-yaw{border-color:#fbbf24;color:#fbbf24}
 html[data-field-theme=day] #explorer-top>button.ex-yaw{border-color:#b45309;color:#b45309}
 
@@ -2325,24 +2325,909 @@ html[data-field-theme=day] #por-pop-box .por-pop-x{color:#b91c1c;border-color:#f
 /* Izmjeri — desktop: gumica do kursora i popis označenih pozicija (v5.2.2) */
 .msr-gum-tip{background:#0f172a;color:#fde68a;border:1px solid #fbbf24;font:600 12px/1.2 system-ui,sans-serif;padding:3px 7px;box-shadow:0 2px 6px rgba(0,0,0,.5);pointer-events:none}
 .msr-gum-tip:before{display:none}
-.msr-poz{display:none!important;margin-top:8px;border-top:1px solid #1e293b;padding-top:6px}
+
+
+/* Izmjera mišem (v5.2.4): nišan u centru i dugme "Dodaj tačku" nisu potrebni; klik na kartu dodaje poziciju */
+body.msr-mis #map-center-dot,
+body.msr-mis #btn-msr-add,
+body.msr-mis #msr-draw-row { display:none !important; }
+
+/* Izmjeri — panel (v5.2.5): boja po načinu, redovi samo za taj način, prečice uz miš, panel ispod gornje trake */
+#mjtrg-sec-msr[data-mode=dist]{--msr-ak:#4ade80}
+#mjtrg-sec-msr[data-mode=area]{--msr-ak:#a78bfa}
+#mjtrg-sec-msr[data-mode=nagib]{--msr-ak:#fb923c}
+#mjtrg-panel .msr-modes button.on{box-shadow:inset 0 -3px 0 var(--msr-ak,#4ade80),0 1px 3px rgba(0,0,0,.4)}
+#mjtrg-panel .msr-res-val{color:var(--msr-ak,#4ade80)}
+#mjtrg-sec-msr[data-mode=area] .msr-det-row:has([data-lbl=up]),
+#mjtrg-sec-msr[data-mode=area] .msr-det-row:has([data-lbl=down]){display:none}
+/* površina: vrijednost je već u glavnom rezultatu (ha) i sažetku (m²) — detalji se ne ponavljaju */
+#mjtrg-sec-msr[data-mode=area] #msr-total-box{display:none!important}
+.msr-keys{display:none;grid-template-columns:1fr 1fr;gap:5px 8px;margin:0 2px 8px;font-size:11.5px;color:#94a3b8}
+.msr-keys span{white-space:nowrap}
+.msr-keys kbd{font:700 11px/1 system-ui,sans-serif;background:#0b1220;border:1px solid #334155;border-bottom-width:2px;border-radius:5px;padding:2px 6px;color:#e2e8f0;margin-right:4px;display:inline-block;min-width:34px;text-align:center}
+@media (hover:hover) and (pointer:fine){.msr-keys{display:grid}}
+@media (min-width:581px){#mjtrg-panel{top:59px}}
+html[data-field-theme=day] .msr-keys{color:#475569}
+html[data-field-theme=day] .msr-keys kbd{background:#fff;border-color:#cbd5e1;color:#0f172a}
 @media (hover:hover) and (pointer:fine){
-  .msr-poz{display:block!important}
-  .msr-poz[style*="display: none"]{display:none!important}
+  #mjtrg-panel #btn-msr-add,#mjtrg-panel #msr-draw-row{display:none!important}
+  body:not(.msr-mis) .msr-keys{display:none}
 }
-.msr-poz>summary{cursor:pointer;font-size:12px;font-weight:700;color:#cbd5e1;display:flex;align-items:center;gap:6px;list-style:none}
-.msr-poz>summary::-webkit-details-marker{display:none}
-.msr-poz>summary .msr-poz-k{margin-left:auto}
-#msr-poz-list{display:flex;flex-direction:column;gap:3px;margin-top:6px;max-height:34vh;overflow-y:auto}
-.msr-poz-r{display:flex;gap:4px;align-items:stretch}
-.msr-poz-b{flex:1;min-width:0;display:grid;grid-template-columns:20px 1fr;grid-template-areas:"n k" "n s";gap:0 6px;text-align:left;background:#0f172a;border:1px solid #1e3a5f;border-radius:7px;padding:5px 7px;color:#e2e8f0;cursor:pointer;font:12px/1.25 system-ui,sans-serif}
-.msr-poz-b:hover{border-color:#fbbf24}
-.msr-poz-b b{grid-area:n;align-self:center;color:#fbbf24}
-.msr-poz-b span{grid-area:k;font-family:monospace;overflow-wrap:anywhere}
-.msr-poz-b small{grid-area:s;color:#94a3b8}
-.msr-poz-k{background:#0f172a;border:1px solid #1e3a5f;border-radius:7px;color:#e2e8f0;cursor:pointer;padding:3px 7px;font-size:11px}
-.msr-poz-k:hover{border-color:#fbbf24}
-html[data-field-theme=day] .msr-poz>summary{color:#334155}
-html[data-field-theme=day] .msr-poz-b,html[data-field-theme=day] .msr-poz-k{background:#fff;color:#0f172a;border-color:#cbd5e1}
-html[data-field-theme=day] .msr-poz-b small{color:#475569}
-html[data-field-theme=day] .msr-poz-b b{color:#b45309}
+
+/* Izmjeri na mobitelu (v5.2.6): kompaktan panel — oko pola prijašnje visine */
+@media (max-width:580px){
+  #mjtrg-sec-msr.msr-hud{padding:6px 12px 8px!important;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center}
+  #mjtrg-sec-msr .msr-modes{grid-column:1;padding:2px;min-width:112px}
+  #mjtrg-sec-msr .msr-modes button{padding:5px 6px;font-size:12px}
+  #mjtrg-sec-msr .msr-res{grid-column:2;margin:0;justify-content:flex-end;flex-direction:column;align-items:flex-end;gap:0}
+  #mjtrg-sec-msr .msr-res-val{font-size:22px}
+  #mjtrg-sec-msr .msr-res-sub{font-size:11px}
+  #mjtrg-sec-msr .msr-hint,#mjtrg-sec-msr .msr-keys{display:none!important}
+  #mjtrg-sec-msr .msr-btns{grid-column:1/-1;margin-top:6px}
+  #mjtrg-sec-msr .msr-b{min-height:38px;font-size:13px;border-radius:10px}
+  #mjtrg-sec-msr .msr-draw{grid-column:1;margin-top:6px;font-size:12px}
+  #mjtrg-sec-msr .msr-draw-x{display:none}
+  #mjtrg-sec-msr .msr-det{grid-column:2;margin-top:6px;padding:2px 10px}
+  #mjtrg-sec-msr .msr-det-row{flex-basis:auto;padding:1px 0;font-size:11.5px}
+  #mjtrg-sec-msr .msr-det-row[style*="display:none"]{display:none}
+  #mjtrg-sec-msr #msr-profil{grid-column:1/-1}
+}
+
+/* Moja lokacija (v5.2.7): prekidač prvi i najveći, ≡ otkriva donji red, Izmjeri nije u modalu dok je lokacija uključena */
+html #ab-loc-popup .abp-head{display:flex;align-items:center;gap:10px;padding:10px 12px;margin:0 0 8px;border-radius:16px;border:1.5px dashed var(--field-border);background:var(--field-bg)}
+html #ab-loc-popup:not(.gps-off) .abp-head{background:#0f766e;border:1.5px solid #2dd4bf}
+html #ab-loc-popup .abp-title{font-size:16px;font-weight:800}
+html #ab-loc-popup .abp-sub{font-size:12px}
+html #ab-loc-popup:not(.gps-off) :is(.abp-title,#gps-info,#gps-age){color:#fff}
+html #ab-loc-popup:not(.gps-off) :is(#gps-age){color:#ccfbf1}
+html #ab-loc-popup .abp-swwrap{flex:0 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;margin-left:auto}
+html #ab-loc-popup .abp-swwrap .gps-switch{position:relative;display:block;width:76px;height:42px;border-radius:21px;border:0;background:#475569;cursor:pointer;box-shadow:none}
+html #ab-loc-popup .abp-swwrap .gps-switch-knob{position:absolute;top:4px;left:4px;right:auto;width:34px;height:34px;border-radius:50%;background:#cbd5e1;transform:none;transition:transform .15s,background .15s;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+html #ab-loc-popup .abp-swwrap .gps-switch.on{background:#fff;border:0}
+html #ab-loc-popup .abp-swwrap .gps-switch.on .gps-switch-knob{left:38px;right:auto;transform:none;background:#14b8a6}
+html #ab-loc-popup .abp-swwrap small{font:800 10px/1 system-ui,sans-serif;letter-spacing:.06em;color:var(--field-muted)}
+html #ab-loc-popup:not(.gps-off) .abp-swwrap small{color:#ccfbf1}
+html #ab-loc-popup .abp-more{flex:0 0 auto;position:relative;width:44px;height:44px;border-radius:12px;border:1.5px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);color:#fff;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+html #ab-loc-popup .abp-more.otvoreno{background:#fff;color:#0f766e}
+html #ab-loc-popup .abp-more.ima:after{content:"";position:absolute;top:6px;right:6px;width:9px;height:9px;border-radius:50%;background:#fbbf24;border:1.5px solid #0f766e}
+html #ab-loc-popup.gps-off .abp-more{display:none}
+html #ab-loc-popup .abp-seg{display:flex;gap:8px;margin:0 0 8px}
+html #ab-loc-popup.gps-off .abp-seg{display:none}
+html #ab-loc-popup .abp-seg .abp-hb{flex:1;width:auto;height:44px;flex-direction:row;gap:7px;font-size:14px}
+html #ab-loc-popup .abp-ukljuci{display:none!important}
+html #ab-loc-popup:not(.gps-off) #ab-loc-mjerenja{display:none}
+html #ab-loc-popup:not(.gps-off) .abp-tiles{grid-template-columns:1.6fr 1fr 1fr}
+html #ab-loc-popup:not(.abp-open) .abp-donji{display:none}
+/* v5.2.7: modal sa uključenom lokacijom nije viši od ranijeg (190 px) */
+html #ab-loc-popup .abp-head{padding:8px 10px;margin-bottom:6px;gap:8px}
+html #ab-loc-popup .abp-title{font-size:15px}
+html #ab-loc-popup .abp-swwrap small{display:none}
+html #ab-loc-popup .abp-swwrap .gps-switch{width:64px;height:34px;border-radius:17px}
+html #ab-loc-popup .abp-swwrap .gps-switch-knob{top:3px;left:3px;width:28px;height:28px}
+html #ab-loc-popup .abp-swwrap .gps-switch.on .gps-switch-knob{left:33px}
+html #ab-loc-popup .abp-more{width:38px;height:38px}
+html #ab-loc-popup .abp-seg{margin-bottom:6px}
+html #ab-loc-popup .abp-seg .abp-hb{height:36px;font-size:13px}
+html #ab-loc-popup:not(.gps-off) .abp-tile2{min-height:60px}
+html #ab-loc-popup:not(.gps-off) .abp-tile2 .ic{width:22px;height:22px}
+html #ab-loc-popup:not(.gps-off) .abp-tile2.abp-trag .ic{width:24px;height:24px}
+/* ≡ otvoreno: red opcija se pojavljuje kao plutajući red IZNAD modala, pa visina modala ostaje ista */
+html #ab-loc-popup{position:fixed}
+html #ab-loc-popup.abp-open .abp-donji{position:absolute;left:0;right:0;bottom:calc(100% + 6px);margin:0;padding:8px;background:var(--field-card,#0f1a2b);border:1px solid var(--field-border);border-radius:16px;box-shadow:0 6px 18px rgba(0,0,0,.4)}
+/* Explorer u plutajućem redu opcija: dva reda po dva čipa */
+html #ab-loc-popup.abp-open .abp-donji{grid-template-columns:1fr 1fr;gap:6px}
+html #ab-loc-popup .abp-donji #explorer-switch .ic{fill:none;stroke:currentColor;stroke-width:1.8;stroke-linejoin:round}
+
+/* Explorer 3D na slabijim uređajima (v5.3.0): bez izmaglice (dodatni sloj preko cijele karte) */
+html.render-lite body.explorer-follow #map:after{display:none}
+
+/* Projekat tab (v5.3.1): pregled na vrhu, glavna radnja, gušća lista, ostali projekti sklopljeni, uvod bez projekata */
+#proj-panel.proj-bez-akt .proj-akt-only{display:none!important}
+#proj-list-sec.ima-akt>.btn[onclick^="impVlakaOpen"]{display:none}
+.proj-ostali-btn{display:flex;align-items:center;justify-content:space-between;width:100%;margin:8px 0 2px;padding:10px 12px;border-radius:11px;border:1px solid var(--field-border);background:transparent;color:var(--field-muted);font:700 13px system-ui,sans-serif;cursor:pointer}
+.proj-ostali[hidden]{display:none}
+.proj-pregled{padding-top:6px;padding-bottom:6px}
+.pp-chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:8px}
+.pp-chip{font:800 11px system-ui,sans-serif;border-radius:8px;padding:3px 8px;background:rgba(34,197,94,.18);color:#4ade80;border:1px solid rgba(74,222,128,.4)}
+.pp-chip.zuto{background:rgba(245,158,11,.18);color:#fbbf24;border-color:rgba(251,191,36,.45)}
+.pp-kpi{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.pp-kpi .k{background:var(--field-bg);border:1px solid var(--field-border);border-radius:11px;padding:8px 2px;text-align:center;min-width:0}
+.pp-kpi .k b{display:block;font:800 16px system-ui,sans-serif;color:var(--field-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pp-kpi .k small{font:600 10px system-ui,sans-serif;color:var(--field-muted)}
+.pp-kpi .k.g b{color:#4ade80}.pp-kpi .k.a b{color:#fbbf24}
+html[data-field-theme=day] .pp-kpi .k.g b{color:#166534}
+html[data-field-theme=day] .pp-kpi .k.a b{color:#92400e}
+html[data-field-theme=day] .pp-chip{color:#166534;background:#dcfce7;border-color:#86efac}
+html[data-field-theme=day] .pp-chip.zuto{color:#92400e;background:#fef3c7;border-color:#fcd34d}
+.workflow-nav.proj-akcije{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;padding:0 14px 8px}
+.workflow-nav.proj-akcije button{min-height:44px;border-radius:12px;font:800 13px system-ui,sans-serif}
+.workflow-nav.proj-akcije .pa-glavna{background:#c2410c;border:1px solid #9a3412;color:#fff;display:flex;align-items:center;justify-content:center;gap:6px}
+.workflow-nav.proj-akcije .pa-glavna .ic{width:16px;height:16px;margin:0}
+html .project-vl-row{min-height:46px;padding:6px 10px;margin:4px 0}
+.project-vlake .sec-t small{font:600 12px system-ui,sans-serif;text-transform:none;letter-spacing:0;color:var(--field-muted);margin-left:6px}
+#project-vlake-more{width:100%;margin-top:4px}
+#proj-panel.proj-prazno #proj-list-sec{padding-top:34px;text-align:center}
+#proj-panel.proj-prazno #proj-list-sec .sec-hdr{flex-direction:column;gap:12px;align-items:center}
+#proj-panel.proj-prazno #proj-list-sec .sec-hdr .btn{width:100%;min-height:54px;font-size:16px;border-radius:14px}
+#proj-panel.proj-prazno #proj-list-sec>.btn[onclick^="impVlakaOpen"]{min-height:54px;font-size:15px;border-radius:14px}
+/* Projekat: traka konteksta ("📁 GJ · odjel [Projekti]") ponavlja karticu projekta — u ovom tabu je nepotrebna */
+#proj-panel>.data-context{display:none}
+#proj-list-sec.ima-akt .sec-hdr .sec-t,#proj-list-sec.ima-akt .proj-section-sep:first-child{display:none}
+#proj-list-sec.ima-akt .sec-hdr{margin:0 0 6px;justify-content:flex-end}
+#proj-list-sec.ima-akt .sec-hdr .btn{min-height:34px;padding:4px 12px!important}
+#proj-panel.proj-bez-akt #project-export{display:none}
+#proj-panel.proj-prazno #projekti-list{font-size:0}
+#proj-panel.proj-prazno #projekti-list>div{font-size:13px;padding:6px 0 14px}
+
+/* Projekat: sort i sažimanje krakova; desktop u dvije kolone (v5.3.2) */
+.pv-ctl{display:flex;gap:8px;align-items:center;margin:6px 0 6px}
+.pv-ctl select{flex:1;min-height:38px;border-radius:10px;border:1px solid var(--field-border);background:var(--field-bg);color:var(--field-ink);font:600 13px system-ui,sans-serif;padding:0 8px}
+.pv-chk{display:flex;align-items:center;gap:6px;font:600 12.5px system-ui,sans-serif;color:var(--field-muted);white-space:nowrap;cursor:pointer}
+.pv-chk input{width:18px;height:18px;accent-color:#22c55e}
+@media (min-width:1000px) and (hover:hover){
+  html #proj-panel{width:min(900px,64vw)}
+  html #proj-panel[style*="flex"]{display:grid!important;grid-template-columns:minmax(310px,370px) minmax(0,1fr);grid-template-rows:repeat(14,max-content) 1fr;align-content:start}
+  html #proj-panel[style*="flex"]>*{grid-column:1}
+  html #proj-panel[style*="flex"]>#project-routes{grid-column:2;grid-row:1/16;border-left:1px solid var(--field-border)}
+}
+
+/* Vlake tab: kompaktan raspored (v5.3.3) */
+#my-vlake-section>.sec-t{display:none}
+#my-vlake-section .workflow-actions{margin:8px 0;gap:8px;flex-wrap:nowrap}
+#my-vlake-section .workflow-actions button{min-width:0}
+#my-vlake-section .workflow-actions .workflow-write:first-child{flex:2;background:#c2410c;border-color:#c2410c;color:#fff;font-size:15px;font-weight:800}
+#my-vlake-section .workflow-actions button:not(.workflow-write){display:none}
+#vlake-proj-hdr .vph-stats{gap:5px;margin-top:0}
+html #vlake-proj-hdr .vph-stat{padding:4px 2px}
+html #vlake-proj-hdr .vph-stat b{font-size:14px}
+html #vlake-proj-hdr .vph-stat span{font-size:10px}
+html #vl-nagib-traka{padding:5px 8px;margin:6px 0}
+html #vl-alati{margin-bottom:4px;flex-wrap:nowrap}
+html #vl-alati .vla-trazi{flex:1;min-width:0}
+html #vl-alati .vla-sort button{min-height:36px;padding:4px 7px;font-size:11px}
+html #data-vl-controls{padding:2px 0 6px;gap:5px}
+html #data-vl-controls button{min-height:34px;padding:4px 11px;border-radius:16px;font-size:12.5px}
+html #data-vl-controls small{font-size:11px}
+html #vl .vrow{margin-bottom:6px}
+html #vl .vcard-info{padding:6px 9px}
+html #vl .vcard-name{font-size:15px}
+html #vl .vcard-sub{font-size:11.5px;margin-top:0}
+html #vl .vcard-elev{font-size:11px}
+html #vl .data-row-status.pending{display:inline-block;margin:3px 0 0;padding:1px 8px;border-radius:9px;background:#3b2a05;color:#fbbf24;font-size:10.5px;font-weight:700}
+html[data-field-theme=day] #vl .data-row-status.pending{background:#fef3c7;color:#92400e}
+html[data-field-theme=day] #my-vlake-section .workflow-actions .workflow-write:first-child{background:#c2410c;color:#fff}
+
+/* Doznaka: kompaktan redizajn liste i detalja (v5.3.4) */
+html #doz-panel-list>.sec{padding:10px 12px}
+html #doz-panel-list .sec-hdr{margin-bottom:6px}
+html .doz-search{margin:6px 0 8px;font-size:0}
+html .doz-search span{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+html .doz-search input{margin-top:0;min-height:42px;padding:8px 12px;font-size:14px;border-radius:12px}
+html #doz-odjeli-sazetak{gap:6px;margin:0 0 8px}
+html #doz-odjeli-sazetak .doz-filt{min-height:34px;padding:3px 11px;font-size:12.5px}
+html #doz-odjeli-list .doz-odjel-card{padding:9px 10px 9px 12px;margin-bottom:7px}
+html #doz-odjeli-list .doz-odjel-name{font-size:15px;line-height:1.25}
+html #doz-odjeli-list .doz-odjel-meta{margin-top:4px;gap:8px;font-size:12px}
+html #doz-odjeli-list .doz-odjel-oko{min-width:40px;min-height:36px}
+
+html #doz-panel-detail .doz-detail-hdr{position:sticky;top:0;z-index:6;padding:6px 10px;gap:8px}
+html #doz-panel-detail .doz-back-btn{min-width:44px;min-height:40px;font-size:24px}
+html #doz-panel-detail .doz-top-add{padding:6px 12px 0;display:flex;justify-content:flex-end}
+html #doz-panel-detail .doz-top-add .btn{width:auto;min-height:38px;padding:5px 14px;font-size:13px;margin:0;background:transparent;border:1px solid #3b82f6;color:#93c5fd}
+html #doz-panel-detail .doz-nav{position:sticky;top:52px;z-index:5;margin:0;padding:6px 12px;background:var(--field-bg);border-bottom:1px solid var(--field-border);gap:5px}
+html #doz-panel-detail .doz-nav button{min-height:38px;font-size:13px;border-radius:19px}
+html #doz-panel-detail .doz-row-lbl{padding:8px 12px 0;font-size:11px}
+html #doznaka-panel .sec{margin:8px 10px;padding:11px 12px;border-radius:14px}
+html #doznaka-panel .sec .sec-t{margin-bottom:8px}
+html #doz-panel-detail .sec .btn.b:not(.doz-tile){background:transparent;border:1px solid #3b82f6;color:#93c5fd;min-height:40px;font-weight:700}
+html #doz-panel-detail #doz-gps-btn{min-height:52px;font-size:16px;font-weight:800}
+html #doz-panel-detail #doz-pojas-quick{min-height:38px!important;margin-bottom:6px!important}
+html[data-field-theme=day] #doz-panel-detail .sec .btn.b:not(.doz-tile),html[data-field-theme=day] #doz-panel-detail .doz-top-add .btn{color:#1e40af;border-color:#1e40af;background:#fff}
+html[data-field-theme=day] #doz-panel-detail .doz-nav{background:#fff}
+.pv-ctl{flex-wrap:wrap}.pv-ctl select{flex:1 1 130px;min-width:0;max-width:100%}.pv-chk{white-space:normal;flex:0 1 auto}
+
+/* Teren: kompaktan raspored, brze radnje odmah ispod pozicije (v5.3.6) */
+html #teren-panel .trn-head{padding:10px 14px 8px}
+html #teren-panel .trn-title{font-size:22px}
+html #teren-panel .trn-body{gap:10px;padding:10px 12px 24px}
+html #teren-panel .trn-card{padding:11px 12px;border-radius:14px}
+html #teren-panel .trn-hero .trn-tiles{gap:6px}
+html #teren-panel .trn-tile{padding:6px 10px}
+html #teren-panel .trn-tile b{font-size:16px}
+html #teren-panel .trn-position-actions .trn-btn{min-height:44px;font-size:13px}
+html #teren-panel .trn-section-label{margin:2px 2px 6px}
+html #teren-panel .trn-quick{margin-top:0;gap:6px}
+html #teren-panel .trn-quick button{min-height:64px;padding:6px 4px;font-size:12px}
+html #teren-panel #trn-q-trag,html #teren-panel .trn-quick button:nth-child(4){border-color:#22c55e}
+html #teren-panel .trn-card-h{margin-bottom:6px}
+html #teren-panel .trn-sun{gap:6px}
+html #teren-panel #trn-records .trn-work-note{display:none}
+html #teren-panel #trn-records .trn-search{font-size:0}
+html #teren-panel #trn-records .trn-search input{margin-top:0;min-height:44px;font-size:14px}
+html #teren-panel #trn-records .trn-record-stats{gap:6px;margin:6px 0}
+html #teren-panel #trn-records .trn-record-stats b{font-size:18px}
+html #teren-panel #trn-records .trn-record-stats>div{padding:6px 0}
+html #teren-panel .trn-muted{line-height:1.45}
+html #teren-panel #trn-resources .trn-btn,html #teren-panel #trn-share-btn{min-height:44px;font-size:14px}
+html #teren-panel .trn-explorer{padding:10px 12px}
+
+/* Izvještaj odjela: kompaktniji rezultat (v5.3.7) */
+html #department-report .dr-body{padding:10px 12px 14px}
+html #department-report .dr-selection-editor>summary{padding:8px 10px;min-height:40px}
+html #department-report .dr-selection-editor:not([open]){margin:0}
+html #department-report .dr-analysis-state{padding:8px 10px;margin:6px 0;gap:8px}
+html #department-report .dr-analysis-state[data-state=done]{grid-template-columns:34px minmax(0,1fr) auto}
+html #department-report .dr-analysis-state[data-state=done] #dr-status{display:block;font-size:11.5px;margin:1px 0 0}
+html #department-report .dr-analysis-state[data-state=done] #dr-analysis-icon{width:34px;height:34px}
+html #department-report .dr-analysis-state>#dr-view{min-height:44px;padding:6px 10px}
+html #department-report .dr-tabs{top:-10px;margin-top:6px;background:var(--field-card)}
+html #department-report .dr-tabs>button{padding:9px 4px;min-height:44px}
+html #department-report .dr-kpis{gap:6px;margin-top:8px}
+html #department-report .dr-kpis>div{padding:7px 9px}
+html #department-report .dr-kpis b{font-size:19px}
+html #department-report .dr-summary{margin:8px 0;padding:8px 10px;font-size:13px;line-height:1.5}
+html #department-report .dr-tab-panel>h3{margin:12px 0 6px;font-size:14px}
+html #department-report .dr-tab-panel>p{font-size:12px;color:var(--field-muted);margin:6px 0}
+html #department-report .dr-stat-row{padding:5px 0}
+html #department-report .dr-map-action{min-height:44px;margin-top:10px}
+html #department-report #dr-remove{margin-top:12px;min-height:44px}
+html #department-report .dr-current,html #department-report .dr-methods{margin-top:6px}
+
+/* Explorer: automatski laki profil (v5.3.8) — bez izmaglice i pulsa kad je prikaz spor */
+body.explorer-lite #map:after{display:none!important}
+body.explorer-lite #explorer-you span:after{animation:none;display:none}
+
+/* Admin → Korisnici: grupe unutar Upravljaj (v5.3.9) */
+.adm-ctl .adm-grp-h{font:700 10.5px system-ui,sans-serif;letter-spacing:.06em;text-transform:uppercase;color:var(--field-muted,#94a3b8);margin:2px 0 5px}
+.adm-ctl .adm-grp-h:not(:first-child){margin-top:10px;padding-top:8px;border-top:1px dashed var(--field-border,#334155)}
+#admin-panel .adm-hdr-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+#admin-panel .adm-refresh{min-width:44px;min-height:40px;padding:6px 12px;background:#1e3a5f;border:1px solid #334155;border-radius:8px;color:#94a3b8;cursor:pointer}
+#admin-panel .adm-filter-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+#admin-panel .adm-filter-row select,#admin-panel .adm-filter-row input{min-height:44px;padding:7px 10px;background:#1e293b;border:1px solid #334155;border-radius:8px;color:#e2e8f0;font-size:13px;box-sizing:border-box;min-width:0;width:100%}
+#admin-panel .adm-alati{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 16px 0}
+#admin-panel .adm-alati button{display:grid;grid-template-columns:auto 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center;text-align:left;min-height:52px;padding:7px 10px;background:#14532d;border:1px solid #22c55e;border-radius:10px;color:#bbf7d0;cursor:pointer}
+#admin-panel .adm-alati button:first-child{background:#1e3a5f;border-color:#3b82f6;color:#bfdbfe}
+#admin-panel .adm-alati button>.ic,#admin-panel .adm-alati button>span{grid-row:1/3;font-size:20px;width:20px;height:20px}
+#admin-panel .adm-alati b{font-size:13px;line-height:1.2}
+#admin-panel .adm-alati small{font-size:10.5px;opacity:.8;line-height:1.2}
+html[data-field-theme=day] #admin-panel .adm-alati button{background:#f0fdf4;color:#14532d;border-color:#166534}
+html[data-field-theme=day] #admin-panel .adm-alati button:first-child{background:#eff6ff;color:#1e3a8a;border-color:#1e40af}
+html[data-field-theme=day] #admin-panel .adm-filter-row select,html[data-field-theme=day] #admin-panel .adm-filter-row input{background:#fff;color:#102033;border-color:#94a3b8}
+.adm-profil{margin-bottom:8px}.adm-profil-tip{display:block;font-size:12px;color:var(--field-ink,#e2e8f0);margin-bottom:6px;font-weight:600}
+html[data-field-theme=day] .adm-profil-tip{color:#102033}
+
+/* Studio vlaka: kartice Crtaj / Vlake / Alati, ljepljivo zaglavlje (v5.4.1) */
+#vsd-panel .vsd-head{position:sticky;top:-10px;z-index:4;margin:-10px -10px 0;padding:10px 10px 6px;background:inherit;border-radius:16px 16px 0 0}
+#vsd-panel .vsd-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:3px;background:#eef2f7;border:1px solid #e2e8f0;border-radius:11px}
+#vsd-panel .vsd-tabbtn{min-height:40px;border:0;border-radius:8px;background:transparent;color:#475569;font:700 13px system-ui,sans-serif;cursor:pointer}
+#vsd-panel .vsd-tabbtn.on{background:#0369a1;color:#fff;box-shadow:0 1px 3px #0003}
+#vsd-panel .vsd-tab{display:flex;flex-direction:column;gap:8px}
+#vsd-panel[data-tab=crtaj] .vsd-tl,#vsd-panel[data-tab=crtaj] .vsd-ta,#vsd-panel[data-tab=lista] .vsd-ta,#vsd-panel[data-tab=alati] .vsd-tl{display:none}
+#vsd-panel.vsd-skl .vsd-tab{display:none}
+#vsd-panel .vsd-lgbtn{min-height:44px;white-space:normal;line-height:1.3}
+#vsd-panel[data-tab=lista] .vsd-cur,#vsd-panel[data-tab=lista] .vsd-main,#vsd-panel[data-tab=lista] .vsd-lgbtn,#vsd-panel[data-tab=alati] .vsd-cur,#vsd-panel[data-tab=alati] .vsd-main,#vsd-panel[data-tab=alati] .vsd-lgbtn{display:none}
+#vsd-panel[data-tab=lista] .vsd-list{max-height:none}
+html[data-field-theme=day] #vsd-panel .vsd-tabs{background:#e2e8f0}
+#vsd-panel .vsd-lgbtn{flex:0 0 auto;height:auto}
+
+/* v5.4.3 — kontrole snimanja pojasa: četiri podatka + napomena filtra */
+#doz-gps-modal .doz-gps-metrics{grid-template-columns:repeat(4,minmax(0,1fr))}
+#doz-gps-modal .doz-gps-pojas{background:var(--field-accent-soft)}
+#doz-gps-modal .doz-gps-pojas strong{font-size:12px;color:var(--field-accent)}
+#doz-gps-modal .doz-gps-info{margin:0 0 6px;padding:5px 8px;border-radius:8px;font-size:11px;line-height:1.35;background:#fbbf241a;color:var(--field-warn)}
+#doz-gps-modal .doz-gps-info[hidden]{display:none}
+@media(max-width:380px){#doz-gps-modal .doz-gps-metrics{gap:4px}#doz-gps-modal .doz-gps-metrics>div{padding:4px}#doz-gps-modal .doz-gps-metrics strong{font-size:12px}#doz-gps-modal .doz-gps-pojas strong,#doz-gps-modal #doz-gps-modal-signal{font-size:10px}}
+/* Osnovna veličina podnaslova donje trake (puni izgled je u navigation-design.css). */
+#action-bar .ab-sub{font-size:9.5px;line-height:1.1}
+@media (max-height:480px){#action-bar .ab-sub{display:none}}
+#action-bar:not(.rec-mode):not(.paused-mode):not(.trag-mode) :is(#ab-loc,#brec,#btragovi,#ab-izmjeri) .ab-ico{height:24px}
+#action-bar .ab-sub{display:none!important}
+
+/* v5.4.6 — snimanje vlake bez prekida: ⋯ izbor, čip lagera, vrati odsječeno, sažetak */
+#brec { position:relative; }
+#brec-izbor { display:none; position:absolute; top:3px; right:3px; min-width:30px; height:26px; line-height:24px; text-align:center; border-radius:8px; font-weight:900; font-size:18px; color:#fff; background:rgba(0,0,0,.28); }
+#action-bar.proj-mode:not(.rec-mode):not(.paused-mode) #brec-izbor { display:block; }
+.rec-lager { border:1.5px solid #fbbf24; background:transparent; color:#fbbf24; border-radius:999px; font:800 12px/1 inherit; padding:5px 10px; min-height:30px; cursor:pointer; white-space:nowrap; }
+.rec-lager.ima { background:#fbbf24; color:#1c1917; }
+#undo-snack { position:fixed; left:12px; right:12px; bottom:calc(var(--ab-h,64px) + 14px); z-index:999940; display:none; align-items:center; gap:10px; justify-content:space-between; background:#0f172a; color:#e2e8f0; border:1px solid #334155; border-radius:12px; padding:10px 12px; font-size:13px; box-shadow:0 6px 24px rgba(0,0,0,.45); }
+#undo-snack button { min-height:40px; padding:0 14px; border-radius:10px; border:none; background:#f59e0b; color:#1c1917; font-weight:800; font-size:13px; }
+.vpick-krak { min-width:36px; min-height:36px; margin-right:6px; border-radius:8px; border:1.5px solid #f59e0b; background:transparent; color:#fbbf24; font-weight:800; font-size:13px; cursor:pointer; }
+.sdl-sljedeca { width:100%; min-height:54px; font-size:17px; margin-top:10px; }
+.sdl-lager { margin-top:10px; width:100%; min-height:44px; border-radius:10px; border:1.5px dashed #fbbf24; background:transparent; color:#fbbf24; font-weight:800; font-size:14px; }
+.sdl-ostalo { margin-top:10px; }
+.sdl-ostalo summary { cursor:pointer; min-height:40px; display:flex; align-items:center; color:#94a3b8; font-size:13px; font-weight:700; }
+html[data-field-theme=day] #undo-snack { background:#fff; color:#102033; border-color:#cbd5e1; }
+html[data-field-theme=day] .rec-lager { color:#92400e; border-color:#b45309; }
+html[data-field-theme=day] .rec-lager.ima { background:#b45309; color:#fff; }
+html[data-field-theme=day] .vpick-krak, html[data-field-theme=day] .sdl-lager { color:#92400e; border-color:#b45309; }
+html[data-field-theme=day] .sdl-ostalo summary { color:#475569; }
+
+/* Veži (snap na KML) u mjerenju — prsten koji kratko pokaže gdje se tačka zalijepila (v5.5.1) */
+.msr-vezi-prsten { width: 22px; height: 22px; border-radius: 50%; border: 3px solid #f0abfc; box-shadow: 0 0 0 2px rgba(0,0,0,.45); animation: msrVezi .7s ease-out forwards; }
+.msr-vezi-prsten.lin { border-radius: 4px; transform: rotate(45deg); }
+@keyframes msrVezi { from { transform: scale(1.6); opacity: 1; } to { transform: scale(.9); opacity: .2; } }
+
+/* Veži: pregled gdje će tačka sjesti (prije klika) */
+.msr-vezi-pregled { width: 24px; height: 24px; border-radius: 50%; border: 3px solid #f0abfc; background: rgba(240,171,252,.25); box-shadow: 0 0 0 2px rgba(0,0,0,.5), 0 0 10px #e879f9; animation: msrVeziPuls 1s ease-in-out infinite; }
+.msr-vezi-pregled.lin { border-radius: 4px; transform: rotate(45deg); }
+@keyframes msrVeziPuls { 50% { box-shadow: 0 0 0 2px rgba(0,0,0,.5), 0 0 16px 3px #e879f9; } }
+#map-center-dot.vezi-snap #mcd-ring { border-color: #f0abfc !important; background: rgba(240,171,252,.35) !important; box-shadow: 0 0 0 2px rgba(0,0,0,.5), 0 0 12px #e879f9 !important; transform: scale(1.35); }
+
+/* Primljena fotografija: sličica u redu (v5.5.9) */
+#primljeni-panel .prm-ico:has(.prm-th){padding:0;overflow:hidden;background:#0b1220;cursor:zoom-in}
+#primljeni-panel .prm-th{width:100%;height:100%;object-fit:cover;display:block}
+#por-pop-box .prm-th-pop{width:42px;height:42px;border-radius:10px;object-fit:cover;display:block}
+#por-pop-box .por-pop-foto{grid-template-columns:42px minmax(0,1fr) 44px}
+.foto-opis.foto-opis-naslov{font-weight:800;font-size:13.5px;background:#fef3c7;border-left-color:#f59e0b;color:#1c1917}
+#fop-bg .fop-th{display:block;width:100%;max-height:120px;object-fit:cover;border-radius:10px;margin:0 0 8px}
+#fop-bg .fop-lbl{font:700 11px system-ui;opacity:.7;margin:6px 0 2px}
+
+/* Primljeni podaci — razgovori po kolegi (v5.6.0) */
+#primljeni-panel button.prm-ico{border:0;padding:0;color:inherit;font:inherit;font-size:20px;cursor:pointer}
+#primljeni-panel .prm-razg{display:grid;grid-template-columns:42px minmax(0,1fr) auto;gap:10px;align-items:center;width:100%;min-height:64px;margin:0 0 8px;padding:10px 12px;border:1px solid var(--field-border,#1e3a5f);border-radius:12px;background:var(--field-card,#0f172a);color:inherit;font:inherit;text-align:left;cursor:pointer}
+#primljeni-panel .prm-razg.nepr{border-left:4px solid #22c55e}
+#primljeni-panel .prm-razg-i{min-width:0}
+#primljeni-panel .prm-razg-i b{display:block;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#primljeni-panel .prm-razg-i small{display:block;margin-top:2px;font-size:12.5px;color:var(--field-muted,#94a3b8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#primljeni-panel .prm-razg.nepr .prm-razg-i small{color:var(--field-ink,#e2e8f0);font-weight:600}
+#primljeni-panel .prm-razg-m{display:flex;flex-direction:column;align-items:flex-end;gap:4px}
+#primljeni-panel .prm-razg-m small{font-size:11px;color:var(--field-muted,#94a3b8);white-space:nowrap}
+#primljeni-panel .prm-razg-n{min-width:20px;height:20px;padding:0 6px;box-sizing:border-box;border-radius:10px;background:#22c55e;color:#04210f;font:800 11px/20px system-ui;text-align:center}
+#primljeni-panel .prm-razg-h{position:sticky;top:-12px;z-index:2;display:grid;grid-template-columns:44px 42px minmax(0,1fr);gap:10px;align-items:center;margin:-12px -14px 8px;padding:10px 14px;background:var(--field-bg,#0b1424);border-bottom:1px solid var(--field-border,#1e3a5f)}
+#primljeni-panel .prm-nazad{width:44px;height:44px;border-radius:12px;border:1px solid var(--field-border,#1e3a5f);background:transparent;color:inherit;font-size:26px;line-height:1;cursor:pointer}
+#primljeni-panel .prm-razg-tok{padding-bottom:6px}
+#primljeni-panel .prm-por.prm-por-raz{display:flex;justify-content:flex-start;margin-bottom:8px}
+#primljeni-panel .prm-por.prm-por-raz .prm-por-b{max-width:84%;min-width:120px;box-sizing:border-box;border-radius:4px 16px 16px 16px}
+#primljeni-panel .prm-por.prm-por-raz.moja{justify-content:flex-end}
+#primljeni-panel .prm-por.prm-por-raz.moja .prm-por-b{border-radius:16px 4px 16px 16px;background:#1e3a8a;border-color:#3b82f6;color:#fff}
+#primljeni-panel .prm-por.prm-por-raz p{margin:0}
+#primljeni-panel .prm-por-f{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:4px}
+#primljeni-panel .prm-por-f small{font-size:11px;color:var(--field-muted,#94a3b8)}
+#primljeni-panel .prm-por.moja .prm-por-f small{color:#dbeafe}
+#primljeni-panel .prm-pisi{display:grid;grid-template-columns:minmax(0,1fr) 46px 50px;gap:6px;align-items:end;padding:8px 10px calc(8px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--field-border,#1e3a5f);background:var(--field-card,#0f172a)}
+#primljeni-panel .prm-pisi textarea{display:block;width:100%;box-sizing:border-box;min-height:46px;max-height:140px;padding:11px 12px;border-radius:14px;border:1px solid var(--field-border,#334155);background:var(--field-bg,#0b1424);color:inherit;font:16px/1.35 system-ui;resize:none}
+#primljeni-panel .prm-pisi-lok{display:flex;align-items:center;justify-content:center;gap:2px;height:46px;border-radius:12px;border:1px solid var(--field-border,#334155);font-size:15px;cursor:pointer}
+#primljeni-panel .prm-pisi-lok input{width:18px;height:18px;margin:0}
+#primljeni-panel .prm-pisi-lok.off{opacity:.5}
+#primljeni-panel .prm-pisi .pri{height:46px;border-radius:12px;border:1px solid #15803d;background:#16a34a;color:#fff;font:800 20px system-ui;cursor:pointer}
+#primljeni-panel .prm-pisi .pri:disabled{opacity:.45}
+#primljeni-panel .prm-pisi-ne{display:block;font-size:13px;color:var(--field-muted,#94a3b8)}
+html[data-field-theme=day] #primljeni-panel .prm-razg.nepr{border-left-color:#15803d}
+html[data-field-theme=day] #primljeni-panel .prm-razg-n{background:#15803d;color:#fff}
+html[data-field-theme=day] #primljeni-panel .prm-por.prm-por-raz.moja .prm-por-b{background:#1e40af;border-color:#1e40af;color:#fff}
+html[data-field-theme=day] #primljeni-panel .prm-pisi .pri{background:#15803d}
+
+/* Primljeni podaci — red za slanje i grupne radnje (v5.6.1) */
+#primljeni-panel .prm-odb-btn{display:block;width:100%;min-height:44px;margin:0 0 10px;border-radius:10px;border:1px dashed var(--field-border,#334155);background:transparent;color:var(--field-ink,#e2e8f0);font:700 13px system-ui;cursor:pointer}
+#primljeni-panel .prm-red.prm-odb{grid-template-columns:42px minmax(0,1fr) auto;min-height:64px;cursor:pointer}
+#primljeni-panel .prm-red.prm-odb.izb{outline:2px solid #3b82f6;outline-offset:-1px;background:color-mix(in srgb,#3b82f6 14%,var(--field-card,#0f172a))}
+#primljeni-panel .prm-chk{border:2px solid var(--field-border,#475569);background:transparent!important;font:900 22px system-ui;color:#fff}
+#primljeni-panel .prm-red.izb .prm-chk{background:#2563eb!important;border-color:#60a5fa}
+#primljeni-panel .prm-odabir-bar{display:grid;gap:8px;padding:10px 12px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--field-border,#1e3a5f);background:var(--field-card,#0f172a)}
+#primljeni-panel .prm-odb-r1{display:grid;grid-template-columns:minmax(0,1fr) auto 44px;gap:8px;align-items:center}
+#primljeni-panel .prm-odb-r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#primljeni-panel .prm-odabir-bar button{min-height:44px;padding:0 12px;border-radius:10px;border:1px solid var(--field-border,#334155);background:transparent;color:inherit;font:700 13px system-ui;cursor:pointer}
+#primljeni-panel .prm-odabir-bar button:disabled{opacity:.45}
+#primljeni-panel .prm-odabir-bar .opa{background:#7f1d1d;border-color:#b91c1c;color:#fff}
+#primljeni-panel .prm-odabir-bar .prm-odb-x{width:44px;padding:0;color:#f87171;border-color:#7f1d1d;background:rgba(248,113,113,.08);font-size:17px}
+#primljeni-panel .prm-zauzece{margin:-2px 2px 10px;font-size:12px}
+#primljeni-panel .prm-zauzece.upoz{color:#fbbf24;font-weight:700}
+#primljeni-panel .prm-red.prm-odl{grid-template-columns:42px minmax(0,1fr);--prm-c:#f59e0b}
+#primljeni-panel .prm-red.prm-odl .prm-akcije{grid-template-columns:1.4fr 1fr}
+#primljeni-panel .prm-odl-st{font-weight:700;color:#fbbf24!important}
+#primljeni-panel .prm-red.prm-odl.st-greska,#primljeni-panel .prm-red.prm-odl.st-nepoznato{--prm-c:#ef4444}
+#primljeni-panel .prm-red.prm-odl.st-greska .prm-odl-st,#primljeni-panel .prm-red.prm-odl.st-nepoznato .prm-odl-st{color:#fca5a5!important}
+#primljeni-panel .prm-por.moja.odl .prm-por-b{background:#3b2f0b;border:1px dashed #f59e0b;color:var(--field-ink,#e2e8f0)}
+#primljeni-panel .prm-por.moja.odl .prm-por-f small{color:#fcd34d}
+#primljeni-panel .prm-por.moja.odl.st-nepoznato .prm-por-b,#primljeni-panel .prm-por.moja.odl.st-greska .prm-por-b{background:#3b1212;border-color:#ef4444}
+#primljeni-panel .prm-por.moja.odl.st-nepoznato .prm-por-f small,#primljeni-panel .prm-por.moja.odl.st-greska .prm-por-f small{color:#fecaca}
+#primljeni-panel .prm-por-a .opa.prm-otk{flex:0 0 auto}
+html[data-field-theme=day] #primljeni-panel .prm-odl-st{color:#92400e!important}
+html[data-field-theme=day] #primljeni-panel .prm-red.prm-odl.st-greska .prm-odl-st,html[data-field-theme=day] #primljeni-panel .prm-red.prm-odl.st-nepoznato .prm-odl-st{color:#b91c1c!important}
+html[data-field-theme=day] #primljeni-panel .prm-zauzece.upoz{color:#92400e}
+html[data-field-theme=day] #primljeni-panel .prm-por.moja.odl .prm-por-b{background:#fef3c7;color:#1f2937}
+html[data-field-theme=day] #primljeni-panel .prm-por.moja.odl .prm-por-f small{color:#92400e}
+html[data-field-theme=day] #primljeni-panel .prm-por.moja.odl.st-nepoznato .prm-por-b,html[data-field-theme=day] #primljeni-panel .prm-por.moja.odl.st-greska .prm-por-b{background:#fee2e2;color:#1f2937}
+html[data-field-theme=day] #primljeni-panel .prm-por.moja.odl.st-nepoznato .prm-por-f small,html[data-field-theme=day] #primljeni-panel .prm-por.moja.odl.st-greska .prm-por-f small{color:#991b1b}
+html[data-field-theme=day] #primljeni-panel .prm-odabir-bar .prm-odb-x{color:#b91c1c;border-color:#fca5a5}
+html[data-field-theme=day] #primljeni-panel .prm-chk{color:#fff}
+
+/* Primljeni podaci — status isporuke i pristupačnost (v5.6.2) */
+#primljeni-panel .prm-isp{color:#4ade80;font-weight:700}
+html[data-field-theme=day] #primljeni-panel .prm-isp{color:#15803d}
+#primljeni-panel .prm-jos{border-style:solid;margin-top:6px}
+#primljeni-panel .prm-sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+#primljeni-panel .prm-x{font-size:18px;font-weight:800}
+#primljeni-panel .prm-tabovi button:focus-visible,#primljeni-panel .prm-razg:focus-visible,#primljeni-panel .prm-red.prm-odb:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
+
+/* Popup traga na karti (v5.6.3) — kartica kao popup tačke, glavna radnja Pošalji */
+.trp-popup .leaflet-popup-content-wrapper{background:var(--field-card,#0f172a);color:var(--field-ink,#f1f5f9);border:1px solid var(--field-border,#475569);border-radius:15px;box-shadow:0 8px 26px rgba(0,0,0,.45);padding:0}
+.trp-popup .leaflet-popup-content{margin:0;width:auto!important}
+.trp-popup .leaflet-popup-tip{background:var(--field-card,#0f172a);border:1px solid var(--field-border,#475569)}
+.trp-popup a.leaflet-popup-close-button{display:none}
+.trp{box-sizing:border-box;min-width:260px;padding:11px 12px 12px;font-family:system-ui,sans-serif;color:var(--field-ink,#f1f5f9)}
+.trp-h{display:flex;align-items:center;gap:10px;margin-bottom:9px}
+.trp-boja{flex:0 0 auto;width:8px;height:36px;border-radius:4px}
+.trp-t{flex:1;min-width:0}.trp-t b{display:block;font-size:15px;line-height:1.2;overflow-wrap:anywhere}.trp-t small{display:block;margin-top:2px;font-size:11.5px;color:var(--field-muted,#b0bfd2)}
+.trp-x{flex:0 0 auto;width:40px;height:40px;border-radius:11px;border:1px solid rgba(248,113,113,.45);background:rgba(248,113,113,.1);color:#f87171;font:800 17px system-ui;cursor:pointer}
+.trp-red{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px}
+.trp-c{padding:6px 8px;border-radius:9px;background:rgba(148,163,184,.12);min-width:0}
+.trp-c small{display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--field-muted,#b0bfd2)}
+.trp-c b{display:block;margin-top:1px;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.trp-glavno{display:grid;grid-template-columns:1.25fr 1fr;gap:7px;margin-bottom:7px}
+.trp-glavno button{min-height:48px;border:0;border-radius:12px;font:800 14.5px system-ui;color:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px}
+.trp-posalji{background:#16a34a}.trp-vodi{background:#2563eb}
+.trp-glavno .ic{width:19px;height:19px}
+.trp-sporedno{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.trp-sporedno button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:52px;padding:4px 2px;border-radius:11px;border:1px solid var(--field-border,#475569);background:rgba(148,163,184,.14);color:inherit;font:700 11.5px system-ui;cursor:pointer}
+.trp-sporedno .ic{width:19px;height:19px}
+.trp-sporedno .trp-del{color:#fca5a5;border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.12)}
+.trp-glavno button:active,.trp-sporedno button:active{opacity:.75}
+.trp-stil{margin-top:9px;border-top:1px solid var(--field-border,#334155);padding-top:7px}
+.trp-stil summary{display:flex;align-items:center;gap:7px;min-height:40px;font:700 13px system-ui;color:var(--field-muted,#b0bfd2);cursor:pointer;list-style:none}
+.trp-stil summary::-webkit-details-marker{display:none}
+.trp-stil summary::after{content:'›';margin-left:auto;font-size:18px;transition:transform .15s}
+.trp-stil[open] summary::after{transform:rotate(90deg)}
+.trp-stil summary .ic{width:17px;height:17px}
+.trp-stil-r{display:flex;align-items:center;gap:12px;margin:4px 0 8px;font-size:12px;color:var(--field-muted,#b0bfd2)}
+.trp-stil-r label{display:flex;align-items:center;gap:6px}
+.trp-stil-r input[type=color]{width:40px;height:30px;padding:0;border:1px solid var(--field-border,#475569);border-radius:7px;background:none;cursor:pointer}
+.trp-deb{flex:1}.trp-deb input{flex:1;min-width:60px}
+.trp-seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;border:1px solid var(--field-border,#475569);border-radius:10px;overflow:hidden}
+.trp-seg button{display:inline-flex;align-items:center;justify-content:center;gap:4px;min-height:40px;padding:0 4px;border:0;border-left:1px solid var(--field-border,#475569);background:transparent;color:inherit;font:700 12px system-ui;cursor:pointer;white-space:nowrap}
+.trp-seg button:first-child{border-left:0}
+.trp-seg button[aria-pressed=true]{background:#15803d;color:#fff}
+.trp-seg .ic{width:15px;height:15px}.trp-tacke{font-weight:900;letter-spacing:1px}
+html[data-field-theme=day] .trp-popup .leaflet-popup-content-wrapper,html[data-field-theme=day] .trp-popup .leaflet-popup-tip{background:#fff;color:#102033;border-color:#64748b}
+html[data-field-theme=day] .trp{color:#102033}
+html[data-field-theme=day] .trp-c,html[data-field-theme=day] .trp-sporedno button{background:#f1f5f9;color:#102033}
+html[data-field-theme=day] .trp-t small,html[data-field-theme=day] .trp-c small,html[data-field-theme=day] .trp-stil summary,html[data-field-theme=day] .trp-stil-r{color:#334155}
+html[data-field-theme=day] .trp-posalji{background:#15803d}
+html[data-field-theme=day] .trp-vodi{background:#1d4ed8}
+html[data-field-theme=day] .trp-sporedno .trp-del{color:#b91c1c;background:#fee2e2;border-color:#b91c1c}
+html[data-field-theme=day] .trp-x{color:#b91c1c;border-color:#fca5a5;background:#fef2f2}
+html[data-field-theme=day] .trp-seg button[aria-pressed=true]{background:#166534;color:#fff}
+.trp{max-width:296px}.trp-deb input{width:100%;min-width:0}.trp-stil-r label:first-child{flex:0 0 auto}
+.trp{min-width:244px;max-width:280px}.trp-sporedno button{font-size:11px}.trp-glavno button{font-size:14px}
+
+/* Album slika preko cijelog ekrana (v5.6.4) */
+#foto-fullscreen .fz-nav{position:absolute;top:50%;transform:translateY(-50%);z-index:4;width:48px;height:64px;border:0;border-radius:12px;background:rgba(15,23,42,.55);color:#fff;font:700 38px/1 system-ui;cursor:pointer}
+#foto-fullscreen .fz-nav[hidden]{display:none}
+#foto-fullscreen .fz-nav:disabled{opacity:.25;cursor:default}
+#foto-fullscreen .fz-prev{left:6px}
+#foto-fullscreen .fz-next{right:6px}
+#foto-fullscreen-brojac{color:#fff;font:700 13px system-ui;margin-top:6px;padding:2px 10px;border-radius:999px;background:rgba(15,23,42,.55)}
+#foto-fullscreen-brojac[hidden]{display:none}
+
+/* Odjel i gospodarska jedinica fotografije (v5.6.6) */
+#fop-bg .fop-odj{display:grid;grid-template-columns:1fr 1.4fr;gap:8px;margin:8px 0 2px}
+#fop-bg .fop-odj label{display:flex;flex-direction:column;gap:3px;font:600 11.5px system-ui;color:var(--field-muted,#94a3b8)}
+#fop-bg .fop-odj input{min-height:42px;border-radius:10px;border:1px solid rgba(148,163,184,.4);background:var(--field-card,#0f172a);color:inherit;padding:6px 10px;font:14px system-ui}
+#foto-fullscreen .fz-odjel{position:relative;z-index:3;margin-top:8px;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid rgba(45,212,191,.6);background:rgba(20,184,166,.22);color:#fff;font:600 13px system-ui;cursor:pointer;max-width:92vw}
+#foto-fullscreen .fz-odjel[hidden]{display:none}
+#foto-fullscreen .fz-odjel[aria-pressed="true"]{background:#14b8a6;color:#04201c}
+
+/* Pošta: 5 kartica + galerija primljenih fotografija (v5.6.7) */
+#primljeni-panel .prm-tabovi{grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;padding:10px 8px 0}
+#primljeni-panel .prm-tabovi button{font-size:10px;letter-spacing:-.2px;padding:6px 0;min-width:0}
+#primljeni-panel .prm-tabovi button .prm-tt{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#primljeni-panel .prm-gal{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:10px}
+#primljeni-panel .prm-gal-c{position:relative;display:flex;flex-direction:column;gap:3px;padding:0;border:0;background:none;color:inherit;cursor:pointer;text-align:left;min-width:0}
+#primljeni-panel .prm-gal-c img,#primljeni-panel .prm-gal-ph{width:100%;aspect-ratio:1;object-fit:cover;border-radius:10px;display:flex;align-items:center;justify-content:center;background:#0b1220;font-size:28px;border:1px solid var(--field-border,#334155)}
+#primljeni-panel .prm-gal-c small{font-size:10.5px;color:var(--field-muted,#94a3b8);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#primljeni-panel .prm-gal-c.nova::after{content:"";position:absolute;top:6px;right:6px;width:11px;height:11px;border-radius:50%;background:#22c55e;border:2px solid #fff}
+#primljeni-panel .prm-gal-c:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
+html[data-field-theme=day] #primljeni-panel .prm-gal-c img,html[data-field-theme=day] #primljeni-panel .prm-gal-ph{background:#e2e8f0}
+
+/* Pošta → Fotografije: podtabovi Primljene / Poslane (v5.6.9) */
+#primljeni-panel .prm-podtabovi{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:10px 0 8px}
+#primljeni-panel .prm-podtabovi button{min-height:40px;border-radius:10px;border:1px solid var(--field-border,#334155);background:var(--field-card,#0f172a);color:var(--field-ink,#e2e8f0);font:700 13px system-ui;cursor:pointer;min-width:0}
+#primljeni-panel .prm-podtabovi button[aria-selected=true]{background:#1d4ed8;border-color:#60a5fa;color:#fff}
+html[data-field-theme=day] #primljeni-panel .prm-podtabovi button[aria-selected=true]{background:#1e40af;border-color:#1e40af;color:#fff}
+#primljeni-panel .prm-podtabovi button:focus-visible{outline:3px solid #fbbf24;outline-offset:2px}
+
+/* Snimanje završeno — izlet bez pauze (v5.7.4) */
+#sdl-izleti { margin:10px 0 4px; display:flex; flex-direction:column; gap:6px; }
+.sdl-izlet-nasl { color:#fdba74; font-size:12.5px; font-weight:800; }
+.sdl-izlet { display:flex; align-items:center; gap:6px; padding:6px 8px; border:1px solid #9a3412; border-radius:10px; background:rgba(154,52,18,.18); color:#fed7aa; font-size:12.5px; }
+.sdl-izlet > span { flex:1; min-width:0; }
+.sdl-izlet-b { min-height:40px; padding:0 10px; border-radius:8px; border:1px solid #fb923c; background:transparent; color:#fdba74; font-weight:700; font-size:12.5px; }
+.sdl-izlet-uk { background:#ea580c; border-color:#ea580c; color:#fff; }
+.sdl-izlet-vrati { width:100%; }
+html[data-field-theme=day] .sdl-izlet-nasl { color:#9a3412; }
+html[data-field-theme=day] .sdl-izlet { background:#fff7ed; border-color:#fdba74; color:#7c2d12; }
+html[data-field-theme=day] .sdl-izlet-b { color:#9a3412; border-color:#c2410c; }
+html[data-field-theme=day] .sdl-izlet-uk { background:#c2410c; border-color:#c2410c; color:#fff; }
+
+/* v5.7.6 — filteri liste vlaka i bedž kvaliteta GPS-a */
+#vl-filteri{gap:6px;flex-wrap:wrap;margin:6px 0}
+#vl-filteri .vlf{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font-size:13px;font-weight:600;cursor:pointer}
+#vl-filteri .vlf.on{background:#0f766e;border-color:#2dd4bf;color:#fff}
+#vl .vcard-elev .vkv{font-weight:700}
+#vl .vcard-elev .vkv.ok{color:#4ade80}
+#vl .vcard-elev .vkv.slab{color:#fbbf24}
+html[data-field-theme=day] #vl-filteri .vlf{background:#fff;border-color:#94a3b8;color:#0f172a}
+html[data-field-theme=day] #vl-filteri .vlf.on{background:#0f766e;border-color:#0f766e;color:#fff}
+html[data-field-theme=day] #panel #vl .vcard-elev .vkv.ok{color:#14532d!important}
+html[data-field-theme=day] #panel #vl .vcard-elev .vkv.slab{color:#92400e!important}
+
+/* Upravljanje projektima: izbor šumarije i pogled liste (v5.7.8) */
+.pm-chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin:0 -2px;scrollbar-width:thin}
+.pm-chips[hidden]{display:none}
+.pm-chip{flex:0 0 auto;min-height:44px;padding:0 14px;border-radius:999px;border:1px solid var(--field-border);background:var(--field-card);color:var(--field-ink);font:600 13px system-ui;white-space:nowrap;cursor:pointer}
+.pm-chip b{margin-left:4px;color:var(--field-muted);font-weight:700}
+.pm-chip.on{background:#14b8a6;border-color:#14b8a6;color:#04201c}.pm-chip.on b{color:#04201c}
+.pm-views{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:3px;border:1px solid var(--field-border);border-radius:12px;background:var(--field-card);margin:0 0 8px}
+.pm-view-btn{min-height:44px;border:0;border-radius:9px;background:transparent;color:var(--field-muted);font:600 12.5px system-ui;cursor:pointer;min-width:0}
+.pm-view-btn.on{background:#14b8a6;color:#04201c}
+.pm-card-rad{display:block;font-size:11.5px;color:#fbbf24;margin:2px 0}
+html #pm-modal .pm-gj-hdr small{font-weight:500;opacity:.85}
+html[data-field-theme=day] .pm-chip.on,html[data-field-theme=day] .pm-view-btn.on{background:#0f766e;border-color:#0f766e;color:#fff}
+html[data-field-theme=day] .pm-chip.on b{color:#fff}
+html[data-field-theme=day] .pm-card-rad{color:#92400e}
+html[data-field-theme=day] .pm-sum-hdr{color:#92400e!important}
+
+/* v5.7.9: poruke dijaloga mogu imati više redova (npr. upute za bateriju) */
+#dlg-msg{white-space:pre-line}
+
+/* Upute: kartice profila, razdjelnici tema i prečice (v5.8.0) */
+.help-prof{display:grid;grid-template-columns:1fr;gap:10px;margin:4px 0 10px;}
+@media (min-width:560px){.help-prof{grid-template-columns:1fr 1fr;}}
+.help-prof>div{border:1px solid var(--field-border);border-left:4px solid var(--c,#29996c);border-radius:12px;background:var(--field-bg);padding:12px 14px;}
+.help-prof b{display:block;font-size:15px;margin-bottom:4px;color:var(--field-ink);}
+.help-prof span{display:block;font-size:14px;line-height:1.65;color:var(--field-muted);}
+.help-prof span b{display:inline;font-size:inherit;margin:0;}
+html .help-skok{display:block;margin-top:10px;min-height:44px;padding:8px 12px;border:1px solid var(--field-border);border-radius:10px;background:transparent;color:var(--field-ink);font:700 14px/1.4 system-ui;text-align:left;cursor:pointer;}
+.help-grp{max-width:720px;margin:20px auto 8px;font:800 12px/1.4 system-ui;letter-spacing:.7px;text-transform:uppercase;color:var(--field-muted);display:flex;align-items:center;gap:10px;}
+.help-grp::after{content:"";flex:1;height:1px;background:var(--field-border);}
+.help-grp[hidden]{display:none;}
+/* Upravljanje projektima: podtab "Aktivni odjeli" (v5.8.2) */
+#pm-tabs.pm-views{grid-template-columns:1fr 1fr}
+.pm-odjel-red{display:flex;align-items:center;gap:12px;min-height:56px;padding:8px 12px;margin:0 0 6px;border:1px solid var(--field-border,#334155);border-radius:12px;background:var(--field-card,#1e293b);color:var(--field-ink,#e2e8f0);cursor:pointer}
+.pm-odjel-red.on{border-color:#38bdf8;box-shadow:inset 3px 0 0 #38bdf8}
+.pm-odjel-red input{width:24px;height:24px;flex:none;accent-color:#14b8a6}
+.pm-odjel-t{display:flex;flex-direction:column;min-width:0}
+.pm-odjel-t b{font-size:14px}
+.pm-odjel-t small{font-size:11.5px;color:var(--field-muted,#94a3b8);overflow-wrap:anywhere}
+html[data-field-theme=day] .pm-odjel-red{background:#fff;color:#0f172a;border-color:#cbd5e1}
+html[data-field-theme=day] .pm-odjel-red.on{border-color:#0369a1;box-shadow:inset 3px 0 0 #0369a1}
+html[data-field-theme=day] .pm-odjel-t small{color:#475569}
+
+/* Upravljanje projektima — pregledniji prikaz (v5.8.6) */
+html #pm-modal .pm-card{position:relative;box-shadow:0 1px 0 rgba(0,0,0,.18);transition:border-color .12s,transform .12s}
+html #pm-modal button.pm-card:active{transform:scale(.985)}
+html #pm-modal .pm-card-odjel{font-weight:800;letter-spacing:.1px}
+html #pm-modal .pm-card-metrics{border:0;padding:0;gap:6px}
+html #pm-modal .pm-card-metrics>span{background:rgba(148,163,184,.10);border-radius:10px;padding:8px 9px;min-width:0}
+html #pm-modal .pm-card-metrics b{font-size:16px}
+html #pm-modal .pm-card-foot{padding-top:2px}
+html #pm-modal .pm-gj-hdr{position:sticky;top:0;z-index:2;background:var(--field-bg,#0f172a);padding:8px 2px 6px;margin-top:10px;font-weight:700;border-bottom:1px solid var(--field-border)}
+html #pm-modal .pm-card-rad{display:inline-block;margin-top:2px;padding:1px 8px;border-radius:999px;background:rgba(20,184,166,.14);color:#2dd4bf;font-size:11px;font-weight:600}
+html[data-field-theme=day] #pm-modal .pm-card-metrics>span{background:#f1f5f9}
+html[data-field-theme=day] #pm-modal .pm-gj-hdr{background:#fff}
+html[data-field-theme=day] #pm-modal .pm-card-rad{background:#ccfbf1;color:#0f766e}
+
+/* Moja lokacija (v5.8.7): stanje se vidi bojom, tekstom i položajem prekidača — crveno ISKLJ / zeleno UKLJ */
+html #ab-loc-popup.gps-off .abp-head{background:#3a1518;border:2px solid #ef4444}
+html #ab-loc-popup:not(.gps-off) .abp-head{background:#0d3b24;border:2px solid #22c55e}
+html #ab-loc-popup.gps-off :is(.abp-title,#gps-info){color:#fecaca}
+html #ab-loc-popup .abp-dot{width:12px;height:12px}
+html #ab-loc-popup.gps-off .abp-dot{background:#ef4444;box-shadow:0 0 0 4px rgba(239,68,68,.3)}
+html #ab-loc-popup:not(.gps-off) .abp-dot.dobar{animation:abpDot 1.6s ease-in-out infinite}
+html #ab-loc-popup .abp-swwrap .gps-switch{width:78px;height:34px;border-radius:17px;box-sizing:border-box;font:800 12px/1 system-ui,sans-serif;display:flex;align-items:center}
+html #ab-loc-popup .abp-swwrap .gps-switch-knob{top:2px;left:2px;width:26px;height:26px}
+html #ab-loc-popup .abp-swwrap .gps-switch:not(.on){background:#5b1d22;border:2px solid #ef4444;padding-left:36px;color:#fca5a5}
+html #ab-loc-popup .abp-swwrap .gps-switch:not(.on):before{content:"ISKLJ"}
+html #ab-loc-popup .abp-swwrap .gps-switch.on{background:#16a34a;border:2px solid #86efac;padding-left:9px;color:#fff}
+html #ab-loc-popup .abp-swwrap .gps-switch.on:before{content:"UKLJ"}
+html #ab-loc-popup .abp-swwrap .gps-switch.on .gps-switch-knob{left:46px;background:#fff}
+html #ab-loc-popup .abp-ukljuci{display:none!important}
+html #ab-loc-popup.gps-off .abp-samo-gps{opacity:.35}
+html[data-field-theme=day] #ab-loc-popup.gps-off .abp-head{background:#fee2e2;border-color:#dc2626}
+html[data-field-theme=day] #ab-loc-popup.gps-off :is(.abp-title,#gps-info){color:#991b1b}
+html[data-field-theme=day] #ab-loc-popup:not(.gps-off) .abp-head{background:#dcfce7;border-color:#16a34a}
+html[data-field-theme=day] #ab-loc-popup:not(.gps-off) :is(.abp-title,#gps-info){color:#14532d}
+html[data-field-theme=day] #ab-loc-popup:not(.gps-off) #gps-age{color:#166534}
+html[data-field-theme=day] #ab-loc-popup .abp-swwrap .gps-switch:not(.on){background:#fee2e2;border-color:#dc2626;color:#b91c1c}
+html[data-field-theme=day] #ab-loc-popup .abp-swwrap .gps-switch.on{background:#15803d;border-color:#14532d}
+html[data-field-theme=day] #ab-loc-popup:not(.gps-off) .abp-more{background:#fff;color:#166534;border-color:#16a34a}
+
+/* v5.8.9 — Plan 1: kad je u donjoj traci samo Lokacija, nema pune trake nego plutajuće dugme
+   (pilula) dolje u sredini, a boja kaže stanje GPS-a: crveno isključeno, žuto traži, zeleno radi. */
+html #action-bar.solo-loc{background:transparent!important;border:0!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;pointer-events:none;justify-content:center;padding-top:0;padding-bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
+html #action-bar.solo-loc > *{pointer-events:auto}
+html #action-bar.solo-loc #ab-loc-wrap{flex:0 0 auto!important}
+html #action-bar.solo-loc #ab-loc{display:grid!important;grid-template-columns:36px auto;grid-template-rows:auto auto;column-gap:9px;align-items:center;justify-items:start;min-height:52px!important;height:52px;padding:0 18px 0 8px!important;margin:0!important;border-radius:28px!important;border:2px solid #ef4444!important;background:#2a1416!important;color:#fecaca!important;box-shadow:0 6px 18px rgba(0,0,0,.45)!important;flex:none}
+html #action-bar.solo-loc #ab-loc .ab-ico{grid-row:1/3;width:36px!important;height:36px!important;border-radius:50%;display:flex;align-items:center;justify-content:center;background:#5b1d22!important;color:#fca5a5!important;--dm-accent:#fca5a5}
+html #action-bar.solo-loc #ab-loc .ab-ico svg{width:22px;height:22px}
+html #action-bar.solo-loc #ab-loc > span:not(.ab-ico){font-size:14px;font-weight:800;line-height:1.05;align-self:end}
+html #action-bar.solo-loc #ab-loc .ab-sub{display:block!important;font-size:11.5px;font-weight:600;opacity:.9;line-height:1.1;align-self:start;margin:0}
+html #action-bar.solo-loc #ab-loc.gps-ok{border-color:#22c55e!important;background:#0d3b24!important;color:#dcfce7!important}
+html #action-bar.solo-loc #ab-loc.gps-ok .ab-ico{background:#16a34a!important;color:#fff!important;--dm-accent:#fff}
+html #action-bar.solo-loc #ab-loc.gps-trazi{border-color:#eab308!important;background:#3a2c08!important;color:#fef3c7!important}
+html #action-bar.solo-loc #ab-loc.gps-trazi .ab-ico{background:#a16207!important;color:#fff!important;--dm-accent:#fff}
+html[data-field-theme=day] #action-bar.solo-loc{background:transparent!important}
+html[data-field-theme=day] #action-bar.solo-loc #ab-loc{background:#fee2e2!important;border-color:#dc2626!important;color:#7f1d1d!important}
+html[data-field-theme=day] #action-bar.solo-loc #ab-loc .ab-ico{background:#dc2626!important;color:#fff!important}
+html[data-field-theme=day] #action-bar.solo-loc #ab-loc.gps-ok{background:#dcfce7!important;border-color:#15803d!important;color:#14532d!important}
+html[data-field-theme=day] #action-bar.solo-loc #ab-loc.gps-ok .ab-ico{background:#15803d!important}
+html[data-field-theme=day] #action-bar.solo-loc #ab-loc.gps-trazi{background:#fef3c7!important;border-color:#a16207!important;color:#713f12!important}
+html[data-field-theme=day] #action-bar.solo-loc #ab-loc.gps-trazi .ab-ico{background:#a16207!important}
+
+/* v5.9.0 — gornja traka s tabovima se na Karti sakriva DUGIM DRŽANJEM trake, a vraća dugim držanjem
+   trake koordinata (#nv-badge). Bez jezička: ništa ne zauzima prostor niti gura traku koordinata. */
+body.tb-skrivena #tab-bar{display:none!important}
+#tab-bar,#nv-badge{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+html body.tb-karta #nv-badge{pointer-events:auto}
+#nv-net{display:none;width:9px;height:9px;border-radius:50%;flex-shrink:0;align-self:center;margin:0 2px 0 6px}
+body.tb-karta.tb-skrivena #nv-badge[data-net=nema] #nv-net{display:inline-block;background:#dc2626;box-shadow:0 0 0 2px rgba(220,38,38,.35)}
+body.tb-karta.tb-skrivena #nv-badge[data-net=slaba] #nv-net{display:inline-block;background:#f59e0b;box-shadow:0 0 0 2px rgba(245,158,11,.35)}
+#tab-bar.tb-lp,#nv-badge.tb-lp{transition:filter .15s;filter:brightness(1.35)}
+/* v5.9.0: pilula Lokacija nestaje dok je otvoren prozor "Moja lokacija" */
+body.loc-pop-otvoren #action-bar.solo-loc #ab-loc{visibility:hidden!important;pointer-events:none!important}
+
+/* v5.9.1: kad je samo pilula Lokacija (solo-loc), prozor "Moja lokacija" se spušta tako da mu donja ivica
+   stane na mjesto pilule (pilula je skrivena dok je prozor otvoren). Pilula: padding 12px + safe-area. */
+html body.loc-pop-otvoren #action-bar.solo-loc #ab-loc-popup{bottom:calc(env(safe-area-inset-bottom,0px) + 12px)}
+
+/* v5.9.2: panel Tragovi pokazuje samo pregled (akcije, prikaz na karti, liste). Red projekta nije relevantan
+   za tragove (ide se u Projekte), a naslov "Tragovi i mjerenja" + sažetak ponavljaju brojeve sa tabova ispod. */
+#tragovi-panel>.data-context,#tragovi-panel>.tv-head{display:none!important}
+#tragovi-panel{padding-top:10px}
+
+/* v5.9.3: admin "Pregled kao" — traka koja stalno kaže da je prikaz simuliran */
+#pregled-kao-bar{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 70px);transform:translateX(-50%);z-index:3500;display:flex;align-items:center;gap:8px;padding:6px 6px 6px 12px;border-radius:999px;background:#f59e0b;color:#1c1917;font:700 12px system-ui,sans-serif;box-shadow:0 2px 10px rgba(0,0,0,.4)}
+#pregled-kao-bar button{min-height:32px;border:0;border-radius:999px;padding:0 12px;background:#1c1917;color:#fde68a;font:700 12px system-ui,sans-serif}
+
+/* v5.9.5 — donja traka terenskog profila: tri jednake pločice (Tragovi · Izmjeri · Lokacija), bez podnaslova i bez Centra.
+   Ikona u obojenom kvadratu; Lokacija prati stanje GPS-a (crveno isključeno / žuto traži / zeleno radi). */
+html #action-bar.teren-traka:not([style*="display: none"]):not([style*="display:none"]){display:flex!important}
+html #action-bar.teren-traka{gap:8px;padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px))}
+html #action-bar.teren-traka > *{min-width:0;flex:1 1 0}
+html #action-bar.teren-traka > #brec{flex:1.5 1 0}
+html #action-bar.teren-traka #ab-izmjeri-wrap,html #action-bar.teren-traka #ab-loc-wrap{display:flex!important;width:100%}
+html #action-bar.teren-traka :is(#btragovi,#ab-izmjeri,#ab-loc,#brec){width:100%;min-height:62px;border-radius:16px;border:1px solid #243449;background:#111c2f;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-weight:700;font-size:13px;color:#e2e8f0}
+html #action-bar.teren-traka .ab-ico{width:30px!important;height:30px!important;border-radius:10px;display:grid!important;place-items:center;color:#fff;--dm-accent:#fff}
+html #action-bar.teren-traka .ab-ico svg{width:19px;height:19px}
+html #action-bar.teren-traka #btragovi .ab-ico{background:linear-gradient(#fb923c,#ea580c)}
+html #action-bar.teren-traka #brec .ab-ico{background:linear-gradient(#f97316,#c2410c)!important}
+html #action-bar.teren-traka #brec{border-color:#9a3412;background:#2a1608}
+html #action-bar.teren-traka #brec #brec-nm{display:none}
+html #action-bar.teren-traka #ab-izmjeri .ab-ico{background:linear-gradient(#2dd4bf,#0d9488)}
+html #action-bar.teren-traka #ab-loc .ab-ico{background:#ef4444;position:relative}
+html #action-bar.teren-traka #ab-loc{border-color:#7f1d1d;background:#1f1114}
+html #action-bar.teren-traka #ab-loc.gps-trazi{border-color:#854d0e;background:#1f1a0e}
+html #action-bar.teren-traka #ab-loc.gps-trazi .ab-ico{background:#f59e0b}
+html #action-bar.teren-traka #ab-loc.gps-ok{border-color:#166534;background:#0f2417}
+html #action-bar.teren-traka #ab-loc.gps-ok .ab-ico{background:#22c55e}
+html #action-bar.teren-traka .ab-sub,html #action-bar.teren-traka #ab-loc-acc{display:none!important}
+html[data-field-theme=day] #action-bar.teren-traka :is(#btragovi,#ab-izmjeri){background:#fff;border-color:#cbd5e1;color:#102033}
+html[data-field-theme=day] #action-bar.teren-traka #ab-loc{background:#fee2e2;border-color:#dc2626;color:#7f1d1d}
+html[data-field-theme=day] #action-bar.teren-traka #ab-loc.gps-trazi{background:#fef3c7;border-color:#a16207;color:#713f12}
+html[data-field-theme=day] #action-bar.teren-traka #ab-loc.gps-ok{background:#dcfce7;border-color:#15803d;color:#14532d}
+html #action-bar.teren-traka #btragovi .ab-ico{background:linear-gradient(#fb923c,#ea580c)!important}
+html #action-bar.teren-traka #ab-izmjeri .ab-ico{background:linear-gradient(#2dd4bf,#0d9488)!important}
+html #action-bar.teren-traka #ab-loc .ab-ico{background:#ef4444!important}
+html #action-bar.teren-traka #ab-loc.gps-trazi .ab-ico{background:#f59e0b!important}
+html #action-bar.teren-traka #ab-loc.gps-ok .ab-ico{background:#22c55e!important}
+html #action-bar.teren-traka :is(#btragovi,#ab-izmjeri,#ab-loc) > span:not(.ab-ico){font-size:13px!important;font-weight:700!important;line-height:1.1;color:inherit!important;opacity:1}
+html #action-bar.teren-traka :is(#btragovi,#ab-izmjeri,#ab-loc) .ab-ico svg{color:#fff!important;stroke:currentColor}
+#trn-active-project{display:none!important} /* v5.9.5: terenski profil nema projekte */
+html #action-bar.teren-traka :is(#btragovi,#ab-izmjeri,#ab-loc,#brec) > span:not(.ab-ico):not(#brec-nm):not(#brec-izbor){font-size:13px!important;font-weight:700!important}
+html #action-bar.teren-traka #brec-izbor{position:absolute;top:2px;right:6px;font-size:16px;line-height:1;padding:2px 4px;opacity:.8}
+html #action-bar.teren-traka #brec{position:relative}
+html[data-field-theme=day] #action-bar.teren-traka #brec{background:#ffedd5;border-color:#ea580c;color:#7c2d12}
+
+html #action-bar.teren-traka :is(#btragovi,#ab-izmjeri,#ab-loc,#brec):not([style*="display: none"]):not([style*="display:none"]){display:flex!important}
+
+/* v5.9.8 staklo: donja traka je plutajuća providna kapsula nad kartom (blur iza nje), pločice su prozirne.
+   Samo teren-traka (bez snimanja); backdrop-filter bez podrške samo gubi zamućenje, boja ostaje čitljiva. */
+html #action-bar.teren-traka{left:8px!important;right:8px!important;bottom:calc(8px + env(safe-area-inset-bottom,0px))!important;width:auto!important;border-radius:22px;padding:7px 8px;background:rgba(10,18,30,.46)!important;-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border:1px solid rgba(255,255,255,.14)!important;box-shadow:0 8px 24px rgba(0,0,0,.28)}
+html #action-bar.teren-traka :is(#btragovi,#ab-izmjeri,#ab-loc):not(#ab-loc.gps-ok):not(#ab-loc.gps-trazi){background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.16)}
+html #action-bar.teren-traka #ab-loc.gps-ok{background:rgba(34,197,94,.22);border-color:rgba(74,222,128,.55)}
+html #action-bar.teren-traka #ab-loc.gps-trazi{background:rgba(245,158,11,.2);border-color:rgba(251,191,36,.55)}
+html[data-field-theme=day] #action-bar.teren-traka{background:rgba(248,250,252,.58)!important;border-color:rgba(15,23,42,.14)!important}
+html[data-field-theme=day] #action-bar.teren-traka :is(#btragovi,#ab-izmjeri,#ab-loc):not(#ab-loc.gps-ok):not(#ab-loc.gps-trazi){background:rgba(255,255,255,.55);border-color:rgba(15,23,42,.16);color:#102033}
+/* v5.9.9 niža staklena traka, tanka margina; ista podloga na gornjoj traci (svi profili) */
+html #action-bar.teren-traka{left:4px!important;right:4px!important;bottom:calc(4px + env(safe-area-inset-bottom,0px))!important;border-radius:18px;padding:4px 5px;gap:5px}
+html #action-bar.teren-traka :is(#btragovi,#ab-izmjeri,#ab-loc,#brec){min-height:46px;border-radius:13px;gap:1px;font-size:12px}
+html #action-bar.teren-traka .ab-ico{width:24px!important;height:24px!important;border-radius:8px}
+html #action-bar.teren-traka .ab-ico svg{width:16px;height:16px}
+html #tab-bar{background:rgba(10,18,30,.46)!important;-webkit-backdrop-filter:blur(14px) saturate(1.4);backdrop-filter:blur(14px) saturate(1.4);border-bottom:1px solid rgba(255,255,255,.14)}
+html[data-field-theme=day] #tab-bar{background:rgba(248,250,252,.58)!important;border-bottom-color:rgba(15,23,42,.14)!important}
+
+/* v6.0.0 — gornja traka na Karti je staklena kapsula NAD kartom (overlay), pa blur ima nad čim raditi.
+   Na ostalim tabovima ostaje obična traka u rasporedu (sadržaj mora početi ispod nje). */
+body.tb-karta:not(.tb-skrivena){--tb-off:62px}
+html body.tb-karta:not(.tb-skrivena) :is(#map-ctrl-bar,#scale-menu){top:calc(var(--tb-off) + 46px)!important}
+html body.tb-karta:not(.tb-skrivena) #tab-bar{position:absolute!important;z-index:1500;top:6px;left:6px;right:6px;border-radius:20px!important;border:1px solid rgba(255,255,255,.14)!important;padding:3px 4px!important;min-height:0!important}
+html body.tb-karta:not(.tb-skrivena) #tab-bar .tab-btn{min-height:44px!important;font-size:10.5px!important;gap:1px!important}
+html body.tb-karta:not(.tb-skrivena) #tab-bar .tab-btn .tbi{width:22px!important;height:22px!important;padding:2px 10px!important}
+html body.tb-karta:not(.tb-skrivena) #nv-badge{top:calc(var(--tb-off) + 4px)}
+html[data-field-theme=day] body.tb-karta:not(.tb-skrivena) #tab-bar{border-color:rgba(15,23,42,.14)!important}
+
+/* v6.0.1 — varijanta A "Staklo": što providnije, a čitljivost nosi obris slova i ikona
+   (višeslojna tamna sjena), ne neprozirna podloga. Samo noćna tema; dnevna ostaje kakva jeste. */
+html:not([data-field-theme=day]) #tab-bar,html:not([data-field-theme=day]) #action-bar.teren-traka{background:rgba(10,18,30,.26)!important;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);border:1px solid rgba(255,255,255,.6)!important;box-shadow:0 4px 18px rgba(0,0,0,.22)!important}
+html:not([data-field-theme=day]) body:not(.tb-karta) #tab-bar,html:not([data-field-theme=day]) body.tb-karta.tb-skrivena #tab-bar{border-width:0 0 1px!important;box-shadow:none!important}
+html:not([data-field-theme=day]) #tab-bar .tab-btn,html:not([data-field-theme=day]) #action-bar.teren-traka button{color:#fff!important;text-shadow:0 0 2px #000,0 0 3px #000,0 0 5px rgba(0,0,0,.9),0 1px 2px #000}
+html:not([data-field-theme=day]) #tab-bar .tab-btn .tbi,html:not([data-field-theme=day]) #action-bar.teren-traka svg{filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 2px rgba(0,0,0,.95)) drop-shadow(0 0 3px rgba(0,0,0,.6))}
+html:not([data-field-theme=day]) #tab-bar .tab-btn.active:not(#vlake-tab-btn) .tbi{background:rgba(8,115,79,.75)!important;box-shadow:0 0 0 1px rgba(255,255,255,.6)!important}
+html:not([data-field-theme=day]) #action-bar.teren-traka :is(#btragovi,#ab-izmjeri,#ab-loc),html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc:is(.gps-ok,.gps-trazi){background:rgba(255,255,255,.10)!important;border:1px solid rgba(255,255,255,.6)!important;box-shadow:none!important}
+html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc.gps-ok{border-color:rgba(74,222,128,.8)!important}
+html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc.gps-trazi{border-color:rgba(251,191,36,.85)!important}
+html:not([data-field-theme=day]) #action-bar.teren-traka #brec{background:rgba(234,88,12,.55)!important;border:1px solid rgba(255,255,255,.5)!important}
+
+/* v6.0.2 — jedna staklena podloga za sve kontrole nad kartom (gornja i donja traka, traka koordinata,
+   +/− i dugmad desno), 20 % providnija od v6.0.1 (.26 → .21); trake ~15 % niže. Dugme #tb-btn krije/vraća
+   gornju traku zajedno sa trakom koordinata. Na slabom uređaju (render-lite) bez zamućenja: blur se
+   ponovo računa u svakom frame-u dok se karta vuče (zato ga je v4.3.0 skinuo sa kontrola). */
+html #tb-btn{display:flex;align-items:center;justify-content:center;width:40px;height:40px;border-radius:12px;padding:0;cursor:pointer;color:#e2e8f0;position:relative;-webkit-tap-highlight-color:transparent;background:rgba(15,23,42,.82);border:1px solid rgba(148,163,184,.28)}
+html #tb-btn .ic{width:21px;height:21px;margin:0;vertical-align:0;stroke-width:2.6;transition:transform .2s}
+html body.tb-skrivena #tb-btn .ic{transform:rotate(180deg)}
+html #tb-btn:active{transform:scale(.93)}
+html body.tb-skrivena #tb-btn[data-net=nema]::after,html body.tb-skrivena #tb-btn[data-net=slaba]::after{content:'';position:absolute;top:4px;right:4px;width:8px;height:8px;border-radius:50%;background:#dc2626;box-shadow:0 0 0 2px rgba(220,38,38,.35)}
+html body.tb-skrivena #tb-btn[data-net=slaba]::after{background:#f59e0b;box-shadow:0 0 0 2px rgba(245,158,11,.35)}
+html body.tb-karta.tb-skrivena #nv-badge{display:none!important}
+html body.tb-karta.tb-skrivena :is(#map-ctrl-bar,#scale-menu){top:8px!important}
+html:not([data-field-theme=day]) #tab-bar,html:not([data-field-theme=day]) #action-bar.teren-traka{background:rgba(10,18,30,.108)!important}
+html:not([data-field-theme=day]) :is(#nv-badge,#map-zoom-btns,#layer-switch-btn,#map-fav-btn,#oznake-btn,#tb-btn){background:rgba(10,18,30,.108)!important;-webkit-backdrop-filter:blur(2px)!important;backdrop-filter:blur(2px)!important;border:1px solid rgba(255,255,255,.6)!important;box-shadow:0 4px 18px rgba(0,0,0,.22)!important}
+html:not([data-field-theme=day]) #action-bar.teren-traka{-webkit-backdrop-filter:blur(2px)!important;backdrop-filter:blur(2px)!important}
+html:not([data-field-theme=day]) :is(#nv-badge,#nv-badge *,#map-zoom-btns button,#layer-switch-btn,#map-fav-btn,#oznake-btn,#tb-btn){text-shadow:0 0 2px #000,0 0 3px #000,0 0 5px rgba(0,0,0,.9),0 1px 2px #000}
+html:not([data-field-theme=day]) :is(#map-zoom-btns,#layer-switch-btn,#map-fav-btn,#oznake-btn,#tb-btn) .ic{filter:drop-shadow(0 0 1px #000) drop-shadow(0 0 2px rgba(0,0,0,.95)) drop-shadow(0 0 3px rgba(0,0,0,.6))}
+html:not([data-field-theme=day]) #nv-badge :is(.nv-lbl,.nv-dd){color:#cbd5e1}
+html:not([data-field-theme=day]) #nv-badge .nv-cell{border-left-color:rgba(255,255,255,.28)}
+html.render-lite :is(#tab-bar,#action-bar,#nv-badge,#map-zoom-btns,#layer-switch-btn,#map-fav-btn,#oznake-btn,#tb-btn){-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html[data-field-theme=day] #tb-btn{background:#fff;color:#102033;border-color:#64748b}
+/* visine: gornja 59 → ~50, koordinate 34 → ~29, donja 60 → ~51 px */
+body.tb-karta:not(.tb-skrivena){--tb-off:55px}
+html body.tb-karta:not(.tb-skrivena) #tab-bar{padding:2px 4px!important}
+html body.tb-karta:not(.tb-skrivena) #tab-bar .tab-btn{min-height:44px!important;font-size:10px!important;gap:0!important;padding-top:1px!important;padding-bottom:1px!important}
+html body.tb-karta:not(.tb-skrivena) #tab-bar .tab-btn .tbi{width:20px!important;height:20px!important;padding:1px 9px!important}
+html body.tb-karta #nv-badge{padding-top:1px!important;padding-bottom:1px!important;min-height:29px!important}
+html body.tb-karta #nv-badge .nv-cell{padding-top:2px;padding-bottom:2px}
+html body.tb-karta:not(.tb-skrivena) :is(#map-ctrl-bar,#scale-menu){top:calc(var(--tb-off) + 41px)!important}
+html #action-bar.teren-traka{padding:3px 5px!important;min-height:0!important;height:auto!important}
+html #action-bar.teren-traka :is(#btragovi,#ab-izmjeri,#ab-loc,#brec)>span:not(.ab-ico){font-size:12px!important;line-height:1.15!important}
+html #action-bar.teren-traka :is(#btragovi,#ab-izmjeri,#ab-loc,#brec){min-height:37px!important;height:43px!important;max-height:43px;padding-top:2px!important;padding-bottom:2px!important}
+html #action-bar.teren-traka .ab-ico{width:21px!important;height:21px!important;margin:0!important}
+html #action-bar.teren-traka :is(#btragovi,#ab-izmjeri,#ab-loc,#brec){line-height:1.1!important;font-size:11.5px!important;gap:1px!important}
+html #action-bar.teren-traka .ab-ico svg{width:14px;height:14px}
+html #action-bar.teren-traka :is(#ab-izmjeri-wrap,#ab-loc-wrap){padding:0!important;align-items:stretch}
+html #action-bar.teren-traka :is(#ab-izmjeri-wrap,#ab-loc-wrap)>button{margin:0!important}
+html:not([data-field-theme=day]) #action-bar.solo-loc #ab-loc{background:rgba(10,18,30,.108)!important;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px)}
+html:not([data-field-theme=day]) #action-bar.solo-loc #ab-loc{text-shadow:0 0 2px #000,0 0 3px #000,0 0 5px rgba(0,0,0,.9),0 1px 2px #000}
+
+/* v6.0.3 — preko cijelog ekrana (3D teren, Štampa, GPS kontrole doznake) donja traka MORA nestati.
+   Pravilo "teren-traka:not(..):not(..){display:flex!important}" je specifičnije od običnih
+   body.<stanje> #action-bar pravila, pa ih je tiho gazilo. */
+html body.t3-otvoren #action-bar.teren-traka:not(#x):not(#y),
+html body.stampa-on #action-bar.teren-traka:not(#x):not(#y),
+html body.doz-gps-controls-on #action-bar.teren-traka:not(#x):not(#y),
+html body.t3-otvoren #tab-bar,html body.t3-otvoren #map-ctrl-bar,html body.t3-otvoren #scale-menu,html body.t3-otvoren #pregled-kao-bar{display:none!important}
+
+/* v6.0.5: prozor "Moja lokacija" stoji tik iznad staklene donje trake (bilo fiksnih 68 px = ~19 px praznine).
+   Traka ima backdrop-filter pa je ona okvir za fixed potomke — 100% je njena visina. */
+html #action-bar.teren-traka:not(.solo-loc) #ab-loc-popup,html #action-bar.teren-traka:not(.solo-loc) #ab-izmjeri-menu{bottom:calc(100% + 5px)}
+
+/* v6.0.8: van Karte sakrivena traka se zatvara crvenim X (vodi na Kartu); traka van Karte je puna (bez stakla) da se ne preklapa sa tamnom podlogom panela. */
+#tb-x{display:none}
+html body.tb-skrivena:not(.tb-karta) #tb-x{display:flex;position:fixed;top:8px;right:8px;z-index:3500;width:40px;height:40px;align-items:center;justify-content:center;padding:0;border-radius:12px;background:#1e293b;border:1px solid rgba(248,113,113,.7);cursor:pointer}
+html body.tb-skrivena:not(.tb-karta) #tb-x .ic{width:22px;height:22px;margin:0}
+html[data-field-theme=day] body.tb-skrivena:not(.tb-karta) #tb-x{background:#fff;border-color:#b91c1c}
+html:not([data-field-theme=day]) body:not(.tb-karta) #tab-bar{background:#0f1a2b!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+
+/* v6.0.13: providna traka, dugmad nose SVIJETLU staklenu pločicu sa jasnim obrisom (ne tamnu podlogu).
+   Donja traka ima isto staklo i u modovima snimanja (ranije pad na tamni gradijent iz navigation-design.css),
+   a gornja traka van Karte uzima boju pozadine panela pa se ne vidi kao zasebna tamna traka. */
+html:not([data-field-theme=day]) #action-bar.teren-traka button,html:not([data-field-theme=day]) #tab-bar .tab-btn{background:rgba(255,255,255,.10)!important;border:1.5px solid rgba(255,255,255,.7)!important;box-shadow:0 0 0 1px rgba(0,0,0,.5)!important;box-sizing:border-box}
+html:not([data-field-theme=day]) #tab-bar .tab-btn.active{background:#166534!important}
+html:not([data-field-theme=day]) body.tb-karta #action-bar:not(.solo-loc):not(.teren-traka){background:rgba(10,18,30,.108)!important;background-image:none!important;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);border-top:1px solid rgba(255,255,255,.6)}
+html:not([data-field-theme=day]) body.tb-karta #action-bar:not(.solo-loc):not(.teren-traka) button{text-shadow:0 0 2px #000,0 0 3px #000,0 0 5px rgba(0,0,0,.9),0 1px 2px #000}
+html.render-lite body.tb-karta #action-bar{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:not([data-field-theme=day]) body:not(.tb-karta) #tab-bar{background:var(--field-bg,#111c30)!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.12)!important}
+html:not([data-field-theme=day]) #action-bar.teren-traka button#ab-loc.gps-ok{border-color:rgba(74,222,128,.9)!important;background:rgba(34,197,94,.16)!important}
+html:not([data-field-theme=day]) #action-bar.teren-traka button#ab-loc.gps-trazi{border-color:rgba(251,191,36,.9)!important;background:rgba(245,158,11,.16)!important}
+html:not([data-field-theme=day]) #action-bar.teren-traka button#brec{background:rgba(234,88,12,.55)!important}
+
+/* v6.0.15: podtab "Smjer vožnje" u izvještaju odjela */
+#department-report .dr-route-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+#department-report .dr-route-btns button{min-height:44px}
+#department-report #dr-road-src{width:100%;min-height:44px;margin-top:4px}
+#department-report .dr-route-bar{display:flex;height:34px;border-radius:10px;overflow:hidden;border:1px solid var(--field-border);margin:8px 0}
+#department-report .dr-route-bar i{display:flex;align-items:center;justify-content:center;font:800 13px system-ui;font-style:normal;color:#0b3b4a;min-width:0;overflow:hidden}
+#department-report .dr-route-row{display:grid;grid-template-columns:1fr auto;gap:2px 10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--field-border)}
+#department-report .dr-route-row small{grid-column:1/-1;color:var(--field-muted)}
+#department-report .dr-route-row i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:7px;vertical-align:-1px}
+#department-report .dr-route-note{font-size:12px;color:var(--field-muted);margin-top:10px}
+.dr-route-img{image-rendering:pixelated}
+
+/* Veži: tirkiz = tačka SIGURNO prati liniju (isti niz), ružičasto = samo se veže na tačku/liniju (v6.0.16) */
+.msr-vezi-prsten.prati { border-color: #2dd4bf; }
+.msr-vezi-pregled.prati { border-color: #2dd4bf; background: rgba(45,212,191,.28); box-shadow: 0 0 0 2px rgba(0,0,0,.5), 0 0 10px #14b8a6; animation-name: msrVeziPulsT; }
+@keyframes msrVeziPulsT { 50% { box-shadow: 0 0 0 2px rgba(0,0,0,.5), 0 0 16px 3px #14b8a6; } }
+#map-center-dot.vezi-prati #mcd-ring { border-color: #2dd4bf !important; background: rgba(45,212,191,.35) !important; box-shadow: 0 0 0 2px rgba(0,0,0,.5), 0 0 12px #14b8a6 !important; transform: scale(1.35); }
+
+/* v6.0.19 — obojena dugmad (Snimi trag, Slika), jasno UKLJ/ISKLJ na prekidačima, svijetlo zlatna slova gornje trake.
+   Dnevna tema se NE dira (kontrast-testovi je mjere). */
+html:not([data-field-theme=day]) #tab-bar .tab-btn{color:#f6dc8a!important}
+html:not([data-field-theme=day]) #tab-bar .tab-btn.active{color:#fff1b8!important}
+
+/* Snimi trag: narandžasta, dok snima crvena; Slika: plava; Tačka: ljubičasta */
+html #ab-loc-popup .abp-tile2.abp-trag{background:#c2410c;border-color:#fdba74;color:#fff}
+html #ab-loc-popup .abp-tile2.abp-trag.on{background:#b91c1c;border-color:#fca5a5}
+html #ab-loc-popup #ab-loc-foto{background:#0369a1;border-color:#7dd3fc;color:#fff;box-shadow:0 3px 9px rgba(3,105,161,.45)}
+html #ab-loc-popup #ab-loc-tacka{background:#6d28d9;border-color:#c4b5fd;color:#fff;box-shadow:0 3px 9px rgba(109,40,217,.4)}
+html #ab-loc-popup #ab-loc-foto .ic,html #ab-loc-popup #ab-loc-tacka .ic,html #ab-loc-popup .abp-tile2.abp-trag .ic{color:#fff}
+html #action-bar #ab-trag-foto{border-color:#38bdf8!important}
+html #action-bar #ab-trag-foto .ab-ico{background:linear-gradient(180deg,#38bdf8,#0284c7)}
+html .tv-act.tv-act-foto .tv-act-ico{background:linear-gradient(180deg,#38bdf8,#0284c7);color:#fff}
+html #trn-q-trag{border-color:#fb923c}
+html #trn-q-trag .ic{color:#fb923c}
+
+/* Prekidači (Šumski mod, Kompas, Radijus, Explorer, Prati me, Centriraj): mali prekidač + jasna razlika uklj./isklj. */
+html #ab-loc-popup .abp-donji .abp-chip,html #ab-loc-popup .abp-hb{position:relative}
+html #ab-loc-popup .abp-donji .abp-chip::after{content:"";flex:0 0 auto;width:22px;height:12px;border-radius:7px;background:rgba(148,163,184,.45) radial-gradient(circle at 6px 6px,#e2e8f0 4.5px,transparent 5px) no-repeat;border:1px solid rgba(148,163,184,.8);transition:background-position .15s}
+html #ab-loc-popup .abp-donji .abp-chip.on::after{background:#22c55e radial-gradient(circle at 16px 6px,#fff 4.5px,transparent 5px) no-repeat;border-color:#bbf7d0}
+html #ab-loc-popup .abp-donji .abp-chip:not(.on){border-style:dashed;opacity:.8}
+html #ab-loc-popup .abp-donji .abp-chip.on{border-style:solid;opacity:1;background:rgba(34,197,94,.22);border-color:#4ade80;font-weight:800}
+/* Prati me / Centriraj: tačkica stanja u uglu */
+html #ab-loc-popup .abp-hb::after{content:"";position:absolute;top:4px;right:4px;width:9px;height:9px;border-radius:50%;background:rgba(148,163,184,.55);border:1.5px solid rgba(148,163,184,.9)}
+html #ab-loc-popup .abp-hb.prati::after,html #ab-loc-popup .abp-hb.centrirano::after{background:#22c55e;border-color:#fff;box-shadow:0 0 6px #22c55e}
+html #ab-loc-popup .abp-hb:not(.prati):not(.centrirano){border-style:dashed}
+/* Dnevna tema: isti prekidači, tamniji tonovi radi kontrasta */
+html[data-field-theme=day] #ab-loc-popup .abp-donji .abp-chip.on{background:#dcfce7;border-color:#16a34a;color:#14532d}
+html[data-field-theme=day] #ab-loc-popup .abp-donji .abp-chip::after{border-color:#94a3b8}
+html[data-field-theme=day] #ab-loc-popup .abp-donji .abp-chip.on::after{border-color:#15803d}
+/* Popup lokacije je DIJETE #action-bar.teren-traka, pa pravila za dugmad trake (staklo, !important) gaze i njegova dugmad — ovdje se vraćaju boje (noćna tema) */
+html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc-popup button{text-shadow:none!important}
+html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc-popup #ab-loc-trag{background:#c2410c!important;border:1.5px solid #fdba74!important;box-shadow:0 3px 10px rgba(194,65,12,.5)!important}
+html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc-popup #ab-loc-trag.on{background:#b91c1c!important;border-color:#fca5a5!important}
+html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc-popup #ab-loc-foto{background:#0369a1!important;border:1.5px solid #7dd3fc!important;box-shadow:0 3px 9px rgba(3,105,161,.5)!important}
+html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc-popup #ab-loc-tacka{background:#6d28d9!important;border:1.5px solid #c4b5fd!important;box-shadow:0 3px 9px rgba(109,40,217,.45)!important}
+html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc-popup .abp-donji .abp-chip:not(.on),html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc-popup .abp-hb:not(.prati):not(.centrirano){background:rgba(15,23,42,.55)!important;border:1.5px dashed rgba(148,163,184,.85)!important;box-shadow:none!important;color:#cbd5e1!important}
+html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc-popup .abp-donji .abp-chip.on{background:rgba(34,197,94,.28)!important;border:1.5px solid #4ade80!important;box-shadow:none!important;color:#fff!important}
+html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc-popup .abp-hb.prati{background:#c9961f!important;border:1.5px solid #fde68a!important;box-shadow:none!important;color:#fff!important}
+html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc-popup .abp-hb.centrirano{background:#0d9488!important;border:1.5px solid #5eead4!important;box-shadow:none!important;color:#fff!important}
+
+/* EDITOR izgleda (v6.1.0): panel stoji IZMEĐU gornje i donje trake da se izmjena vidi uživo. */
+#uie-bg{position:fixed;inset:0;z-index:999800;pointer-events:none}
+#uie-bg .uie-sh{pointer-events:auto;position:fixed;left:8px;right:8px;top:calc(env(safe-area-inset-top,0px) + 66px);bottom:calc(env(safe-area-inset-bottom,0px) + 72px);max-width:520px;margin:0 auto;display:flex;flex-direction:column;background:#0f1a2b;color:#e2e8f0;border:1px solid #334155;border-radius:16px;box-shadow:0 12px 40px rgba(0,0,0,.55);overflow:hidden}
+#uie-bg .uie-h{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid #1e293b}
+#uie-bg .uie-h div{flex:1;min-width:0}
+#uie-bg .uie-h b{display:block;font-size:15px;letter-spacing:.04em;color:#f6dc8a}
+#uie-bg .uie-h small{display:block;font-size:11.5px;color:#94a3b8}
+#uie-bg .uie-x{width:40px;height:40px;border-radius:10px;border:1px solid rgba(248,113,113,.5);background:rgba(248,113,113,.12);color:#f87171;font-size:18px;cursor:pointer}
+#uie-bg .uie-body{flex:1;overflow-y:auto;padding:8px 12px 12px}
+#uie-bg .uie-lbl{margin:12px 0 6px;font-size:11px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:#94a3b8}
+#uie-bg .uie-chips{display:flex;flex-wrap:wrap;gap:6px}
+#uie-bg .uie-chips button{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid #334155;background:#1e293b;color:#cbd5e1;font-size:13px;cursor:pointer}
+#uie-bg .uie-chips button[aria-pressed=true]{background:#0d9488;border-color:#5eead4;color:#fff}
+#uie-bg .uie-tabs{margin-top:10px;display:grid;grid-template-columns:1fr 1fr}
+#uie-bg .uie-tabs button{border-radius:10px;font-weight:700}
+#uie-bg .uie-tabs button[aria-pressed=true]{background:#c9961f;border-color:#f6dc8a;color:#1a1204}
+#uie-bg .uie-boje{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#uie-bg .uie-boja{display:flex;align-items:center;gap:8px;min-height:44px;padding:4px 8px;border:1px solid #334155;border-radius:10px;background:#111c2e;font-size:12.5px}
+#uie-bg .uie-boja input{width:34px;height:30px;border:0;padding:0;background:none;flex:none}
+#uie-bg .uie-kl{display:grid;grid-template-columns:1fr 64px;gap:2px 8px;align-items:center;margin:6px 0;font-size:12.5px}
+#uie-bg .uie-kl input{grid-column:1/-1;width:100%;min-height:32px;accent-color:#14b8a6}
+#uie-bg .uie-kl output{grid-row:1;grid-column:2;text-align:right;color:#5eead4;font-variant-numeric:tabular-nums}
+#uie-bg .uie-chk{display:flex;align-items:center;gap:10px;min-height:44px;font-size:13px}
+#uie-bg .uie-chk input{width:20px;height:20px;accent-color:#14b8a6}
+#uie-bg .uie-nap{margin:8px 0 0;font-size:11.5px;color:#94a3b8}
+#uie-bg .uie-f{border-top:1px solid #1e293b;padding:8px 12px 10px}
+#uie-bg #uie-status{margin:0 0 6px;font-size:12px;color:#fbbf24;min-height:16px}
+#uie-bg .uie-akc{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px}
+#uie-bg .uie-akc button{min-height:44px;border-radius:10px;border:1px solid #334155;background:#1e293b;color:#e2e8f0;font-size:12.5px;cursor:pointer}
+#uie-bg .uie-akc .uie-sac{background:#15803d;border-color:#4ade80;color:#fff;font-weight:700}
+html[data-field-theme=day] #uie-bg .uie-sh{background:#f8fafc;color:#0f172a;border-color:#cbd5e1}
+html[data-field-theme=day] #uie-bg .uie-h b{color:#92400e}
+html[data-field-theme=day] #uie-bg .uie-h small,html[data-field-theme=day] #uie-bg .uie-lbl,html[data-field-theme=day] #uie-bg .uie-nap{color:#475569}
+html[data-field-theme=day] #uie-bg .uie-x{color:#b91c1c;border-color:#fca5a5;background:#fee2e2}
+html[data-field-theme=day] #uie-bg .uie-chips button,html[data-field-theme=day] #uie-bg .uie-akc button{background:#fff;color:#0f172a;border-color:#cbd5e1}
+html[data-field-theme=day] #uie-bg .uie-chips button[aria-pressed=true]{background:#0f766e;color:#fff}
+html[data-field-theme=day] #uie-bg .uie-tabs button[aria-pressed=true]{background:#92400e;color:#fff}
+html[data-field-theme=day] #uie-bg .uie-boja{background:#fff;border-color:#cbd5e1}
+html[data-field-theme=day] #uie-bg .uie-kl output{color:#0f766e}
+html[data-field-theme=day] #uie-bg #uie-status{color:#92400e}
+html[data-field-theme=day] #uie-bg .uie-akc .uie-sac{background:#15803d;color:#fff}

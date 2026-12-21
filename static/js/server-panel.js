@@ -21,11 +21,18 @@
   }
   function sync() {
     const uid = currentUid(), projects = allowed();
+    if (!sync._im || Date.now() - sync._im > 30000) { sync._im = Date.now(); projects.forEach(p => label(p)); }
     if (scope !== uid) { scope = uid; active = ''; search = ''; author = ''; page = 0; }
     if (active !== (_aktivniProjektId || '')) { active = _aktivniProjektId || ''; search = ''; author = ''; page = 0; }
     return projects.find(p => p.id === active) || null;
   }
-  function label(p) { return p ? [p.gj, p.odjel ? 'Odjel ' + p.odjel : '', p.datum].filter(Boolean).join(' · ') || 'Projekat' : 'Nije odabran projekat'; }
+  // Imena projekata se pamte: obrisan/nedostupan projekat bi se inače u historiji slanja zvao "Projekat · <uuid>".
+  const IMENA_KEY = 'tvlake_server_proj_imena_v1';
+  function imena() { try { return JSON.parse(localStorage.getItem(IMENA_KEY) || '{}') || {}; } catch (e) { return {}; } }
+  function zapamti(p, txt) { if (!p?.id || !txt || txt === 'Projekat') return; try { const m = imena(); if (m[p.id] === txt) return; m[p.id] = txt; const k = Object.keys(m); if (k.length > 200) delete m[k[0]]; localStorage.setItem(IMENA_KEY, JSON.stringify(m)); } catch (e) {} }
+  // Tekst oblika "Projekat · <uuid>" (stariji zapisi) zamjenjuje sačuvanim imenom, ako ga ima.
+  function prj(t) { return typeof t === 'string' ? t.replace(/Projekat · ([0-9a-f]{8}-[0-9a-f-]{27})/i, (m, id) => imena()[id] || m) : t; }
+  function label(p) { const t = p ? [p.gj, p.odjel ? 'Odjel ' + p.odjel : '', p.datum].filter(Boolean).join(' · ') || 'Projekat' : 'Nije odabran projekat'; zapamti(p, t); return t; }
   function name(uid, row) {
     if (row?.projektant_ime) return row.projektant_ime;
     if (row?.ime) return row.ime;
@@ -91,7 +98,7 @@
     const dozId=payload.project_id || (['insert_doz_project','upsert_doz_status'].includes(op.type)?payload.id:null) ||
       (op.type==='delete_doz_marking' && typeof _dozMarkings!=='undefined' ? _dozMarkings.find(m=>m.id===payload.id)?.project_id : null);
     const doz = (_dozOdjeli || []).find(p=>p.id===dozId);
-    return {key:id?'project:'+id:dozId?'doz:'+dozId:'shared',label:p?label(p):doz?'Doznaka · '+doz.name:payload.odjel?'Odjel '+payload.odjel:id?'Projekat · '+id:dozId?'Doznaka · '+dozId:'Zajednički podaci',uid:payload.korisnik_id || payload.user_id || op._uid || currentUid()};
+    return {key:id?'project:'+id:dozId?'doz:'+dozId:'shared',label:p?label(p):doz?'Doznaka · '+doz.name:payload.odjel?'Odjel '+payload.odjel:id?(imena()[id]||'Projekat · '+id):dozId?'Doznaka · '+dozId:'Zajednički podaci',uid:payload.korisnik_id || payload.user_id || op._uid || currentUid()};
   }
   function opContext(op) {
     const dest=destination(op);
@@ -148,7 +155,7 @@
     transfers(direction).forEach((r,index)=>{if(!keys.has(r.projectKey))return;
       const day=r.ts?new Date(r.ts).toLocaleDateString('bs-BA',{timeZone:'Europe/Sarajevo'}):'Datum nije evidentiran';
       const key=groupMode==='day'?day:r.projectKey;
-      if(!groups.has(key))groups.set(key,{key,title:groupMode==='day'?day:r.project,ts:0,rows:[]});
+      if(!groups.has(key))groups.set(key,{key,title:groupMode==='day'?day:prj(r.project),ts:0,rows:[]});
       const g=groups.get(key);g.ts=Math.max(g.ts,r.ts||0);
       // Ista vlaka poslana tri puta (svaka izmjena je novo slanje) bila je tri
       // identična reda jedan ispod drugog. Ostaje najnoviji, uz broj ponavljanja.
@@ -177,7 +184,7 @@
         const authors=[...new Set(g.rows.map(r=>r.author).filter(Boolean))];
         const who=(direction==='received'?'Od: ':'Poslao: ')+authors.slice(0,3).join(', ')+(authors.length>3?' · još '+(authors.length-3):'');
         return '<details class="sp-transfer-group" data-direction="'+direction+'" data-group="'+esc(g.key)+'" '+(opened.has(g.key)?'open':'')+'><summary><div class="sp-group-title"><i aria-hidden="true">'+(direction==='received'?'↓':'↑')+'</i><b>'+esc(g.title)+'</b><em>'+stavke(g.rows.length)+'</em></div><span class="sp-group-people">'+esc(who)+'</span><span>'+ (g.ts?'Posljednja razmjena: '+esc(timestamp(g.ts)):'Lokalna kopija · prijem nije evidentiran')+'</span></summary>'+g.rows.map(r=>
-          '<article class="sp-transfer-item" data-direction="'+direction+'"><span class="sp-direction-badge">'+(direction==='received'?'↓ Primljeno':'↑ Potvrđeno slanje')+'</span><div>'+(target(r)?'<button class="sp-item-map" data-direction="'+direction+'" data-item="'+esc(identity(r))+'" onclick="_serverTransferMap(this.dataset.direction,this.dataset.item)">'+esc(r.item)+' ↗</button>':'<b>'+esc(r.item)+'</b>')+'<strong>'+esc(r.detail)+'</strong></div><dl class="sp-item-context"><div><dt>Projekat</dt><dd>'+esc(r.project)+'</dd></div><div><dt>'+(direction==='received'?'Poslao':'Šalje')+'</dt><dd>'+esc(r.author)+(r.uid===currentUid()?' · ti':'')+'</dd></div></dl><small>'+(r.ts?(direction==='received'?'Primljeno: ':'Poslano: ')+esc(timestamp(r.ts)):'Vrijeme prijema nije evidentirano')+(r.times>1?' · '+(direction==='received'?'primljeno ':'poslano ')+r.times+'×':'')+'</small></article>').join('')+'</details>';
+          '<article class="sp-transfer-item" data-direction="'+direction+'"><span class="sp-direction-badge">'+(direction==='received'?'↓ Primljeno':'↑ Potvrđeno slanje')+'</span><div>'+(target(r)?'<button class="sp-item-map" data-direction="'+direction+'" data-item="'+esc(identity(r))+'" onclick="_serverTransferMap(this.dataset.direction,this.dataset.item)">'+esc(r.item)+' ↗</button>':'<b>'+esc(r.item)+'</b>')+'<strong>'+esc(r.detail)+'</strong></div><dl class="sp-item-context"><div><dt>Projekat</dt><dd>'+esc(prj(r.project))+'</dd></div><div><dt>'+(direction==='received'?'Poslao':'Šalje')+'</dt><dd>'+esc(r.author)+(r.uid===currentUid()?' · ti':'')+'</dd></div></dl><small>'+(r.ts?(direction==='received'?'Primljeno: ':'Poslano: ')+esc(timestamp(r.ts)):'Vrijeme prijema nije evidentirano')+(r.times>1?' · '+(direction==='received'?'primljeno ':'poslano ')+r.times+'×':'')+'</small></article>').join('')+'</details>';
       }).join('')+(groups.reduce((n,g)=>n+g.rows.length,0)>=TRANSFER_SHOW_MAX?'<p class="sp-note">Prikazano zadnjih '+TRANSFER_SHOW_MAX+' razmjena.</p>':''):'<div class="sp-empty"><i aria-hidden="true">'+(direction==='received'?'↓':'↑')+'</i><b>'+ (direction==='received'?'Još nema primljenih stavki':'Još nema potvrđenog slanja')+'</b><span>'+(direction==='received'?'Pritisni Pošalji i primi za podatke kolega.':'Nakon uspješnog slanja ovdje će biti potvrde za posljednja tri projekta.')+'</span></div>';
 
     }
@@ -204,7 +211,7 @@
           layer=L.featureGroup(segments.map(p=>p.length>1?L.polyline(p,{color:'#f97316',weight:6}):L.circleMarker(p[0],{radius:6,color:'#f97316'})));
         }
       }
-      showPreview(layer,r.item,esc(r.project)+'<br>'+esc(r.author));
+      showPreview(layer,r.item,esc(prj(r.project))+'<br>'+esc(r.author));
     }catch(e){showToast(e.message||'Stavka nije dostupna na karti.');}
   }
   function showPreview(layer,title,sub){

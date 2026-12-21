@@ -37,7 +37,7 @@ function okolina(fine) {
   ctx.msrStop = () => { ctx.stops++; ctx._msrOn = false; };
   ctx.msrUndo = () => { ctx.undos++; };
   const keys = Object.keys(ctx);
-  const f = new Function(...keys, src.slice(a, b) + ';return {_msrHintTxt,_msrDesktopUkljuci,_msrDesktopIskljuci,_msrKey,_msrPozRender,_msrGumUkloni};');
+  const f = new Function(...keys, src.slice(a, b) + ';return {_msrHintTxt,_msrDesktopUkljuci,_msrDesktopIskljuci,_msrKey,_msrGumUkloni};');
   const api = f(...keys.map(k => ctx[k]));
   return { api, ctx, listeners, docL, layers, els };
 }
@@ -73,17 +73,46 @@ assert(/Tapni/.test(okolina(false).api._msrHintTxt('dist')));
   t.docL.keydown(ev('Enter')); assert.equal(t.ctx.stops, 1);
 }
 
-// 4) popis pozicija
-{
-  const t = okolina(true);
-  t.ctx._msrPts.push({ lat: 44.001, lng: 16, elev: 500 });
-  t.api._msrPozRender();
-  assert.equal(t.els['msr-poz'].style.display, '');
-  assert(/Y 44 X 16/.test(t.els['msr-poz-list'].innerHTML) && /500 m nv/.test(t.els['msr-poz-list'].innerHTML));
-}
-
 // 5) markup i povezanost
-assert(/id="msr-poz"/.test(html) && /id="msr-poz-list"/.test(html));
-assert(/_msrPozRender\(\);/.test(src.slice(src.indexOf('function _msrUpdPanel'))));
 assert(/_msrDesktopIskljuci\(\);/.test(src.slice(src.indexOf('function msrStop'))));
 console.log('OK msr desktop');
+
+// v5.2.4: izmjera mišem — bez nišana i markera, dvoklik ne zumira i ne ostavlja duplu tačku
+{
+  const css = require('fs').readFileSync(__dirname + '/../../static/css/field-design.css', 'utf8');
+  assert(/body\.msr-mis #map-center-dot/.test(css) && /body\.msr-mis #btn-msr-add/.test(css));
+  const st = src.slice(src.indexOf('function msrStart()'), src.indexOf('function _msrSyncRegistry'));
+  assert(/_msrMis = _msrDesktop\(\)/.test(st) && /doubleClickZoom\.disable/.test(st) && /classList\.toggle\('msr-mis'/.test(st));
+  assert(/!_msrDrawOn && !\(_msrMis && _msrOn\)/.test(src), 'markeri se ne crtaju dok se mjeri mišem');
+  const dbl = src.slice(src.indexOf('function _msrMapDblClick'), src.indexOf('function msrToggle'));
+  assert(/_msrPts\.pop\(\)/.test(dbl), 'dvoklik skida duplu tačku');
+  console.log('OK msr mis');
+}
+{
+  const k = src.slice(src.indexOf("map.on('click', e => {"), src.indexOf("map.on('click', e => {") + 700);
+  assert(/_msrOn && _activeTab === 'mjtrg'/.test(k), 'klik na kartu uz otvoren panel mjerenja ne gasi mjerenje');
+  console.log('OK msr klik uz panel');
+}
+{
+  const css = require('fs').readFileSync(__dirname + '/../../static/css/field-design.css', 'utf8');
+  assert(!/msr-poz|_msrPozRender/.test(css + src + html), 'popis pozicija/koordinata je uklonjen');
+  assert(!/msr-obim/.test(html + src + css), 'obim površine je uklonjen');
+  assert(/Loš šumski red, Bespravna sječa, Napad potkornjaka/.test(html), 'primjeri naziva tačke');
+  assert(/max-width:580px\)\{\s*#mjtrg-sec-msr\.msr-hud\{padding:6px/.test(css), 'kompaktan panel na mobitelu');
+  assert(/id="msr-keys"/.test(html) && /data-mode="dist"/.test(html));
+  assert(/pts\.length >= 3 && _msrMode === 'area'/.test(src), 'poligon se crta samo u modu površine');
+  assert(/#mjtrg-sec-msr\[data-mode=area\] \.msr-det-row:has\(\[data-lbl=up\]\)/.test(css));
+  console.log('OK msr panel v5.2.5');
+}
+{
+  const html2 = html, css = require('fs').readFileSync(__dirname + '/../../static/css/field-design.css', 'utf8');
+  assert(/id="abp-more"/.test(html2) && /_locMoreToggle\(\)/.test(html2), '≡ dugme u zaglavlju modala lokacije');
+  assert(/#ab-loc-popup:not\(\.gps-off\) #ab-loc-mjerenja\{display:none\}/.test(css), 'Izmjeri nije u modalu dok je lokacija uključena');
+  assert(/#ab-loc-popup\.abp-open \.abp-donji\{position:absolute/.test(css), 'otvoren red opcija ne povećava visinu modala');
+  console.log('OK modal lokacije v5.2.7');
+}
+{
+  assert(/id="explorer-switch"[^>]*_locExplorerChip\(\)/.test(html) || /_locExplorerChip\(\)[^>]*id="explorer-switch"/.test(html), 'Explorer čip u redu opcija');
+  assert(/function _locExplorerChip\(\)[\s\S]{0,300}explorerMeni/.test(src), 'čip zove isti tok kao Meni → Explorer mode');
+  console.log('OK explorer čip');
+}

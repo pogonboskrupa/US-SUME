@@ -429,6 +429,15 @@ window.addEventListener('DOMContentLoaded',function(){
 .reg-prof-proj.on { background:rgba(58,158,80,0.24); border-color:#4eca65; box-shadow:0 0 0 2px rgba(78,202,101,0.30); }
 .reg-sum-wrap { margin-top:4px; padding:10px 12px; border-radius:10px; border:1px solid rgba(74,163,90,0.35); background:rgba(58,158,80,0.06); }
 .reg-sum-wrap[hidden] { display:none; }
+.reg-koraci { display:flex; gap:6px; margin-bottom:12px; }
+.reg-kor { flex:1; text-align:center; font-size:12px; font-weight:700; padding:6px 4px; border-radius:8px; background:rgba(255,255,255,0.05); color:rgba(200,222,203,0.6); border:1px solid transparent; }
+.reg-kor.on { background:rgba(78,202,101,0.18); color:#e8f5ea; border-color:rgba(78,202,101,0.5); }
+.reg-izabrano { font-size:13px; font-weight:700; color:#e8f5ea; background:rgba(78,202,101,0.12); border:1px solid rgba(78,202,101,0.35); border-radius:10px; padding:8px 12px; margin-bottom:10px; }
+#reg-korak1[hidden], #reg-korak2[hidden] { display:none; }
+.reg-prof { position:relative; }
+.reg-prof.on::after { content:""; position:absolute; right:12px; top:50%; width:8px; height:15px; margin-top:-10px; border:solid #fff; border-width:0 3px 3px 0; transform:rotate(45deg); }
+.reg-prof:not(.on) { opacity:.9; }
+
 /* Error */
 .auth-err {
   color:#f87171; font-size:12px; text-align:center;
@@ -3985,6 +3994,8 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
   cursor:pointer; line-height:42px; text-align:center;
 }
 #foto-fullscreen-meta { color:#94a3b8; font-size:11px; margin-top:8px; }
+#foto-fullscreen-opis { color:#fff; font-size:16px; font-weight:700; line-height:1.35; text-align:center; max-width:92vw; margin-top:10px; padding:8px 14px; border-radius:10px; background:rgba(245,158,11,.22); border:1px solid rgba(245,158,11,.55); }
+#foto-fullscreen-opis[hidden] { display:none; }
 .foto-shared-dot {
   position:absolute; top:2px; right:2px; width:13px; height:13px;
   background:#3b82f6; border-radius:50%; border:1.5px solid #fff;
@@ -4017,9 +4028,10 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 #share-foto-ok:active { background:#2563eb; }
 #share-foto-cancel { background:#1e293b; color:#94a3b8; border:1px solid #334155; }
 
-#action-bar #ab-nazad-nm {
-  font-size: 9px; color: #fbbf24; line-height: 1;
-  max-width: 70px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+#action-bar #ab-nazad-nm,
+#action-bar #ab-krak-l-nm,
+#action-bar #ab-krak-d-nm {
+  max-width: 84px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 
 /* ── Kontrolni panel ispod nv-badge (zoom + layer) ───────── */
@@ -4541,10 +4553,12 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 <link rel="stylesheet" href="static/css/navigation-design.css">
 <link rel="stylesheet" href="static/css/server-panel.css">
 <link rel="stylesheet" href="static/css/map-library.css">
+<link rel="stylesheet" href="static/css/teren3d.css">
 <link rel="stylesheet" href="static/css/terrain-workspace.css">
 <link rel="stylesheet" href="static/css/spd-profile.css">
 </head>
 <body>
+<button id="tb-x" onclick="switchTab('karta')" title="Zatvori — nazad na kartu" aria-label="Zatvori i vrati se na kartu"><svg class="ic" viewBox="0 0 24 24"><use href="#ic-zatvori"/></svg></button>
 
 <!-- ═══ SVG SPRITE — ikonice dugmadi ═══════════════════════════════════════
      Zamjena za emoji na dugmadima: emoji se na svakom OEM-u/verziji Androida
@@ -4721,22 +4735,10 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 
       <!-- REGISTRACIJA FORMA -->
       <div id="auth-reg-form" class="auth-form-body" style="display:none;">
+        <div class="reg-koraci" aria-hidden="true"><span class="reg-kor on" id="reg-kor-1">1 · Uloga</span><span class="reg-kor" id="reg-kor-2">2 · Podaci</span></div>
+        <div id="reg-korak1">
         <div class="auth-field">
-          <div class="auth-field-lbl">Ime *</div>
-          <div class="auth-input-wrap">
-            <span class="auth-input-icon"><svg class="ic"><use href="#ic-korisnik"/></svg></span>
-            <input id="reg-ime" placeholder="Vaše ime">
-          </div>
-        </div>
-        <div class="auth-field">
-          <div class="auth-field-lbl">Prezime *</div>
-          <div class="auth-input-wrap">
-            <span class="auth-input-icon"><svg class="ic"><use href="#ic-dokument"/></svg></span>
-            <input id="reg-prezime" placeholder="Vaše prezime">
-          </div>
-        </div>
-        <div class="auth-field">
-          <div class="auth-field-lbl">Uloga *</div>
+          <div class="auth-field-lbl">Ko si ti? *</div>
           <!-- Izbor profila kao kartice: native <select> se u Android WebView-u ne
                može obojiti po opciji, a terenski profil (većina radnika) se morao
                jasno odvojiti od šumarija (samo projektanti). Skriveni select ostaje
@@ -4779,6 +4781,27 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
             </div>
           </div>
         </div>
+          <button type="button" class="auth-btn-primary" id="reg-dalje" style="margin-top:6px;" onclick="_regKorak(2)">
+            <div class="auth-btn-primary-inner">Dalje <span><svg class="ic"><use href="#ic-naprijed"/></svg></span></div>
+          </button>
+          <button type="button" class="auth-btn-secondary" style="margin-top:8px;" onclick="authShowLogin()"><svg class="ic"><use href="#ic-nazad"/></svg> Nazad na prijavu</button>
+        </div>
+        <div id="reg-korak2" hidden>
+          <div class="reg-izabrano" id="reg-izabrano"></div>
+        <div class="auth-field">
+          <div class="auth-field-lbl">Ime *</div>
+          <div class="auth-input-wrap">
+            <span class="auth-input-icon"><svg class="ic"><use href="#ic-korisnik"/></svg></span>
+            <input id="reg-ime" placeholder="Vaše ime">
+          </div>
+        </div>
+        <div class="auth-field">
+          <div class="auth-field-lbl">Prezime *</div>
+          <div class="auth-input-wrap">
+            <span class="auth-input-icon"><svg class="ic"><use href="#ic-dokument"/></svg></span>
+            <input id="reg-prezime" placeholder="Vaše prezime">
+          </div>
+        </div>
         <div class="auth-field">
           <div class="auth-field-lbl">PIN * <span class="auth-field-hint">(4–8 cifara)</span></div>
           <div class="auth-input-wrap">
@@ -4799,7 +4822,8 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         <button class="auth-btn-primary" style="margin-top:6px;" onclick="doRegister()">
           <div class="auth-btn-primary-inner"><svg class="ic"><use href="#ic-potvrdi"/></svg> Registruj se</div>
         </button>
-        <button class="auth-btn-secondary" style="margin-top:8px;" onclick="authShowLogin()"><svg class="ic"><use href="#ic-nazad"/></svg> Nazad na prijavu</button>
+        <button type="button" class="auth-btn-secondary" style="margin-top:8px;" onclick="_regKorak(1)"><svg class="ic"><use href="#ic-nazad"/></svg> Promijeni ulogu</button>
+        </div>
         <div class="auth-err" id="reg-err"></div>
       </div>
 
@@ -4873,7 +4897,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 
   <div id="offline-import-status" hidden role="status" aria-live="polite"><span aria-hidden="true">↓</span><div><b id="offline-import-name"></b><small>Karta je otvorena · spremam kopiju za naredno pokretanje</small><progress id="offline-import-progress" max="100" value="0"></progress></div><strong id="offline-import-percent">0%</strong></div>
   <div id="main">
-
+    
     <div id="panel">
 
       <!-- SNIMANJE -->
@@ -4906,6 +4930,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         <div class="workflow-actions"><button type="button" class="workflow-write" onclick="togSnimVlaku()"><svg class="ic"><use href="#ic-pocni"/></svg> Snimi</button><button type="button" class="workflow-write" onclick="startManualVlakaDraw()"><svg class="ic"><use href="#ic-crtaj"/></svg> Nacrtaj</button><button type="button" onclick="switchTab('projekat')">Sve vlake projekta ↗</button></div>
         <div id="vlake-proj-hdr" style="display:none;"></div>
         <div id="vl-nagib-traka" style="display:none;"></div>
+        <div id="vl-filteri" style="display:none;"></div>
         <!-- Pretraga i sortiranje (v1.7.2) — statični markup, pa ponovno crtanje
              liste ne dira polje u koje korisnik upravo kuca. -->
         <div id="vl-alati" style="display:none;">
@@ -5074,8 +5099,9 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         <details class="workflow-danger" open><summary>Brisanje projekta</summary><p class="project-vl-note">Brisanje je trajna radnja. Prvo sačuvaj sigurnosnu kopiju.</p><button class="btn project-delete" id="pd-delete-btn" onclick="deleteProjektUI()" style="width:100%;font-size:12px;padding:7px;"><svg class="ic"><use href="#ic-obrisi"/></svg> Obriši projekat</button></details>
       </div>
 
-      <nav class="workflow-nav proj-akt-only" aria-label="Sekcije aktivnog projekta"><button type="button" onclick="document.getElementById('project-routes').scrollIntoView({block:'start'})">Vlake projekta</button><button type="button" onclick="document.getElementById('project-reports').scrollIntoView({block:'start'})">Izvještaji</button><button type="button" onclick="DepartmentReport.open()">Izvještaj odjela</button></nav>
-      <section class="sec proj-akt-only project-vlake" id="project-routes"><div class="sec-t">Vlake aktivnog projekta</div><p class="project-vl-note">Od manjeg ka većem broju · vlastite i kolegine vlake zajedno</p><small id="project-vlake-count"></small><div id="project-vlake-list"></div><button id="project-vlake-more" class="btn" onclick="_projektVlakeMore()" hidden>Prikaži još</button></section>
+      <div class="sec proj-akt-only proj-pregled" id="proj-pregled" aria-label="Pregled aktivnog projekta"></div>
+      <nav class="workflow-nav proj-akt-only proj-akcije" aria-label="Radnje aktivnog projekta"><button type="button" class="pa-glavna" onclick="_projQuickRec()"><svg class="ic"><use href="#ic-pocni"/></svg> Snimi vlaku</button><button type="button" onclick="_projIzvjestaji()">Izvještaji</button><button type="button" onclick="DepartmentReport.open()">Izvještaj odjela</button></nav>
+      <section class="sec proj-akt-only project-vlake" id="project-routes"><div class="sec-t">Vlake <small id="project-vlake-count"></small></div><div class="pv-ctl"><select id="project-vlake-sort" aria-label="Sortiranje vlaka" onchange="_projektVlakeSortSet(this.value)"><option value="broj">Sortiraj: broj</option><option value="duz">Sortiraj: dužina ↓</option></select><label class="pv-chk"><input type="checkbox" id="project-vlake-sazmi" onchange="_projektVlakeSazmiSet(this.checked)"> Sažmi krakove</label></div><div id="project-vlake-list"></div><button id="project-vlake-more" class="btn" onclick="_projektVlakeMore()" hidden>Prikaži još</button></section>
 
       <details class="sec proj-akt-only workflow-group" id="project-reports"><summary><b>Statistika i izvještaji</b><small>Dužine, površine, nagibi i transportna distanca</small></summary>
       <!-- REKAP -->
@@ -5113,15 +5139,14 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
       <div id="kolege-list" style="display:none;"></div>
 
       <!-- DNEVNIK RADOVA -->
-      <div class="sec">
-        <div class="sec-t">📅 Dnevnik ovog projekta</div>
-        <p class="project-vl-note">Lokalna evidencija rada. Novi dnevnici kolega se ne šalju na server.</p>
+      <details class="sec workflow-group proj-akt-only" id="project-log">
+        <summary><b>📅 Dnevnik</b><small>Lokalna evidencija rada · ne šalje se na server</small></summary>
         <div id="project-log-actions" style="display:flex;gap:6px;margin-bottom:10px;">
           <button class="btn b" style="margin:0;flex:1;font-size:12px;padding:8px;" onclick="logDan()"><svg class="ic"><use href="#ic-zabiljezi"/></svg> Zabilježi danas</button>
           <button class="btn gr" style="margin:0;width:auto;padding:8px 12px;font-size:13px;" onclick="clearLog()" title="Obriši log"><svg class="ic"><use href="#ic-obrisi"/></svg></button>
         </div>
         <div id="dnevni-log"></div>
-      </div>
+      </details>
 
       <!-- IZVJEŠTAJI PO ODJELIMA (sekcija se skriva dok nema sadržaja — inače
            je u panelu stajalo golo zaglavlje bez ijednog reda ispod) -->
@@ -5149,40 +5174,21 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
     <div id="admin-panel" style="display:none;flex-direction:column;height:100%;overflow:hidden;background:#0f172a;">
       <!-- Header -->
       <div style="padding:14px 16px 10px;border-bottom:1px solid #1e3a5f;flex-shrink:0;">
-        <div style="font-weight:700;color:#fbbf24;font-size:15px;margin-bottom:10px;">👥 Korisnici</div>
-        <div style="display:flex;gap:8px;align-items:center;">
-          <!-- Opcije se pune iz _SUMARIJE u adminLoadUsers() — ranije su bile
-               prepisane ovdje ručno, pa bi nova šumarija morala na DVA mjesta -->
-          <select id="admin-filter-sum" onchange="_adminRenderUsers()"
-            style="flex:1;padding:7px 10px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:13px;">
-            <option value="">— Sve šumarije —</option>
-          </select>
-          <button onclick="adminLoadUsers()"
-            style="padding:7px 12px;background:#1e3a5f;border:1px solid #334155;border-radius:6px;color:#94a3b8;font-size:13px;cursor:pointer;white-space:nowrap;">
-            <svg class="ic"><use href="#ic-zamijeni"/></svg>
-          </button>
+        <div class="adm-hdr-row"><div style="font-weight:700;color:#fbbf24;font-size:15px;">👥 Korisnici</div>
+          <button onclick="adminLoadUsers()" aria-label="Osvježi listu korisnika" class="adm-refresh"><svg class="ic"><use href="#ic-zamijeni"/></svg></button></div>
+        <div class="adm-filter-row">
+          <select id="admin-filter-sum" onchange="_adminRenderUsers()"><option value="">— Sve šumarije —</option></select>
+          <input type="text" id="admin-filter-name" placeholder="🔍 Ime ili prezime..." oninput="_adminRenderUsers()">
         </div>
-        <input type="text" id="admin-filter-name" placeholder="🔍 Ime ili prezime..." oninput="_adminRenderUsers()"
-          style="width:100%;margin-top:8px;padding:7px 10px;background:#1e293b;border:1px solid #334155;border-radius:6px;color:#e2e8f0;font-size:13px;box-sizing:border-box;">
       </div>
       <!-- Statistika po šumariji + lista korisnika -->
       <div style="flex:1;overflow-y:auto;">
-        <button onclick="showProjectManagement()"
-          style="display:block;width:calc(100% - 32px);margin:12px 16px 0;padding:10px;background:#1e3a5f;border:1px solid #3b82f6;border-radius:8px;color:#93c5fd;font-size:13px;font-weight:600;cursor:pointer;">
-          <svg class="ic"><use href="#ic-statistika"/></svg> Pregled svih projekata (sve šumarije)
-        </button>
-        <button id="admin-grupe-btn" onclick="grupeAdminOtvori()"
-          style="display:block;width:calc(100% - 32px);margin:8px 16px 0;padding:10px;background:#14532d;border:1px solid #22c55e;border-radius:8px;color:#bbf7d0;font-size:13px;font-weight:600;cursor:pointer;">
-          👥 Grupe korisnika (povezivanje kolega za slanje)
-        </button>
-        <button id="admin-gj-btn" onclick="gjAdminOtvori()"
-          style="display:block;width:calc(100% - 32px);margin:8px 16px 0;padding:10px;background:#14532d;border:1px solid #22c55e;border-radius:8px;color:#bbf7d0;font-size:13px;font-weight:600;cursor:pointer;">
-          🌲 Gospodarske jedinice (po šumarijama)
-        </button>
-        <button id="admin-azur-btn" onclick="adminAzurirajStarije()"
-          style="display:block;width:calc(100% - 32px);margin:8px 16px 0;padding:10px;background:#14532d;border:1px solid #22c55e;border-radius:8px;color:#bbf7d0;font-size:13px;font-weight:600;cursor:pointer;">
-          📢 Obavijest o ažuriranju (korisnici sa starijom verzijom)
-        </button>
+        <div class="adm-alati" role="group" aria-label="Admin alati">
+          <button type="button" onclick="showProjectManagement()"><svg class="ic"><use href="#ic-statistika"/></svg><b>Projekti</b><small>sve šumarije</small></button>
+          <button type="button" id="admin-grupe-btn" onclick="grupeAdminOtvori()"><span aria-hidden="true">👥</span><b>Grupe</b><small>povezivanje kolega</small></button>
+          <button type="button" id="admin-gj-btn" onclick="gjAdminOtvori()"><span aria-hidden="true">🌲</span><b>Gosp. jedinice</b><small>po šumarijama</small></button>
+          <button type="button" id="admin-azur-btn" onclick="adminAzurirajStarije()"><span aria-hidden="true">📢</span><b>Obavijest</b><small>o ažuriranju</small></button>
+        </div>
         <!-- Statistika je stajala uvijek otvorena (7 redova) i gurala listu
              korisnika ispod pregiba — sad je iza prekidača, izbor se pamti. -->
         <button id="admin-stats-toggle" onclick="_admStatsToggle()"
@@ -5287,6 +5293,16 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
           <div class="trn-fix" id="trn-gps-dot">GPS isključen</div><div class="trn-position-actions"><button id="trn-gps-btn" class="trn-btn trn-btn-outline trn-btn-sm" onclick="toggleGPS()"><svg class="ic"><use href="#ic-gps"/></svg> <span id="trn-gps-btn-txt">Uključi GPS</span></button><button class="trn-btn trn-btn-outline" onclick="terenCopyCoords()"><svg class="ic"><use href="#ic-kopiraj"/></svg> Kopiraj koordinate</button></div>
         </section>
 
+        <div class="trn-section-label">Brze radnje</div>
+        <div class="trn-quick" aria-label="Terenski alati">
+          <button onclick="switchTab('karta');fabLokacija()"><svg class="ic"><use href="#ic-meta"/></svg><span>Moja pozicija</span></button>
+          <button onclick="TerenWorkspace.measure('dist')"><svg class="ic"><use href="#ic-uglomjer"/></svg><span>Izmjeri dužinu</span></button>
+          <button onclick="terenSendPos()"><svg class="ic"><use href="#ic-posalji"/></svg><span>Podijeli poziciju</span></button>
+          <button onclick="terenMarkHere()"><svg class="ic"><use href="#ic-pozicija"/></svg><span>Zabilježi tačku</span></button>
+          <button onclick="switchTab('karta');setTimeout(()=>startLocPhoto(),50);"><svg class="ic"><use href="#ic-kamera"/></svg><span>Fotografija</span></button>
+          <button id="trn-q-trag" onclick="terenTogTrag()"><svg class="ic"><use href="#ic-trag"/></svg><span id="trn-q-trag-txt">Snimi trag</span></button>
+        </div>
+
         <!-- DNEVNO SVJETLO -->
         <section class="trn-card">
           <div class="trn-card-h">
@@ -5335,16 +5351,6 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         </section>
 
         <!-- BRZE RADNJE -->
-        <div class="trn-section-label">Brze radnje</div>
-        <div class="trn-quick" aria-label="Terenski alati">
-          <button onclick="switchTab('karta');fabLokacija()"><svg class="ic"><use href="#ic-meta"/></svg><span>Moja pozicija</span></button>
-          <button onclick="TerenWorkspace.measure('dist')"><svg class="ic"><use href="#ic-uglomjer"/></svg><span>Izmjeri dužinu</span></button>
-          <button onclick="terenSendPos()"><svg class="ic"><use href="#ic-posalji"/></svg><span>Podijeli poziciju</span></button>
-          <button onclick="terenMarkHere()"><svg class="ic"><use href="#ic-pozicija"/></svg><span>Zabilježi tačku</span></button>
-          <button onclick="switchTab('karta');setTimeout(()=>startLocPhoto(),50);"><svg class="ic"><use href="#ic-kamera"/></svg><span>Fotografija</span></button>
-          <button id="trn-q-trag" onclick="terenTogTrag()"><svg class="ic"><use href="#ic-trag"/></svg><span id="trn-q-trag-txt">Snimi trag</span></button>
-        </div>
-
         <!-- SNIMANJE TRAGA UŽIVO (samo dok snima) -->
         <section class="trn-card trn-live" id="trn-trag-active" style="display:none;">
           <div class="trn-card-h">
@@ -5721,6 +5727,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 
       <!-- N.V. + razmjera + MGI koordinate badge top-left (kompaktni horizontalni red) -->
       <div id="nv-badge">
+        <span id="nv-net" aria-hidden="true"></span>
         <span class="nv-cell nv-cell-nv" title="Nadmorska visina"><span class="nv-ic">⛰</span><span id="nv-val">— m</span></span>
         <span class="nv-cell nv-cell-xy" id="nv-koord" onclick="_nvKopirajKoord()" title="MGI koordinate — dodirni za kopiranje" role="button" aria-label="Kopiraj koordinate">
           <span class="nv-lbl">Y</span><span id="omgi-y" class="nv-coord">—</span><span class="nv-lbl">X</span><span id="omgi-x" class="nv-coord">—</span>
@@ -5743,6 +5750,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
           <button onclick="map.zoomOut()" title="Umanji" aria-label="Umanji"><svg class="ic" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
         </div>
         <div id="map-layer-btns">
+          <button id="tb-btn" onclick="_tbToggle()" title="Sakrij gornje trake" aria-label="Sakrij gornje trake" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24"><polyline points="6 15 12 9 18 15"/></svg></button>
           <button id="layer-switch-btn" onclick="_openLayerSheet()" title="Promijeni sloj karte"><svg class="ic"><use href="#ic-podloga"/></svg></button>
           <button id="map-fav-btn" onclick="openMapFavs()" title="Omiljene karte" aria-label="Omiljene karte"><svg class="ic"><use href="#ic-zvijezda"/></svg></button>
           <button id="oznake-btn" onclick="openOznakePanel()" title="Preglednik KML oznaka" aria-label="Preglednik KML oznaka"><svg class="ic"><use href="#ic-folder"/></svg></button>
@@ -5756,11 +5764,12 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
       <div id="rec-banner">
         <div id="rec-row1">
           <span class="rec-stanje"><span class="rdot"></span><span class="st-snima">SNIMA</span><span class="st-pauza">PAUZA</span></span>
-          <button id="rec-nm-btn" onclick="stopRec();_openVlakaPicker('rec');" title="Promijeni vlaku" style="background:none;border:none;cursor:pointer;padding:0;display:flex;align-items:center;gap:6px;">
+          <button id="rec-nm-btn" onclick="_recPromijeniVlaku()" title="Promijeni vlaku" style="background:none;border:none;cursor:pointer;padding:0;display:flex;align-items:center;gap:6px;">
             <span id="rec-boja"></span>
             <div id="rec-nm">T1</div>
             <span style="font-size:9px;color:#64748b;opacity:0.8;">▼</span>
           </button>
+          <button type="button" id="rec-lager" class="rec-lager" onclick="_recLagerKlik()" style="display:none;"></button>
           <span id="rec-time" title="Vrijeme snimanja (bez pauza)">0:00</span>
           <div id="wakelock-icon" title="Ekran ostaje uključen" style="display:none;font-size:13px;opacity:0.6;">🔒</div>
         </div>
@@ -5769,7 +5778,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
           <span id="rec-signal" style="display:none;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;white-space:nowrap;font-family:monospace;"></span>
           <div id="rec-slope" style="display:none;font-size:12px;font-weight:bold;font-family:monospace;"></div>
         </div>
-        <div id="rec-pause-row"><span style="font-size:15px;">⏸</span><span>Pauzirano — GPS tačke se ne bilježe. <b>Nastavi</b> ili <b>Završi</b> dolje.</span></div>
+        <div id="rec-pause-row"><span style="font-size:15px;">⏸</span><span id="rec-pause-txt">Pauzirano — GPS tačke se ne bilježe. <b>Nastavi</b> ili <b>Završi</b> dolje.</span></div>
         <div id="bg-warning" style="display:none;background:#7c2d12;padding:4px 13px;font-size:11px;color:#fed7aa;text-align:center;">
           ⚠ App u pozadini — GPS može biti pauziran
         </div>
@@ -5792,7 +5801,8 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 <div id="doz-gps-modal" hidden onkeydown="dozGPSControlsKey(event)">
   <section class="doz-gps-sheet" role="region" aria-label="Snimanje doznake" tabindex="-1">
     <div class="doz-gps-top"><strong id="doz-gps-modal-project"></strong><span class="doz-gps-state" id="doz-gps-modal-state" role="status"></span></div>
-    <div class="doz-gps-metrics"><div><small>Dužina</small><strong id="doz-gps-modal-length">0 m</strong></div><div><small>Vrijeme</small><strong id="doz-gps-modal-time">00:00:00</strong></div><div><small>Signal</small><strong id="doz-gps-modal-signal"></strong></div></div>
+    <div class="doz-gps-metrics"><div><small>Dužina</small><strong id="doz-gps-modal-length">0 m</strong></div><div><small>Vrijeme</small><strong id="doz-gps-modal-time">00:00:00</strong></div><div><small>Signal</small><strong id="doz-gps-modal-signal"></strong></div><div class="doz-gps-pojas"><small>Moj pojas</small><strong id="doz-gps-modal-pojas">—</strong></div></div>
+    <div class="doz-gps-info" id="doz-gps-modal-info" hidden></div>
     <div class="doz-gps-actions"><button id="doz-gps-modal-pause" type="button" onclick="dozPauseGPS()">⏸ Pauza</button><button id="doz-gps-modal-stop" type="button" onclick="dozFinishGPSControls()">■ Završi</button><button class="doz-gps-map" type="button" aria-label="Skloni kontrole" title="Skloni — snimanje se ne prekida" onclick="dozCloseGPSControls(true)">▾</button></div>
   </section>
 </div>
@@ -5915,7 +5925,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v5.2.2';
+const APP_VER = 'v6.1.0';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -6140,55 +6150,59 @@ function _loadLocalVlake() {
 <!-- Glavni Meni: korisnik i verzija su na kraju skrolabilnog sadržaja. -->
 <div id="menu-dropdown" aria-label="Glavni Meni" style="display:none;">
   <div class="mdrop-top"><b>Meni</b><button type="button" class="mdrop-user" id="menu-user-btn" onclick="nalogOtvori()" aria-label="Moj nalog: uredi ime i promijeni PIN"><i id="menu-user-ini" aria-hidden="true">?</i><span id="menu-user-label">Nije prijavljen</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="mdrop-x" onclick="closeMenuDropdown()" aria-label="Zatvori Meni">✕</button></div>
-  <div class="mdrop-scroll"><section class="mdrop-section mdrop-server-section">
+  <div class="mdrop-scroll"><div class="mdrop-trazi" role="search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="menu-trazi" type="search" placeholder="Traži u Meniju…" aria-label="Traži u Meniju" autocomplete="off" enterkeyhint="search" oninput="_menuTrazi(this.value)"></div><p id="menu-trazi-nema" class="mdrop-trazi-nema" hidden>Nema stavke za tu riječ.</p>
+<section class="mdrop-section mdrop-server-section mdrop-hitno" aria-label="Server">
   <div class="mdrop-hdr"><svg class="dm-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-server"/></svg>Server</div>
-  <button type="button" class="mdrop-item" id="mdrop-server"  onclick="closeMenuDropdown();openSyncQueuePanel()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-server"/></svg></span>Pošalji na server<span id="mdrop-server-cnt" style="display:none;margin-left:auto;padding-left:8px;flex-shrink:0;white-space:nowrap;"><span style="background:#f59e0b;color:#000;font-size:10px;font-weight:700;padding:1px 7px;border-radius:9px;white-space:nowrap;display:inline-block;"></span></span></button>
-  <button type="button" class="mdrop-item" id="mdrop-primljeni" onclick="closeMenuDropdown();primljeniOtvori()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-folders"/></svg></span>Primljeni podaci i poruke<span id="mdrop-primljeni-cnt" style="display:none;margin-left:auto;padding-left:8px;flex-shrink:0;"><span style="background:#22c55e;color:#04210f;font-size:10px;font-weight:700;padding:1px 7px;border-radius:9px;display:inline-block;"></span></span></button>
-  <button type="button" id="menu-azuriraj" class="mdrop-item mdrop-azur" onclick="closeMenuDropdown();azurirajAplikaciju()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-update"/></svg></span>Ažuriraj aplikaciju<span class="mdrop-azur-nova" hidden></span></button>
+  <button type="button" class="mdrop-item" id="mdrop-server" data-kw="slanje sync sinhronizacija upload" onclick="closeMenuDropdown();openSyncQueuePanel()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-server"/></svg></span><span class="mdrop-lbl">Pošalji na server</span><span id="mdrop-server-cnt" class="mdrop-bedz-w" style="display:none;"><span class="mdrop-bedz mdrop-bedz-srv"></span></span></button>
+  <button type="button" class="mdrop-item" id="mdrop-primljeni" data-kw="poruke fotografije primljeni poslano kolege" onclick="closeMenuDropdown();primljeniOtvori()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-mail"/></svg></span><span class="mdrop-lbl">Pošta</span><span id="mdrop-primljeni-cnt" class="mdrop-bedz-w" style="display:none;"><span class="mdrop-bedz mdrop-bedz-pos"></span></span></button>
+  <button type="button" class="mdrop-item mdrop-azur" id="menu-azuriraj" data-kw="update verzija apk nova" title="Ažuriraj aplikaciju" aria-label="Ažuriraj aplikaciju" onclick="closeMenuDropdown();azurirajAplikaciju()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-update"/></svg></span><span class="mdrop-lbl">Ažuriraj</span><span class="mdrop-azur-nova" hidden></span></button>
 </section><div id="spd-menu-launch" hidden aria-label="ŠPD prečice">
     <button type="button" onclick="SpdProfile.open()"><svg class="ic" aria-hidden="true"><use href="#ic-korisnik"/></svg><span>Moj ŠPD profil<small>Zapisi, karte i sigurnosna kopija</small></span>›</button>
     <button type="button" onclick="closeMenuDropdown();switchTab('teren')">Otvori Teren</button>
     <button type="button" onclick="closeMenuDropdown();switchTab('teren');TerenWorkspace.search('');TerenWorkspace.jump('trn-records')">Moji zapisi</button>
-  </div><div class="mdrop-sections"><section class="mdrop-section">
-  <div class="mdrop-hdr"><svg class="dm-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-map"/></svg>Karte i slojevi</div>
-  <button type="button" class="mdrop-item" style="color:#38bdf8;" onclick="closeMenuDropdown();openLoadMapScreen()"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-load"/></svg></span>Učitaj kartu</button>
-  <button type="button" class="mdrop-item" id="menu-installed-maps" onclick="closeMenuDropdown();_openLayerSheet();_lsTab('inst')"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-installed"/></svg></span>Instalirane karte</button>
-  <button type="button" class="mdrop-item" onclick="closeMenuDropdown();openLayerImport()"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-kml"/></svg></span>Dodaj KML fajl / SHP</button>
-  <button type="button" class="mdrop-item" onclick="closeMenuDropdown();openGraniceModal()"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-boundaries"/></svg></span>Granice odjela</button>
-  <button type="button" class="mdrop-item" onclick="closeMenuDropdown();showTemModal()"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-theme"/></svg></span>Tematska karta</button>
-  <button type="button" class="mdrop-item" id="menu-ozr" onclick="closeMenuDropdown();ozrOtvori()"><span class="mdrop-ico" aria-hidden="true"><svg class="ic" aria-hidden="true"><use href="#ic-slojevi"/></svg></span>Prikaz oznaka u razmjeri</button>
-  <button type="button" class="mdrop-item" onclick="closeMenuDropdown();openStilLinija()"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-lines"/></svg></span>Stil linija</button>
-  <button type="button" class="mdrop-item" onclick="closeMenuDropdown();openVlakaStyle()"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-vlaka-style"/></svg></span>Stil i boja vlaka</button>
-
-  </section><section class="mdrop-section">
-  <div class="mdrop-hdr"><svg class="dm-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-field"/></svg>Rad na terenu</div>
-  <button type="button" class="mdrop-item" id="menu-field-work" onclick="TerenWorkspace.open()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-field"/></svg></span><span>RAD NA TERENU<small>Pozicija, Explorer, tragovi i bilješke</small></span><span class="mdrop-arrow" aria-hidden="true">›</span></button>
-  <button class="mdrop-item" id="field-theme-toggle" type="button" onclick="toggleFieldTheme()" aria-pressed="false"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-sun"/></svg></span>Dnevni mod</button>
-  <button type="button" class="mdrop-item" id="menu-share-kretanje" onclick="closeMenuDropdown();shareSheetOpen()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-field"/></svg></span>Dijeljenje kretanja</button>
-  <button type="button" class="mdrop-item" id="menu-explorer-mod" onclick="closeMenuDropdown();TerenWorkspace.explorerMeni()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-guide"/></svg></span><span>Explorer mode - 3D prikaz</span></button>
-  <button type="button" class="mdrop-item" onclick="closeMenuDropdown();startLocPhoto()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-camera"/></svg></span>Uslikaj lokaciju</button>
-  <button type="button" class="mdrop-item" style="color:#a78bfa;" onclick="closeMenuDropdown();showGuideChoice()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-guide"/></svg></span>Vodi me do odjela/lokacije</button>
-  <button type="button" class="mdrop-item" onclick="closeMenuDropdown();toggleMjtrgDropdown()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-measure"/></svg></span>Mjerenja i tragovi</button>
-  </section><section class="mdrop-section">
-  <div class="mdrop-hdr" id="menu-project-section-title"><svg class="dm-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-folders"/></svg>Projekti i izvoz</div>
-  <button type="button" class="mdrop-item" id="menu-department-report" onclick="closeMenuDropdown();DepartmentReport.open()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-report"/></svg></span>Izvještaj odjela</button>
-  <button type="button" class="mdrop-item" id="mdrop-upravljanje" onclick="closeMenuDropdown();showProjectManagement()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-folders"/></svg></span>Upravljanje projektima</button>
-  <button type="button" class="mdrop-item" id="menu-school-report" hidden onclick="closeMenuDropdown();showProjectManagement(true)"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-report"/></svg></span><span>Izvještaj šumarije<small>Projektanti i projekti</small></span><span class="mdrop-arrow" aria-hidden="true">›</span></button>
-  <button type="button" class="mdrop-item" id="mdrop-izvjestaji" style="display:none;" onclick="closeMenuDropdown();showIzvjestaji()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-calendar"/></svg></span>Sedmični / mjesečni izvještaji</button>
-  <button type="button" class="mdrop-item" onclick="closeMenuDropdown();showPrintModal()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-printer"/></svg></span>Print / štampanje</button>
-  <button type="button" class="mdrop-item" id="menu-refkarta" onclick="closeMenuDropdown();openRefKartaPanel()"><span class="mdrop-ico" aria-hidden="true"><svg class="ic"><use href="#ic-kamera"/></svg></span>Referentna karta</button>
-  </section><section class="mdrop-section">
-  <div class="mdrop-hdr"><svg class="dm-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-users"/></svg>Račun i pomoć</div>
-  <button type="button" class="mdrop-item" id="menu-admin-item" style="display:none;color:#fbbf24;" onclick="closeMenuDropdown();switchTab('admin')"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-users"/></svg></span>Admin — korisnici</button>
-  <button type="button" class="mdrop-item" id="menu-gj-item" style="display:none;" onclick="closeMenuDropdown();gjAdminOtvori()"><span class="mdrop-ico" aria-hidden="true">🌲</span>Gospodarske jedinice</button>
-  <button type="button" class="mdrop-item" id="menu-debug-item" style="display:none;color:#f87171;" onclick="closeMenuDropdown();if(sbProfile?.is_admin)switchTab('debug')"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-debug"/></svg></span>DEBUG</button>
-  <button type="button" class="mdrop-item" id="menu-prebaci-item" style="display:none;color:#fbbf24;" onclick="closeMenuDropdown();racuniPrebaci()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-users"/></svg></span><span id="menu-prebaci-txt">Prebaci na profil administratora</span></button>
-  <button type="button" class="mdrop-item" id="menu-dijag-item" style="display:none;color:#38bdf8;" onclick="closeMenuDropdown();dijagOtvori()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-debug"/></svg></span>Dijagnostika</button>
-  <button type="button" class="mdrop-item" id="menu-apk-download" style="color:#38bdf8;" onclick="closeMenuDropdown();preuzmiApkAdmin()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-load"/></svg></span><span>Preuzmi APK fajl<small>Najnovija verzija · odmah preuzima</small></span></button>
-  <button type="button" class="mdrop-item" id="menu-device-settings" onclick="closeMenuDropdown();showDeviceSettings()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-battery"/></svg></span>Baterija i automatsko pokretanje</button>
-  <button type="button" class="mdrop-item" onclick="closeMenuDropdown();showHelp()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-help"/></svg></span>Upute za korištenje</button>
-  <button type="button" class="mdrop-item" style="color:#f87171;" onclick="closeMenuDropdown();doLogout()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-logout"/></svg></span>Odjava</button>
-  </section></div>
+  </div><div class="mdrop-sections"><section class="mdrop-section mdrop-sek-teren" data-sek="teren">
+  <div class="mdrop-hdr" role="button" tabindex="0" aria-expanded="true" onclick="_menuSek(event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();_menuSek(event)}"><svg class="dm-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-field"/></svg>Rad na terenu</div>
+  <button type="button" class="mdrop-item mdrop-siroka" id="menu-field-work" data-kw="teren pozicija biljeske gps" onclick="TerenWorkspace.open()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-field"/></svg></span><span class="mdrop-lbl">RAD NA TERENU<small>Pozicija, tragovi i bilješke</small></span><span class="mdrop-arrow" aria-hidden="true">›</span></button>
+  <button type="button" class="mdrop-item" data-kw="slika foto kamera" onclick="closeMenuDropdown();startLocPhoto()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-camera"/></svg></span><span class="mdrop-lbl">Uslikaj lokaciju</span></button>
+  <button type="button" class="mdrop-item" title="Vodi me do odjela/lokacije" data-kw="navigacija put lokacija" onclick="closeMenuDropdown();showGuideChoice()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-guide"/></svg></span><span class="mdrop-lbl">Vodi me do odjela</span></button>
+  <button type="button" class="mdrop-item" data-kw="izmjeri mjerenje nagib povrsina duzina trag" onclick="closeMenuDropdown();toggleMjtrgDropdown()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-measure"/></svg></span><span class="mdrop-lbl">Mjerenja i tragovi</span></button>
+  <button type="button" class="mdrop-item" id="menu-share-kretanje" data-kw="lokacija dijeli prati uzivo" onclick="closeMenuDropdown();shareSheetOpen()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-share"/></svg></span><span class="mdrop-lbl">Dijeljenje kretanja</span></button>
+  <button type="button" class="mdrop-item" id="menu-explorer-mod" data-kw="navigacija 3d kamera" title="Explorer mode - 3D prikaz" onclick="closeMenuDropdown();TerenWorkspace.explorerMeni()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-explorer"/></svg></span><span class="mdrop-lbl">Explorer 3D</span></button>
+  <button type="button" class="mdrop-item" id="menu-teren3d" data-kw="reljef model brda" title="3D teren — pogled karte" onclick="closeMenuDropdown();switchTab('karta');setTimeout(Teren3D.izbor,150)"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-terrain3d"/></svg></span><span class="mdrop-lbl">3D teren</span></button>
+  </section><section class="mdrop-section mdrop-sek-karte" data-sek="karte">
+  <div class="mdrop-hdr" role="button" tabindex="0" aria-expanded="true" onclick="_menuSek(event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();_menuSek(event)}"><svg class="dm-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-map"/></svg>Karte i slojevi</div>
+  <button type="button" class="mdrop-item" data-kw="offline sqlite mbtiles karta" onclick="closeMenuDropdown();openLoadMapScreen()"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-load"/></svg></span><span class="mdrop-lbl">Učitaj kartu</span></button>
+  <button type="button" class="mdrop-item" id="menu-installed-maps" data-kw="offline nagib ekspozicija dem" onclick="closeMenuDropdown();_openLayerSheet();_lsTab('inst')"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-installed"/></svg></span><span class="mdrop-lbl">Instalirane karte</span></button>
+  <button type="button" class="mdrop-item" title="Dodaj KML fajl / SHP" data-kw="kml shp gpkg uvoz fajl" onclick="closeMenuDropdown();openLayerImport()"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-kml"/></svg></span><span class="mdrop-lbl">Dodaj KML / SHP</span></button>
+  <button type="button" class="mdrop-item" data-kw="odjel odsjek granica trazi" onclick="closeMenuDropdown();openGraniceModal()"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-boundaries"/></svg></span><span class="mdrop-lbl">Granice odjela</span></button>
+  <button type="button" class="mdrop-item" data-kw="tematska gpkg odsjeci" onclick="closeMenuDropdown();showTemModal()"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-theme"/></svg></span><span class="mdrop-lbl">Tematska karta</span></button>
+  <button type="button" class="mdrop-item" id="menu-refkarta" data-kw="slika skenirana kalibracija" onclick="closeMenuDropdown();openRefKartaPanel()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-refmap"/></svg></span><span class="mdrop-lbl">Referentna karta</span></button>
+  </section><section class="mdrop-section mdrop-sek-proj" data-sek="proj">
+  <div class="mdrop-hdr" id="menu-project-section-title" role="button" tabindex="0" aria-expanded="true" onclick="_menuSek(event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();_menuSek(event)}"><svg class="dm-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-folders"/></svg>Projekti i izvoz</div>
+  <button type="button" class="mdrop-item" id="menu-department-report" data-kw="nagib ekspozicija analiza odjel" onclick="closeMenuDropdown();DepartmentReport.open()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-report"/></svg></span><span class="mdrop-lbl">Izvještaj odjela</span></button>
+  <button type="button" class="mdrop-item" id="mdrop-upravljanje" data-kw="projekat odjel vlake" onclick="closeMenuDropdown();showProjectManagement()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-folders"/></svg></span><span class="mdrop-lbl">Upravljanje projektima</span></button>
+  <button type="button" class="mdrop-item" title="Print / štampanje" data-kw="stampa pdf print" onclick="closeMenuDropdown();showPrintModal()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-printer"/></svg></span><span class="mdrop-lbl">Print / štampa</span></button>
+  <button type="button" class="mdrop-item" id="menu-school-report" hidden onclick="closeMenuDropdown();showProjectManagement(true)"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-school"/></svg></span><span class="mdrop-lbl">Izvještaj šumarije<small>Projektanti i projekti</small></span></button>
+  <button type="button" class="mdrop-item" id="mdrop-izvjestaji" style="display:none;" onclick="closeMenuDropdown();showIzvjestaji()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-calendar"/></svg></span><span class="mdrop-lbl">Sedmični / mjesečni izvještaji</span></button>
+  </section><section class="mdrop-section mdrop-sek-izg" data-sek="izg">
+  <div class="mdrop-hdr mdrop-hdr-izg" role="button" tabindex="0" aria-expanded="true" onclick="_menuSek(event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();_menuSek(event)}"><svg class="dm-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-sun"/></svg>Izgled<button class="mdrop-tema" id="field-theme-toggle" type="button" onclick="toggleFieldTheme()" aria-pressed="false"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-sun"/></svg></span><span>Dnevni mod</span><i class="mdrop-sw" aria-hidden="true"></i></button></div>
+  <button type="button" class="mdrop-item" id="menu-ozr" data-kw="razmjera zum vidljivost" onclick="closeMenuDropdown();ozrOtvori()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-scale"/></svg></span><span class="mdrop-lbl">Prikaz oznaka u razmjeri</span></button>
+  <button type="button" class="mdrop-item" data-kw="boja debljina linija trag" onclick="closeMenuDropdown();openStilLinija()"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-lines"/></svg></span><span class="mdrop-lbl">Stil linija</span></button>
+  <button type="button" class="mdrop-item" data-kw="lager strelice boja" onclick="closeMenuDropdown();openVlakaStyle()"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-vlaka-style"/></svg></span><span class="mdrop-lbl">Stil i boja vlaka</span></button>
+  <button type="button" class="mdrop-item mdrop-siroka" id="menu-editor-item" data-kw="editor izgled traka dugmad boja providnost profil" style="display:none;" onclick="closeMenuDropdown();UiEditor.otvori()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-editor"/></svg></span><span class="mdrop-lbl">EDITOR — trake i dugmad<small>Izgled po profilu (samo admin)</small></span></button>
+  </section><details class="mdrop-section mdrop-sek-rac" id="menu-racun" data-sek="rac" ontoggle="_menuSekRacun(this)">
+  <summary class="mdrop-hdr"><svg class="dm-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-users"/></svg>Račun i pomoć<span class="mdrop-rac-n" id="menu-racun-n"></span></summary><div class="mdrop-rac-g">
+  <button type="button" class="mdrop-item" id="menu-admin-item" data-kw="korisnici odobri" style="display:none;" onclick="closeMenuDropdown();switchTab('admin')"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-users"/></svg></span><span class="mdrop-lbl">Admin — korisnici</span></button>
+  <button type="button" class="mdrop-item" id="menu-gj-item" data-kw="gospodarska jedinica" style="display:none;" onclick="closeMenuDropdown();gjAdminOtvori()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-tree"/></svg></span><span class="mdrop-lbl">Gospodarske jedinice</span></button>
+  <button type="button" class="mdrop-item" id="menu-debug-item" style="display:none;" onclick="closeMenuDropdown();if(sbProfile?.is_admin)switchTab('debug')"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-debug"/></svg></span><span class="mdrop-lbl">DEBUG</span></button>
+  <button type="button" class="mdrop-item" id="menu-pregled-item" style="display:none;" onclick="closeMenuDropdown();pregledKaoOtvori()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-switch"/></svg></span><span class="mdrop-lbl" id="menu-pregled-txt">Pregled kao: Administrator</span></button>
+  <button type="button" class="mdrop-item" id="menu-prebaci-item" style="display:none;" onclick="closeMenuDropdown();racuniPrebaci()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-switch"/></svg></span><span class="mdrop-lbl" id="menu-prebaci-txt">Prebaci na profil administratora</span></button>
+  <button type="button" class="mdrop-item" id="menu-dijag-item" data-kw="greska izvjestaj problem" style="display:none;" onclick="closeMenuDropdown();dijagOtvori()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-diag"/></svg></span><span class="mdrop-lbl">Dijagnostika</span></button>
+  <button type="button" class="mdrop-item" id="menu-apk-download" data-kw="instalacija preuzmi" title="Najnovija verzija · odmah preuzima" onclick="closeMenuDropdown();preuzmiApkAdmin()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-apk"/></svg></span><span class="mdrop-lbl">Preuzmi APK fajl</span></button>
+  <button type="button" class="mdrop-item" id="menu-device-settings" data-kw="baterija pozadina gps snimanje" title="Baterija i automatsko pokretanje" onclick="closeMenuDropdown();showDeviceSettings()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-battery"/></svg></span><span class="mdrop-lbl">Baterija i pokretanje</span></button>
+  <button type="button" class="mdrop-item" data-kw="pomoc help uputstvo" onclick="closeMenuDropdown();showHelp()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-help"/></svg></span><span class="mdrop-lbl">Upute za korištenje</span></button>
+  </div></details></div>
+  <button type="button" class="mdrop-odjava" onclick="closeMenuDropdown();doLogout()"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-logout"/></svg>Odjava</button>
   <footer class="mdrop-footer">
     <div class="mdrop-account"><small id="menu-user-role"></small></div>
     <div class="mdrop-brand"><img src="icon-192.png" width="44" height="44" alt="Logo aplikacije DENDRO MAP"><div><b>DENDRO MAP</b><span id="menu-app-ver"></span></div></div>
@@ -6244,12 +6258,14 @@ function _loadLocalVlake() {
   <details class="dr-legacy"><summary>Već nacrtan poligon projekta</summary><button type="button" onclick="DepartmentReport.legacy()">Koristi poligon aktivnog projekta</button></details>
   </details>
   <section id="dr-analysis-state" class="dr-analysis-state" aria-labelledby="dr-analysis-title"><span id="dr-analysis-icon" aria-hidden="true">1</span><div><b id="dr-analysis-title">Odaberi granicu</b><div id="dr-selection" class="dr-current" hidden></div><p id="dr-status" role="status" aria-live="polite">Nacrtaj ili izaberi poligon odjela.</p></div><button type="button" id="dr-view" onclick="DepartmentReport.view()">Na kartu ↗</button></section>
+  <button type="button" id="dr-3d" class="dr-3d" hidden onclick="Teren3D.izvjestaj()">🏔 3D prikaz terena odjela</button>
   <div class="dr-actions"><button type="button" class="dr-primary" id="dr-calculate" hidden onclick="DepartmentReport.calculate()">Pokušaj ponovo</button></div><button type="button" id="dr-cancel-calc" hidden onclick="DepartmentReport.cancelCalculation()">Prekini izračun</button>
   <section id="dr-result" hidden>
     <nav class="dr-tabs" role="tablist" aria-label="Analiza odjela">
       <button type="button" id="dr-tab-overview" role="tab" aria-selected="true" aria-controls="dr-panel-overview" onclick="DepartmentReport.selectTab('overview')" onkeydown="DepartmentReport.tabKey(event,'overview')">Pregled</button>
       <button type="button" id="dr-tab-slope" role="tab" tabindex="-1" aria-selected="false" aria-controls="dr-panel-slope" onclick="DepartmentReport.selectTab('slope')" onkeydown="DepartmentReport.tabKey(event,'slope')">Nagib</button>
       <button type="button" id="dr-tab-aspect" role="tab" tabindex="-1" aria-selected="false" aria-controls="dr-panel-aspect" onclick="DepartmentReport.selectTab('aspect')" onkeydown="DepartmentReport.tabKey(event,'aspect')">Ekspozicija</button>
+      <button type="button" id="dr-tab-route" role="tab" tabindex="-1" aria-selected="false" aria-controls="dr-panel-route" onclick="DepartmentReport.selectTab('route')" onkeydown="DepartmentReport.tabKey(event,'route')">Smjer vožnje</button>
     </nav>
     <section id="dr-panel-overview" class="dr-tab-panel" role="tabpanel" aria-labelledby="dr-tab-overview" tabindex="0">
       <div class="dr-kpis"><div class="dr-kpi-main"><small>Površina odjela</small><b id="dr-area"></b></div><div><small>Prosječan nagib</small><b id="dr-kpi-slope"></b></div><div><small>Najveći nagib</small><b id="dr-kpi-max"></b></div><div><small>Pretežna strana</small><b id="dr-kpi-aspect"></b></div></div>
@@ -6270,6 +6286,16 @@ function _loadLocalVlake() {
       <p>Udio i površina za četiri glavne strane svijeta.</p><div id="dr-aspects"></div>
       <button type="button" id="dr-aspect-map" class="dr-map-action" onclick="DepartmentReport.viewMode('aspect')">Prikaži ekspoziciju na karti ↗</button>
     </section>
+    <section id="dr-panel-route" class="dr-tab-panel" role="tabpanel" aria-labelledby="dr-tab-route" tabindex="0" hidden>
+      <h3>Smjer vožnje</h3>
+      <p>Koliko površine odjela traktor izvlači drvnu masu <b>uz stranu</b> (uzbrdo prema kamionskom putu), a koliko <b>niz stranu</b>. Svaki dio odjela se veže za najbliži dio puta (zračno), a smjer se određuje po visinskoj razlici prema putu.</p>
+      <label>Fajl sa kamionskim putem<select id="dr-road-src" onchange="DepartmentReport.roadSrc(this.value)"></select></label>
+      <div class="dr-route-btns"><button type="button" onclick="DepartmentReport.drawRoad()">✏ Nacrtaj kamionski put</button><button type="button" id="dr-road-clear" onclick="DepartmentReport.clearRoads()">Obriši nacrtani put</button></div>
+      <p id="dr-road-info" role="status"></p>
+      <button type="button" id="dr-route-calc" class="dr-primary" onclick="DepartmentReport.routeCalc()">Izračunaj smjer vožnje</button>
+      <div id="dr-route-result" role="status" aria-live="polite"></div>
+      <button type="button" id="dr-route-map" class="dr-map-action" hidden onclick="DepartmentReport.routeView()">Prikaži smjer vožnje na karti ↗</button>
+    </section>
   </section>
   <details id="dr-map-settings" class="dr-map-options"><summary>Prikaz na karti <span id="dr-map-summary"></span></summary>
     <label>Obojeni prikaz<select id="dr-mode" onchange="DepartmentReport.change('mode',this.value)"><option value="slope">Razredi nagiba</option><option value="aspect">Ekspozicija</option><option value="none">Samo granica</option></select></label>
@@ -6280,6 +6306,7 @@ function _loadLocalVlake() {
 
   <button type="button" id="dr-remove" class="dr-danger" onclick="DepartmentReport.remove()">Obriši izvještaj i njegov poligon</button></div></section>
 </div>
+<div id="dr-road-toolbar" hidden role="dialog" aria-label="Crtanje kamionskog puta"><b>Kamionski put · <span id="dr-road-count">0 tačaka</span></b><span id="dr-road-hint">Dodirni kartu uz osu puta (najmanje 2 tačke)</span><div><button type="button" onclick="DepartmentReport.undoRoad()">Vrati tačku</button><button type="button" id="dr-road-save" class="dr-primary" onclick="DepartmentReport.finishRoad()">Završi</button><button type="button" onclick="DepartmentReport.cancelRoad()">Odustani</button></div></div>
 <div id="dr-draw-toolbar" hidden role="dialog" aria-label="Crtanje granice za izvještaj"><b>Granica za izvještaj · <span id="dr-draw-count">0 tačaka</span></b><span id="dr-draw-hint">Dodirni kartu uz granicu odjela (najmanje 3 tačke)</span><div><button type="button" onclick="DepartmentReport.undo()">Vrati tačku</button><button type="button" id="dr-draw-save" class="dr-primary" onclick="DepartmentReport.finish()">Završi</button><button type="button" onclick="DepartmentReport.cancelDraw()">Odustani</button></div></div>
 
 <!-- ─── STIL LINIJA MODAL (globalni stil tragova/mjerenja/tačaka) ────────── -->
@@ -6408,7 +6435,7 @@ function _loadLocalVlake() {
       <button id="pm-close-btn" aria-label="Zatvori upravljanje projektima" onclick="closeProjectManagement()"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
     </div>
     <div id="pm-body">
-      <div id="pm-list-wrap"><div id="pm-school-actions" class="pm-actions" hidden><button type="button" class="pm-act-btn" onclick="closeProjectManagement();showIzvjestaji()">Projektanti · sedmični i mjesečni učinak</button></div><div class="pm-intro"><b>Projekti na jednom mjestu</b><p>Odjel, gospodarska jedinica i projektanti, uz dužine i izvještaje.</p></div><div class="pm-toolbar"><input id="pm-search" type="search" aria-label="Pretraži projekte" placeholder="Odjel, G.J. ili projektant…" oninput="_pmFilterList(this.value)"><select id="pm-filter" aria-label="Filter projekata" onchange="_pmFilterList(undefined,this.value)"><option value="all">Svi projekti</option><option value="active">Aktivni projekat</option><option value="mine">Moji projekti</option><option value="shared">Dijeljeni sa mnom</option></select></div><p id="pm-list-caption" class="pm-caption"></p><div class="pm-data-note">Prikaz zadnjih dostupnih podataka. Zajedničke vlake osvježi u Serveru.</div><div id="pm-list"></div></div>
+      <div id="pm-list-wrap"><div id="pm-school-actions" class="pm-actions" hidden><button type="button" class="pm-act-btn" onclick="closeProjectManagement();showIzvjestaji()">Projektanti · sedmični i mjesečni učinak</button></div><div class="pm-intro"><b>Projekti na jednom mjestu</b><p>Odjel, gospodarska jedinica i projektanti, uz dužine i izvještaje.</p></div><div class="pm-toolbar"><input id="pm-search" type="search" aria-label="Pretraži projekte" placeholder="Odjel, G.J. ili projektant…" oninput="_pmFilterList(this.value)"><select id="pm-filter" aria-label="Filter projekata" onchange="_pmFilterList(undefined,this.value)"><option value="all">Svi projekti</option><option value="active">Aktivni projekat</option><option value="mine">Moji projekti</option><option value="shared">Dijeljeni sa mnom</option></select></div><div id="pm-tabs" class="pm-views" role="tablist" aria-label="Prikaz"></div><div id="pm-sum-chips" class="pm-chips" role="group" aria-label="Šumarija" hidden></div><div id="pm-view" class="pm-views" role="group" aria-label="Pogled liste"></div><p id="pm-list-caption" class="pm-caption"></p><div class="pm-data-note">Prikaz zadnjih dostupnih podataka. Zajedničke vlake osvježi u Serveru.</div><div id="pm-list"></div></div>
       <div id="pm-detail" style="display:none;"><div id="pm-detail-body"></div></div>
     </div>
   </div>
@@ -6455,58 +6482,77 @@ function _loadLocalVlake() {
     <button id="help-close" aria-label="Zatvori upute" onclick="closeHelp()"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
   </div>
   <div id="help-tabs">
-    <button class="help-tab active" onclick="helpTab('gen',this)">Prvi koraci</button>
-    <button class="help-tab" data-uloge="projektant vodeci admin" onclick="helpTab('vlake',this)">Vlake</button>
-    <button class="help-tab" data-uloge="projektant vodeci" onclick="helpTab('doznaka',this)">Doznaka</button>
-    <button class="help-tab" onclick="helpTab('fajlovi',this)">Slanje fajlova</button>
+    <button class="help-tab active" onclick="helpTab('gen',this)">O aplikaciji</button>
+    <button class="help-tab" data-uloge="projektant vodeci admin" onclick="helpTab('projektant',this)">Projektant</button>
+    <button class="help-tab" data-uloge="teren" onclick="helpTab('teren',this)">Terenski profil</button>
     <button class="help-tab" onclick="helpTab('simboli',this)">Simboli</button>
   </div>
   <div id="help-body">
 
     <div id="help-pane-gen">
-<section class="help-start" data-uloge="teren"><span class="help-eyebrow">Terenski profil</span><h3>Pripremi se za teren</h3><p>Ti radiš sa kartom, tragovima, tačkama i mjerenjima; sve radi bez interneta.</p><ol class="help-steps">
-<li data-n="1.">U <b>Meni → Učitaj kartu</b> otvori kartu za svoje područje i provjeri da je vidiš kad isključiš mrežu.</li>
-<li data-n="2.">Uključi lokaciju telefona, odobri GPS dozvole i pritisni <b>Lokacija</b> na karti. Dug dodir na <b>Centriraj</b> uključuje „Prati me“.</li>
-<li data-n="3.">Za snimanje kretanja otvori <b>Teren</b> ili pritisni <b>Snimi trag</b> u popupu Moja lokacija; <b>Pauza</b> i <b>Završi</b> su u traci snimanja.</li>
-<li data-n="4.">Tačke, mjerenja i fotografije se čuvaju na telefonu. Fajl, trag ili mjerenje drugome šalješ <b>šifrom od 5 cifara</b> (tab <b>Slanje fajlova</b>).</li>
+<section class="help-start"><span class="help-eyebrow">O aplikaciji</span><h3>Dendro Map: karta i alat za rad u šumi</h3><p>Aplikacija je napravljena za rad na terenu: snimanje vlaka, doznaku, tragove, tačke, mjerenja i fotografije. Sve se prvo sprema na telefon, pa radi i kad nema signala.</p>
+<figure class="help-figure"><svg viewBox="0 0 320 150" role="img" aria-label="Rad se sprema na telefon, a na server ga ti ručno šalješ; kolege ga vide poslije slanja.">
+<rect x="6" y="14" width="96" height="76" rx="10" fill="#29996c" fill-opacity=".16" stroke="#29996c" stroke-width="2"/>
+<g fill="currentColor" font-size="12" text-anchor="middle"><text x="54" y="36" font-weight="700">TELEFON</text>
+<text x="54" y="54" font-size="11">GPS i karta</text><text x="54" y="69" font-size="11">snimanje</text><text x="54" y="84" font-size="11">bez interneta</text></g>
+<path d="M104 52H124" stroke="currentColor" stroke-width="2.5"/><path d="M120 46L128 52L120 58" fill="none" stroke="currentColor" stroke-width="2.5"/>
+<rect x="128" y="14" width="64" height="76" rx="10" fill="#3985c7" fill-opacity=".16" stroke="#3985c7" stroke-width="2"/>
+<g fill="currentColor" font-size="12" text-anchor="middle"><text x="160" y="36" font-weight="700">SERVER</text><text x="160" y="58" font-size="11">tvoj rad</text><text x="160" y="73" font-size="11">čeka tu</text></g>
+<path d="M194 52H214" stroke="currentColor" stroke-width="2.5"/><path d="M210 46L218 52L210 58" fill="none" stroke="currentColor" stroke-width="2.5"/>
+<rect x="218" y="14" width="96" height="76" rx="10" fill="#8a6bc1" fill-opacity=".16" stroke="#8a6bc1" stroke-width="2"/>
+<g fill="currentColor" font-size="12" text-anchor="middle"><text x="266" y="36" font-weight="700">KOLEGE</text><text x="266" y="58" font-size="11">vide rad tek</text><text x="266" y="73" font-size="11">poslije slanja</text></g>
+<path d="M54 98V118H160" fill="none" stroke="#c9832b" stroke-width="2.5" stroke-dasharray="6 4"/>
+<g fill="currentColor" font-size="12" text-anchor="middle"><text x="160" y="140" font-weight="700">Šalješ ti, ručno: Meni → Pošalji na server</text></g>
+<path d="M160 122V98" stroke="#c9832b" stroke-width="2.5" stroke-dasharray="6 4" fill="none"/><path d="M154 104L160 96L166 104" fill="none" stroke="#c9832b" stroke-width="2.5"/></svg><figcaption>Shema, ne stvarni ekran. Sačuvano na telefonu nije isto što i poslano na server.</figcaption></figure>
+<ol class="help-steps">
+<li data-n="1.">Prije izlaska na teren u <b>Meni → Učitaj kartu</b> otvori kartu svog područja i provjeri da je vidiš kad isključiš mrežu.</li>
+<li data-n="2.">Na terenu snimaj. GPS i karta ne trebaju internet.</li>
+<li data-n="3.">Kad imaš signal, projektant šalje rad preko <b>Meni → Pošalji na server</b>. Tragovi, mjerenja, tačke i fotografije ostaju na telefonu i dijele se kroz <b>Poštu</b>.</li>
+<li data-n="4.">Povremeno koristi <b>Meni → Ažuriraj aplikaciju</b> da imaš zadnju verziju.</li>
 </ol></section>
-<section class="help-start" data-uloge="projektant vodeci admin"><span class="help-eyebrow">Kratke upute</span><h3>Pripremi se za teren</h3><p>Izaberi šta radiš: Vlake za trase privlačenja, Doznaka za rad po pojasevima.</p><ol class="help-steps">
-<li data-n="1.">Prijavi se. U <b>Projekat</b> odaberi aktivni projekat za vlake; za doznaku otvori odgovarajući odjel u tabu <b>Doznaka</b>.</li>
-<li data-n="2.">Dok imaš internet, otvori <b>Meni → Pošalji na server → Pošalji i primi</b> i preuzmi rad kolega.</li>
-<li data-n="3.">U <b>Meni → Učitaj kartu</b> otvori kartu za rad bez interneta. Provjeri vidiš li cijeli odjel kada isključiš mrežu.</li>
-<li data-n="4.">Uključi lokaciju telefona i odobri GPS dozvole. U <b>Meni → Učitaj kartu</b> otvori kartu koju ćeš koristiti na terenu.</li>
-<li data-n="5.">Otvori upute <b>Vlake</b> ili <b>Doznaka</b> iznad i prati korake za snimanje.</li>
-</ol></section>
-<section class="help-sec" data-uloge="vodeci"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Vodeći projektant</button><div class="help-sec-body"><div class="help-row"><div class="help-txt"><b>Radi kao ostali projektanti</b><span>U tabovima <b>Projekat, Vlake i Doznaka</b> radi svoje projekte i projekte u koje te kolega dodao. Možeš snimati i crtati te slati svoj rad kroz Server.</span></div></div><div class="help-row"><div class="help-txt"><b>Pregled cijele šumarije</b><span>U <b>Meni → Izvještaj šumarije</b> pregledaj projekte vlaka i doznake svih projektanata svoje šumarije. Dugme <b>Projektanti · sedmični i mjesečni učinak</b> otvara izvještaj rada. Pregled ne mijenja tvoj aktivni projekat i ne dodaje te u tuđe projekte.</span></div></div></div></section>
-<section class="help-sec" data-uloge="admin"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Administrator: korisnici i nadzor</button><div class="help-sec-body">
-<div class="help-row"><div class="help-txt"><b>Korisnici</b><span>Tab <b>Korisnici</b>: odobri ili opozovi pristup, promijeni šumariju, postavi <b>vodećeg projektanta</b>, resetuj PIN. Registracije koje čekaju su na vrhu i brišu se same za 7 dana.</span></div></div>
-<div class="help-row"><div class="help-txt"><b>Slanje fajlova</b><span>Možeš poslati KML, trag ili mjerenje <b>bilo kojem korisniku</b> (pretraga + više primalaca) ili šifrom. Vidi tab <b>Slanje fajlova</b>.</span></div></div>
-<div class="help-row"><div class="help-txt"><b>Dijagnostika</b><span>Meni → Dijagnostika pokazuje brzinu aplikacije i GPS uživo; kopiraj izvještaj kad nešto ne radi kako treba.</span></div></div>
+<section class="help-sec"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Koji si ti profil? Izaberi svoje upute</button><div class="help-sec-body"><div class="help-prof">
+<div style="--c:#c9832b"><b>Projektant</b><span>Planira projekte, snima vlake i radi doznaku po pojasevima. Dijeli rad s kolegama iz šumarije. Vidi tabove <b>Karta, Projekat, Vlake, Doznaka</b>.</span><button type="button" class="help-skok" data-uloge="projektant vodeci admin" onclick="helpIdi('projektant')">Otvori upute za projektanta ›</button></div>
+<div style="--c:#29996c"><b>Terenski profil</b><span>Radi s kartom, tragovima, tačkama, mjerenjima i fotografijama. Vidi tabove <b>Karta i Teren</b>. Sve ostaje na telefonu, a fajlove šalješ šifrom ili kolegi.</span><button type="button" class="help-skok" data-uloge="teren" onclick="helpIdi('teren')">Otvori upute za terenski profil ›</button></div>
+</div><figure class="help-figure"><svg viewBox="0 0 320 132" role="img" aria-label="Gornja traka tabova: projektant ima Projekat, Vlake i Doznaku, terenski profil ima Teren.">
+<g fill="currentColor" font-size="12" font-weight="700"><text x="6" y="14">Projektant</text><text x="6" y="70">Terenski profil</text></g>
+<rect x="6" y="20" width="46" height="28" rx="7" fill="#8b949e" fill-opacity=".18" stroke="#8b949e" stroke-width="1.8"/><text x="29.0" y="39" text-anchor="middle" font-size="11.5" fill="currentColor">Meni</text><rect x="56" y="20" width="50" height="28" rx="7" fill="#8b949e" fill-opacity=".18" stroke="#8b949e" stroke-width="1.8"/><text x="81.0" y="39" text-anchor="middle" font-size="11.5" fill="currentColor">Karta</text><rect x="110" y="20" width="66" height="28" rx="7" fill="#c9832b" fill-opacity=".18" stroke="#c9832b" stroke-width="1.8"/><text x="143.0" y="39" text-anchor="middle" font-size="11.5" fill="currentColor">Projekat</text><rect x="180" y="20" width="56" height="28" rx="7" fill="#c9832b" fill-opacity=".18" stroke="#c9832b" stroke-width="1.8"/><text x="208.0" y="39" text-anchor="middle" font-size="11.5" fill="currentColor">Vlake</text><rect x="240" y="20" width="70" height="28" rx="7" fill="#c9832b" fill-opacity=".18" stroke="#c9832b" stroke-width="1.8"/><text x="275.0" y="39" text-anchor="middle" font-size="11.5" fill="currentColor">Doznaka</text>
+<rect x="6" y="76" width="46" height="28" rx="7" fill="#8b949e" fill-opacity=".18" stroke="#8b949e" stroke-width="1.8"/><text x="29.0" y="95" text-anchor="middle" font-size="11.5" fill="currentColor">Meni</text><rect x="56" y="76" width="50" height="28" rx="7" fill="#8b949e" fill-opacity=".18" stroke="#8b949e" stroke-width="1.8"/><text x="81.0" y="95" text-anchor="middle" font-size="11.5" fill="currentColor">Karta</text><rect x="110" y="76" width="66" height="28" rx="7" fill="#29996c" fill-opacity=".18" stroke="#29996c" stroke-width="1.8"/><text x="143.0" y="95" text-anchor="middle" font-size="11.5" fill="currentColor">Teren</text>
+<g fill="currentColor" font-size="11"><text x="6" y="124">Administrator dodatno vidi Korisnike, Postavke i Teren.</text></g></svg><figcaption>Profil biraš pri registraciji (Terenski radnik ili Projektant). Vodeći projektant i administrator koriste upute za projektanta i imaju dodatke.</figcaption></figure>
 </div></section>
+<section class="help-sec"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Meni: sve na jednom mjestu</button><div class="help-sec-body"><figure class="help-figure"><svg viewBox="0 0 320 214" role="img" aria-label="Meni je mreža pločica podijeljena na sekcije, s pretragom na vrhu.">
+<rect x="6" y="4" width="308" height="24" rx="12" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.5"/>
+<text x="20" y="20" font-size="11" fill="currentColor" fill-opacity=".7">🔍 Traži u Meniju…</text>
+<text x="6" y="46" font-size="11" font-weight="700" fill="currentColor">Server</text><rect x="6" y="50" width="100" height="26" rx="7" fill="#3985c7" fill-opacity=".16" stroke="#3985c7" stroke-width="1.6"/><text x="56" y="67" text-anchor="middle" font-size="11" fill="currentColor">Pošalji</text><rect x="110" y="50" width="100" height="26" rx="7" fill="#3985c7" fill-opacity=".16" stroke="#3985c7" stroke-width="1.6"/><text x="160" y="67" text-anchor="middle" font-size="11" fill="currentColor">Pošta</text><rect x="214" y="50" width="100" height="26" rx="7" fill="#3985c7" fill-opacity=".16" stroke="#3985c7" stroke-width="1.6"/><text x="264" y="67" text-anchor="middle" font-size="11" fill="currentColor">Ažuriraj</text>
+<text x="6" y="92" font-size="11" font-weight="700" fill="currentColor">Rad na terenu</text><rect x="6" y="96" width="100" height="26" rx="7" fill="#29996c" fill-opacity=".16" stroke="#29996c" stroke-width="1.6"/><text x="56" y="113" text-anchor="middle" font-size="11" fill="currentColor">Uslikaj</text><rect x="110" y="96" width="100" height="26" rx="7" fill="#29996c" fill-opacity=".16" stroke="#29996c" stroke-width="1.6"/><text x="160" y="113" text-anchor="middle" font-size="11" fill="currentColor">Vodi me</text><rect x="214" y="96" width="100" height="26" rx="7" fill="#29996c" fill-opacity=".16" stroke="#29996c" stroke-width="1.6"/><text x="264" y="113" text-anchor="middle" font-size="11" fill="currentColor">Mjerenja</text>
+<text x="6" y="138" font-size="11" font-weight="700" fill="currentColor">Karte i slojevi</text><rect x="6" y="142" width="100" height="26" rx="7" fill="#8a6bc1" fill-opacity=".16" stroke="#8a6bc1" stroke-width="1.6"/><text x="56" y="159" text-anchor="middle" font-size="11" fill="currentColor">Učitaj kartu</text><rect x="110" y="142" width="100" height="26" rx="7" fill="#8a6bc1" fill-opacity=".16" stroke="#8a6bc1" stroke-width="1.6"/><text x="160" y="159" text-anchor="middle" font-size="11" fill="currentColor">Slojevi</text><rect x="214" y="142" width="100" height="26" rx="7" fill="#8a6bc1" fill-opacity=".16" stroke="#8a6bc1" stroke-width="1.6"/><text x="264" y="159" text-anchor="middle" font-size="11" fill="currentColor">Referentna</text>
+<text x="6" y="184" font-size="11" fill="currentColor">Projekti i izvoz · Izgled · Račun i pomoć</text>
+<rect x="6" y="190" width="308" height="20" rx="6" fill="#dc2626" fill-opacity=".18" stroke="#dc2626" stroke-width="1.5"/>
+<text x="160" y="204" text-anchor="middle" font-size="11" fill="currentColor">Odjava</text></svg><figcaption>Shema Menija. Sekcije se sklapaju dodirom na naslov, a pretraga skriva pločice koje ne odgovaraju.</figcaption></figure>
+<div class="help-row"><div class="help-txt"><b>Pretraga</b><span>Ukucaj riječ (npr. „mjer“ ili „štampa“) i Meni pokaže samo odgovarajuće pločice.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Server</b><span>Red na vrhu: <b>Pošalji na server</b>, <b>Pošta</b> i <b>Ažuriraj aplikaciju</b>. Broj u uglu pločice znači da nešto čeka (npr. neposlano ili nepročitano).</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Moj nalog</b><span>Dodirni svoje ime u zaglavlju Menija. Tu mijenjaš ime, prezime i PIN, a biraš i svoje <b>radno mjesto</b>. Promjena imena i PIN-a traži internet.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Odjava</b><span>Crvena traka na dnu Menija. Ako imaš neposlanih podataka, aplikacija te prije odjave pita da li da ih pošalje.</span></div></div>
+</div></section>
+<section class="help-sec"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Pošta: poruke, fotografije i fajlovi</button><div class="help-sec-body"><div class="help-row"><div class="help-txt"><b>Gdje je</b><span><b>Meni → Pošta</b>. Pet kartica: <b>Fajlovi</b>, <b>Fotografije</b>, <b>Poruke</b>, <b>Poslano</b> i <b>Kolege</b>. Broj na kartici pokazuje šta je novo.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Poruke</b><span>Razgovor je po kolegi. Ukucaj tekst u polje dolje. Možeš dodati i svoju lokaciju. Nova poruka iskoči na ekranu; crveni X je samo skloni, a poruka ostaje nepročitana u Pošti.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Fotografije</b><span>Dodirni sličicu za pregled preko cijelog ekrana. Prstom lijevo/desno listaš susjedne slike, a opis slike vidiš tek kad je otvoriš.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Slanje bez veze</b><span>Poruka ili fajl poslan izabranim kolegama bez signala čeka u <b>Redu za slanje</b> i ide sam čim veza proradi. Ako je prekid bio usred slanja, ponudi ti <b>Pošalji ponovo</b> da kolega ne dobije duplikat.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Poslano</b><span>Uz poslano piše <b>✓ poslano</b> ili <b>✓✓ primljeno</b> kad je kolega preuzeo.</span></div></div>
+</div></section>
+<section class="help-sec"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Snimanje ne smije stati: baterija</button><div class="help-sec-body"><div class="help-row"><div class="help-txt"><b>Zašto</b><span>Neki telefoni (Xiaomi, Samsung, Huawei) gase aplikaciju usred snimanja da štede bateriju. Tad trag ili vlaka dobiju rupe i ravne linije.</span></div></div>
+<ol class="help-steps">
+<li data-n="1.">Kad počneš snimati trag ili vlaku, a telefon još štedi bateriju, aplikacija pokaže poruku <b>Isključi optimizaciju baterije</b>.</li>
+<li data-n="2.">Dodirni <b>Otvori postavke baterije</b> i izaberi <b>Dozvoli</b> (ili <b>Bez ograničenja</b>).</li>
+<li data-n="3.">Xiaomi: <b>Postavke → Aplikacije → Dendro Map → Autostart</b> (uključi) i <b>Štednja baterije → Bez ograničenja</b>.</li>
+<li data-n="4.">Samsung: <b>Baterija → Dendro Map → Neograničeno</b>, a isključi <b>Stavi nekorištene aplikacije na spavanje</b>.</li>
+</ol><div class="help-diagram"><b>Poruka se ne pojavljuje stalno</b><p>Prikazuje se jednom po pokretanju aplikacije. Dugme <b>Ne podsjećaj više</b> je gasi trajno. Aplikacija ne vidi je li Xiaomi autostart uključen, pa to provjeri sam.</p></div>
+</div></section>
+<h3 class="help-grp">Za sve profile</h3>
 <section class="help-sec"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Karta za rad bez interneta</button><div class="help-sec-body">
 <div class="help-row"><div class="help-txt"><b>Učitaj kartu</b><span>U Meniju izaberi lokalni fajl <b>.sqlitedb, .db, .mbtiles ili .gpkg</b>. U <b>Dostupnim kartama</b> pritisni <b>Skini kartu</b> uz željenu kartu iz kataloga. Aplikacija je preuzima i automatski dodaje među <b>Moje karte</b>, spremnu za rad bez interneta. Nakon otvaranja provjeri područje i približi kartu da vidiš detalje.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Zadrži originalni fajl</b><span>Android može čitati kartu direktno iz izabranog fajla. Nemoj ga brisati ili premještati dok ga koristiš u aplikaciji. Neki izvori traže kopiranje; tada prati prikazani napredak.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Instalirane karte</b><span>Tu pronađi učitane karte, nagib, ekspoziciju i ostale dostupne slojeve. Omiljene podloge otvaraš zvjezdicom na karti.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Online podloga</b><span>Bez mreže mogu biti dostupni samo ranije sačuvani dijelovi. Za cijeli odjel unaprijed pripremi lokalnu kartu; teren za nagib i ekspoziciju preuzmi dok imaš vezu.</span></div></div>
-
-</div></section>
-<section class="help-sec" data-uloge="projektant vodeci admin"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Projekat: odjel, vlake, boje i strelice</button><div class="help-sec-body">
-<div class="help-row"><div class="help-txt"><b>Provjeri aktivni projekat</b><span>Naziv GJ (gospodarske jedinice) i odjel trebaju odgovarati mjestu gdje radiš. Projekat vlaka i odjel u Doznaci imaju zasebne izbore.</span></div></div>
-<div class="help-row"><div class="help-txt"><b>Projekat koji je dodao kolega</b><span>Otvori projekat u tabu <b>Projekat</b> ili odjel u <b>Doznaci</b> i na dnu pritisni <b>Ukloni sa mog spiska</b>. Potreban je internet. Prvo završi snimanje i pošalji neposlane podatke. Uklanja se samo tvoje članstvo; vlake, pojasevi i podaci ostaju cijelom timu. Za povratak te vlasnik ponovo dodaje.</span></div></div>
-<div class="help-row"><div class="help-txt"><b>Vlake aktivnog projekta</b><span>Zajednički spisak prikazuje tvoje i kolegine vlake po broju, s dužinom i projektantom. Dodirni stavku za pregled na karti.</span></div></div>
-<div class="help-row"><div class="help-txt"><b>Poligon odjela i teren</b><span>Poligon je zatvorena granica odjela. Nacrtaj najmanje tri tačke i sačuvaj. Uključi nagib preko 30% ili ekspoziciju za to područje.</span></div></div>
-<div class="help-row"><div class="help-txt"><b>Stil i boja vlaka</b><span>Otvori <b>Meni → Stil i boja vlaka</b>. Izaberi zajednički izgled za sve svoje projekte ili poseban odjel/projekat. Tu podesi boje glavne vlake i kraka, debljinu, crtice/tačke i obrub. Početni izgled je 2 px, crtice i obrub; strelice su 25 px s potezom 2 px. Veličinu simbola lagera i njegovog teksta podešavaj odvojeno. U sklopivom pregledu lagera izaberi <b>Pomjeri lager</b> i dodirni njegovo novo mjesto na karti. <b>Smjer izvlačenja DS</b> uređuje strelice na vlaci ili pored nje. Poseban projekat možeš vratiti na zajednički stil; postavke se pamte.</span></div></div>
-
-</div></section>
-<section class="help-sec" data-uloge="projektant vodeci admin"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Pošalji svoj rad i primi rad kolega</button><div class="help-sec-body">
-<ol class="help-steps">
-<li data-n="1.">Uključi internet i otvori <b>Meni → Pošalji na server</b>.</li>
-<li data-n="2.">U <b>Za slanje</b> provjeri projekte i stavke. Dugme šalje izmjene iz svih projekata na telefonu, ne samo aktivnog.</li>
-<li data-n="3.">Pritisni <b>Pošalji i primi</b>. Sačekaj da se završe slanje, prijem vlaka i prijem doznake.</li>
-<li data-n="4.">U <b>Poslano</b> provjeri potvrđene upise, a u <b>Primljeno</b> podatke kolega. Proširi projekat ili dan za ime projektanta, stavke i vrijeme.</li>
-<li data-n="5.">Za zone i GPS pojaseve doznake otvori željeni odjel u <b>Doznaci</b>, pa razmijeni podatke.</li>
-</ol><div class="help-diagram"><b>Sačuvano na telefonu ≠ potvrđeno na serveru</b><p>Kolega vidi tvoj rad tek nakon uspješnog slanja i preuzimanja. Sažeti pregled prikazuje posljednja tri projekta; stariji podaci ostaju dostupni u projektima. Novi projekat se šalje automatski. Bez veze ostaje sačuvan i šalje se kad se veza vrati. Dodavanje kolega uz internet prvo provjerava potvrdu projekta na serveru.</p></div><div class="help-row"><div class="help-txt"><b>Ako slanje ne uspije</b><span>Otvori <b>Detalji i greške slanja</b>, provjeri vezu i ponovi <b>Pošalji i primi</b>. Provjeri potvrdu u Poslano.</span></div></div>
-<div class="help-row"><div class="help-txt"><b>Šta se šalje ovim dugmetom?</b><span>Projekti, nacrtane i snimljene vlake, zone i GPS podaci doznake. Samostalni tragovi, mjerenja, dnevnik i tekst ostaju lokalni. Fotografiju dijeli zasebno iz njenog pregleda.</span></div></div>
 
 </div></section>
 <section class="help-sec"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Oznake, fotografije, KML i SHP</button><div class="help-sec-body">
@@ -6534,7 +6580,20 @@ function _loadLocalVlake() {
 
 </div></section>
 </div>
-    <div id="help-pane-vlake" style="display:none;">
+
+    <div id="help-pane-projektant" style="display:none;">
+<section class="help-start" data-uloge="projektant vodeci admin"><span class="help-eyebrow">Projektant</span><h3>Od karte do slanja na server</h3><p>Tvoj dnevni tok rada. Svaki korak je detaljnije opisan niže u temama za vlake, doznaku i server.</p>
+<figure class="help-figure"><svg viewBox="0 0 320 84" role="img" aria-label="Pet koraka: karta, projekat, vlake, doznaka i slanje na server.">
+<path d="M48 26H272" stroke="currentColor" stroke-opacity=".35" stroke-width="2"/>
+<circle cx="32" cy="26" r="16" fill="#8a6bc1" fill-opacity=".2" stroke="#8a6bc1" stroke-width="2"/><text x="32" y="31" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">1</text><text x="32" y="58" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">Karta</text><text x="32" y="73" text-anchor="middle" font-size="10.5" fill="currentColor" fill-opacity=".8">offline</text><circle cx="96" cy="26" r="16" fill="#c9832b" fill-opacity=".2" stroke="#c9832b" stroke-width="2"/><text x="96" y="31" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">2</text><text x="96" y="58" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">Projekat</text><text x="96" y="73" text-anchor="middle" font-size="10.5" fill="currentColor" fill-opacity=".8">odjel</text><circle cx="160" cy="26" r="16" fill="#c9832b" fill-opacity=".2" stroke="#c9832b" stroke-width="2"/><text x="160" y="31" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">3</text><text x="160" y="58" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">Vlake</text><text x="160" y="73" text-anchor="middle" font-size="10.5" fill="currentColor" fill-opacity=".8">snimi</text><circle cx="224" cy="26" r="16" fill="#c9832b" fill-opacity=".2" stroke="#c9832b" stroke-width="2"/><text x="224" y="31" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">4</text><text x="224" y="58" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">Doznaka</text><text x="224" y="73" text-anchor="middle" font-size="10.5" fill="currentColor" fill-opacity=".8">pojasevi</text><circle cx="288" cy="26" r="16" fill="#3985c7" fill-opacity=".2" stroke="#3985c7" stroke-width="2"/><text x="288" y="31" text-anchor="middle" font-size="14" font-weight="700" fill="currentColor">5</text><text x="288" y="58" text-anchor="middle" font-size="11.5" font-weight="700" fill="currentColor">Server</text><text x="288" y="73" text-anchor="middle" font-size="10.5" fill="currentColor" fill-opacity=".8">pošalji</text></svg><figcaption>Shema redoslijeda rada, ne stvarni ekran.</figcaption></figure>
+<ol class="help-steps">
+<li data-n="1.">Prijavi se. U <b>Meni → Učitaj kartu</b> otvori kartu za rad bez interneta i provjeri da vidiš cijeli odjel kad isključiš mrežu.</li>
+<li data-n="2.">U tabu <b>Projekat</b> aktiviraj odjel u kojem radiš. Karta se poslije aktiviranja ne pomjera sama; za skok na odjel koristi <b>Zoom na odjel</b>.</li>
+<li data-n="3.">U tabu <b>Vlake</b> pritisni <b>Snimi vlaku</b> i hodaj trasom. Za pojaseve doznake otvori odjel u tabu <b>Doznaka</b>.</li>
+<li data-n="4.">Dok imaš internet, otvori <b>Meni → Pošalji na server → Pošalji i primi</b>. Tek tada kolege vide tvoj rad, a ti njihov.</li>
+<li data-n="5.">Uključi lokaciju i odobri GPS dozvole. Kad prvi put počneš snimati, aplikacija te podsjeti na postavke baterije.</li>
+</ol></section>
+<h3 class="help-grp" data-uloge="projektant vodeci admin">Vlake</h3>
 <section class="help-start"><span class="help-eyebrow">Kratke upute</span><h3>Snimi prvu vlaku</h3><p>Vlaka je trasa privlačenja. Snimaj dok hodaš njenom trasom; GPS ne treba internet.</p><ol class="help-steps">
 <li data-n="1.">U <b>Projekat</b> aktiviraj pravi odjel. Dođi na početak trase, najčešće na kamionski put.</li>
 <li data-n="2.">Pritisni <b>Snimi vlaku → Nova vlaka T…</b>. Provjeri broj vlake i sačekaj stabilan GPS položaj.</li>
@@ -6611,10 +6670,7 @@ function _loadLocalVlake() {
 <li data-n="5.">Koristi <b>Ref. karta · Sakrij / Prikaži</b> za poređenje s podlogom.</li>
 </ol>
 </div></section>
-</div>
-    <div id="help-pane-doznaka" style="display:none;">
-<div class="help-row"><div class="help-txt"><b>Projekcija trajanja doznake</b><span>Otvori odjel pa <b>Projekcija trajanja doznake</b>. Koristi granicu projekta ili ručno izaberi više odsjeka iz Granica. Unesi širinu pojasa, broj projektanata i broj dnevnih prolaza. Plan prati DEM izohipse od nižeg prema višem. Na povratku najviši prati svoj prethodni pojas, a ostali rade iznad njega; praćenje ne povećava površinu. Pregledaj dane i boje na karti. To je lokalni plan cijelog odjela, odvojen od stvarnih GPS pojaseva; već izvršeni rad nije oduzet.</span></div></div>
-
+<h3 class="help-grp" data-uloge="projektant vodeci">Doznaka</h3>
 <section class="help-start"><span class="help-eyebrow">Kratke upute</span><h3>Snimi prvi pojas doznake</h3><p>Odjel je granica rada. GPS trag je tvoja putanja, a pojas je procijenjena površina rada oko nje.</p><ol class="help-steps">
 <li data-n="1.">Otvori <b>Doznaka</b> i dodirni pravi odjel. Ako ga nema, napravi ga opcijom <b>+ Novi</b> (upute ispod).</li>
 <li data-n="2.">Dogovori s kolegama raspored. U ujednačenom odjelu radite <b>jedan iznad drugog po izohipsama</b>, od nižeg dijela prema višem.</li>
@@ -6684,29 +6740,118 @@ function _loadLocalVlake() {
 <div class="help-row"><div class="help-txt"><b>Brisanje</b><span>Obriši odjel koristi samo vlasnik uz potvrdu. Za privremeno uklanjanje s karte koristi sakrivanje sloja; brisanje uklanja podatke.</span></div></div>
 
 </div></section>
-</div>
-
-    <!-- ── SLANJE FAJLOVA (po profilima) ───────── -->
-    <div id="help-pane-fajlovi" style="display:none;">
-<section class="help-start"><span class="help-eyebrow">Po profilima</span><h3>Slanje i primanje fajlova</h3><p>Vidi samo dio za svoj profil: <b>terenski</b> radnik šalje isključivo šifrom od 5 cifara, <b>projektant</b> šalje i izabranim kolegama.</p></section>
-<section class="help-sec" data-uloge="teren"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Terenski profil — slanje i primanje fajlova</button><div class="help-sec-body">
-<div class="help-row"><div class="help-txt"><b>Šta se može slati</b><span>KML fajl, trag, izmjerena linija ili poligon. Otvori <b>Preglednik KML oznaka</b> (dugme 📁 na karti) i uz fajl pritisni <b>Pošalji</b>, ili u popupu fajla na karti pritisni <b>Pošalji</b>. Trag i mjerenje šalješ iz njihovog popupa/kartice.</span></div></div>
-<div class="help-row"><div class="help-txt"><b>Slanje kolegi</b><span>Terenski profil ne vidi sve korisnike. <b>Pošalji</b> nudi tvoje <b>kolege</b> (izaberi jednog ili više) i <b>➕ Dodaj kolegu</b>. Kolegu dodaješ pozivom: pritisneš <b>Pozovi kolegu</b>, dobiješ <b>kod od 5 cifara</b> i pošalješ ga porukom; kolega ga unese u <b>Meni → Primljeni podaci → Kolege → Unesi kod</b>. Isti kod (važi 1 dan) može unijeti više kolega. Ko ga unese, vidi tebe i ti njega, i ostajete jedno drugom u spisku za slanje KML-a, traga, mjerenja i fotografija.</span></div></div>
-<div class="help-row"><div class="help-txt"><b>Slanje šifrom</b><span>Za nekoga ko nije tvoj kolega izaberi <b>Pošalji šifrom</b>: dobiješ <b>šifru od 5 cifara</b> (npr. 48213) koju kopiraš ili podijeliš porukom.</span></div></div>
-<div class="help-row"><div class="help-txt"><b>Koliko šifra važi</b><span>Šifra važi <b>2 dana</b> i može je preuzeti <b>više ljudi</b> (cijela ekipa istom šifrom). Poslije isteka nestaje sa servera. Za slanje treba internet.</span></div></div>
-<div class="help-row"><div class="help-txt"><b>Primanje fajla</b><span>Dobio si šifru? <b>Meni → Primljeni podaci → Preuzmi šifrom</b>, ukucaj 5 cifara i pritisni <b>Preuzmi</b>. Fajl se sprema na telefon i poslije toga radi bez interneta. Preuzimanje traži internet.</span></div></div>
-<div class="help-row"><div class="help-txt"><b>Gdje je primljeno</b><span>U <b>Meni → Primljeni podaci</b>: tab <b>Primljeno</b> (ono što si preuzeo — dodirni za prikaz na karti) i tab <b>Poslano</b> (šta si i kome slao; uz šifru piše koju si dobio). <b>Obriši spisak</b> briše samo spisak, ne i same fajlove.</span></div></div>
-<div class="help-row"><div class="help-txt"><b>Pogrešna šifra</b><span>Previše pogrešnih pokušaja (10 u 10 minuta) privremeno blokira unos. Provjeri cifre i pokušaj za par minuta.</span></div></div>
+<section class="help-sec"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Projekcija trajanja doznake</button><div class="help-sec-body"><div class="help-row"><div class="help-txt"><b>Projekcija trajanja doznake</b><span>Otvori odjel pa <b>Projekcija trajanja doznake</b>. Koristi granicu projekta ili ručno izaberi više odsjeka iz Granica. Unesi širinu pojasa, broj projektanata i broj dnevnih prolaza. Plan prati DEM izohipse od nižeg prema višem. Na povratku najviši prati svoj prethodni pojas, a ostali rade iznad njega; praćenje ne povećava površinu. Pregledaj dane i boje na karti. To je lokalni plan cijelog odjela, odvojen od stvarnih GPS pojaseva; već izvršeni rad nije oduzet.</span></div></div>
 </div></section>
-<section class="help-sec" data-uloge="projektant vodeci admin"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Projektant / admin — slanje i primanje fajlova</button><div class="help-sec-body">
+<h3 class="help-grp" data-uloge="projektant vodeci admin">Projekat, server i fajlovi</h3>
+<section class="help-sec" data-uloge="projektant vodeci admin"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Projekat: odjel, vlake, boje i strelice</button><div class="help-sec-body">
+<div class="help-row"><div class="help-txt"><b>Provjeri aktivni projekat</b><span>Naziv GJ (gospodarske jedinice) i odjel trebaju odgovarati mjestu gdje radiš. Projekat vlaka i odjel u Doznaci imaju zasebne izbore.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Projekat koji je dodao kolega</b><span>Otvori projekat u tabu <b>Projekat</b> ili odjel u <b>Doznaci</b> i na dnu pritisni <b>Ukloni sa mog spiska</b>. Potreban je internet. Prvo završi snimanje i pošalji neposlane podatke. Uklanja se samo tvoje članstvo; vlake, pojasevi i podaci ostaju cijelom timu. Za povratak te vlasnik ponovo dodaje.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Vlake aktivnog projekta</b><span>Zajednički spisak prikazuje tvoje i kolegine vlake po broju, s dužinom i projektantom. Dodirni stavku za pregled na karti.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Poligon odjela i teren</b><span>Poligon je zatvorena granica odjela. Nacrtaj najmanje tri tačke i sačuvaj. Uključi nagib preko 30% ili ekspoziciju za to područje.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Stil i boja vlaka</b><span>Otvori <b>Meni → Stil i boja vlaka</b>. Izaberi zajednički izgled za sve svoje projekte ili poseban odjel/projekat. Tu podesi boje glavne vlake i kraka, debljinu, crtice/tačke i obrub. Početni izgled je 2 px, crtice i obrub; strelice su 25 px s potezom 2 px. Veličinu simbola lagera i njegovog teksta podešavaj odvojeno. U sklopivom pregledu lagera izaberi <b>Pomjeri lager</b> i dodirni njegovo novo mjesto na karti. <b>Smjer izvlačenja DS</b> uređuje strelice na vlaci ili pored nje. Poseban projekat možeš vratiti na zajednički stil; postavke se pamte.</span></div></div>
+
+</div></section>
+<section class="help-sec" data-uloge="projektant vodeci admin"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Pošalji svoj rad i primi rad kolega</button><div class="help-sec-body">
+<ol class="help-steps">
+<li data-n="1.">Uključi internet i otvori <b>Meni → Pošalji na server</b>.</li>
+<li data-n="2.">U <b>Za slanje</b> provjeri projekte i stavke. Dugme šalje izmjene iz svih projekata na telefonu, ne samo aktivnog.</li>
+<li data-n="3.">Pritisni <b>Pošalji i primi</b>. Sačekaj da se završe slanje, prijem vlaka i prijem doznake.</li>
+<li data-n="4.">U <b>Poslano</b> provjeri potvrđene upise, a u <b>Primljeno</b> podatke kolega. Proširi projekat ili dan za ime projektanta, stavke i vrijeme.</li>
+<li data-n="5.">Za zone i GPS pojaseve doznake otvori željeni odjel u <b>Doznaci</b>, pa razmijeni podatke.</li>
+</ol><div class="help-diagram"><b>Sačuvano na telefonu ≠ potvrđeno na serveru</b><p>Kolega vidi tvoj rad tek nakon uspješnog slanja i preuzimanja. Sažeti pregled prikazuje posljednja tri projekta; stariji podaci ostaju dostupni u projektima. Novi projekat se šalje automatski. Bez veze ostaje sačuvan i šalje se kad se veza vrati. Dodavanje kolega uz internet prvo provjerava potvrdu projekta na serveru.</p></div><div class="help-row"><div class="help-txt"><b>Ako slanje ne uspije</b><span>Otvori <b>Detalji i greške slanja</b>, provjeri vezu i ponovi <b>Pošalji i primi</b>. Provjeri potvrdu u Poslano.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Šta se šalje ovim dugmetom?</b><span>Projekti, nacrtane i snimljene vlake, zone i GPS podaci doznake. Samostalni tragovi, mjerenja, dnevnik i tekst ostaju lokalni. Fotografiju dijeli zasebno iz njenog pregleda.</span></div></div>
+
+</div></section>
+<section class="help-sec" data-uloge="projektant vodeci admin" data-otvori="1"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Projektant / admin — slanje i primanje fajlova</button><div class="help-sec-body">
 <div class="help-row"><div class="help-txt"><b>Šta se može slati</b><span>KML fajl, trag, linija ili poligon — iz <b>Preglednika KML oznaka</b> (dugme <b>Pošalji</b> uz fajl), iz popupa fajla na karti ili iz kartice traga/mjerenja.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Slanje kolegi</b><span><b>Pošalji</b> otvara spisak kolega iz tvoje šumarije (admin vidi sve korisnike). Ukucaj ime u <b>Traži</b>, označi jednog ili više, ili pritisni <b>Odaberi sve</b> / <b>Ukloni</b>, pa <b>Pošalji</b>. Kolega ga dobije čim bude online; na serveru ne ostaje.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Slanje šifrom</b><span>Za terenski profil, drugu šumariju ili veliku ekipu izaberi <b>Pošalji šifrom</b>: dobiješ šifru od 5 cifara koja važi 2 dana i može je preuzeti više ljudi. Podijeli je porukom.</span></div></div>
-<div class="help-row"><div class="help-txt"><b>Primanje</b><span>Fajlove poslane tebi dobijaš automatski kad si online: <b>Meni → Primljeni podaci → Primljeno</b>. Šifru koju ti je neko dao ukucaš u <b>Preuzmi šifrom</b> (5 cifara; starije šifre od 8 znakova i dalje važe).</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Primanje</b><span>Fajlove poslane tebi dobijaš automatski kad si online: <b>Meni → Pošta → Primljeno</b>. Šifru koju ti je neko dao ukucaš u <b>Preuzmi šifrom</b> (5 cifara; starije šifre od 8 znakova i dalje važe).</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Poslano i spisak</b><span>Tab <b>Poslano</b> pokazuje šta si poslao i kome (ili koju šifru). <b>Obriši spisak</b> briše samo spisak, ne i fajlove kod primalaca.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Ako slanje ne prođe</b><span>Bez veze dobiješ poruku da pošalješ ponovo kad imaš signal. Fajl veći od ~2,8 MB se ne šalje — podijeli ga na manje dijelove.</span></div></div>
 </div></section>
+<h3 class="help-grp" data-uloge="vodeci admin">Vodeći projektant i administrator</h3>
+<section class="help-sec" data-uloge="vodeci"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Vodeći projektant</button><div class="help-sec-body"><div class="help-row"><div class="help-txt"><b>Radi kao ostali projektanti</b><span>U tabovima <b>Projekat, Vlake i Doznaka</b> radi svoje projekte i projekte u koje te kolega dodao. Možeš snimati i crtati te slati svoj rad kroz Server.</span></div></div><div class="help-row"><div class="help-txt"><b>Pregled cijele šumarije</b><span>U <b>Meni → Izvještaj šumarije</b> pregledaj projekte vlaka i doznake svih projektanata svoje šumarije. Dugme <b>Projektanti · sedmični i mjesečni učinak</b> otvara izvještaj rada. Pregled ne mijenja tvoj aktivni projekat i ne dodaje te u tuđe projekte.</span></div></div></div></section>
+<section class="help-sec" data-uloge="admin"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Administrator: korisnici i nadzor</button><div class="help-sec-body">
+<div class="help-row"><div class="help-txt"><b>Korisnici</b><span>Tab <b>Korisnici</b>: odobri ili opozovi pristup, promijeni šumariju, postavi <b>vodećeg projektanta</b>, resetuj PIN. Registracije koje čekaju su na vrhu i brišu se same za 7 dana.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Slanje fajlova</b><span>Možeš poslati KML, trag ili mjerenje <b>bilo kojem korisniku</b> (pretraga + više primalaca) ili šifrom. Vidi tab <b>Slanje fajlova</b>.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Dijagnostika</b><span>Meni → Dijagnostika pokazuje brzinu aplikacije i GPS uživo; kopiraj izvještaj kad nešto ne radi kako treba.</span></div></div>
+</div></section>
 </div>
+
+    <div id="help-pane-teren" style="display:none;">
+<section class="help-start" data-uloge="teren"><span class="help-eyebrow">Terenski profil</span><h3>Pripremi se za teren</h3><p>Ti radiš s kartom, tragovima, tačkama, mjerenjima i fotografijama. Sve radi bez interneta.</p>
+<ol class="help-steps">
+<li data-n="1.">U <b>Meni → Učitaj kartu</b> otvori kartu svog područja. Isključi mrežu i provjeri da je i dalje vidiš.</li>
+<li data-n="2.">Uključi lokaciju telefona i odobri GPS dozvole. Na donjoj traci pritisni <b>Lokacija</b>, pa prekidač u popupu <b>Moja lokacija</b>.</li>
+<li data-n="3.">Za snimanje kretanja pritisni <b>Snimi trag</b> u tom popupu. <b>Pauza</b> i <b>Završi</b> su u traci snimanja.</li>
+<li data-n="4.">Kad prvi put počneš snimati, aplikacija te podsjeti da isključiš optimizaciju baterije. To prihvati da snimanje ne stane usred puta.</li>
+<li data-n="5.">Tačke, mjerenja i fotografije ostaju na telefonu. Drugome ih šalješ preko <b>Meni → Pošta</b> (kolegi ili šifrom od 5 cifara).</li>
+</ol></section>
+<section class="help-sec" data-uloge="teren"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Donja traka i popup Moja lokacija</button><div class="help-sec-body"><figure class="help-figure"><svg viewBox="0 0 320 184" role="img" aria-label="Popup Moja lokacija: status GPS-a, Prati me, Centriraj, četiri glavne radnje i tri prekidača.">
+<rect x="8" y="4" width="304" height="176" rx="14" fill="currentColor" fill-opacity=".05" stroke="currentColor" stroke-opacity=".4" stroke-width="1.6"/>
+<circle cx="26" cy="30" r="5.5" fill="#29996c"/><text x="38" y="35" font-size="12" font-weight="700" fill="currentColor">GPS ±6 m</text>
+<rect x="136" y="14" width="56" height="32" rx="9" fill="#c9832b" fill-opacity=".25" stroke="#c9832b" stroke-width="1.8"/><text x="164" y="34" text-anchor="middle" font-size="11" fill="currentColor">Prati me</text>
+<rect x="196" y="14" width="58" height="32" rx="9" fill="#14b8a6" fill-opacity=".25" stroke="#14b8a6" stroke-width="1.8"/><text x="225" y="34" text-anchor="middle" font-size="11" fill="currentColor">Centriraj</text>
+<rect x="262" y="22" width="40" height="18" rx="9" fill="#14b8a6" fill-opacity=".35" stroke="#14b8a6" stroke-width="2"/><circle cx="293" cy="31" r="6" fill="#fff" stroke="#14b8a6"/>
+<rect x="16" y="58" width="96" height="62" rx="10" fill="#29996c" fill-opacity=".16" stroke="#29996c" stroke-width="2.4"/><path d="M50 90Q58 66 64 80T78 70" fill="none" stroke="#29996c" stroke-width="3" stroke-linecap="round"/><text x="64.0" y="110" text-anchor="middle" font-size="11" fill="currentColor">Snimi trag</text><rect x="116" y="58" width="58" height="62" rx="10" fill="#c9832b" fill-opacity=".16" stroke="#c9832b" stroke-width="1.8"/><path d="M133 86L157 72" stroke="#c9832b" stroke-width="3"/><circle cx="133" cy="86" r="3.5" fill="#c9832b"/><circle cx="157" cy="72" r="3.5" fill="#c9832b"/><text x="145.0" y="110" text-anchor="middle" font-size="11" fill="currentColor">Izmjeri</text><rect x="178" y="58" width="58" height="62" rx="10" fill="#3985c7" fill-opacity=".16" stroke="#3985c7" stroke-width="1.8"/><rect x="195" y="70" width="24" height="16" rx="3" fill="none" stroke="#3985c7" stroke-width="2.4"/><circle cx="207" cy="78" r="4" fill="none" stroke="#3985c7" stroke-width="2.4"/><text x="207.0" y="110" text-anchor="middle" font-size="11" fill="currentColor">Slika</text><rect x="240" y="58" width="64" height="62" rx="10" fill="#8a6bc1" fill-opacity=".16" stroke="#8a6bc1" stroke-width="1.8"/><path d="M272 90C263 80 264 68 272 68C280 68 281 80 272 90Z" fill="#8a6bc1" fill-opacity=".5" stroke="#8a6bc1" stroke-width="2"/><text x="272.0" y="110" text-anchor="middle" font-size="11" fill="currentColor">Tačka</text>
+<rect x="16" y="130" width="94" height="34" rx="9" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.6"/><text x="63" y="152" text-anchor="middle" font-size="11" fill="currentColor">Šumski</text>
+<rect x="113" y="130" width="94" height="34" rx="9" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.6"/><text x="160" y="152" text-anchor="middle" font-size="11" fill="currentColor">Kompas</text>
+<rect x="210" y="130" width="94" height="34" rx="9" fill="none" stroke="currentColor" stroke-opacity=".5" stroke-width="1.6"/><text x="257" y="152" text-anchor="middle" font-size="11" fill="currentColor">Radijus</text></svg><figcaption>Shema popupa. Snimi trag je najšira pločica jer je najčešća radnja; ispod su Šumski mod, Kompas i Radijus.</figcaption></figure>
+<div class="help-row"><div class="help-txt"><b>Tri dugmeta na dnu</b><span><b>Tragovi</b> (lista tvojih tragova), <b>Izmjeri</b> (udaljenost, površina ili nagib) i <b>Lokacija</b>. Lokacija ti otvara popup sa slike.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Prati me i Centriraj</b><span><b>Centriraj</b> jednom vrati kartu na tvoju poziciju. <b>Prati me</b> drži kartu na tebi dok hodaš. Čim ručno pomjeriš kartu, praćenje staje; ponovnim pritiskom na Centriraj se vraća.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Bez GPS-a</b><span>Dok je lokacija isključena, popup nudi samo <b>Uključi lokaciju</b>, trag i mjerenje. Ostale pločice se pojave čim GPS uhvati signal.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Šumski, Kompas, Radijus</b><span><b>Šumski mod</b> strožije filtrira GPS fiksove: odbacuje nepreciznije, pa je bolji pod krošnjom, ali tačke stižu rjeđe (dug dodir to objašnjava). <b>Kompas</b> pokazuje smjer, a <b>Radijus</b> crta krug oko tvoje pozicije.</span></div></div>
+</div></section>
+<section class="help-sec" data-uloge="teren"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Snimi trag</button><div class="help-sec-body"><figure class="help-figure"><svg viewBox="0 0 320 150" role="img" aria-label="Trag počinje u S, ide zelenom linijom, pauza prekida liniju, a završava u K. Slika ostaje vezana uz trag.">
+<path d="M24 112Q70 70 112 92T170 50" fill="none" stroke="#29996c" stroke-width="4" stroke-linecap="round"/>
+<path d="M170 50L204 46" fill="none" stroke="#8b949e" stroke-width="3" stroke-dasharray="3 6" stroke-linecap="round"/>
+<path d="M204 46Q250 40 262 82T298 112" fill="none" stroke="#29996c" stroke-width="4" stroke-linecap="round"/>
+<circle cx="24" cy="112" r="8" fill="#29996c"/><text x="24" y="116" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">S</text>
+<circle cx="298" cy="112" r="8" fill="#dc2626"/><text x="298" y="116" text-anchor="middle" font-size="10" font-weight="700" fill="#fff">K</text>
+<rect x="164" y="26" width="46" height="18" rx="9" fill="#c9832b" fill-opacity=".25" stroke="#c9832b" stroke-width="1.6"/><text x="187" y="39" text-anchor="middle" font-size="10.5" fill="currentColor">Pauza</text>
+<rect x="104" y="96" width="26" height="18" rx="4" fill="none" stroke="#3985c7" stroke-width="2"/><circle cx="117" cy="105" r="4" fill="none" stroke="#3985c7" stroke-width="2"/>
+<g fill="currentColor" font-size="11"><text x="24" y="136">S početak</text><text x="106" y="136">slika ostaje uz trag</text><text x="262" y="136">K kraj</text></g></svg><figcaption>Pauza zaustavlja bilježenje tačaka. Slika snimljena dok traje trag pripada tragu.</figcaption></figure>
+<ol class="help-steps">
+<li data-n="1.">Pritisni <b>Snimi trag</b> (popup Moja lokacija ili kartica u tabu Teren). Sačekaj stabilan GPS položaj.</li>
+<li data-n="2.">Hodaj. U traci snimanja vidiš dužinu i vrijeme. Za zastoj koristi <b>Pauza</b>, zatim <b>Nastavi</b>.</li>
+<li data-n="3.">Na kraju pritisni <b>Završi</b> i potvrdi ime traga. Trag se čuva na telefonu.</li>
+<li data-n="4.">Za slanje otvori trag (kartica ili dodir na liniju) pa <b>Pošalji</b> kolegi ili <b>Podijeli</b>. Ako trag ima slika, izaberi <b>Sa slikama</b> (.kmz) ili <b>Samo trag</b> (.kml).</li>
+</ol><div class="help-diagram"><b>Pauza i Završi nisu isto</b><p>Pauza samo privremeno prekida bilježenje tačaka. Završi zatvara trag. Ako Android ugasi aplikaciju usred snimanja, pri sljedećem otvaranju nudi se oporavak traga.</p></div>
+</div></section>
+<section class="help-sec" data-uloge="teren"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Tačke, mjerenja i fotografije</button><div class="help-sec-body"><div class="help-row"><div class="help-txt"><b>Tačka</b><span>Pritisni <b>Tačka</b>, upiši naziv (nije obavezan) i izaberi: <b>Moja pozicija</b>, <b>Centar karte</b> ili <b>Dodirni kartu</b>. Dodir na tačku otvara karticu s udaljenošću, smjerom i nadmorskom visinom, a tu su <b>Vodi me</b>, <b>Preimenuj</b> i <b>Obriši</b>. Brisanje traži potvrdu.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Izmjeri</b><span><b>Izmjeri</b> nudi udaljenost, površinu i nagib. Tačke postavljaš dodirom ili nišanom u centru karte. Površina se piše u <b>hektarima</b>, a dužina i nagib uz liniju. Kvačica <b>Veži</b> lijepi tačke na liniju učitanog KML-a, pa ih ne moraš ciljati prstom.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Sačuvano mjerenje</b><span>Dodir na mjerenje na karti otvara karticu s opcijama za uređivanje, brisanje i <b>Profil terena</b> (kod mjerenja dužine i nagiba).</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Slika</b><span>Pritisni <b>Slika</b> i uslikaj. Odmah iskoči prozor za opis: izaberi brze izbore (npr. <b>Visok panj</b>, <b>Loš šumski red</b>, <b>Bespravna sječa</b>) i/ili ukucaj svoj tekst, pa upiši <b>Odjel</b> i <b>Gosp. jedinicu</b>. Dugme <b>Sačuvaj i pošalji kolegi</b> odmah šalje sliku s opisom.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Prikaz u razmjeri</b><span>Fotografije, mjerenja, tačke i KML se pri jako sitnoj razmjeri sklanjaju s karte da ne zatrpaju prikaz; zumiraj bliže i vraćaju se. Prag biraš u <b>Meni → Prikaz oznaka u razmjeri</b>.</span></div></div>
+</div></section>
+<section class="help-sec" data-uloge="teren"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Tab Teren i Explorer</button><div class="help-sec-body"><div class="help-row"><div class="help-txt"><b>Pozicija</b><span>Gore su odjel, koordinate (GK Y/X), nadmorska visina iz modela terena i tačnost GPS-a u boji. Ako GPS dugo nema novi fiks, to piše uz podatke da ne vjeruješ starom broju.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Vozilo</b><span><b>Označi vozilo</b> pravi tačku s imenom „Vozilo“. Kad se vraćaš, <b>Vodi me</b> te vodi do nje. Ponovno označavanje premješta tačku (uz potvrdu).</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Dnevno svjetlo</b><span>Pokazuje kad izlazi i zalazi sunce i koliko ti je svjetla ostalo. Računa se na telefonu, bez interneta.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Vodi me i Explorer</b><span>Izaberi odredište. <b>Explorer</b> prikazuje kartu u perspektivi: jednim prstom ili dva prsta okrećeš pogled, a zum je samo preko <b>+ / −</b>. Dugme ⛰ uključuje sjenčenje reljefa, a dugme nagiba mijenja visinu kamere.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Dijeljenje kretanja</b><span>Kolega te može pratiti uživo. U terenskom profilu dijeliš <b>linkom ili QR kodom</b>: kolega skenira QR ili ukuca šifru. Šifra važi samo dok dijeliš kretanje.</span></div></div>
+</div></section>
+<section class="help-sec" data-uloge="teren" data-otvori="1"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Slanje i primanje fajlova (kolega, šifra)</button><div class="help-sec-body">
+<figure class="help-figure"><svg viewBox="0 0 320 130" role="img" aria-label="Ti šalješ šifrom na server, a kolega preuzima istu šifru u Pošti.">
+<rect x="6" y="12" width="84" height="64" rx="10" fill="#29996c" fill-opacity=".16" stroke="#29996c" stroke-width="2"/>
+<g fill="currentColor" font-size="11.5" text-anchor="middle"><text x="48" y="36" font-weight="700">Ti</text><text x="48" y="54" font-size="11">Pošalji</text><text x="48" y="68" font-size="11">šifrom</text></g>
+<path d="M92 44H116" stroke="currentColor" stroke-width="2.5"/><path d="M112 38L120 44L112 50" fill="none" stroke="currentColor" stroke-width="2.5"/>
+<rect x="120" y="12" width="80" height="64" rx="10" fill="#3985c7" fill-opacity=".16" stroke="#3985c7" stroke-width="2"/>
+<g fill="currentColor" text-anchor="middle"><text x="160" y="34" font-size="11.5" font-weight="700">SERVER</text><text x="160" y="58" font-size="17" font-weight="700" letter-spacing="1.5">48213</text></g>
+<path d="M202 44H226" stroke="currentColor" stroke-width="2.5"/><path d="M222 38L230 44L222 50" fill="none" stroke="currentColor" stroke-width="2.5"/>
+<rect x="230" y="12" width="84" height="64" rx="10" fill="#8a6bc1" fill-opacity=".16" stroke="#8a6bc1" stroke-width="2"/>
+<g fill="currentColor" font-size="11.5" text-anchor="middle"><text x="272" y="36" font-weight="700">Kolega</text><text x="272" y="54" font-size="11">Pošta →</text><text x="272" y="68" font-size="11">Preuzmi šifrom</text></g>
+<g fill="currentColor" font-size="11.5"><text x="6" y="102">Šifra ima 5 cifara i važi 2 dana.</text><text x="6" y="120">Istu šifru može preuzeti više ljudi.</text></g></svg><figcaption>Šifra od 5 cifara (npr. 48213) otvara fajl svakome kome je daš.</figcaption></figure>
+<div class="help-row"><div class="help-txt"><b>Šta se može slati</b><span>KML fajl, trag, izmjerena linija ili poligon. Otvori <b>Preglednik KML oznaka</b> (dugme 📁 na karti) i uz fajl pritisni <b>Pošalji</b>, ili u popupu fajla na karti pritisni <b>Pošalji</b>. Trag i mjerenje šalješ iz njihovog popupa/kartice.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Slanje kolegi</b><span>Terenski profil ne vidi sve korisnike. <b>Pošalji</b> nudi tvoje <b>kolege</b> (izaberi jednog ili više) i <b>➕ Dodaj kolegu</b>. Kolegu dodaješ pozivom: pritisneš <b>Pozovi kolegu</b>, dobiješ <b>kod od 5 cifara</b> i pošalješ ga porukom; kolega ga unese u <b>Meni → Pošta → Kolege → Unesi kod</b>. Isti kod (važi 1 dan) može unijeti više kolega. Ko ga unese, vidi tebe i ti njega, i ostajete jedno drugom u spisku za slanje KML-a, traga, mjerenja i fotografija.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Slanje šifrom</b><span>Za nekoga ko nije tvoj kolega izaberi <b>Pošalji šifrom</b>: dobiješ <b>šifru od 5 cifara</b> (npr. 48213) koju kopiraš ili podijeliš porukom.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Koliko šifra važi</b><span>Šifra važi <b>2 dana</b> i može je preuzeti <b>više ljudi</b> (cijela ekipa istom šifrom). Poslije isteka nestaje sa servera. Za slanje treba internet.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Primanje fajla</b><span>Dobio si šifru? <b>Meni → Pošta → Preuzmi šifrom</b>, ukucaj 5 cifara i pritisni <b>Preuzmi</b>. Fajl se sprema na telefon i poslije toga radi bez interneta. Preuzimanje traži internet.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Gdje je primljeno</b><span>U <b>Meni → Pošta</b>: tab <b>Primljeno</b> (ono što si preuzeo — dodirni za prikaz na karti) i tab <b>Poslano</b> (šta si i kome slao; uz šifru piše koju si dobio). <b>Obriši spisak</b> briše samo spisak, ne i same fajlove.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Pogrešna šifra</b><span>Previše pogrešnih pokušaja (10 u 10 minuta) privremeno blokira unos. Provjeri cifre i pokušaj za par minuta.</span></div></div>
+</div></section>
+</div>
+
 
     <!-- ── SIMBOLI ─────────────────────────────── -->
     <div id="help-pane-simboli" style="display:none;">
@@ -7305,7 +7450,7 @@ function _loadLocalVlake() {
         <!-- IZMJERI PANEL -->
     <div id="mjtrg-panel">
       <!-- IZMJERA -->
-      <div id="mjtrg-sec-msr" class="sec msr-hud" style="border-bottom:none;">
+      <div id="mjtrg-sec-msr" class="sec msr-hud" data-mode="dist" style="border-bottom:none;">
         <!-- Način mjerenja — ranije se birao SAMO iz menija Izmjeri i nigdje se
              nije vidjelo šta se trenutno mjeri. -->
         <div class="msr-modes" role="tablist">
@@ -7320,6 +7465,8 @@ function _loadLocalVlake() {
           <div class="msr-res-sub" id="msr-main-sub">0 tačaka</div>
         </div>
         <div class="msr-hint" id="msr-hint">Pritisni Počni, pa dodaj tačke na karti.</div>
+        <!-- Prečice (samo uz miš — vidi .msr-keys u CSS-u) -->
+        <div class="msr-keys" id="msr-keys" aria-label="Prečice"><span><kbd>klik</kbd> dodaj</span><span><kbd>Enter</kbd> završi</span><span><kbd>⌫</kbd> poništi</span><span><kbd>Esc</kbd> prekid</span></div>
 
         <div class="msr-btns">
           <button id="btn-msr-add" class="msr-b msr-b-add" onclick="msrAddCenter()" title="Dodaj tačku u centru karte (nišan)">
@@ -7339,7 +7486,13 @@ function _loadLocalVlake() {
         <label id="msr-draw-row" class="msr-draw">
           <input type="checkbox" id="msr-draw-chk" onchange="_msrToggleDraw(this.checked)">
           <span class="msr-draw-sw"></span>
-          <span>Crtaj — tačke se dodaju same dok pomjeraš kartu</span>
+          <span>Crtaj<span class="msr-draw-x"> — tačke se dodaju same dok pomjeraš kartu</span></span>
+        </label>
+
+        <label id="msr-vezi-row" class="msr-draw">
+          <input type="checkbox" id="msr-vezi-chk" onchange="_msrVeziSet(this.checked)">
+          <span class="msr-draw-sw"></span>
+          <span>Veži<span class="msr-draw-x"> — tačka se lijepi na tjeme ili liniju KML sloja (kao u QGIS-u)</span></span>
         </label>
 
         <!-- Detalji (vidljivi od 2 tačke) -->
@@ -7359,12 +7512,6 @@ function _loadLocalVlake() {
         </div>
         <div id="msr-profil" class="msr-pf" style="display:none;"></div>
 
-        <!-- Označene pozicije (samo uz miš — vidi .msr-poz u CSS-u) -->
-        <details id="msr-poz" class="msr-poz" style="display:none;" open>
-          <summary>📍 Označene pozicije <span id="msr-poz-n"></span>
-            <button type="button" class="msr-poz-k" onclick="event.preventDefault();_msrPozKopiraj()" aria-label="Kopiraj sve pozicije">📋 sve</button></summary>
-          <div id="msr-poz-list"></div>
-        </details>
       </div>
 
       <!-- TRAGOVI + MJERENJA -->
@@ -7766,28 +7913,30 @@ function _loadLocalVlake() {
 
 <div id="action-bar">
   <!-- Normalni mod (snimanje nije aktivno) -->
-  <button id="brec" onclick="togSnimVlaku()" title="Snimi GPS vlaku">
+  <button id="brec" onclick="togSnimVlaku()" oncontextmenu="togSnimVlakuIzbor(event)" title="Snimi GPS vlaku (drži za izbor vlake)">
     <span class="ab-ico"><svg class="dm-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-tractor"/></svg></span>
     <span>Snimi vlaku</span>
+    <small class="ab-sub" id="brec-sub"></small>
     <span id="brec-nm">T1</span>
+    <span id="brec-izbor" role="button" aria-label="Izbor vlake ili nastavak" title="Izbor vlake / nastavak / krak" onclick="togSnimVlakuIzbor(event)">⋯</span>
   </button>
   <button id="btragovi" onclick="switchTab('tragovi')" title="Tragovi — snimanje i baza tragova" style="display:none;">
     <span class="ab-ico"><svg class="dm-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-tracks"/></svg></span>
     <span>Tragovi</span>
+    <small class="ab-sub" id="btragovi-sub"></small>
   </button>
   <!-- Mod snimanja vlake (recOn) — krak gumbi + povratak -->
   <button id="ab-nazad" onclick="vratiSeNaRoditelja()" title="Vrati se na roditeljsku vlaku" style="display:none;">
     <span class="ab-ico"><svg class="ic"><use href="#ic-vrati"/></svg></span>
-    <span>Vrati se na</span>
-    <span id="ab-nazad-nm"></span>
+    <span id="ab-nazad-nm">Nazad</span>
   </button>
   <button id="ab-krak-l" onclick="noviKrakStrana('L')" title="Novi lijevi krak" style="display:none;">
     <span class="ab-ico"><svg class="ic"><use href="#ic-dodaj"/></svg></span>
-    <span>Lijevi krak</span>
+    <span id="ab-krak-l-nm">Lijevi krak</span>
   </button>
   <button id="ab-krak-d" onclick="noviKrakStrana('D')" title="Novi desni krak" style="display:none;">
     <span class="ab-ico"><svg class="ic"><use href="#ic-dodaj"/></svg></span>
-    <span>Desni krak</span>
+    <span id="ab-krak-d-nm">Desni krak</span>
   </button>
   <button id="rec-direction-split" type="button" hidden onclick="VlakaDirection.markRecording()" title="Dva izlaza na put — označi dvosmjer na zadnjoj GPS tački">
     <span class="ab-ico"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h18M8 7l-5 5 5 5M16 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span id="rec-direction-label">Dvosmjer</span>
@@ -7807,6 +7956,7 @@ function _loadLocalVlake() {
     <button id="ab-izmjeri" onclick="_izmjeriToggle()" title="Mjerenja i tačka">
       <span class="ab-ico"><svg class="ic"><use href="#ic-uglomjer"/></svg></span>
       <span>Izmjeri</span>
+      <small class="ab-sub">dužina · površina</small>
     </button>
   </div>
   <!-- Podmeni je SESTRA wrap-a, ne dijete: wrap je display:none kad postoji aktivan projekat, a meni (fixed) se otvara i iz modala Moja lokacija. -->
@@ -7854,19 +8004,26 @@ function _loadLocalVlake() {
     <button id="ab-loc" onclick="_toggleLocPopup()" title="Moja lokacija">
       <span class="ab-ico"><svg class="dm-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-location"/></svg><span class="ab-acc" id="ab-loc-acc"></span></span>
       <span>Lokacija</span>
+      <small class="ab-sub" id="ab-loc-sub">isključena</small>
     </button>
     <div id="ab-loc-popup" class="ab-pop" style="display:none;">
       <div class="abp-head">
         <span class="abp-dot" id="abp-dot"></span>
         <div class="abp-stat">
-          <div class="abp-title">Moja lokacija</div>
+          <div class="abp-title" id="abp-title">Moja lokacija</div>
           <div class="abp-sub"><span id="gps-info">Isključen</span><span id="gps-age"></span></div>
         </div>
+        <div class="abp-swwrap">
+        <span class="gps-switch" id="gps-switch" onclick="toggleGPS()" title="GPS uključen / isključen"><span class="gps-switch-knob"></span></span>
+          <small id="abp-swl" aria-hidden="true">UKLJUČI</small>
+        </div>
+        <button type="button" class="abp-more" id="abp-more" onclick="_locMoreToggle()" aria-label="Više opcija: šumski mod, kompas, radijus" aria-expanded="false" title="Šumski mod, kompas, radijus"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg></button>
+      </div>
+      <div class="abp-seg">
         <button type="button" class="abp-hb abp-prati" id="abp-prati" onclick="_pratiToggle()" title="Prati me: karta ide za tobom" aria-label="Prati me"><svg class="ic"><use href="#ic-gps"/></svg><span>Prati me</span></button>
         <button type="button" class="abp-hb abp-centar" onclick="if(_pratiKlik())_locPopupCentriraj()" onpointerdown="_pratiDown()" onpointerup="_pratiUp()" onpointerleave="_pratiUp()" onpointercancel="_pratiUp()" title="Centriraj kartu na moju lokaciju (dug dodir: prati me)" aria-label="Centriraj"><svg class="ic"><use href="#ic-meta"/></svg><span>Centriraj</span></button>
-        <span class="gps-switch" id="gps-switch" onclick="toggleGPS()" title="GPS uključen / isključen"><span class="gps-switch-knob"></span></span>
       </div>
-      <button class="abp-ukljuci" onclick="toggleGPS()">
+<button class="abp-ukljuci" onclick="toggleGPS()">
         <svg class="ic"><use href="#ic-meta"/></svg><span>Uključi lokaciju</span></button>
       <div class="abp-tiles">
         <button type="button" id="ab-loc-trag" class="abp-tile2 abp-trag" onclick="_locTragKlik()" title="Snimanje traga / lista tragova">
@@ -7882,6 +8039,7 @@ function _loadLocalVlake() {
         <button class="abp-chip" id="forest-switch" onclick="_locChipSumski()" onpointerdown="_locLongPress(event)" onpointerup="_locLongPressStop()" onpointerleave="_locLongPressStop()" oncontextmenu="return false" title="Šumski mod — drži prst za objašnjenje"><svg class="ic"><use href="#ic-stablo"/></svg><span>Šumski mod</span></button>
         <button class="abp-chip" id="compass-switch" onclick="_togCompassSwitch()" title="Kompas / pravac gledanja"><svg class="ic"><use href="#ic-kompas"/></svg><span>Kompas</span></button>
         <button class="abp-chip" id="radius-switch" onclick="_togRadiusRings()" title="Krugovi udaljenosti oko tebe"><svg class="ic"><use href="#ic-buffer"/></svg><span>Radijus</span></button>
+        <button class="abp-chip" id="explorer-switch" onclick="_locExplorerChip()" title="Explorer mode - 3D prikaz"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span>Explorer</span></button>
       </div>
     </div>
   </div>
@@ -7944,6 +8102,7 @@ function _loadLocalVlake() {
   <div id="ex-chip" aria-live="off"><b id="ex-top-air">—</b><svg id="ex-top-arrow" viewBox="0 0 32 32" aria-hidden="true"><path d="M16 27V5M6 15L16 5l10 10" fill="none" stroke="currentColor" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
   <button type="button" onclick="Explorer.compassTap()" aria-label="Kompas — dodir vraća smjer kretanja" title="Okreni prstima lijevo/desno; dodir vraća smjer kretanja"><span id="ex-north" aria-hidden="true">↑</span><small>S</small></button>
   <button id="ex-tilt" type="button" onclick="Explorer.tilt()" aria-label="Nagib kamere" title="Nagib kamere"><span id="ex-tilt-val">48°</span></button>
+  <button id="ex-vert" type="button" onclick="_exVertCikl()" aria-label="Vertikalno uvećanje reljefa" style="display:none">2×</button>
   <button id="ex-relief" type="button" aria-pressed="false" onclick="_exReljef()" aria-label="Sjenčenje reljefa" title="Reljef: sjenčenje terena">⛰</button>
   <button type="button" onclick="stopTackaNav()" aria-label="Završi navigaciju">×</button>
 </div>
@@ -7971,7 +8130,7 @@ function _loadLocalVlake() {
     <button type="button" class="tkm-x" onclick="_tackaCancelModal()" aria-label="Zatvori"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
   </div>
   <label class="tkm-l" for="tacka-nm-input">Naziv <i>(nije obavezan)</i></label>
-  <input id="tacka-nm-input" type="text" placeholder="npr. Sabirno mjesto, Izvor, Prelaz" autocomplete="off" maxlength="40"
+  <input id="tacka-nm-input" type="text" placeholder="npr. Loš šumski red, Bespravna sječa, Napad potkornjaka" autocomplete="off" maxlength="40"
     onkeydown="if(event.key==='Enter'){_tackaConfirm();}">
   <div class="tkm-l">Gdje postaviti</div>
   <div class="tacka-modal-btns">
@@ -7995,8 +8154,12 @@ function _loadLocalVlake() {
     <button class="rs-x" onclick="_stodaljOdustani()" aria-label="Zatvori"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
   </div>
   <div id="sdl-sazetak"></div>
-  <div class="rs-sec">Nastavi snimanje na</div>
-  <div id="sdl-vlake-list" style="max-height:38vh;max-height:38dvh;overflow-y:auto;"></div>
+  <div id="sdl-izleti" style="display:none;"></div>
+  <div id="sdl-primarno"></div>
+  <details class="sdl-ostalo">
+    <summary>Nastavi snimanje na drugoj vlaci</summary>
+    <div id="sdl-vlake-list" style="max-height:34vh;max-height:34dvh;overflow-y:auto;"></div>
+  </details>
   <button class="rs-btn rs-btn--sek" style="margin-top:8px;" onclick="_stodaljOdustani()">Gotovo</button>
 </div>
 
@@ -8230,7 +8393,7 @@ function _loadLocalVlake() {
     <div class="sp-project-context"><span class="sp-context-label">AKTIVNI PROJEKAT</span><b id="server-project-label"></b><div id="server-identity"></div></div>
     <div id="server-exchange-status" role="status" aria-live="polite" class="sp-exchange-status"></div>
     <div id="server-send-preview"></div>
-    <section id="data-server-received" class="sp-transfer-section"><h3>Primljeni podaci</h3><p class="sp-note">Posljednja 3 projekta · spisak zadnjih 7 dana (podaci ostaju na telefonu). Dodirni projekat za stavke i projektante.</p><div class="sp-group-controls"><label for="server-group-mode">Pregled</label><select id="server-group-mode" onchange="_serverTransferGroup(this.value)"><option value="project">Po projektu</option><option value="day">Po danima</option></select></div><div id="server-received-items"></div><div id="syncq-primljeno" hidden></div></section>
+    <section id="data-server-received" class="sp-transfer-section"><h3>Pošta</h3><p class="sp-note">Posljednja 3 projekta · spisak zadnjih 7 dana (podaci ostaju na telefonu). Dodirni projekat za stavke i projektante.</p><div class="sp-group-controls"><label for="server-group-mode">Pregled</label><select id="server-group-mode" onchange="_serverTransferGroup(this.value)"><option value="project">Po projektu</option><option value="day">Po danima</option></select></div><div id="server-received-items"></div><div id="syncq-primljeno" hidden></div></section>
     <section id="data-server-sent" class="sp-transfer-section" hidden><h3>Poslani podaci</h3><p class="sp-note">Potvrđeno slanje s ovog telefona za posljednja 3 projekta · spisak zadnjih 7 dana (podaci ostaju na telefonu).</p><div class="sp-group-controls"><label for="server-sent-group-mode">Pregled</label><select id="server-sent-group-mode" onchange="_serverTransferGroup(this.value)"><option value="project">Po projektu</option><option value="day">Po danima</option></select></div><div id="server-sent-items"></div></section>
     <details id="server-queue-details" class="sp-recovery"><summary>Detalji i greške slanja</summary>
     <div id="syncq-list" style="padding:4px 0;"></div><div id="data-server-empty" class="data-context"></div><div id="data-server-pager"></div>
@@ -8305,7 +8468,12 @@ function _loadLocalVlake() {
 <!-- Fullscreen foto preglednik -->
 <div id="foto-fullscreen" onclick="if(event.target===this)closeFotoFullscreen()">
   <button id="foto-fullscreen-close" onclick="closeFotoFullscreen()"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
+  <button id="foto-fullscreen-prev" type="button" class="fz-nav fz-prev" aria-label="Prethodna slika" onclick="_fotoAlbumIdi(-1)" hidden>‹</button>
+  <button id="foto-fullscreen-next" type="button" class="fz-nav fz-next" aria-label="Sljedeća slika" onclick="_fotoAlbumIdi(1)" hidden>›</button>
   <img id="foto-fullscreen-img" src="" alt="">
+  <div id="foto-fullscreen-opis" hidden></div>
+  <button id="foto-fullscreen-odjel" type="button" class="fz-odjel" onclick="_fotoOdjelToggle()" hidden></button>
+  <div id="foto-fullscreen-brojac" hidden></div>
   <div id="foto-fullscreen-meta"></div>
 </div>
 
@@ -8362,6 +8530,7 @@ function _loadLocalVlake() {
 </style>
 <script src="static/js/tab-data.js"></script>
 <script src="static/js/server-panel.js"></script>
+<script src="static/js/ui-editor.js"></script>
 <script src="static/js/local-layer-import.js"></script>
 <script src="static/js/doznaka-project-boundary.js"></script>
 <script src="static/js/layer-editor.js"></script>
@@ -8381,7 +8550,10 @@ function _loadLocalVlake() {
 <script src="static/js/vlaka-lager.js"></script>
 <script src="static/js/map-catalog.js"></script>
 <script src="static/js/project-terrain.js"></script>
+<script src="static/js/smjer-voznje.js"></script>
 <script src="static/js/department-report.js"></script>
+<script src="static/js/teren3d.js"></script>
+<script src="static/js/teren3d-adapter.js"></script>
 <script src="static/js/doznaka-plan.js"></script>
 </body>
 </html>

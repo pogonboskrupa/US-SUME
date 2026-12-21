@@ -205,7 +205,7 @@ t('distanca: rezultat od 2 tačke, prije toga crtica', () => {
   assert.strictEqual(b.els['msr-main-val'].textContent, '334 m');
 });
 
-t('površina: od 3 tačke ha + obim; prije toga objašnjenje zašto nema broja', () => {
+t('površina: od 3 tačke ha + m² (bez obima); prije toga objašnjenje zašto nema broja', () => {
   const a = makeEnv({ msrPts: AREA.pts.slice(0, 2), msrMode: 'area' });
   a.api._msrUpdGlavni();
   assert.strictEqual(a.els['msr-main-val'].textContent, '—');
@@ -213,7 +213,7 @@ t('površina: od 3 tačke ha + obim; prije toga objašnjenje zašto nema broja',
   const b = makeEnv({ msrPts: AREA.pts, msrMode: 'area' });
   b.api._msrUpdGlavni();
   assert.strictEqual(b.els['msr-main-val'].textContent, '5.27 ha');
-  assert.ok(/obim/.test(b.els['msr-main-sub'].textContent));
+  assert.ok(/m²/.test(b.els['msr-main-sub'].textContent) && !/obim/.test(b.els['msr-main-sub'].textContent));
 });
 
 console.log('\nInvarijante nad markupom:');

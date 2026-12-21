@@ -17,8 +17,8 @@ assert(/kontaktiDodaj\(\); return podaciPosalji/.test(f),'dodaj kolegu pa ponovo
 const u=src.slice(src.indexOf('async function primljeniPreuzmiSifrom'),src.indexOf('async function primljeniPreuzmiSifrom')+900);
 assert(/sifra\.length !== 5 && sifra\.length !== 8/.test(u)&&/5 cifara/.test(u));
 // Upute po profilima
-assert(/helpTab\('fajlovi'/.test(html)&&/id="help-pane-fajlovi"/.test(html));
+assert(/helpTab\('projektant'/.test(html)&&/id="help-pane-projektant"/.test(html)&&/id="help-pane-teren"/.test(html));
 assert(/data-uloge="teren"/.test(html)&&/data-uloge="projektant vodeci admin"/.test(html));
-assert(/'fajlovi'/.test(src.slice(src.indexOf('function helpTab'),src.indexOf('function helpTab')+500)),'helpTab zna novi pane');
+assert(/'teren'/.test(src.slice(src.indexOf('function helpTab'),src.indexOf('function helpTab')+500)),'helpTab zna nove panove');
 assert(/data-uloge/.test(src.slice(src.indexOf('function showHelp'),src.indexOf('function closeHelp'))),'showHelp bira dio za ulogu');
 console.log('OK sifra kratka + upute');

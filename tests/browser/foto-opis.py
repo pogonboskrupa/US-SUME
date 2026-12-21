@@ -36,7 +36,7 @@ async def main():
             await page.wait_for_function('window._startupTiming', timeout=60000)
             await page.evaluate("() => { _locFotos.push({la:44,lo:16,ts:777,thumb:'',full:'',marker:null,opis:''}); window._p = _fotoOpisPitaj(777, ''); }")
             await page.wait_for_selector('#fop-bg .fop-sh')
-            assert await page.locator('#fop-bg .fop-brzi button').count() == 5
+            assert await page.locator('#fop-bg .fop-brzi button').count() == 6
             m = await page.evaluate("""() => { const sh = document.querySelector('#fop-bg .fop-sh').getBoundingClientRect();
               return { over: document.documentElement.scrollWidth - innerWidth, mete: [...document.querySelectorAll('#fop-bg button')].filter(b => b.getBoundingClientRect().height < 40).length, desno: sh.right <= innerWidth + 1 }; }""")
             assert m['over'] <= 1 and m['mete'] == 0 and m['desno'], m

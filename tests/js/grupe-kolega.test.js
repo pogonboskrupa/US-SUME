@@ -35,11 +35,11 @@ assert(/function _grupePanelRender/.test(src)&&/grp-chip ' \+ \(o\.t \? 'ter' : 
 {
   const s0 = src.indexOf('function _primDanOznaka'), s1 = src.indexOf('function _primFiltriraj');
   const lst = [{id:'1',vrsta:'trag',naziv:'Trag Una',odIme:'Amir',t:1,kb:2},{id:'2',vrsta:'kml',naziv:'Granica',odIme:'Dino',t:1,kb:2},{id:'3',vrsta:'kml',naziv:'Foto 12.11.',odIme:'Amir',t:1,kb:2}];
-  const f = new Function('S', 'with(S){' + src.slice(s0, s1) + ';return _primListaHtml;}')({ _primFilter: { q: '', v: '' }, _primRedHtml: x => '[' + x.id + ']', _escHtml: x => x });
+  const f = new Function('S', 'with(S){' + src.slice(s0, s1) + ';return _primListaHtml;}')({ _primFilter: { q: '', v: '' }, _primRedHtml: x => '[' + x.id + ']', _escHtml: x => x, _primJeFoto: x => !!x.foto || /^Foto /.test(String(x.naziv || '')), _primJeNovo: x => !x.vidjeno });
   assert.equal(f(lst).replace(/<h4[^>]*>[^<]*<\/h4>/g, ''), '[1][2][3]');
-  const g2 = new Function('S', 'with(S){' + src.slice(s0, s1) + ';return _primListaHtml;}')({ _primFilter: { q: 'amir', v: 'kml' }, _primRedHtml: x => '[' + x.id + ']', _escHtml: x => x });
-  assert(/\[3\]/.test(g2(lst)) && !/\[1\]|\[2\]/.test(g2(lst)), 'pretraga po pošiljaocu + vrsta');
-  assert(/Nema rezultata/.test(new Function('S', 'with(S){' + src.slice(s0, s1) + ';return _primListaHtml;}')({ _primFilter: { q: 'zzz', v: '' }, _primRedHtml: () => '', _escHtml: x => x })(lst)));
+  const g2 = new Function('S', 'with(S){' + src.slice(s0, s1) + ';return _primListaHtml;}')({ _primFilter: { q: 'amir', v: 'foto' }, _primRedHtml: x => '[' + x.id + ']', _escHtml: x => x, _primJeFoto: x => !!x.foto || /^Foto /.test(String(x.naziv || '')), _primJeNovo: x => !x.vidjeno });
+  assert(/\[3\]/.test(g2(lst)) && !/\[1\]|\[2\]/.test(g2(lst)), 'pretraga po pošiljaocu + vrsta (fotografija ima svoj filter, v5.6.0)');
+  assert(/Nema rezultata/.test(new Function('S', 'with(S){' + src.slice(s0, s1) + ';return _primListaHtml;}')({ _primFilter: { q: 'zzz', v: '' }, _primRedHtml: () => '', _escHtml: x => x, _primJeFoto: () => false, _primJeNovo: () => false })(lst)));
 }
 // Admin picker: grupe kao prečice
 assert(/function _primaocBiraj\(lista, naziv, prikaziSumariju, grupe\)/.test(src)&&/id="prim-grupe"/.test(src)&&/const grupe = admin \?/.test(src), 'admin bira primaoce preko grupa');

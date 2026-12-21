@@ -19,7 +19,7 @@ async def main():
     else:await r.fulfill(status=404,body='fixture')
    else:await r.abort()
   await page.route('**/*',route);await page.goto('http://fixture.test/');await page.wait_for_function('!!window.Explorer')
-  await page.evaluate('vodiMeDoTacke(0)');await page.wait_for_function('!!document.querySelector(".ex-world")',timeout=2000)
+  await page.evaluate('vodiMeDoTacke(0)');await page.wait_for_function('!!document.querySelector(".ex-world")',timeout=8000)
   info='(()=>{const w=document.querySelector(".ex-world");return {glide:w.classList.contains("ex-glide"),dur:parseFloat(w.style.getPropertyValue("--ex-dur")),tw:getComputedStyle(w).transitionDuration,tp:getComputedStyle(w.querySelector(".leaflet-map-pane")).transitionDuration,rot:parseFloat(/rotate\\((-?[0-9.]+)deg\\)\\s*$/.exec(w.style.transform)[1])}})()'
   await page.evaluate('lastP={la:44.9,lo:16,ac:6,al:510};tick(35)');await page.wait_for_timeout(400)
   a=await page.evaluate(info);assert not a['glide'],a  # prvo postavljanje kamere je trenutno

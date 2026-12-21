@@ -1,0 +1,10 @@
+const assert=require('assert');const src=require('./_izvor').izvor();
+assert(/if \(recOn\) _polyUZivo\(v\);\s*\n\s*v\.poly\.addLatLng/.test(src),'addPt premješta poly prije addLatLng');
+assert(/_polyVratiSve\(\);[\s\S]*?_recPauzaCrtaj\(\);/.test(src),'stopRec vraća poly u zajednički renderer');
+const f=src.slice(src.indexOf('function _polyPremjesti'),src.indexOf('function addPt('));
+const log=[];const map={hasLayer:()=>true};
+const poly={_map:1,options:{},remove(){log.push('rm');},addTo(){log.push('add:'+this.options.renderer);}};
+const vlake=[{poly}];
+new Function('map','vlake','_zivaRenderer','_vlakeRenderer',f+';_polyUZivo(vlake[0]);_polyUZivo(vlake[0]);_polyVratiSve();')(map,vlake,()=>'ziv','shared');
+assert.deepEqual(log,['rm','add:ziv','rm','add:shared'],'jednom u živi, jednom natrag');
+console.log('ok');

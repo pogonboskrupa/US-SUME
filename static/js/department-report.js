@@ -1,8 +1,9 @@
 /* Izvještaj odjela: nezavisna granica, ručni izbor odsjeka i lokalni DEM rezultat. */
 (function(root){
  'use strict';
- const node=id=>document.getElementById(id),SKEY='tvlake_department_report_v1_',MODEL=5,COLORS=['#36856b','#789a39','#c2a036','#cf7532','#b94c4f','#78456e'],ACOLORS=['#3588bd','#39926c','#d88438','#875caa'];
- let owner=null,state={},result=null,draft=null,draftLayer=null,boundary=null,boundaryHalo=null,terrain=null,edges=null,profileLayer=null,worker=null,cancelWorker=null,generation=0,busy=false,lastError='',loaded=null,legend=null,hitRenderer=null,autoTimer=null,autoOnline=null,autoAttempts=0;
+ const node=id=>document.getElementById(id),SKEY='tvlake_department_report_v1_',MODEL=6,COLORS=['#36856b','#789a39','#c2a036','#cf7532','#b94c4f','#78456e'],ACOLORS=['#3588bd','#39926c','#d88438','#875caa'];
+ let owner=null,state={},result=null,draft=null,draftLayer=null,boundary=null,boundaryHalo=null,terrain=null,edges=null,profileLayer=null,worker=null,cancelWorker=null,generation=0,busy=false,lastError='',loaded=null,legend=null,hitRenderer=null,autoTimer=null,autoOnline=null,autoAttempts=0,route=null,routeShown=false,routeLayer=null,routeBusy=false,roadDraft=null,roadDraftLayer=null;
+ const RC={1:'#38d9a9',2:'#74c0fc',3:'#868e96'};
  const uid=()=>typeof sbUser!=='undefined'?sbUser?.id:null,key=()=>SKEY+encodeURIComponent(owner||''),valid=()=>owner&&uid()===owner;
  const toast=s=>showToast(s),number=(n,d=1)=>Number.isFinite(n)?n.toLocaleString('bs',{maximumFractionDigits:d}):'—';
  function save(){if(!valid())return false;try{localStorage.setItem(key(),JSON.stringify(state));return true;}catch(e){toast('Izbor nije sačuvan — provjeri memoriju uređaja');return false;}}
@@ -23,8 +24,8 @@
  function hide(){node('department-report').hidden=true;}
  function close(){hide();cancelDraw(false);}
  function geometryBounds(g){return L.geoJSON(g).getBounds();}
- function clearLayers(){if(map.getContainer().querySelector('.dr-profile-popup'))map.closePopup();for(const l of [boundaryHalo,boundary,terrain,edges,profileLayer])if(l)map.removeLayer(l);boundaryHalo=boundary=terrain=edges=profileLayer=null;legend?.remove();legend=null;}
- const selecting=()=>!!draft||root.GithubLayers?.selecting();
+ function clearLayers(){if(map.getContainer().querySelector('.dr-profile-popup'))map.closePopup();for(const l of [boundaryHalo,boundary,terrain,edges,profileLayer,routeLayer])if(l)map.removeLayer(l);boundaryHalo=boundary=terrain=edges=profileLayer=routeLayer=null;legend?.remove();legend=null;}
+ const selecting=()=>!!draft||!!roadDraft||root.GithubLayers?.selecting();
  function refreshSelection(){
   const active=selecting();if(boundary?.getPane())boundary.getPane().style.pointerEvents=active?'none':'';
   if(boundary)boundary.eachLayer(l=>{if(l._path)l._path.style.pointerEvents=active?'none':'auto';});
@@ -38,18 +39,19 @@
   legend.style.left=x+'px';legend.style.top=y+'px';return {x,y};
  }
  function showLegend(){
-  if(!result||state.legendVisible===false||state.mode==='none')return;
+  if(!result||state.legendVisible===false||(state.mode==='none'&&!(routeShown&&route)))return;
   legend=document.createElement('section');legend.id='dr-map-legend';legend.className='dr-map-legend';legend.setAttribute('aria-label','Legenda izvještaja odjela');
   const header=document.createElement('header'),title=document.createElement('button'),min=document.createElement('button'),off=document.createElement('button'),body=document.createElement('div');
   title.type=min.type=off.type='button';title.className='dr-legend-drag';title.textContent=state.name||'Izvještaj odjela';title.setAttribute('aria-label','Pomjeri legendu · strelice na tastaturi');
   min.textContent=state.legendMin?'＋':'−';min.setAttribute('aria-label',state.legendMin?'Proširi legendu':'Minimiziraj legendu');min.setAttribute('aria-expanded',String(!state.legendMin));min.onclick=()=>change('legendMin',!state.legendMin);
   off.textContent='×';off.setAttribute('aria-label','Ugasi legendu');off.onclick=()=>change('legendVisible',false);
   header.append(title,min,off);body.className='dr-legend-body';body.hidden=!!state.legendMin;
-  const heading=document.createElement('b');heading.textContent=state.mode==='aspect'?'Ekspozicija · '+number(result.stats.areaHa,2)+' ha':'Nagib terena (%) · '+number(result.stats.areaHa,2)+' ha';body.append(heading);
-  const rows=state.mode==='aspect'?result.stats.aspect:result.stats.slope;
+  const rr=routeShown&&route?[{color:RC[1],name:'Uspon (uz stranu)',percent:route.uspon.percent},{color:RC[2],name:'Pad (niz stranu, ravno i do 5% uspona)',percent:route.pad.percent}]:null;
+  const heading=document.createElement('b');heading.textContent=rr?'Smjer vožnje · '+number(route.ukupnoHa,2)+' ha':state.mode==='aspect'?'Ekspozicija · '+number(result.stats.areaHa,2)+' ha':'Nagib terena (%) · '+number(result.stats.areaHa,2)+' ha';body.append(heading);
+  const rows=rr||(state.mode==='aspect'?result.stats.aspect:result.stats.slope);
   for(const row of rows){const line=document.createElement('div'),swatch=document.createElement('i'),name=document.createElement('span'),share=document.createElement('b');swatch.style.background=row.color;name.textContent=row.name;share.textContent=number(row.percent)+'%';line.append(swatch,name,share);body.append(line);}
-  const note=document.createElement('small');note.textContent='DEM procjena · udio površine';body.append(note);
-  if(state.mode==='slope'&&state.profiles!==false&&result.slopeProfiles?.length){const hint=document.createElement('small');hint.textContent='P1, P2…: nagib profila niz padinu · 1 na približno 3 ha';body.append(hint);}
+  const note=document.createElement('small');note.textContent=rr?'Do najbližeg dijela kamionskog puta · DEM procjena':'DEM procjena · udio površine';body.append(note);
+  if(!rr&&state.mode==='slope'&&state.profiles!==false&&result.slopeProfiles?.length){const hint=document.createElement('small');hint.textContent='P1, P2…: nagib profila niz padinu · 1 na približno 3 ha';body.append(hint);}
   legend.append(header,body);map.getContainer().append(legend);
   L.DomEvent.disableClickPropagation(legend);L.DomEvent.disableScrollPropagation(legend);
   let drag=null;
@@ -101,7 +103,7 @@
   const hitR=(hitRenderer||=L.svg({pane:'departmentReportHit'}));
   boundaryHalo=L.geoJSON(state.geometry,{pane:'departmentReportHit',renderer:hitR,interactive:false,style:{color:'#ffffff',weight:7,opacity:.9,fill:false}}).addTo(map);
   boundary=L.geoJSON(state.geometry,{pane:'departmentReportHit',renderer:hitR,style:{color:'#0fb5a6',weight:3.5,opacity:1,fill:true,fillOpacity:0}}).addTo(map);
-  refreshSelection();
+  refreshSelection();showRoute();
   if(!result||state.mode==='none')return;
   const r=result,values=state.mode==='aspect'?r.aspects:r.classes,colors=state.mode==='aspect'?ACOLORS:COLORS;
   const image=document.createElement('canvas');image.width=r.width;image.height=r.height;const ctx=image.getContext('2d'),pixels=ctx.createImageData(r.width,r.height);
@@ -125,7 +127,7 @@
  function openAt(ll){if(!valid()||selecting()||!state.geometry||state.visible===false||activeTool!=='select'||_msrOn||_guideOn||recOn||_tragOn||_dozGpsOn||_dozDrawType!==null||textToolOn||_tackaPlaceMode)return false;if(!turf.booleanPointInPolygon(turf.point([ll.lng,ll.lat]),turf.feature(state.geometry)))return false;
   if(profileLayer){const at=map.latLngToLayerPoint(ll);let nearest=null,best=10;for(const p of result.slopeProfiles)for(let i=1;i<p.points.length;i++){const d=L.LineUtil.pointToSegmentDistance(at,map.latLngToLayerPoint(p.points[i-1]),map.latLngToLayerPoint(p.points[i]));if(d<best){best=d;nearest=p;}}if(nearest){profilePopup(nearest);return true;}}
   open();return true;}
- const tabs=['overview','slope','aspect'];
+ const tabs=['overview','slope','aspect','route'];
  function renderTabs(){
   const selected=tabs.includes(state.tab)?state.tab:'overview';
   for(const tab of tabs){const button=node('dr-tab-'+tab);button.setAttribute('aria-selected',String(tab===selected));button.tabIndex=tab===selected?0:-1;node('dr-panel-'+tab).hidden=tab!==selected;}
@@ -138,7 +140,95 @@
  function tabKey(e,tab){
   let next=tabs.indexOf(tab);if(e.key==='ArrowRight')next=(next+1)%tabs.length;else if(e.key==='ArrowLeft')next=(next+tabs.length-1)%tabs.length;else if(e.key==='Home')next=0;else if(e.key==='End')next=tabs.length-1;else return;e.preventDefault();selectTab(tabs[next],true);
  }
- function viewMode(mode){if(!result||busy||!['slope','aspect'].includes(mode))return;change('mode',mode);view();}
+
+ // ── Smjer vožnje: koliko površine odjela se izvlači uz stranu (uspon), a koliko niz stranu (pad) ──
+ const roadKey=k=>k._key||k.name||'';
+ const roadLayers=()=>(typeof kmlLs!=='undefined'?kmlLs:[]).filter(k=>k&&k.grp&&!root.GithubLayers?.isBoundary?.(k));
+ function roadSrcKey(){if(state.roadSrc!==undefined)return state.roadSrc;const k=roadLayers().find(k=>/kamionsk/i.test(k.name||'')||root.GithubLayers?.role?.(k)==='roads');return k?roadKey(k):'';}
+ function roadSrc(v){if(!valid())return;state.roadSrc=String(v||'');route=null;routeShown=false;save();render();showLayers();}
+ // Linije (ne poligoni) iz učitanog KML sloja; lijeni sloj se prvo učita.
+ async function kmlLinije(k){
+  if(k._lijeno&&typeof _kmlLijenoUcitaj==='function')await _kmlLijenoUcitaj(k);
+  const out=[],flat=a=>{if(!a.length)return;if(Array.isArray(a[0]))a.forEach(flat);else out.push(a.map(p=>[p.lat,p.lng]));};
+  (function walk(l){if(!l||l instanceof L.Polygon)return;if(l instanceof L.Polyline)flat(l.getLatLngs());else if(l.eachLayer)l.eachLayer(walk);})(k.grp);
+  return out;
+ }
+ // Visine iz Terrarium DEM-a (isti keš kao nagib/N.V.), izglađene kao na sloju Nagib.
+ async function demVisine(bounds,margin){
+  const sw=bounds.getSouthWest(),ne=bounds.getNorthEast(),c=Math.cos((sw.lat+ne.lat)/2*Math.PI/180),dLat=margin/110540,dLng=margin/(111320*c);
+  let z=14,x0,x1,y0,y1;
+  for(const zz of [14,13,12]){z=zz;x0=Math.floor(_termLon2x(sw.lng-dLng,z));x1=Math.floor(_termLon2x(ne.lng+dLng,z));y0=Math.floor(_termLat2y(ne.lat+dLat,z));y1=Math.floor(_termLat2y(sw.lat-dLat,z));if((x1-x0+1)*(y1-y0+1)<=36)break;}
+  const jobs=[];for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++)jobs.push({x,y});
+  const tiles=new Map();let cursor=0;
+  await Promise.all(Array.from({length:3},async()=>{while(cursor<jobs.length){const j=jobs[cursor++];const src=await _getTerrariumTile(z,j.x,j.y);if(!src)continue;
+   try{if(typeof _demPredah==='function')await _demPredah();let e=_terrariumDecodeTile(src);try{if(DemQuality.smoothAuto)e=DemQuality.smoothAuto(e,Math.cos(_tile2lat(j.y+.5,z)*Math.PI/180)*156543.03392/2**z)||e;}catch(_){}tiles.set(j.x+'/'+j.y,e);}finally{src.close?.();}}}));
+  if(!tiles.size)return null;
+  return (lat,lng)=>{const fx=_termLon2x(lng,z),fy=_termLat2y(lat,z),tx=Math.floor(fx),ty=Math.floor(fy),e=tiles.get(tx+'/'+ty);return e?_nvDemOcitaj(e,fx,fy,tx,ty):null;};
+ }
+ function routeHtml(r){
+  const seg=(k,v)=>v.percent>=.5?'<i style="width:'+v.percent.toFixed(2)+'%;background:'+RC[k]+'">'+number(v.percent,0)+'%</i>':'';
+  const row=(k,t,v,extra)=>'<div class="dr-route-row"><span><i style="background:'+RC[k]+'"></i>'+t+'</span><b>'+number(v.percent)+'% · '+number(v.ha,2)+' ha</b><small>'+extra+'</small></div>';
+  return '<div class="dr-route-bar" aria-hidden="true">'+seg(1,r.uspon)+seg(2,r.pad)+'</div>'
+   +'<p class="dr-summary"><b>'+number(r.uspon.percent,0)+'% uspon · '+number(r.pad.percent,0)+'% pad</b>'+'</p>'
+   +row(1,'Uspon — uz stranu',r.uspon,'Traktor vuče uzbrdo ka putu'+(r.uspon.n?' · prosječan nagib izvlačenja '+number(r.uspon.prosjekNagib,0)+'%':''))
+   +row(2,'Pad — niz stranu',r.pad,'Nizbrdo, ravno i uzbrdo do 5% se računa kao pad'+(r.pad.n?' · prosječan nagib izvlačenja '+number(r.pad.prosjekNagib,0)+'%':''))
+   +'<div class="dr-metrics dr-metrics-two"><div><small>Prosječna udaljenost do puta</small><b>'+number(r.prosjekUdaljenost,0)+' m</b></div><div><small>Dalje od '+r.daleko+' m</small><b>'+number(r.dalekoPercent,0)+'%</b></div></div>'
+   +(r.bezVisinePercent>=5?'<p class="dr-route-note">⚠ Za '+number(r.bezVisinePercent,0)+'% površine nema DEM visina i nije uračunato.</p>':'')
+   +'<p class="dr-route-note">Procjena: svaki dio odjela se veže za najbliži dio puta (zračno, bez prepreka i bez uzimanja u obzir nagiba samog puta). Stvarni pravac izvlačenja zavisi od terena i odluke radnika.</p>';
+ }
+ function renderRoute(){
+  const sel=node('dr-road-src');if(!sel)return;
+  const cur=roadSrcKey(),layers=roadLayers(),sig=cur+'|'+layers.map(roadKey).join('|');
+  if(sel.dataset.sig!==sig){sel.innerHTML='<option value="">— bez fajla (samo nacrtani put) —</option>'+layers.map(k=>'<option value="'+esc(roadKey(k))+'">'+esc(k.name||'Sloj')+'</option>').join('');sel.value=cur;sel.dataset.sig=sig;}
+  const n=(state.roads||[]).length;node('dr-road-clear').hidden=!n;node('dr-road-clear').textContent='Obriši nacrtani put ('+n+')';
+  node('dr-road-info').textContent=(cur?'Fajl: '+(layers.find(k=>roadKey(k)===cur)?.name||'—'):'Fajl nije izabran')+(n?' · nacrtanih linija: '+n:'');
+  node('dr-route-calc').disabled=routeBusy||busy||!state.geometry;node('dr-route-calc').textContent=routeBusy?'Računam…':route?'Izračunaj ponovo':'Izračunaj smjer vožnje';
+  if(!routeBusy)node('dr-route-result').innerHTML=route?routeHtml(route):'';node('dr-route-map').hidden=!route;
+ }
+ async function routeCalc(){
+  if(!valid()||!state.geometry||busy||routeBusy)return;
+  const current=owner,geometry=state.geometry;routeBusy=true;route=null;routeShown=false;showLayers();renderRoute();
+  const out=node('dr-route-result');out.textContent='Računam smjer vožnje…';
+  const check=()=>valid()&&owner===current&&state.geometry===geometry;
+  try{
+   const lines=[],key=roadSrcKey();
+   if(key){const k=roadLayers().find(k=>roadKey(k)===key);if(k)lines.push(...await kmlLinije(k));}
+   for(const l of state.roads||[])lines.push(l);
+   if(!lines.length){out.textContent='Izaberi fajl sa kamionskim putem ili nacrtaj put.';return;}
+   const elev=await demVisine(geometryBounds(geometry),1500);
+   if(!check())return;
+   if(!elev){out.textContent='Nema DEM podataka. Poveži internet ili preuzmi teren za offline pa pokušaj ponovo.';return;}
+   await new Promise(r=>setTimeout(r,0));
+   const r=root.SmjerVoznje.izracunaj({geometry,roads:lines,elev});
+   if(!check())return;
+   if(r.error){out.textContent=r.error;return;}
+   r.linije=lines;route=r;
+  }catch(e){if(check())out.textContent='Izračun nije uspio: '+(e?.message||e);}
+  finally{routeBusy=false;if(check())renderRoute();}
+ }
+ function showRoute(){
+  if(routeLayer){map.removeLayer(routeLayer);routeLayer=null;}
+  if(!routeShown||!route?.grid||state.visible===false)return;
+  const g=route.grid,cv=document.createElement('canvas');cv.width=g.cols;cv.height=g.rows;const ctx=cv.getContext('2d'),img=ctx.createImageData(g.cols,g.rows);
+  for(let j=0;j<g.rows;j++)for(let i=0;i<g.cols;i++){const k=g.cls[j*g.cols+i];if(!k)continue;const c=RC[k],o=((g.rows-1-j)*g.cols+i)*4;img.data[o]=parseInt(c.slice(1,3),16);img.data[o+1]=parseInt(c.slice(3,5),16);img.data[o+2]=parseInt(c.slice(5,7),16);img.data[o+3]=175;}
+  ctx.putImageData(img,0,0);
+  routeLayer=L.featureGroup().addTo(map);
+  L.imageOverlay(cv.toDataURL(),[[g.minLat,g.minLng],[g.maxLat,g.maxLng]],{pane:'departmentReport',interactive:false,className:'dr-route-img'}).addTo(routeLayer);
+  for(const l of route.linije||[]){L.polyline(l,{pane:'departmentReport',color:'#fff',weight:6,opacity:.9,interactive:false}).addTo(routeLayer);L.polyline(l,{pane:'departmentReport',color:'#5f3dc4',weight:3,opacity:1,interactive:false}).addTo(routeLayer);}
+ }
+ function routeView(){
+  if(!valid()||!state.geometry||!route)return;
+  state.visible=true;state.mode='none';if(!save())return;routeShown=true;render();hide();switchTab('karta');map.invalidateSize();map.fitBounds(geometryBounds(state.geometry),{padding:[35,35],maxZoom:17});showLayers();
+ }
+ // Crtanje kamionskog puta (linija, najmanje 2 tačke); čuva se uz izvještaj.
+ function roadClick(e){if(!roadDraft)return;const p=[e.latlng.lat,e.latlng.lng];if(roadDraft.points.length&&map.distance(roadDraft.points.at(-1),p)<1)return;if(roadDraft.points.length>=1000){toast('Najviše 1000 tačaka');return;}roadDraft.points.push(p);roadRender();}
+ function roadRender(){if(roadDraftLayer)map.removeLayer(roadDraftLayer);roadDraftLayer=null;if(roadDraft?.points.length)roadDraftLayer=L.polyline(roadDraft.points,{color:'#5f3dc4',weight:4,dashArray:'6 5',interactive:false}).addTo(map);const n=roadDraft?.points.length||0;node('dr-road-count').textContent=n+' tačaka';node('dr-road-save').disabled=n<2;node('dr-road-hint').textContent=n<2?'Dodirni kartu uz osu puta (najmanje 2 tačke)':'Dodaj još tačaka ili pritisni Završi';}
+ function drawRoad(){if(!valid()||busy||routeBusy||!state.geometry)return;if(recOn||_tragOn||_dozGpsOn||_msrOn||_guideOn||_dozKmlSelMode||_dozDrawType!==null||activeTool!=='select'){toast('Završi aktivni alat ili snimanje');return;}cancelRoad(false);cancelDraw(false);hide();map.closePopup();switchTab('karta');roadDraft={points:[],doubleZoom:map.doubleClickZoom.enabled(),actionDisplay:node('action-bar').style.display,tabDisplay:node('tab-bar').style.display};node('action-bar').style.display='none';node('tab-bar').style.display='none';map.doubleClickZoom.disable();map.on('click',roadClick);node('dr-road-toolbar').hidden=false;refreshSelection();if(map.getPane('departmentReport'))map.fitBounds(geometryBounds(state.geometry),{padding:[35,35],maxZoom:16});roadRender();}
+ function cancelRoad(reopen=true){if(roadDraft){map.off('click',roadClick);if(roadDraft.doubleZoom)map.doubleClickZoom.enable();node('action-bar').style.display=roadDraft.actionDisplay;node('tab-bar').style.display=roadDraft.tabDisplay;map.invalidateSize();}roadDraft=null;refreshSelection();if(roadDraftLayer)map.removeLayer(roadDraftLayer);roadDraftLayer=null;const t=node('dr-road-toolbar');if(t)t.hidden=true;if(reopen&&valid()){open();selectTab('route');}}
+ function finishRoad(){if(!roadDraft||!valid())return;if(roadDraft.points.length<2){toast('Najmanje 2 tačke');return;}const line=roadDraft.points.slice();state.roads=[...(state.roads||[]),line];route=null;routeShown=false;if(!save()){state.roads.pop();return;}cancelRoad(true);}
+ function undoRoad(){roadDraft?.points.pop();roadRender();}
+ function clearRoads(){if(!valid())return;state.roads=[];route=null;routeShown=false;save();render();showLayers();}
+ function viewMode(mode){if(!result||busy||!['slope','aspect'].includes(mode))return;routeShown=false;change('mode',mode);view();}
  // Pregled: jedna rečenica koja tumači brojeve (strmina, udio preko 30 %, strana), bez ponavljanja površine.
  function dominantAspect(s){const d=s.aspect.reduce((a,b)=>b.percent>a.percent?b:a);return d.percent>0?d:null;}
  function steepShare(s){const rows=s.slope.slice(3);return {percent:rows.reduce((n,r)=>n+r.percent,0),ha:rows.reduce((n,r)=>n+r.ha,0)};}
@@ -148,7 +238,7 @@
  function distBar(title,tab,rows){const used=rows.filter(r=>r.percent>0);
   return '<button type="button" class="dr-dist-row" onclick="DepartmentReport.selectTab(\''+tab+'\')" aria-label="'+esc(title)+': otvori detalje"><span class="dr-dist-head"><b>'+esc(title)+'</b><span>Detalji ›</span></span><span class="dr-dist-bar" aria-hidden="true">'+(used.length?used.map(r=>'<i style="width:'+r.percent.toFixed(2)+'%;background:'+r.color+'"></i>').join(''):'<i class="dr-dist-empty"></i>')+'</span><span class="dr-dist-keys">'+(used.length?used.map(r=>'<span><i style="background:'+r.color+'"></i>'+esc(r.name)+' <b>'+number(r.percent,0)+'%</b></span>').join(''):'<span>Ravno / bez podatka</span>')+'</span></button>';}
  function reportText(){const s=result?.stats;if(!s)return '';const rows=arr=>arr.map(r=>'  '+r.name+': '+number(r.percent)+'% ('+number(r.ha,2)+' ha)').join('\n');
-  return ['Izvještaj odjela'+(state.name?' — '+state.name:''),'Površina: '+number(s.areaHa,2)+' ha','Nadmorska visina: '+number(s.min,0)+'–'+number(s.max,0)+' m (prosjek '+number(s.mean,0)+' m)','Nagib: prosjek '+number(s.slopeMean)+'%, najveći '+number(s.slopeMax)+'%',rows(s.slope),'Ekspozicija (ravno '+number(s.flat)+'%):',rows(s.aspect),summaryText(s),'Izvor: DEM Mapzen / EU-DEM, uzorak oko '+number(s.resolution,0)+' m · '+new Date(state.calculatedAt||Date.now()).toLocaleDateString('bs')].join('\n');}
+  return ['Izvještaj odjela'+(state.name?' — '+state.name:''),'Površina: '+number(s.areaHa,2)+' ha','Nadmorska visina: '+number(s.min,0)+'–'+number(s.max,0)+' m (prosjek '+number(s.mean,0)+' m)','Nagib: prosjek '+number(s.slopeMean)+'%, najveći '+number(s.slopeMax)+'%',rows(s.slope),'Ekspozicija (ravno '+number(s.flat)+'%):',rows(s.aspect),summaryText(s),...(route?['Smjer vožnje (do najbližeg dijela kamionskog puta): uspon '+number(route.uspon.percent,0)+'% ('+number(route.uspon.ha,2)+' ha), pad '+number(route.pad.percent,0)+'% ('+number(route.pad.ha,2)+' ha), ravno '+number(route.ravno.percent,0)+'%; prosječna udaljenost '+number(route.prosjekUdaljenost,0)+' m'] :[]),'Izvor: DEM Mapzen / EU-DEM, uzorak oko '+number(s.resolution,0)+' m · '+new Date(state.calculatedAt||Date.now()).toLocaleDateString('bs')].join('\n');}
  async function copySummary(){const t=reportText();if(!t)return;
   try{await navigator.clipboard.writeText(t);toast('Sažetak izvještaja je kopiran');return;}catch(e){}
   try{const a=document.createElement('textarea');a.value=t;a.setAttribute('readonly','');a.style.position='fixed';a.style.opacity='0';document.body.append(a);a.select();const ok=document.execCommand('copy');a.remove();toast(ok?'Sažetak izvještaja je kopiran':'Kopiranje nije uspjelo');}catch(e){toast('Kopiranje nije uspjelo');}}
@@ -157,12 +247,12 @@
   node('dr-name').value=state.name||'';node('dr-selection').hidden=!state.geometry;node('dr-selection').textContent=state.geometry?(state.name?state.name+' · ':'')+number(area,2)+' ha · '+(state.count?state.count+' odsjeka / poligona':'ručno nacrtan poligon')+(state.source?' · '+state.source:''):'';
   node('dr-mode').value=state.mode||'slope';node('dr-lines').checked=state.lines!==false;node('dr-visible').checked=state.visible!==false;
   node('dr-legend-visible').checked=state.legendVisible!==false;node('dr-map-summary').textContent=state.geometry?(state.visible===false?'Izvještaj je sakriven s karte':'Izvještaj je prikazan na karti'):'Odaberi granicu ili nacrtaj odjel';
-  for(const id of ['dr-calculate','dr-view','dr-remove'])node(id).disabled=busy||!state.geometry;node('dr-view').hidden=!state.geometry;
+  for(const id of ['dr-calculate','dr-view','dr-remove'])node(id).disabled=busy||!state.geometry;node('dr-view').hidden=!state.geometry;{const t3=document.getElementById('dr-3d');if(t3)t3.hidden=!state.geometry||busy;}node('dr-remove').hidden=!state.geometry;node('dr-map-settings').hidden=!state.geometry;
   node('dr-calculate').hidden=busy||!state.geometry||!!s;node('dr-calculate').textContent=lastError?'Pokušaj ponovo':'Pokreni analizu';node('dr-cancel-calc').hidden=!busy;
   node('dr-result').hidden=!s;
   const editor=node('dr-selection-editor');if(editor.dataset.calculated!==String(!!s)){editor.open=!s;editor.dataset.calculated=String(!!s);}
   renderTabs();node('dr-lines-option').hidden=state.mode==='aspect'||state.mode==='none';
-  renderProfiles();
+  renderProfiles();renderRoute();
   for(const id of ['dr-slope-map','dr-aspect-map'])node(id).disabled=busy||!s;
   const analysis=node('dr-analysis-state'),icon=node('dr-analysis-icon'),title=node('dr-analysis-title');analysis.dataset.state=busy?'busy':lastError?'error':s?'done':state.geometry?'ready':'empty';
   icon.textContent=busy?'⋯':lastError?'!':s?'✓':state.geometry?'2':'1';title.textContent=busy?'Analiziram teren':lastError?'Analiza nije završena':s?'Izvještaj je spreman':state.geometry?'Granica je sačuvana':'Odaberi granicu';
@@ -189,7 +279,7 @@
  }
  function cancelCalculation(manual=true){++generation;cancelWorker?.();worker=null;busy=false;if(manual){clearAutoRetry();autoAttempts=0;lastError='Izračun je prekinut. Poligon je sačuvan; možeš pokušati ponovo.';}render();}
  async function setGeometry(geometry,count=0,source=''){
-  if(!valid())return false;cancelCalculation(false);clearAutoRetry();autoAttempts=0;lastError='';
+  if(!valid())return false;cancelCalculation(false);clearAutoRetry();autoAttempts=0;lastError='';route=null;routeShown=false;
   const current=owner,persistKey=key(),candidate={...state,geometry,count,source,visible:true,mode:'slope',tab:'overview',legendVisible:true,calculatedAt:null};const old=state;state=candidate;if(!save()){state=old;return false;}result=null;cancelDraw(false);await _kmlcDelete(persistKey);if(uid()!==current||owner!==current)return false;showLayers();await open();return uid()===current&&owner===current&&!!result;
  }
  function choose(){if(!valid()||busy)return;if(recOn||_tragOn||_dozGpsOn||activeTool!=='select'){toast('Završi snimanje ili crtanje prije izbora odjela');return;}cancelDraw(false);DoznakaProjectBoundary.startForReport({hide,confirmed:async(g,count,source)=>{if(valid())await setGeometry(g,count,source);},cancel:()=>{if(valid())open();}});}
@@ -201,8 +291,8 @@
  function cancelDraw(reopen=true){if(draft){map.off('click',drawClick);if(draft.doubleZoom)map.doubleClickZoom.enable();node('action-bar').style.display=draft.actionDisplay;node('tab-bar').style.display=draft.tabDisplay;map.invalidateSize();}draft=null;if(draftLayer)map.removeLayer(draftLayer);draftLayer=null;node('dr-draw-toolbar').hidden=true;root.GithubLayers?.sync();if(reopen&&valid())open();}
  async function finish(){if(!draft||!valid())return;const r=ProjectTerrain.validateRing(draft.points);if(r.error){toast(r.error);return;}const ring=r.ring.map(p=>[p[1],p[0]]);ring.push(ring[0]);const geometry={type:'Polygon',coordinates:[ring]};await setGeometry(geometry);}
  function view(){if(!valid()||!state.geometry)return;state.visible=true;save();render();hide();switchTab('karta');map.invalidateSize();map.fitBounds(geometryBounds(state.geometry),{padding:[35,35],maxZoom:17});showLayers();}
- async function remove(){if(!valid()||busy||!state.geometry)return;const current=owner,persistKey=key(),g=state.geometry;if(!await _dlgConfirm('Ukloniti granicu i izvještaj? Učitani fajlovi i projekti ostaju sačuvani.',{danger:true}))return;if(uid()!==current||g!==state.geometry)return;const old=state;state={};if(!save()){state=old;return;}clearAutoRetry();autoAttempts=0;result=null;clearLayers();render();await _kmlcDelete(persistKey);}
- function change(field,value){if(!valid())return;if(field==='name')state.name=String(value).slice(0,120);else if(field==='mode'){if(!['slope','aspect','none'].includes(value))return;state.mode=value;}else if(['lines','profiles','visible','legendVisible','legendMin'].includes(field))state[field]=!!value;else return;if(save()){render();if(field==='legendVisible'||field==='legendMin'){legend?.remove();legend=null;if(state.visible!==false)showLegend();}else showLayers();}}
+ async function remove(){if(!valid()||busy||!state.geometry)return;const current=owner,persistKey=key(),g=state.geometry;if(!await _dlgConfirm('Ukloniti granicu i izvještaj? Učitani fajlovi i projekti ostaju sačuvani.',{danger:true}))return;if(uid()!==current||g!==state.geometry)return;const old=state;state={};if(!save()){state=old;return;}clearAutoRetry();autoAttempts=0;result=null;route=null;routeShown=false;clearLayers();render();await _kmlcDelete(persistKey);}
+ function change(field,value){if(!valid())return;if(field==='name')state.name=String(value).slice(0,120);else if(field==='mode'){if(!['slope','aspect','none'].includes(value))return;state.mode=value;routeShown=false;}else if(['lines','profiles','visible','legendVisible','legendMin'].includes(field))state[field]=!!value;else return;if(save()){render();if(field==='legendVisible'||field==='legendMin'){legend?.remove();legend=null;if(state.visible!==false)showLegend();}else showLayers();}}
  async function calculate(automatic=false){
   if(busy||!valid()||!state.geometry)return false;if(!automatic){clearAutoRetry();autoAttempts=0;}else autoAttempts++;const current=owner,persistKey=key(),token=++generation,geometry=state.geometry;busy=true;lastError='';render();
   _mrezaSila(60000);
@@ -260,8 +350,8 @@
   }catch(e){if(check()){lastError=navigator.onLine===false?'Nema DEM podataka u memoriji. Kad se internet pojavi, analiza će se sama nastaviti.':e.message;let retrying=false;if(automatic&&!result&&(navigator.onLine===false||autoAttempts<3)){retrying=true;scheduleAutoRetry(1200*Math.max(1,autoAttempts));}if(!retrying)toast(lastError);}return false;}
   finally{if(check()){busy=false;render();}}
  }
- function reset(){++generation;cancelWorker?.();clearAutoRetry();autoAttempts=0;worker=null;busy=false;lastError='';cancelDraw(false);clearLayers();owner=null;loaded=null;state={};result=null;hide();}
- root.DepartmentReport={copySummary,reportText,open,restore,close,hide,choose,legacy,draw,addPoint,finish,cancelDraw,calculate,cancelCalculation,view,viewMode,viewProfile,renderProfiles,selectTab,tabKey,remove,change,reset,isDrawing:()=>!!draft,undo:()=>{draft?.points.pop();drawRender();},refreshSelection,openAt,snapshot:()=>({state,result,busy})};
+ function reset(){++generation;cancelWorker?.();cancelRoad(false);route=null;routeShown=false;routeBusy=false;clearAutoRetry();autoAttempts=0;worker=null;busy=false;lastError='';cancelDraw(false);clearLayers();owner=null;loaded=null;state={};result=null;hide();}
+ root.DepartmentReport={roadSrc,drawRoad,cancelRoad,finishRoad,undoRoad,clearRoads,routeCalc,routeView,copySummary,reportText,open,restore,close,hide,choose,legacy,draw,addPoint,finish,cancelDraw,calculate,cancelCalculation,view,viewMode,viewProfile,renderProfiles,selectTab,tabKey,remove,change,reset,isDrawing:()=>!!draft,undo:()=>{draft?.points.pop();drawRender();},refreshSelection,openAt,snapshot:()=>({state,result,busy})};
  map.on('resize',legendPosition);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(draft)cancelDraw();else if(!node('department-report').hidden)close();}});
 })(typeof window!=='undefined'?window:globalThis);

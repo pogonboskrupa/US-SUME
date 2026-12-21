@@ -5,19 +5,29 @@
 # da im paralelni Chromiumi ne kvare mjerenje (lažni istek roka).
 set -u
 cd "$(dirname "$0")/../.."
-SAMI="kml-50000 kml-tacke-canvas field-five-hours field-offline-5400 slow-render-289 resize-img"
+SAMI="kml-tacke-canvas field-five-hours field-offline-5400 slow-render-289 resize-img"
 PARALELNO=(
+  tests/browser/ui-editor.py
+  tests/browser/donja-gornja-traka.py
+  tests/browser/meni-mreza.py
   tests/browser/oznake-razmjera.py
   tests/browser/foto-opis.py
+  tests/browser/foto-album.py
   tests/browser/primljeni-poruke.py
+  tests/browser/trag-popup.py
   tests/browser/primljeni-popup.py
+  tests/browser/primljeni-album.py
+  tests/browser/foto-odjel.py
+  tests/browser/vlake-lista.py
+  tests/browser/pm-pogledi.py
+  tests/browser/primljene-fotografije.py
   tests/browser/kml-lijeno.py
   tests/browser/terrain-workspace-243.py
   tests/browser/inline-split-startup.py
   tests/browser/labele-vlaka.py
-  tests/browser/offline-import-240.py
   tests/browser/explorer-full-239.py
   tests/browser/explorer-glide.py
+  tests/browser/explorer-lite.py
   tests/browser/explorer-okret.py
   tests/browser/nalog-modal.py
   tests/browser/explorer-239.py
@@ -65,7 +75,8 @@ PARALELNO=(
   tests/browser/doznaka-gps-controls-267.py
 )
 SAMI_LISTA=(
-  tests/browser/kml-50000.py
+  tests/browser/offline-import-240.py
+  tests/browser/teren3d.py
   tests/browser/kml-tacke-canvas.py
   tests/browser/field-five-hours.py
   tests/browser/slow-render-289.py

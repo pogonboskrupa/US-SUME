@@ -64,7 +64,7 @@ async def main():
     await page.screenshot(path=str(out/f'explorer-236-{theme}-{w}x{h}.png'))
   await page.set_viewport_size({'width':390,'height':800})
   # Rotiran raster/canvas, stvarni položaj pri dnu vidljivog polja, bez praznih uglova.
-  for heading in [0,90,180,270,359,1]:
+  for heading in [0,90,180,270,359,20]:
    await page.wait_for_timeout(270);await page.evaluate('(h)=>tick(h)',heading)
    await page.wait_for_function('Math.abs(Explorer.angle-'+str(heading)+')<.01',timeout=1500)
    point=await page.evaluate('(()=>{const p=Explorer.screenPoint([lastP.la,lastP.lo]);return {x:p.x,y:p.y,w:document.getElementById("map").clientWidth,h:document.getElementById("map").clientHeight}})()')

@@ -6,11 +6,11 @@ spec=importlib.util.spec_from_file_location('shared',Path(__file__).with_name('s
 s=importlib.util.module_from_spec(spec);spec.loader.exec_module(s);b=s.b
 start=b.SOURCE.index('// Boje i stil prikaza po projektu')
 code=b.SOURCE[start:b.SOURCE.index('function buildC()',start)]
-code+='\n'.join(b.function(n) for n in ['_patchKolegaVlaka','togSnimVlaku','_openLayerSheet','closeLayerSheet','_lsTab','_helpUloga','showHelp','closeHelp','helpTab','toggleHelpSec'])
+code+='\n'.join(b.function(n) for n in ['_patchKolegaVlaka','togSnimVlaku','_brzoSnimanjeMoguce','_openLayerSheet','closeLayerSheet','_lsTab','_helpUloga','showHelp','closeHelp','helpTab','toggleHelpSec'])
 APP_VERSION=re.search(r"const APP_VER = 'v([^']+)'",b.SOURCE).group(1)
 code+="\nconst APP_VER='v"+APP_VERSION+"';"
 code+='''
-let pickerClicks=0;
+let pickerClicks=0,brzoStart=0;function dodiISnimi(){brzoStart++}function isSpdField(){return false}
 const _openVlakaPicker=()=>{pickerClicks++},_schedKolegeFullSync=()=>{};
 const _ovlState={},_wbOn=false,_instUpdateStats=()=>{},_lsRenderSqlite=()=>{},_activeLayerKey=()=>'',_lsRenderGranice=()=>{},_lsPrikazanoSync=()=>{},_lsRenderCache=()=>{},_lsRenderTem=()=>{};
 function uiProjectShow(){document.querySelector('#fixture-project').style.display='block';}
@@ -66,13 +66,13 @@ async def main():
     await page.screenshot(path=str(b.OUT/f'help-{theme}-{w}-{h}.png'))
     if w==320:
      # Stvarne upute moraju biti čitljive i potpuno dostupne i bez mreže.
-     for tab in ['gen','vlake','doznaka','fajlovi','simboli']:
-      await page.locator('.help-tab').nth(['gen','vlake','doznaka','fajlovi','simboli'].index(tab)).click()
+     for tab in ['gen','projektant','simboli']:
+      await page.locator('.help-tab:visible').nth(['gen','projektant','simboli'].index(tab)).click()
       pane=page.locator('#help-pane-'+tab)
       assert await pane.is_visible()
       assert await page.locator('#help-body').evaluate('e=>e.scrollTop')==0
-      if tab not in ('simboli','fajlovi'):
-       assert await pane.locator('.help-start .help-steps li').count()>=5
+      if tab!='simboli':
+       assert await pane.locator('.help-start .help-steps li').count()>=4
        assert await pane.locator('.help-start li').first.evaluate("e=>parseFloat(getComputedStyle(e).fontSize)")>=14
       for header in await pane.locator('.help-sec-hdr').all():
        if not await header.is_visible(): continue  # tuđi profil u uputama je sklonjen
@@ -82,12 +82,12 @@ async def main():
        assert await body.is_visible()
        assert await header.get_attribute('aria-expanded')=='true'
       assert await page.locator('#help-body').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
-      if tab in ['vlake','doznaka']:
-       assert await pane.locator('svg[role=img]').count()==1
+      if tab in ['gen','projektant']:
+       assert await pane.locator('svg[role=img]').count()>=3
        await page.locator('#help-body').evaluate('e=>e.scrollTop=0')
        await page.screenshot(path=str(b.OUT/f'help-249-{tab}-{theme}.png'))
       await page.locator('#help-body').evaluate('e=>e.scrollTop=e.scrollHeight')
-      assert await pane.locator('.help-sec-hdr').last.is_visible()
+      assert await pane.locator('.help-sec-hdr:visible').last.is_visible()
      await page.locator('.help-tab').first.click()
      assert await page.locator('#help-body').evaluate('e=>e.scrollTop')==0
      assert 'v'+APP_VERSION in await page.locator('#help-app-version').inner_text()
@@ -97,7 +97,7 @@ async def main():
 
     await page.evaluate('closeHelp()')
     await page.evaluate("document.querySelector('#help-pane-gen .help-sec-body').classList.remove('open')")
-  await page.set_viewport_size({'width':390,'height':800});await page.click('#brec');assert await page.evaluate('pickerClicks')==1
+  await page.set_viewport_size({'width':390,'height':800});await page.click('#brec');assert await page.evaluate('brzoStart')==1 and await page.evaluate('pickerClicks')==0
   await page.evaluate("document.querySelector('#fixture-project').style.display='none';_openLayerSheet();_lsTab('inst')")
   assert await page.locator('#ls-pane-inst').is_visible()
   assert not await page.locator('#ls-pane-karte').is_visible()
@@ -133,11 +133,21 @@ async def main():
   # Već ugrađene upute rade nakon isključivanja mreže, bez dodatnog zahtjeva.
   await page.context.set_offline(True)
   await page.evaluate('showHelp()')
-  await page.locator('.help-tab').nth(2).click()
-  assert 'Počni GPS' in await page.locator('#help-pane-doznaka').inner_text()
-  await page.locator('#help-pane-doznaka .help-sec-hdr').nth(2).click()
-  assert 'jedan iznad drugog' in await page.locator('#help-pane-doznaka').inner_text()
+  await page.locator('.help-tab:visible').nth(1).click()
+  assert 'Počni GPS' in await page.locator('#help-pane-projektant').inner_text()
+  await page.locator('#help-pane-projektant .help-sec-hdr',has_text='Raspored ekipe').click()
+  assert 'jedan iznad drugog' in await page.locator('#help-pane-projektant').inner_text()
   await page.get_by_role('button',name='Zatvori upute',exact=True).click()
+  # Terenski profil: vidi O aplikaciji + Terenski profil + Simboli, ne vidi projektantski dio.
+  await page.evaluate("window.isSpdField=()=>true;showHelp()")
+  tabovi=await page.locator('.help-tab:visible').all_inner_texts()
+  assert tabovi==['O aplikaciji','Terenski profil','Simboli'],tabovi
+  await page.locator('.help-tab:visible').nth(1).click()
+  assert await page.locator('#help-pane-teren').is_visible() and not await page.locator('#help-pane-projektant').is_visible()
+  assert 'Moja lokacija' in await page.locator('#help-pane-teren').inner_text()
+  assert await page.locator('#help-pane-teren svg[role=img]').count()>=3
+  assert await page.locator('#help-body').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
+  await page.evaluate("closeHelp();delete window.isSpdField")
   assert not await page.locator('#help-modal').is_visible()
   assert not errors,errors
   await browser.close()

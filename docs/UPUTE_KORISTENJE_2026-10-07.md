@@ -1,4 +1,9 @@
-# Upute za korištenje — v2.4.9
+# Upute za korištenje — v5.8.0
+
+> **v5.8.0**: struktura je promijenjena. Tabovi su sada **O aplikaciji · Projektant ·
+> Terenski profil · Simboli** (stari Prvi koraci / Vlake / Doznaka / Slanje fajlova su
+> spojeni u profile). Svaki profil vidi samo svoj tab. Opis ispod je historijski (v2.4.9).
+
 
 Upute su ugrađene u aplikaciju: **Meni → Upute za korištenje**. Ne trebaju
 internet niti preuzimanje dodatnih slika. Izvor je `index.html` (help-modal),

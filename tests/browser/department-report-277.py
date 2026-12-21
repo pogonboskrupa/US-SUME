@@ -80,6 +80,20 @@ async def main():
   await page.get_by_role('button',name='Završi',exact=True).click()
   await page.wait_for_function('(old)=>DepartmentReport.snapshot().state.calculatedAt!==old&&!DepartmentReport.snapshot().busy&&!!DepartmentReport.snapshot().result',arg=before_manual)
   assert await page.locator('#dr-analysis-state').get_attribute('data-state')=='done' and not await page.locator('#dr-calculate').is_visible()
+  # Smjer vožnje: nacrtani put + DEM → rezultat, bez grešaka, sloj na karti
+  await page.evaluate("""()=>{const b=L.geoJSON(DepartmentReport.snapshot().state.geometry).getBounds();const c=b.getCenter();DepartmentReport.snapshot().state.roads=[[[b.getSouth()-.0005,c.lng],[b.getNorth()+.0005,c.lng]]];}""")
+  await page.evaluate("DepartmentReport.routeCalc()")
+  await page.wait_for_function("document.querySelector('#dr-route-result .dr-route-bar')",timeout=20000)
+  await page.locator('#dr-tab-route').click()
+  assert 'uspon' in (await page.locator('#dr-route-result').inner_text()).lower() and await page.locator('#dr-route-map').is_visible()
+  await page.evaluate("DepartmentReport.routeView()")
+  assert await page.evaluate("!!document.querySelector('.dr-route-img')"),'Sloj smjera vožnje nije na karti'
+  # Crtanje puta: klik na granicu izvještaja ne smije otvarati izvještaj (prekid crtanja)
+  await page.evaluate("DepartmentReport.drawRoad()")
+  assert await page.evaluate("(()=>{const a=[...document.querySelectorAll('#map path')].filter(p=>p.getAttribute('stroke')==='#0fb5a6');return a.length>0&&a.every(p=>p.style.pointerEvents==='none')})()"),'Granica hvata klikove tokom crtanja puta'
+  await page.evaluate("DepartmentReport.cancelRoad(false)")
+  await page.evaluate("DepartmentReport.snapshot().state.roads=[];DepartmentReport.clearRoads();switchTab('karta')")
+  await page.evaluate("DepartmentReport.open()");await page.locator('#dr-tab-overview').click()
   stats=await page.evaluate('frameReport=false;DepartmentReport.snapshot().result.stats')
   assert await page.evaluate('framesWhileReport')>2
   assert stats['coverage']==100 and stats['slopeCoverage']==100,stats
@@ -121,8 +135,9 @@ async def main():
   assert await page.locator('#dr-tab-aspect').evaluate('(e)=>e===document.activeElement&&e.tabIndex===0&&e.getAttribute("aria-selected")==="true"')
   assert await page.locator('#dr-aspects .dr-stat-row').count()==4 and await page.locator('#dr-aspects').is_visible()
   await page.locator('#dr-tab-aspect').press('Home');assert await page.locator('#dr-panel-overview').is_visible()
-  await page.locator('#dr-tab-overview').press('ArrowLeft');assert await page.locator('#dr-panel-aspect').is_visible()
-  await page.locator('#dr-tab-aspect').press('End');assert await page.locator('#dr-panel-aspect').is_visible()
+  await page.locator('#dr-tab-overview').press('ArrowLeft');assert await page.locator('#dr-panel-route').is_visible()
+  await page.locator('#dr-tab-route').press('End');assert await page.locator('#dr-panel-route').is_visible()
+  await page.locator('#dr-tab-route').press('ArrowLeft');assert await page.locator('#dr-panel-aspect').is_visible()
   assert len(dem)==tab_calls and await page.evaluate('JSON.stringify(DepartmentReport.snapshot().result)')==before_tabs['result']
   assert await page.evaluate('DepartmentReport.snapshot().state.mode')==before_tabs['mode']
   for theme in ['day','dark']:
@@ -229,11 +244,11 @@ async def main():
   assert await page.evaluate('DepartmentReport.snapshot().result.slopeProfiles')==profiles
   assert await page.evaluate('DepartmentReport.snapshot().result.stats.mean')==stats['mean']
   # Stari keš bez profila ostaje upotrebljiv offline; ne izmišlja se novi rezultat.
-  await page.evaluate("""async()=>{window.profileReportBackup=DepartmentReport.snapshot().result;const legacy={...profileReportBackup};delete legacy.slopeProfiles;delete legacy.profileInfo;const k='tvlake_department_report_v1_'+encodeURIComponent(sbUser.id),geometry=DepartmentReport.snapshot().state.geometry;await _kmlcSave(k,{model:5,signature:JSON.stringify(geometry),result:legacy});DepartmentReport.reset();await DepartmentReport.open()}""")
+  await page.evaluate("""async()=>{window.profileReportBackup=DepartmentReport.snapshot().result;const legacy={...profileReportBackup};delete legacy.slopeProfiles;delete legacy.profileInfo;const k='tvlake_department_report_v1_'+encodeURIComponent(sbUser.id),geometry=DepartmentReport.snapshot().state.geometry;await _kmlcSave(k,{model:6,signature:JSON.stringify(geometry),result:legacy});DepartmentReport.reset();await DepartmentReport.open()}""")
   assert 'ponovi izračun' in await page.locator('#dr-profile-info').text_content()
   assert await page.locator('#dr-profile-toggle').is_disabled()
   assert await page.evaluate('DepartmentReport.snapshot().result.stats.mean')==stats['mean'] and len(dem)==calls
-  await page.evaluate("""async()=>{const k='tvlake_department_report_v1_'+encodeURIComponent(sbUser.id),geometry=DepartmentReport.snapshot().state.geometry;await _kmlcSave(k,{model:5,signature:JSON.stringify(geometry),result:profileReportBackup});DepartmentReport.reset();await DepartmentReport.open()}""")
+  await page.evaluate("""async()=>{const k='tvlake_department_report_v1_'+encodeURIComponent(sbUser.id),geometry=DepartmentReport.snapshot().state.geometry;await _kmlcSave(k,{model:6,signature:JSON.stringify(geometry),result:profileReportBackup});DepartmentReport.reset();await DepartmentReport.open()}""")
   # Prekid za vrijeme rada Workera mora odmah osloboditi novi izračun.
   await page.evaluate("""()=>{_mrezaProbaj=()=>false;window.NativeWorker=Worker;window.stalled=[];window.Worker=class{constructor(){stalled.push(this)}postMessage(){}terminate(){this.stopped=true}};window.cancelledReport=DepartmentReport.calculate();}""")
   await page.wait_for_function('stalled.length===1');await page.evaluate('DepartmentReport.cancelCalculation();Worker=NativeWorker;cancelledReport')
@@ -263,7 +278,7 @@ async def main():
   await page.evaluate("DepartmentReport.reset();sbUser={id:'22222222-2222-4222-8222-222222222222'};DepartmentReport.open()")
   assert await page.evaluate('!DepartmentReport.snapshot().state.geometry&&!DepartmentReport.snapshot().result')
   assert not errors,errors;assert not writes,writes
-  (OUT/'department-report.json').write_text(json.dumps({'passed':True,'tabs':['overview','slope','aspect'],'layouts':18,'tab_restart':True,'stats':stats,'profile_info':profile_info,'profiles':profiles,'dem_requests':calls,'errors':errors,'external_writes':writes},indent=2))
+  (OUT/'department-report.json').write_text(json.dumps({'passed':True,'tabs':['overview','slope','aspect','route'],'layouts':18,'tab_restart':True,'stats':stats,'profile_info':profile_info,'profiles':profiles,'dem_requests':calls,'errors':errors,'external_writes':writes},indent=2))
   await ctx.close();await browser.close()
  print('PASS: Izvještaj odjela, ručni odsjeci/crtanje, 6 razreda/4 strane/DEM PNG Worker, karta/linije, 3 podtaba/18 prikaza/tastatura, IDB restart/offline/cancel i izdvajanje naloga')
 if __name__=='__main__':asyncio.run(main())

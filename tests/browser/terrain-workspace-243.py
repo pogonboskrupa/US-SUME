@@ -81,6 +81,8 @@ async def main():
   await page.evaluate("closeOznakePanel();SpdProfile.open();sbUser={id:'22222222-2222-4222-8222-222222222222'};SpdProfile.sync();")
   assert not await page.locator('#spd-profile').is_visible()
   assert await page.locator('#spd-name').inner_text()==''
+  await page.evaluate("closeMenuDropdown()")
+  await page.wait_for_timeout(700)
   await page.evaluate("async()=>{sbUser={id:roleProfile.id};roleProfile={...roleProfile,odobren:true};await sbLoadProfile();switchTab('teren');}")
   for role in ['spd','admin']:
    await page.evaluate("async r=>{roleProfile={...roleProfile,is_admin:r==='admin'};await sbLoadProfile();switchTab('teren');}",role)
@@ -113,8 +115,10 @@ async def main():
   assert await page.locator('#vlake-tab-btn').is_visible()
   await page.locator('#menu-btn').click();await page.wait_for_timeout(450)
   assert await page.locator('#menu-field-work').is_visible()
-  assert (await page.locator('.mdrop-sections .mdrop-hdr').all_text_contents())[:2]==['Karte i slojevi','Rad na terenu']
-  assert 'Učitaj kartu' in await page.locator('.mdrop-sections .mdrop-item').first.inner_text()
+  assert (await page.locator('.mdrop-sections .mdrop-hdr').all_text_contents())[:2]==['Rad na terenu','Karte i slojevi']
+  # v5.7.2: mreža pločica — Rad na terenu je prva sekcija, prva pločica je široka "RAD NA TERENU"
+  assert 'RAD NA TERENU' in await page.locator('.mdrop-sections .mdrop-item').first.inner_text()
+  assert 'Učitaj kartu' in await page.locator('.mdrop-sek-karte .mdrop-item').first.inner_text()
   assert await page.evaluate("!!(document.getElementById('menu-field-work').compareDocumentPosition(document.getElementById('field-theme-toggle'))&Node.DOCUMENT_POSITION_FOLLOWING)")
   await page.locator('#menu-field-work').click()
   assert await page.locator('#teren-panel').is_visible()
