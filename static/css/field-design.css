@@ -3129,3 +3129,18 @@ html:not([data-field-theme=day]) body:not(.tb-karta) #tab-bar{background:var(--f
 html:not([data-field-theme=day]) #action-bar.teren-traka button#ab-loc.gps-ok{border-color:rgba(74,222,128,.9)!important;background:rgba(34,197,94,.16)!important}
 html:not([data-field-theme=day]) #action-bar.teren-traka button#ab-loc.gps-trazi{border-color:rgba(251,191,36,.9)!important;background:rgba(245,158,11,.16)!important}
 html:not([data-field-theme=day]) #action-bar.teren-traka button#brec{background:rgba(234,88,12,.55)!important}
+
+/* v6.0.14: izraženiji obrubi (dvostruki rub: svijetli + tamni prsten), trake kao kapsule, ikone tabova u obojenim čipovima.
+   Samo noćna tema; dnevna ostaje kakva je. */
+html:not([data-field-theme=day]) body.tb-karta #tab-bar{border:2px solid rgba(255,255,255,.85)!important;border-radius:26px!important;box-shadow:0 0 0 1.5px rgba(0,0,0,.6),0 6px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35)!important}
+html:not([data-field-theme=day]) body.tb-karta #action-bar.teren-traka{border:2.5px solid rgba(255,255,255,.85)!important;border-radius:32px!important;box-shadow:0 0 0 1.5px rgba(0,0,0,.6),0 6px 16px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.35)!important}
+html:not([data-field-theme=day]) #nv-badge,html:not([data-field-theme=day]) #map-layer-btns>button,html:not([data-field-theme=day]) #map-zoom-btns{border:2.5px solid rgba(255,255,255,.85)!important;box-shadow:0 0 0 1.5px rgba(0,0,0,.6),0 6px 16px rgba(0,0,0,.35)!important}
+html:not([data-field-theme=day]) #action-bar.teren-traka button,html:not([data-field-theme=day]) #tab-bar .tab-btn{border:2px solid rgba(255,255,255,.55)!important;border-radius:18px!important}
+html:not([data-field-theme=day]) #tab-bar .tab-btn.active{border:2.5px solid #86efac!important;box-shadow:0 0 0 1.5px #000,0 0 14px rgba(74,222,128,.7)!important}
+html:not([data-field-theme=day]) #action-bar.teren-traka button#ab-loc.gps-ok{border-color:#86efac!important;box-shadow:0 0 0 1.5px #000,0 0 12px rgba(74,222,128,.6)!important}
+html:not([data-field-theme=day]) #tab-bar .tab-btn .tbi{box-sizing:content-box;width:.8em;height:.8em;padding:.1em;border-radius:8px;margin-bottom:1px;border:1.5px solid rgba(255,255,255,.9);box-shadow:0 0 0 1px rgba(0,0,0,.5);background:#334155;color:#fff!important}
+html:not([data-field-theme=day]) #tab-bar .tab-btn.active .tbi{background:#166534}
+html:not([data-field-theme=day]) #tab-bar .tab-btn:not(.active)[onclick*="projekat"] .tbi{background:#f59e0b}
+html:not([data-field-theme=day]) #tab-bar #vlake-tab-btn:not(.active) .tbi{background:#14b8a6}
+html:not([data-field-theme=day]) #tab-bar .tab-btn:not(.active)[onclick*="doznaka"] .tbi{background:#84cc16}
+html:not([data-field-theme=day]) #tab-bar .tab-btn{line-height:1.05!important;padding-top:3px!important;padding-bottom:4px!important;gap:1px!important}
