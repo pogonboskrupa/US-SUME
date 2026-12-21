@@ -28702,7 +28702,7 @@ function _msrKey(e) {
   if (t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName || ''))) return;
   if (e.key === 'Enter') { e.preventDefault(); msrStop(); }
   else if (e.key === 'Escape') { e.preventDefault(); msrStop(true); _msrGumUkloni(); }
-  else if (e.key === 'Backspace' || ((e.ctrlKey) && (e.key === 'z' || e.key === 'Z'))) { e.preventDefault(); msrUndo(); }
+  else if (e.key === 'Backspace' || e.key === 'Delete' || ((e.ctrlKey) && (e.key === 'z' || e.key === 'Z'))) { e.preventDefault(); msrUndo(); }
 }
 let _msrDesktopAktivan = false;
 function _msrDesktopUkljuci() {
@@ -29116,22 +29116,37 @@ function _msrVeziSet(on) {
   if (typeof _msrVeziPrevOsvjezi === 'function') _msrVeziPrevOsvjezi();
 }
 // Svi nizovi tačaka (prsteni/linije) iz sloja, bilo koje ugniježđenosti; tačka je niz od jednog elementa
+var _msrVeziZatv = new WeakMap();
+function _msrVeziZatvori(a) {
+  const c = _msrVeziZatv.get(a);
+  if (c && c.n === a.length && c.p === a[0]) return c.z;
+  const z = a.length > 2 && (a[0].lat !== a[a.length - 1].lat || a[0].lng !== a[a.length - 1].lng) ? a.concat([a[0]]) : a;
+  _msrVeziZatv.set(a, { n: a.length, p: a[0], z });
+  return z;
+}
 function _msrVeziSkupi(layer, out) {
   if (!layer) return;
   if (typeof layer.eachLayer === 'function' && !layer.getLatLngs && !layer.getLatLng) { layer.eachLayer(l => _msrVeziSkupi(l, out)); return; }
   if (layer.getLatLng && !layer.getLatLngs) { const q = layer.getLatLng(); if (q) out.push([q]); return; }
   if (layer.getLatLngs) {
-    const rec = a => { if (!a || !a.length) return; if (a[0] && typeof a[0].lat === 'number') out.push(a); else a.forEach(rec); };
+    const poly = typeof L !== 'undefined' && !!L.Polygon && layer instanceof L.Polygon;
+    const rec = a => { if (!a || !a.length) return; if (a[0] && typeof a[0].lat === 'number') out.push(poly ? _msrVeziZatvori(a) : a); else a.forEach(rec); };
     rec(layer.getLatLngs());
   }
 }
 // Vraća {lat,lng,vrsta} ili null; tjeme ima prednost pred tačkom na segmentu
-function _msrVeziNadji(latlng) {
+function _msrVeziNadji(latlng, prefNiz) {
+  // Ako već pratimo neki niz, on ima prednost: na zajedničkoj granici dva poligona ili preklopljenim slojevima
+  // bi se inače uhvatio DRUGI niz i mjerenje bi povuklo ravnu liniju umjesto da prati.
+  if (prefNiz) { const r = _msrVeziNadji1(latlng, [prefNiz]); if (r) return r; }
+  return _msrVeziNadji1(latlng, null);
+}
+function _msrVeziNadji1(latlng, samoNizovi) {
   try {
     const tol = _MSR_VEZI_PX, p0 = map.latLngToContainerPoint(latlng);
     let bestV = null, dV = tol, bestS = null, dS = tol, nV = null, pV = 0, nS = null, pS = 0;
-    const nizovi = [];
-    (typeof kmlLs !== 'undefined' ? kmlLs : []).forEach(k => { if (k && k.grp && !k._lijeno && map.hasLayer(k.grp)) _msrVeziSkupi(k.grp, nizovi); });
+    const nizovi = samoNizovi || [];
+    if (!samoNizovi) (typeof kmlLs !== 'undefined' ? kmlLs : []).forEach(k => { if (k && k.grp && !k._lijeno && map.hasLayer(k.grp)) _msrVeziSkupi(k.grp, nizovi); });
     for (const a of nizovi) {
       let prev = null;
       for (let i = 0; i < a.length; i++) {
@@ -29176,21 +29191,30 @@ function _msrVeziPut(niz, a, b) {
   return len(fw) <= len(bw) ? fw : bw;
 }
 var _msrVeziSidro = null;
+var _msrVeziGrupa = 0;
+// Hoće li sljedeća tačka STVARNO pratiti liniju (isti niz kao sidro, a zadnja tačka mjerenja je baš sidro)?
+function _msrVeziSlijedi(q) {
+  const sd = _msrVeziSidro, z = _msrPts[_msrPts.length - 1];
+  return !!(q && sd && z && sd.niz === q.niz && sd.lat === z.lat && sd.lng === z.lng && _msrMode !== 'nagib' && q.niz.length > 1);
+}
 
 // Živi pregled vezivanja: dok se mjeri (Veži uključen) ikonica pokazuje GDJE će tačka sjesti prije klika
 var _msrVeziPrev = null, _msrVeziPrevRaf = 0;
 function _msrVeziPrevOcisti() {
   try { if (_msrVeziPrev) map.removeLayer(_msrVeziPrev); } catch (e) {}
   _msrVeziPrev = null;
-  document.getElementById('map-center-dot')?.classList.remove('vezi-snap');
+  document.getElementById('map-center-dot')?.classList.remove('vezi-snap', 'vezi-prati');
 }
 function _msrVeziPrevOsvjezi(ll) {
   try {
     if (!_msrOn || !_msrVeziOn()) { _msrVeziPrevOcisti(); return; }
-    const q = _msrVeziNadji(ll || map.getCenter());
+    const q = _msrVeziNadji(ll || map.getCenter(), _msrVeziSidro && _msrVeziSidro.niz);
     if (!q) { _msrVeziPrevOcisti(); return; }
-    document.getElementById('map-center-dot')?.classList.toggle('vezi-snap', !_msrMis);
-    const html = '<div class="msr-vezi-pregled' + (q.vrsta === 'tjeme' ? '' : ' lin') + '"></div>';
+    const prati = _msrVeziSlijedi(q);
+    const dot = document.getElementById('map-center-dot');
+    dot?.classList.toggle('vezi-snap', !_msrMis && !prati);
+    dot?.classList.toggle('vezi-prati', !_msrMis && prati);
+    const html = '<div class="msr-vezi-pregled' + (q.vrsta === 'tjeme' ? '' : ' lin') + (prati ? ' prati' : '') + '"></div>';
     if (_msrVeziPrev) { _msrVeziPrev.setLatLng([q.lat, q.lng]); const e = _msrVeziPrev.getElement && _msrVeziPrev.getElement(); if (e) e.innerHTML = html; }
     else _msrVeziPrev = L.marker([q.lat, q.lng], { interactive: false, keyboard: false, zIndexOffset: 5000, icon: L.divIcon({ className: '', html, iconSize: [30, 30], iconAnchor: [15, 15] }) }).addTo(map);
   } catch (e) {}
@@ -29203,27 +29227,30 @@ function _msrVeziPrevMove() { if (!_msrMis) _msrVeziPrevZakazi(); }
 function _msrVeziPrevMis(e) { if (_msrMis) _msrVeziPrevZakazi(e.latlng); }
 function _msrVeziTrag(q) {
   try {
-    const m = L.marker([q.lat, q.lng], { interactive: false, keyboard: false, icon: L.divIcon({ className: '', html: '<div class="msr-vezi-prsten' + (q.vrsta === 'tjeme' ? '' : ' lin') + '"></div>', iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(map);
+    const m = L.marker([q.lat, q.lng], { interactive: false, keyboard: false, icon: L.divIcon({ className: '', html: '<div class="msr-vezi-prsten' + (q.vrsta === 'tjeme' ? '' : ' lin') + (q.prati ? ' prati' : '') + '"></div>', iconSize: [26, 26], iconAnchor: [13, 13] }) }).addTo(map);
     setTimeout(() => { try { map.removeLayer(m); } catch (e) {} }, 700);
   } catch (e) {}
 }
 
 async function _msrAddPoint(latlng) {
   if (_msrVeziOn()) {
-    const q = _msrVeziNadji(latlng);
+    const q = _msrVeziNadji(latlng, _msrVeziSidro && _msrVeziSidro.niz);
     const z = _msrPts[_msrPts.length - 1];
     if (q) {
+      q.prati = _msrVeziSlijedi(q);
       latlng = { lat: q.lat, lng: q.lng }; _msrVeziTrag(q);
       if (z && z.lat === q.lat && z.lng === q.lng) { _msrVeziSidro = { niz: q.niz, pos: q.pos, lat: q.lat, lng: q.lng }; return; } // ista tačka dvaput zaredom (npr. režim "Crtaj")
       const sd = _msrVeziSidro;
       // Sidro važi samo dok je zadnja tačka mjerenja baš ta; isti niz => slijedi liniju umjesto prave spojnice
       if (sd && z && sd.niz === q.niz && sd.lat === z.lat && sd.lng === z.lng && _msrMode !== 'nagib') {
-        _msrVeziPut(q.niz, sd.pos, q.pos).forEach(m => { const l = _msrPts[_msrPts.length - 1]; if (!l || l.lat !== m.lat || l.lng !== m.lng) _msrPts.push({ lat: m.lat, lng: m.lng, elev: null }); });
+        const vg = ++_msrVeziGrupa; q.vg = vg;
+        _msrVeziPut(q.niz, sd.pos, q.pos).forEach(m => { const l = _msrPts[_msrPts.length - 1]; if (!l || l.lat !== m.lat || l.lng !== m.lng) _msrPts.push({ lat: m.lat, lng: m.lng, elev: null, vg }); });
       }
       _msrVeziSidro = { niz: q.niz, pos: q.pos, lat: q.lat, lng: q.lng };
     } else _msrVeziSidro = null;
   }
   const pt = { lat: latlng.lat, lng: latlng.lng, elev: null };
+  if (_msrVeziOn() && _msrVeziSidro && _msrVeziSidro.lat === latlng.lat && _msrVeziSidro.lng === latlng.lng && _msrPts.length && _msrPts[_msrPts.length - 1].vg) pt.vg = _msrPts[_msrPts.length - 1].vg;
   _msrPts.push(pt);
   _msrRedraw();
   _msrUpdPanel();
@@ -29357,7 +29384,10 @@ function msrClear() {
 // undo-a mogla tiho odbiti da se doda ako je karta ostala blizu tog mjesta.
 function msrUndo() {
   if (!_msrPts.length) return;
+  const vg = _msrPts[_msrPts.length - 1].vg;
   _msrPts.pop();
+  if (vg) while (_msrPts.length && _msrPts[_msrPts.length - 1].vg === vg) _msrPts.pop();
+  _msrVeziSidro = null;
   _msrDrawLastPt = _msrPts.length
     ? { la: _msrPts[_msrPts.length - 1].lat, lo: _msrPts[_msrPts.length - 1].lng }
     : null;

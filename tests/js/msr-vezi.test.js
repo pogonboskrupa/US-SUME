@@ -9,7 +9,7 @@ const L = { point: (x, y) => ({ x, y }), marker: () => ({ addTo() { return {}; }
 const map = { latLngToContainerPoint: q => ({ x: q.lng * 1e4, y: -q.lat * 1e4 }), containerPointToLatLng: p => ({ lat: -p.y / 1e4, lng: p.x / 1e4 }), hasLayer: () => true, removeLayer() {} };
 const poly = { getLatLngs: () => [{ lat: 0, lng: 0 }, { lat: 0, lng: 0.01 }] };
 const kmlLs = [{ grp: { eachLayer: f => f(poly) } }];
-const code = ['_msrVeziOn', '_msrVeziSet', '_msrVeziSkupi', '_msrVeziNadji','_msrVeziPut'].map(fn).join('\n') + '\nconst _MSR_VEZI_KEY="k",_MSR_VEZI_PX=22;return {_msrVeziPut,_msrVeziNadji,_msrVeziOn,_msrVeziSet};';
+const code = ['_msrVeziOn', '_msrVeziSet', '_msrVeziZatvori', '_msrVeziSkupi', '_msrVeziNadji', '_msrVeziNadji1','_msrVeziPut'].map(fn).join('\n') + '\nconst _MSR_VEZI_KEY="k",_MSR_VEZI_PX=22;return {_msrVeziPut,_msrVeziNadji,_msrVeziOn,_msrVeziSet};';
 const o = new Function('localStorage', 'document', 'map', 'L', 'kmlLs', code)({ getItem: k => store[k] || null, setItem: (k, v) => { store[k] = v; } }, { getElementById: () => null }, map, L, kmlLs);
 let q = o._msrVeziNadji({ lat: 0.0001, lng: 0.0002 });
 assert(q && q.vrsta === 'tjeme' && q.lng === 0 && q.lat === 0, 'tjeme u dosegu ima prednost');
@@ -35,4 +35,7 @@ assert.deepStrictEqual(pp(0.5, 3.5), ['0,0'], 'zatvoren prsten: kraći smjer');
 assert.deepStrictEqual(pp(3.5, 0.5), ['0,0'], 'zatvoren prsten: kraći smjer obrnuto');
 const src2 = src.slice(src.indexOf('async function _msrAddPoint'), src.indexOf('async function _msrAddPoint') + 1500);
 assert(/_msrVeziPut\(q\.niz/.test(src2), '_msrAddPoint slijedi liniju');
+assert(/e\.key === 'Delete'/.test(src), 'Delete tipka poništava tačku');
+assert(/msr-vezi-prsten[^;]*prati/.test(src) && /vezi-prati/.test(src), 'tirkiz kad prati liniju');
+assert(/function msrUndo[\s\S]{0,200}\.vg/.test(src), 'undo uklanja cijelu grupu pratećih tačaka');
 console.log('msr-vezi ok');

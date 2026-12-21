@@ -88,6 +88,10 @@ async def main():
   assert 'uspon' in (await page.locator('#dr-route-result').inner_text()).lower() and await page.locator('#dr-route-map').is_visible()
   await page.evaluate("DepartmentReport.routeView()")
   assert await page.evaluate("!!document.querySelector('.dr-route-img')"),'Sloj smjera vožnje nije na karti'
+  # Crtanje puta: klik na granicu izvještaja ne smije otvarati izvještaj (prekid crtanja)
+  await page.evaluate("DepartmentReport.drawRoad()")
+  assert await page.evaluate("(()=>{const a=[...document.querySelectorAll('#map path')].filter(p=>p.getAttribute('stroke')==='#0fb5a6');return a.length>0&&a.every(p=>p.style.pointerEvents==='none')})()"),'Granica hvata klikove tokom crtanja puta'
+  await page.evaluate("DepartmentReport.cancelRoad(false)")
   await page.evaluate("DepartmentReport.snapshot().state.roads=[];DepartmentReport.clearRoads();switchTab('karta')")
   await page.evaluate("DepartmentReport.open()");await page.locator('#dr-tab-overview').click()
   stats=await page.evaluate('frameReport=false;DepartmentReport.snapshot().result.stats')
