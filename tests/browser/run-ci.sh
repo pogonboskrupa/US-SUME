@@ -7,6 +7,7 @@ set -u
 cd "$(dirname "$0")/../.."
 SAMI="kml-tacke-canvas field-five-hours field-offline-5400 slow-render-289 resize-img"
 PARALELNO=(
+  tests/browser/ui-editor.py
   tests/browser/donja-gornja-traka.py
   tests/browser/meni-mreza.py
   tests/browser/oznake-razmjera.py

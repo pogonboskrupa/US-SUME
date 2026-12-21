@@ -5925,7 +5925,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.0.19';
+const APP_VER = 'v6.1.0';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -6189,6 +6189,7 @@ function _loadLocalVlake() {
   <button type="button" class="mdrop-item" id="menu-ozr" data-kw="razmjera zum vidljivost" onclick="closeMenuDropdown();ozrOtvori()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-scale"/></svg></span><span class="mdrop-lbl">Prikaz oznaka u razmjeri</span></button>
   <button type="button" class="mdrop-item" data-kw="boja debljina linija trag" onclick="closeMenuDropdown();openStilLinija()"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-lines"/></svg></span><span class="mdrop-lbl">Stil linija</span></button>
   <button type="button" class="mdrop-item" data-kw="lager strelice boja" onclick="closeMenuDropdown();openVlakaStyle()"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-vlaka-style"/></svg></span><span class="mdrop-lbl">Stil i boja vlaka</span></button>
+  <button type="button" class="mdrop-item mdrop-siroka" id="menu-editor-item" data-kw="editor izgled traka dugmad boja providnost profil" style="display:none;" onclick="closeMenuDropdown();UiEditor.otvori()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-editor"/></svg></span><span class="mdrop-lbl">EDITOR — trake i dugmad<small>Izgled po profilu (samo admin)</small></span></button>
   </section><details class="mdrop-section mdrop-sek-rac" id="menu-racun" data-sek="rac" ontoggle="_menuSekRacun(this)">
   <summary class="mdrop-hdr"><svg class="dm-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-users"/></svg>Račun i pomoć<span class="mdrop-rac-n" id="menu-racun-n"></span></summary><div class="mdrop-rac-g">
   <button type="button" class="mdrop-item" id="menu-admin-item" data-kw="korisnici odobri" style="display:none;" onclick="closeMenuDropdown();switchTab('admin')"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-users"/></svg></span><span class="mdrop-lbl">Admin — korisnici</span></button>
@@ -8529,6 +8530,7 @@ function _loadLocalVlake() {
 </style>
 <script src="static/js/tab-data.js"></script>
 <script src="static/js/server-panel.js"></script>
+<script src="static/js/ui-editor.js"></script>
 <script src="static/js/local-layer-import.js"></script>
 <script src="static/js/doznaka-project-boundary.js"></script>
 <script src="static/js/layer-editor.js"></script>

@@ -1,0 +1,95 @@
+"""EDITOR izgleda (v6.1.0): admin mijenja gornju/donju traku po profilu, pregled je
+uživo, a sačuvan izgled (iz keša) važi za korisnika tog profila.
+Nad stvarnim index.html, offline, sa keširanim profilom."""
+import asyncio, json, mimetypes, os
+from pathlib import Path
+from playwright.async_api import async_playwright
+
+ROOT = Path(__file__).resolve().parents[2]
+UID = '11111111-1111-4111-8111-111111111111'
+SNIMI = os.environ.get('SNIMI')
+
+
+async def pokreni(p, prof_data, extra_ls=None):
+    prof = json.dumps({'ts': 0, 'data': dict({'id': UID, 'odobren': True, 'ime': 'Test', 'prezime': 'Editor'}, **prof_data)})
+    browser = await p.chromium.launch(executable_path=os.environ.get('UI_CHROMIUM') or None)
+    ctx = await browser.new_context(service_workers='block', viewport={'width': 390, 'height': 800}, device_scale_factor=2 if SNIMI else 1)
+
+    async def route(r):
+        url = r.request.url
+        if not url.startswith('http://uie.test/'):
+            await r.abort(); return
+        name = url.split('uie.test/', 1)[1].split('?', 1)[0] or 'index.html'
+        f = ROOT / name
+        if f.is_file():
+            await r.fulfill(content_type=mimetypes.guess_type(str(f))[0] or 'application/octet-stream', body=f.read_bytes())
+        else:
+            await r.fulfill(status=404, body='')
+    await ctx.route('**/*', route)
+    await ctx.route_web_socket('**/*', lambda ws: ws.close())
+    await ctx.add_init_script("Object.defineProperty(navigator,'onLine',{get:()=>false});navigator.geolocation.watchPosition=()=>1;navigator.geolocation.clearWatch=()=>{};")
+    seed = f"localStorage.setItem('tvlake_ol_profile',{json.dumps(prof)});localStorage.setItem('tvlake_device_last_user','{UID}');localStorage.setItem('tvlake_field_theme_v1','night');"
+    for k, v in (extra_ls or {}).items():
+        seed += f"localStorage.setItem({json.dumps(k)},{json.dumps(v)});"
+    await ctx.add_init_script("if(!sessionStorage.getItem('seeded')){sessionStorage.setItem('seeded','1');" + seed + "}")
+    page = await ctx.new_page()
+    errors = []
+    page.on('pageerror', lambda e: errors.append(str(e)))
+    page.on('dialog', lambda d: asyncio.ensure_future(d.accept()))
+    await page.goto('http://uie.test/')
+    await page.wait_for_function('window._startupRestore&&_startupRestore._done&&_appEntered', timeout=60000)
+    await page.wait_for_timeout(500)
+    return browser, page, errors
+
+
+TAB = "(()=>{const b=document.querySelector('#tab-bar .tab-btn:not(.active)');const s=getComputedStyle(b);return {c:s.color,r:s.borderTopLeftRadius,bg:s.backgroundColor}})()"
+
+
+async def main():
+    async with async_playwright() as p:
+        b, page, err = await pokreni(p, {'is_admin': True, 'sumarija': 'Krupa'})
+        assert await page.evaluate("getComputedStyle(document.getElementById('menu-editor-item')).display!=='none'"), 'admin ne vidi EDITOR'
+        prije = await page.evaluate(TAB)
+        await page.evaluate("UiEditor.otvori()")
+        await page.locator('#uie-bg .uie-sh').wait_for(state='visible')
+        await page.click("#uie-bg button[data-a=profil][data-v=admin]")
+        await page.click("#uie-bg button[data-a=oblik][data-v='999']")
+        await page.evaluate("(()=>{const i=document.querySelector('#uie-bg input[type=color][data-k=slova]');i.value='#ff00ff';i.dispatchEvent(new Event('input',{bubbles:true}))})()")
+        await page.wait_for_timeout(600)  # .tab-btn ima transition na boji
+        poslije = await page.evaluate(TAB)
+        assert poslije['c'] == 'rgb(255, 0, 255)', (prije, poslije)
+        assert poslije['r'] == '999px', poslije
+        # panel ne prekriva trake: gornja i donja ostaju vidljive za pregled
+        sh = await page.evaluate("(()=>{const s=document.querySelector('#uie-bg .uie-sh').getBoundingClientRect(),t=document.getElementById('tab-bar').getBoundingClientRect();return {top:s.top,tb:t.bottom}})()")
+        assert sh['top'] >= sh['tb'] - 1, sh
+        hs = await page.evaluate("(()=>{const b=document.querySelector('#uie-bg .uie-body');return b.scrollWidth>b.clientWidth+1})()")
+        assert not hs, 'horizontalni skrol u editoru'
+        status = await page.text_content('#uie-status')
+        assert 'Nesačuvano' in status, status
+        if SNIMI:
+            await page.screenshot(path=os.path.join(SNIMI, 'ui-editor-admin.png'))
+        # Sačuvaj offline: izmjena ostaje u editoru, poruka kaže zašto
+        await page.click("#uie-bg button[data-a=sacuvaj]")
+        assert 'internet' in await page.text_content('#uie-status')
+        # Zatvaranje (potvrda prihvaćena) vraća stvarni izgled
+        await page.click('#uie-bg .uie-x')
+        assert await page.evaluate("!document.getElementById('uie-bg')")
+        await page.wait_for_timeout(600)
+        vraceno = await page.evaluate(TAB)
+        assert vraceno['c'] == prije['c'], (prije, vraceno)
+        assert not err, err
+        await b.close()
+
+        # Terenski korisnik sa sačuvanim izgledom za svoj profil (iz keša) — važi offline.
+        kes = json.dumps({'teren': {'gornja': {'slova': '#00ff00', 'radius': 4}}, 'projektant': {'gornja': {'slova': '#0000ff'}}})
+        b, page, err = await pokreni(p, {'is_admin': False, 'sumarija': 'ŠPD US ŠUME'}, {'tvlake_ui_izgled_v1': kes})
+        st = await page.evaluate(TAB)
+        assert st['c'] == 'rgb(0, 255, 0)' and st['r'] == '4px', st
+        assert await page.evaluate("getComputedStyle(document.getElementById('menu-editor-item')).display==='none'"), 'terenski vidi EDITOR'
+        if SNIMI:
+            await page.screenshot(path=os.path.join(SNIMI, 'ui-editor-teren.png'))
+        assert not err, err
+        await b.close()
+    print('ui-editor OK')
+
+asyncio.run(main())

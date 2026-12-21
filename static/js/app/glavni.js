@@ -1868,6 +1868,8 @@ function _primijeniUlogeUI(data) {
   if (dozTab)      dozTab.style.display      = (isAdm || isFld) ? 'none' : '';
 
   try { _pregledMeniSync(); } catch(e) {}
+  // EDITOR izgleda: postavke trake za profil (admin/projektant/terenski) — i pri Pregled kao.
+  try { if (typeof UiEditor !== 'undefined') UiEditor.primijeni(); } catch(e) {}
   try { if (typeof _racuniMeniSync === 'function') _racuniMeniSync(); if (typeof _dijagMeniSync === 'function') _dijagMeniSync(); if (typeof _racuniSnimiTrenutni === 'function') _racuniSnimiTrenutni(); } catch(e) {}
   // Meni stavke
   const adminItem = document.getElementById('menu-admin-item');
@@ -2068,6 +2070,9 @@ function _startupRestore() {
     }
     korak('ostaci',    () => { _ostaciUklonjenihFunkcija(); });
     korak('tabbar',    () => { _tbSync(); _tbInit(); });
+    // _primijeniUlogeUI zna se izvršiti prije nego je markup Menija parsiran (offline-first ulaz),
+    // pa se adminske stavke Menija ovdje, poslije DOM-a, usklade još jednom.
+    korak('uiIzgled',  () => { try { _pregledMeniSync(); } catch (e) {} if (typeof UiEditor !== 'undefined') { UiEditor.primijeni(); return UiEditor.ucitaj(); } });
     korak('msrReg',    () => _msrRegLoad());
     korak('refRepo',   () => _refRepoLoad());
     korak('tacke',     () => _restoreTacke());
@@ -40612,6 +40617,7 @@ const _MIGR_PROVJERE = [
   { mig: '20261101_karte_katalog_admin', opis: 'katalog karata (admin)', tip: 'tabela', t: 'karte_katalog' },
   { mig: '20261101_karte_katalog_admin', opis: 'admin_set_karta_katalog', tip: 'rpc-tip', fn: 'admin_set_karta_katalog', args: { p_kljuc: 'x', p_sakriveno: 'x', p_naziv: 'x', p_opis: 'x', p_redoslijed: 'x' } },
   { mig: '20261106_primljeni_podaci', opis: 'primljeni podaci', tip: 'tabela', t: 'primljeni_podaci' },
+  { mig: '20261216_ui_izgled', opis: 'EDITOR izgleda traka po profilu', tip: 'tabela', t: 'ui_izgled' },
   { mig: '20261215_poslano_status', opis: 'status isporuke poslanog', tip: 'rpc-tip', fn: 'poslano_status', args: { p_ids: 'x' } },
   { mig: '20261107_primljeni_sifrom', opis: 'šifre za preuzimanje', tip: 'tabela', t: 'podaci_sifre' },
   { mig: '20261108_verzija_aplikacije', opis: 'verzija aplikacije po korisniku', tip: 'kolona', t: 'app_user_activity', k: 'app_version' },
@@ -42612,6 +42618,8 @@ var _PREGLED_IMENA = { '': 'Administrator', projektant: 'Projektant', teren: 'Te
 function _pregledMeniSync() {
   const el = document.getElementById('menu-pregled-item');
   if (el) el.style.display = _stvarnoAdmin() ? '' : 'none';
+  const ed = document.getElementById('menu-editor-item');
+  if (ed) ed.style.display = _stvarnoAdmin() ? '' : 'none';
   const lbl = document.getElementById('menu-pregled-txt');
   if (lbl) lbl.textContent = 'Pregled kao: ' + _PREGLED_IMENA[_pregledAktivan() ? _pregledKao : ''];
   let bar = document.getElementById('pregled-kao-bar');

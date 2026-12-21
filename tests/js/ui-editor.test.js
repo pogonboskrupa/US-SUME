@@ -1,0 +1,94 @@
+// EDITOR izgleda (v6.1.0): normalizacija postavki, CSS po profilu, primjena i keš.
+const fs = require('fs');
+const path = require('path');
+const vm = require('vm');
+const assert = require('assert');
+const ROOT = path.join(__dirname, '..', '..');
+const SRC = fs.readFileSync(path.join(ROOT, 'static/js/ui-editor.js'), 'utf8');
+
+function okolina(opts = {}) {
+  const stilovi = [];
+  const ls = new Map(Object.entries(opts.ls || {}));
+  const head = { appendChild: el => { stilovi.push(el); el._uDom = true; } };
+  const document = {
+    head,
+    getElementById: id => stilovi.find(e => e.id === id && e._uDom) || null,
+    createElement: () => ({ id: '', textContent: '', remove() { this._uDom = false; } }),
+    body: { appendChild() {} },
+  };
+  const ctx = {
+    document, navigator: { onLine: true },
+    localStorage: { getItem: k => (ls.has(k) ? ls.get(k) : null), setItem: (k, v) => ls.set(k, String(v)) },
+    isSpdField: () => !!opts.teren, isAdmin: () => !!opts.admin,
+    console,
+  };
+  ctx.globalThis = ctx; ctx.window = ctx;
+  vm.createContext(ctx);
+  vm.runInContext(SRC, ctx);
+  return { ctx, U: ctx.UiEditor, stil: () => document.getElementById('ui-izgled-css'), ls };
+}
+
+let n = 0;
+const t = (ime, fn) => { fn(); n++; console.log('ok -', ime); };
+
+t('normalizuj odbacuje neispravne boje i ograničava brojeve', () => {
+  const { U } = okolina();
+  const p = U.normalizuj({ gornja: { bg: 'red;}body{display:none', alfa: 500, radius: -3, slova: '#ABCDEF' }, donja: { blur: 99, rubPx: 'x' } });
+  assert.strictEqual(p.gornja.bg, '#0a121e');
+  assert.strictEqual(p.gornja.alfa, 100);
+  assert.strictEqual(p.gornja.radius, 0);
+  assert.strictEqual(p.gornja.slova, '#abcdef');
+  assert.strictEqual(p.donja.blur, 20);
+  assert.strictEqual(p.donja.rubPx, 1.5);
+  assert.ok(!('aktivna' in p.donja) && 'aktivna' in p.gornja);
+});
+
+t('CSS nosi boje, providnost, oblik i ne dira popup lokacije', () => {
+  const { U } = okolina();
+  const c = U.css({ gornja: { bg: '#102030', alfa: 40, radius: 999, slova: '#ffcc00' }, donja: { btnBg: '#ff0000', btnAlfa: 50, stanja: true } });
+  assert.ok(c.includes('rgba(16,32,48,0.4)'), 'podloga gornje trake');
+  assert.ok(c.includes('border-radius:999px'), 'kapsula');
+  assert.ok(c.includes('color:#ffcc00'), 'slova');
+  assert.ok(c.includes('rgba(255,0,0,0.5)'), 'dugme donje');
+  assert.ok(c.includes(':not(#brec)'), 'boje stanja zadržane');
+  assert.ok(!/ab-loc-popup|ab-izmjeri-menu/.test(c), 'popup se ne dira');
+  assert.ok(c.startsWith('html:not([data-field-theme=day])'), 'zadano samo noćna tema');
+  assert.ok(U.css({ dan: true }).startsWith('html body'), 'dnevni mod kad je izabran');
+  assert.ok(!/[{}]\s*[{}]/.test(c.replace(/\}\n/g, '}')), 'nema praznih/razbijenih blokova');
+});
+
+t('profil korisnika: terenski, admin, projektant', () => {
+  assert.strictEqual(okolina({ teren: true }).U.profilKorisnika(), 'teren');
+  assert.strictEqual(okolina({ admin: true }).U.profilKorisnika(), 'admin');
+  assert.strictEqual(okolina().U.profilKorisnika(), 'projektant');
+});
+
+t('primijeni: postavke iz keša za profil, bez postavki nema stila', () => {
+  const kes = JSON.stringify({ teren: { gornja: { slova: '#00ff00' } } });
+  const a = okolina({ teren: true, ls: { tvlake_ui_izgled_v1: kes } });
+  a.U.primijeni();
+  assert.ok(a.stil() && a.stil().textContent.includes('#00ff00'));
+  const b = okolina({ ls: { tvlake_ui_izgled_v1: kes } }); // projektant nema postavke
+  b.U.primijeni();
+  assert.strictEqual(b.stil(), null);
+});
+
+t('pokvaren keš ne ruši modul', () => {
+  const a = okolina({ ls: { tvlake_ui_izgled_v1: '{nije json' } });
+  a.U.primijeni();
+  assert.strictEqual(a.stil(), null);
+});
+
+t('registracija: index, sw.js, manifest, meni samo za admina, migracija u provjeri', () => {
+  const idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
+  assert.ok(idx.includes('<script src="static/js/ui-editor.js"></script>'));
+  assert.ok(/id="menu-editor-item"[^>]*style="display:none;"/.test(idx));
+  assert.ok(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').includes("'./static/js/ui-editor.js'"));
+  assert.ok(fs.readFileSync(path.join(ROOT, 'android/assets-manifest.json'), 'utf8').includes('"static/js/ui-editor.js"'));
+  const g = fs.readFileSync(path.join(ROOT, 'static/js/app/glavni.js'), 'utf8');
+  assert.ok(/menu-editor-item'\);\n\s*if \(ed\) ed\.style\.display = _stvarnoAdmin\(\)/.test(g));
+  assert.ok(g.includes("mig: '20261216_ui_izgled'"));
+  assert.ok(g.includes("korak('uiIzgled'"));
+});
+
+console.log(n + ' testova prošlo');
