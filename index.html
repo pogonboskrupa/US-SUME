@@ -5925,7 +5925,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.0.14';
+const APP_VER = 'v6.0.15';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -6264,6 +6264,7 @@ function _loadLocalVlake() {
       <button type="button" id="dr-tab-overview" role="tab" aria-selected="true" aria-controls="dr-panel-overview" onclick="DepartmentReport.selectTab('overview')" onkeydown="DepartmentReport.tabKey(event,'overview')">Pregled</button>
       <button type="button" id="dr-tab-slope" role="tab" tabindex="-1" aria-selected="false" aria-controls="dr-panel-slope" onclick="DepartmentReport.selectTab('slope')" onkeydown="DepartmentReport.tabKey(event,'slope')">Nagib</button>
       <button type="button" id="dr-tab-aspect" role="tab" tabindex="-1" aria-selected="false" aria-controls="dr-panel-aspect" onclick="DepartmentReport.selectTab('aspect')" onkeydown="DepartmentReport.tabKey(event,'aspect')">Ekspozicija</button>
+      <button type="button" id="dr-tab-route" role="tab" tabindex="-1" aria-selected="false" aria-controls="dr-panel-route" onclick="DepartmentReport.selectTab('route')" onkeydown="DepartmentReport.tabKey(event,'route')">Smjer vožnje</button>
     </nav>
     <section id="dr-panel-overview" class="dr-tab-panel" role="tabpanel" aria-labelledby="dr-tab-overview" tabindex="0">
       <div class="dr-kpis"><div class="dr-kpi-main"><small>Površina odjela</small><b id="dr-area"></b></div><div><small>Prosječan nagib</small><b id="dr-kpi-slope"></b></div><div><small>Najveći nagib</small><b id="dr-kpi-max"></b></div><div><small>Pretežna strana</small><b id="dr-kpi-aspect"></b></div></div>
@@ -6284,6 +6285,16 @@ function _loadLocalVlake() {
       <p>Udio i površina za četiri glavne strane svijeta.</p><div id="dr-aspects"></div>
       <button type="button" id="dr-aspect-map" class="dr-map-action" onclick="DepartmentReport.viewMode('aspect')">Prikaži ekspoziciju na karti ↗</button>
     </section>
+    <section id="dr-panel-route" class="dr-tab-panel" role="tabpanel" aria-labelledby="dr-tab-route" tabindex="0" hidden>
+      <h3>Smjer vožnje</h3>
+      <p>Koliko površine odjela traktor izvlači drvnu masu <b>uz stranu</b> (uzbrdo prema kamionskom putu), a koliko <b>niz stranu</b>. Svaki dio odjela se veže za najbliži dio puta (zračno), a smjer se određuje po visinskoj razlici prema putu.</p>
+      <label>Fajl sa kamionskim putem<select id="dr-road-src" onchange="DepartmentReport.roadSrc(this.value)"></select></label>
+      <div class="dr-route-btns"><button type="button" onclick="DepartmentReport.drawRoad()">✏ Nacrtaj kamionski put</button><button type="button" id="dr-road-clear" onclick="DepartmentReport.clearRoads()">Obriši nacrtani put</button></div>
+      <p id="dr-road-info" role="status"></p>
+      <button type="button" id="dr-route-calc" class="dr-primary" onclick="DepartmentReport.routeCalc()">Izračunaj smjer vožnje</button>
+      <div id="dr-route-result" role="status" aria-live="polite"></div>
+      <button type="button" id="dr-route-map" class="dr-map-action" hidden onclick="DepartmentReport.routeView()">Prikaži smjer vožnje na karti ↗</button>
+    </section>
   </section>
   <details id="dr-map-settings" class="dr-map-options"><summary>Prikaz na karti <span id="dr-map-summary"></span></summary>
     <label>Obojeni prikaz<select id="dr-mode" onchange="DepartmentReport.change('mode',this.value)"><option value="slope">Razredi nagiba</option><option value="aspect">Ekspozicija</option><option value="none">Samo granica</option></select></label>
@@ -6294,6 +6305,7 @@ function _loadLocalVlake() {
 
   <button type="button" id="dr-remove" class="dr-danger" onclick="DepartmentReport.remove()">Obriši izvještaj i njegov poligon</button></div></section>
 </div>
+<div id="dr-road-toolbar" hidden role="dialog" aria-label="Crtanje kamionskog puta"><b>Kamionski put · <span id="dr-road-count">0 tačaka</span></b><span id="dr-road-hint">Dodirni kartu uz osu puta (najmanje 2 tačke)</span><div><button type="button" onclick="DepartmentReport.undoRoad()">Vrati tačku</button><button type="button" id="dr-road-save" class="dr-primary" onclick="DepartmentReport.finishRoad()">Završi</button><button type="button" onclick="DepartmentReport.cancelRoad()">Odustani</button></div></div>
 <div id="dr-draw-toolbar" hidden role="dialog" aria-label="Crtanje granice za izvještaj"><b>Granica za izvještaj · <span id="dr-draw-count">0 tačaka</span></b><span id="dr-draw-hint">Dodirni kartu uz granicu odjela (najmanje 3 tačke)</span><div><button type="button" onclick="DepartmentReport.undo()">Vrati tačku</button><button type="button" id="dr-draw-save" class="dr-primary" onclick="DepartmentReport.finish()">Završi</button><button type="button" onclick="DepartmentReport.cancelDraw()">Odustani</button></div></div>
 
 <!-- ─── STIL LINIJA MODAL (globalni stil tragova/mjerenja/tačaka) ────────── -->
@@ -8536,6 +8548,7 @@ function _loadLocalVlake() {
 <script src="static/js/vlaka-lager.js"></script>
 <script src="static/js/map-catalog.js"></script>
 <script src="static/js/project-terrain.js"></script>
+<script src="static/js/smjer-voznje.js"></script>
 <script src="static/js/department-report.js"></script>
 <script src="static/js/teren3d.js"></script>
 <script src="static/js/teren3d-adapter.js"></script>

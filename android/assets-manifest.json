@@ -57,6 +57,7 @@
     "static/css/terrain-workspace.css",
     "static/js/spd-profile.js",
     "static/css/spd-profile.css",
+    "static/js/smjer-voznje.js",
     "static/js/department-report.js",
     "static/js/teren3d.js",
     "static/js/teren3d-adapter.js",
