@@ -5694,3 +5694,7 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 
 ### Obris umjesto tamne podloge na dugmadima traka (v6.0.12)
 - Tamna podloga ispod dugmadi (v6.0.11) je uklonjena na zahtjev; dugmad (`#action-bar.teren-traka button`, `#tab-bar .tab-btn`) se razaznaju obrisom: `1.5px solid rgba(255,255,255,.55)` + tamni prsten `box-shadow 0 0 0 1px rgba(0,0,0,.45)`; podloga `transparent`, aktivni tab zelen. Redovi na kraju `field-design.css`. Samo web (push samo na `claude/optimistic-archimedes-u9zsot`). Na telefonu nije gledano.
+
+### Staklene trake: svijetle pločice s obrisom, bez tamnih podloga pri prelazu (v6.0.13)
+- Dugmad u trakama (noćna tema) nose svijetlu staklenu pločicu `rgba(255,255,255,.10)` + obris `1.5px rgba(255,255,255,.7)` + tamni prsten `0 0 0 1px rgba(0,0,0,.5)`; traka ostaje providna (`.108`, blur 2px). Lokacija zadržava zeleni/žuti rub, Snimi vlaku narandžastu, aktivni tab zelenu.
+- Izmjereno po frejmu (Playwright, Karta → Vlake → Tragovi → Teren): nema međufrejmova, a tamne podloge su bile dvije stalne: donja traka u modovima snimanja (bez `teren-traka`) padala je na gradijent `#142b38→#102131` iz `navigation-design.css`, a gornja van Karte je bila puna `#0f1a2b`. Sad donja traka na Karti ima isto staklo u svakom modu, a gornja van Karte uzima `var(--field-bg)` (stapa se s panelom). `#rec-bar` van Karte (preko panela) nije diran. Dnevna tema nepromijenjena. Samo web.

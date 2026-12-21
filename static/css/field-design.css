@@ -3117,7 +3117,15 @@ html body.tb-skrivena:not(.tb-karta) #tb-x .ic{width:22px;height:22px;margin:0}
 html[data-field-theme=day] body.tb-skrivena:not(.tb-karta) #tb-x{background:#fff;border-color:#b91c1c}
 html:not([data-field-theme=day]) body:not(.tb-karta) #tab-bar{background:#0f1a2b!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
 
-/* v6.0.11: veći kontrast dugmadi na staklu — tamna podloga samo ispod samih dugmadi, traka ostaje providna */
-/* v6.0.12: dugmad se razaznaju OBRISOM, ne tamnom podlogom — traka ostaje providna */
-html:not([data-field-theme=day]) #action-bar.teren-traka button,html:not([data-field-theme=day]) #tab-bar .tab-btn{background:transparent!important;border:1.5px solid rgba(255,255,255,.55)!important;box-shadow:0 0 0 1px rgba(0,0,0,.45)!important;box-sizing:border-box}
+/* v6.0.13: providna traka, dugmad nose SVIJETLU staklenu pločicu sa jasnim obrisom (ne tamnu podlogu).
+   Donja traka ima isto staklo i u modovima snimanja (ranije pad na tamni gradijent iz navigation-design.css),
+   a gornja traka van Karte uzima boju pozadine panela pa se ne vidi kao zasebna tamna traka. */
+html:not([data-field-theme=day]) #action-bar.teren-traka button,html:not([data-field-theme=day]) #tab-bar .tab-btn{background:rgba(255,255,255,.10)!important;border:1.5px solid rgba(255,255,255,.7)!important;box-shadow:0 0 0 1px rgba(0,0,0,.5)!important;box-sizing:border-box}
 html:not([data-field-theme=day]) #tab-bar .tab-btn.active{background:#166534!important}
+html:not([data-field-theme=day]) body.tb-karta #action-bar:not(.solo-loc):not(.teren-traka){background:rgba(10,18,30,.108)!important;background-image:none!important;-webkit-backdrop-filter:blur(2px);backdrop-filter:blur(2px);border-top:1px solid rgba(255,255,255,.6)}
+html:not([data-field-theme=day]) body.tb-karta #action-bar:not(.solo-loc):not(.teren-traka) button{text-shadow:0 0 2px #000,0 0 3px #000,0 0 5px rgba(0,0,0,.9),0 1px 2px #000}
+html.render-lite body.tb-karta #action-bar{-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:not([data-field-theme=day]) body:not(.tb-karta) #tab-bar{background:var(--field-bg,#111c30)!important;border:0!important;border-bottom:1px solid rgba(255,255,255,.12)!important}
+html:not([data-field-theme=day]) #action-bar.teren-traka button#ab-loc.gps-ok{border-color:rgba(74,222,128,.9)!important;background:rgba(34,197,94,.16)!important}
+html:not([data-field-theme=day]) #action-bar.teren-traka button#ab-loc.gps-trazi{border-color:rgba(251,191,36,.9)!important;background:rgba(245,158,11,.16)!important}
+html:not([data-field-theme=day]) #action-bar.teren-traka button#brec{background:rgba(234,88,12,.55)!important}
