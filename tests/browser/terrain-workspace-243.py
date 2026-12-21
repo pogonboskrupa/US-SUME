@@ -81,6 +81,8 @@ async def main():
   await page.evaluate("closeOznakePanel();SpdProfile.open();sbUser={id:'22222222-2222-4222-8222-222222222222'};SpdProfile.sync();")
   assert not await page.locator('#spd-profile').is_visible()
   assert await page.locator('#spd-name').inner_text()==''
+  await page.evaluate("closeMenuDropdown()")
+  await page.wait_for_timeout(700)
   await page.evaluate("async()=>{sbUser={id:roleProfile.id};roleProfile={...roleProfile,odobren:true};await sbLoadProfile();switchTab('teren');}")
   for role in ['spd','admin']:
    await page.evaluate("async r=>{roleProfile={...roleProfile,is_admin:r==='admin'};await sbLoadProfile();switchTab('teren');}",role)

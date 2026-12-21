@@ -14572,7 +14572,10 @@ function toggleMenuDropdown(e) {
     closeMenuDropdown();
   }
 }
+var _menuZatvorenT = 0, _tbMenuSkr = false;
 function closeMenuDropdown() {
+  const dd0 = document.getElementById('menu-dropdown');
+  if (dd0 && dd0.style.display !== 'none' && dd0.style.display !== '') _menuZatvorenT = Date.now();
   document.getElementById('menu-dropdown').style.display = 'none';
   const q = document.getElementById('menu-trazi');
   if (q && q.value) { q.value = ''; try { _menuTrazi(''); } catch (e) {} }
@@ -28363,14 +28366,14 @@ function _abPodnaslovi() {
 // stvarnu visinu (mijenja se sa labelama i safe-area), a body.ab-on sakriva
 // dugmad u traci koja #action-bar već ima.
 // Gornja traka s tabovima i traka koordinata se na Karti mogu sakriti (v5.8.9, v6.0.2 dugme #tb-btn): više mjesta za kartu.
-// Izbor se pamti i važi na svim tabovima (v6.0.6); van Karte traku vraća jezičak #tb-handle.
+// Na Karti se izbor pamti; van Karte se traka sama sakrije samo pri otvaranju panela iz Menija (v6.0.7), vraća je jezičak #tb-handle.
 function _tbSkrivenaPostavka() { try { return localStorage.getItem('tvlake_tabbar_skrivena') === '1'; } catch (e) { return false; } }
 function _tbSync() {
   const b = document.body; if (!b) return;
   const naKarti = (typeof _activeTab === 'undefined' ? 'karta' : _activeTab) === 'karta';
   const prije = b.classList.contains('tb-skrivena');
   b.classList.toggle('tb-karta', naKarti);
-  b.classList.toggle('tb-skrivena', _tbSkrivenaPostavka());
+  b.classList.toggle('tb-skrivena', naKarti ? _tbSkrivenaPostavka() : _tbMenuSkr);
   const sad = b.classList.contains('tb-skrivena');
   try {
     const bt = document.getElementById('tb-btn');
@@ -28380,6 +28383,7 @@ function _tbSync() {
   if (prije !== sad || (kartaPrije !== undefined && kartaPrije !== naKarti)) { try { setTimeout(() => { try { map.invalidateSize(); } catch (e) {} }, 60); } catch (e) {} }
 }
 function _tbToggle() {
+  if (!document.body.classList.contains('tb-karta')) { _tbMenuSkr = !_tbMenuSkr; _tbSync(); return; }
   const sakrij = !_tbSkrivenaPostavka();
   try { localStorage.setItem('tvlake_tabbar_skrivena', sakrij ? '1' : '0'); } catch (e) {}
   _tbSync();
@@ -28436,6 +28440,8 @@ function switchTab(tab) {
   if (tab !== 'karta' && typeof closeRefKartaPanel === 'function') closeRefKartaPanel();
   if (tab === 'debug' && !sbProfile?.is_admin) return;
   const prev = _activeTab;
+  // v6.0.7: traka se sama sakrije samo kad se panel otvara iz Menija; svaki drugi prelaz je vraća.
+  if (tab !== prev) { try { const dd = document.getElementById('menu-dropdown'); _tbMenuSkr = tab !== 'karta' && !!((dd && dd.style.display !== 'none' && dd.style.display !== '') || Date.now() - _menuZatvorenT < 600); } catch (e) { _tbMenuSkr = false; } }
   if (typeof _tabRemember === 'function') _tabRemember(prev);
   // v1.5.1: #oznake-panel i #layer-sheet su bottom-sheet modali nad kartom
   // (otvaraju se preko dugmadi na #map-ctrl-bar ILI preko dugmeta u Terenu),

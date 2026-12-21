@@ -86,7 +86,7 @@ async def main():
         # v6.0.2: ista staklena podloga na svim kontrolama nad kartom, trake ~15 % niže
         st3 = await page.evaluate("(()=>{const o={};for(const s of ['#tab-bar','#nv-badge','#ab-loc','#map-zoom-btns','#layer-switch-btn','#tb-btn'])o[s]=[getComputedStyle(document.querySelector(s)).backgroundColor,Math.round(document.querySelector(s).getBoundingClientRect().height)];return o})()")
         for k, v in st3.items():
-            assert v[0] == 'rgba(10, 18, 30, 0.18)', (k, v)
+            assert v[0] == 'rgba(10, 18, 30, 0.15)', (k, v)
         assert st3['#tab-bar'][1] <= 51 and st3['#nv-badge'][1] <= 30, st3
         async def drzi(sel, ms=750):
             b_ = await bb(page, sel)
@@ -115,17 +115,17 @@ async def main():
         # drugi tab → sakrivena traka ostaje sakrivena, jezičak je vraća (v6.0.6)
         await page.evaluate("switchTab('teren')")
         await page.wait_for_timeout(150)
-        assert not (await bb(page, '#tab-bar'))['vis'], 'na drugom tabu traka se vratila'
-        assert (await bb(page, '#tb-handle'))['vis'], 'nema jezička na drugom tabu'
+        assert (await bb(page, '#tab-bar'))['vis'], 'obican prelaz tabova mora vratiti traku'
+        await page.evaluate("switchTab('karta')")
+        await page.wait_for_timeout(100)
+        # prelaz iz Menija sam sakrije traku, jezičak je vraća (v6.0.7)
+        await page.evaluate("document.getElementById('menu-dropdown').style.display='block'; switchTab('teren'); closeMenuDropdown()")
+        await page.wait_for_timeout(150)
+        assert not (await bb(page, '#tab-bar'))['vis'], 'iz Menija traka nije sakrivena'
+        assert (await bb(page, '#tb-handle'))['vis'], 'nema jezička'
         await page.click('#tb-handle')
         await page.wait_for_timeout(150)
         assert (await bb(page, '#tab-bar'))['vis'], 'jezičak nije vratio traku'
-        await page.evaluate("switchTab('karta')")
-        await page.wait_for_timeout(100)
-        await page.click('#tb-btn')
-        await page.wait_for_timeout(100)
-        await page.evaluate("switchTab('teren')")
-        await page.wait_for_timeout(100)
         await page.evaluate("switchTab('karta')")
         await page.wait_for_timeout(150)
         await page.evaluate("switchTab('karta')")
@@ -149,7 +149,7 @@ async def main():
         b, page, err = await pokreni(p, False)
         assert not await page.evaluate("document.getElementById('action-bar').classList.contains('solo-loc')"), 'projektant ne smije imati solo-loc'
         ab = await page.evaluate("(()=>{const e=document.getElementById('action-bar');return [getComputedStyle(e).backgroundColor,Math.round(e.getBoundingClientRect().height)]})()")
-        assert ab[0] == 'rgba(10, 18, 30, 0.18)' and ab[1] <= 52, ('donja traka', ab)
+        assert ab[0] == 'rgba(10, 18, 30, 0.15)' and ab[1] <= 52, ('donja traka', ab)
         # v6.0.3: preko cijelog ekrana (3D teren, Štampa, GPS kontrole doznake) donja traka mora nestati
         for k in ['t3-otvoren', 'stampa-on', 'doz-gps-controls-on']:
             await page.evaluate(f"document.body.classList.add('{k}')")

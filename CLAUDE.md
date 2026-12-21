@@ -5674,3 +5674,7 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 
 ### Sakrivena gornja traka vrijedi na svim tabovima (v6.0.6)
 - Prijava: poslije sakrivanja trake (dugme `#tb-btn`/dugo držanje) traka se vraćala čim se pređe na drugi tab (npr. Meni → Tragovi). `_tbSync` je `tb-skrivena` primjenjivao samo na Karti. Sad izbor (`tvlake_tabbar_skrivena`) važi svuda: CSS `body.tb-skrivena #tab-bar{display:none}`, a van Karte je vraća jezičak `#tb-handle` (64×22 px, gore u sredini, prvo dijete `<body>`). Na Karti ostaje `#tb-btn`. Bez sakrivene trake ponašanje je isto kao prije. Test: `tests/browser/donja-gornja-traka.py`. Na telefonu nije gledano.
+
+### Gornja traka se sama sakrije samo pri otvaranju panela iz Menija; trake 15 % providnije (v6.0.7)
+- Na zahtjev (ispravka v6.0.6): sakrivena traka NE vrijedi trajno na svim tabovima. Na Karti ostaje izbor (`tvlake_tabbar_skrivena`, dugme `#tb-btn`/dugo držanje). Van Karte `switchTab` sakrije traku (`_tbMenuSkr`, samo u memoriji) kad se panel otvara dok je Meni otvoren ili je zatvoren prije < 600 ms (`_menuZatvorenT` iz `closeMenuDropdown`); svaki drugi prelaz (tab-dugme, kod) je vraća. Jezičak `#tb-handle` je vraća (`_tbToggle` van Karte prebacuje `_tbMenuSkr`). **Testovi koji zovu `switchTab` dok je Meni ostao otvoren dobiju sakrivenu traku** — zatvoriti Meni i sačekati 700 ms (`terrain-workspace-243.py`).
+- Podloga staklenih traka i dugmadi na karti `rgba(10,18,30,.18)` → `.15` (15 % providnije); dnevna tema nepromijenjena. Na telefonu nije gledano.
