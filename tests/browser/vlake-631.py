@@ -15,6 +15,8 @@ async def main():
             ev = page.evaluate
             await page.set_viewport_size({'width': w, 'height': 760})
             await ev("t=>{document.documentElement.dataset.fieldTheme=t}", tema)
+            # Telefoni i CI imaju šire fontove od razvojnog računara: natpisi moraju stati i u najširem.
+            await page.add_style_tag(content='#panel *{font-family:"DejaVu Sans",Verdana,sans-serif!important}')
             await ev(SEED); await page.wait_for_timeout(500)
             r = page.locator('#vl .vrow')
             # Ranije je lista počinjala na 490 px, a red je bio visok ~90 px.

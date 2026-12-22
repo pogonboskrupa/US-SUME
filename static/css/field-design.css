@@ -4016,9 +4016,10 @@ html[data-field-theme=day] #vl .vfali{color:#92400e}html[data-field-theme=day] #
 .vdet{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:3px 12px;padding:2px 0 9px;font-size:12.5px;color:var(--field-muted)}
 .vdet b{font-size:13.5px;color:var(--field-ink);font-variant-numeric:tabular-nums}
 html #vl .vcard-naputu{min-height:44px;margin:0 0 6px;font-size:13px;color:var(--field-ink)}#vl .vcard-naputu input{width:22px;height:22px;accent-color:#22a06b}
-html #vl .vcard-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0;padding:0 0 10px;border:0}
+html #vl .vcard-actions{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:6px;margin:0;padding:0 0 10px;border:0}
 html #vl .vact{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:44px;padding:0 5px;border-radius:11px;border:1px solid var(--field-border);background:transparent;color:var(--field-ink);font:700 13.5px system-ui;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#vl .vact .ic{width:18px;height:18px;margin:0;flex:none}
+#vl .vact .ic{width:16px;height:16px;margin:0;flex:none}
+@media(max-width:340px){html #vl .vact,html .rsb-btn{padding:0 2px;gap:3px;font-size:12.5px}}
 html #vl .vact.gl{background:#c2410c;border-color:#fb923c;color:#fff}
 html #vl .vact.br{border-color:#f87171;color:#f87171}html[data-field-theme=day] #vl .vact.br{border-color:#b91c1c;color:#b91c1c}
 html #vl .vkr-tog{width:100%;min-height:44px;margin:-4px 0 4px;border:0;background:none;color:var(--iz-tacka);font:700 13px system-ui;justify-content:center;cursor:pointer}
