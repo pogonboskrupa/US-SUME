@@ -5023,11 +5023,13 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
       <!-- LISTA PROJEKATA -->
       <div class="sec" id="proj-list-sec">
         <div class="sec-hdr">
-          <div class="sec-t">📁 Projekti</div>
-          <button class="btn b" style="margin:0;padding:5px 12px;font-size:12px;" onclick="showNovProjektForm()">+ Novi</button>
+          <div class="sec-t">Projekti</div>
+          <button class="btn b" onclick="showNovProjektForm()">+ Novi</button>
+          <button type="button" class="pr-svi" id="proj-nazad" onclick="_projOtvori()">Nazad na odjel</button>
         </div>
-        <input id="proj-search" type="search" placeholder="🔍 Traži odjel, GJ ili šumariju..."
+        <input id="proj-search" type="search" placeholder="Traži odjel, GJ ili šumariju" aria-label="Traži projekat"
                autocomplete="off" style="display:none;" oninput="rndProjektiList()">
+        <div class="pr-cip" id="proj-cipovi" hidden></div>
         <div id="projekti-list">
           <div style="color:#475569;font-size:12px;text-align:center;padding:14px;">Učitavam projekte...</div>
         </div>
@@ -5068,22 +5070,25 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         <button class="btn g" style="margin-top:10px;" onclick="saveNovProjekt()"><svg class="ic"><use href="#ic-potvrdi"/></svg> Sačuvaj projekat</button>
       </div>
 
-      <!-- DETALJI PROJEKTA -->
-      <div class="sec" id="proj-detalji-sec" style="display:none;">
-        <div style="display:flex;align-items:center;gap:6px;margin-bottom:10px;">
-          <button onclick="showProjektiList()" style="background:none;border:none;color:#60a5fa;font-size:12px;cursor:pointer;padding:2px 8px;border-radius:4px;border:1px solid #1e3a5f;"><svg class="ic"><use href="#ic-nazad"/></svg> Nazad</button>
-          <!-- text-transform:none — .sec-t je uppercase, a oznaka odjela "14a" nije "14A". -->
-          <div class="sec-t" style="margin:0;font-size:16px;color:#fbbf24;text-transform:none;letter-spacing:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;" id="pd-title">—</div>
-        </div>
-        <div id="pd-info" style="font-size:12px;color:#94a3b8;margin-bottom:12px;line-height:1.9;background:rgba(15,23,42,0.6);border-radius:6px;padding:9px 11px;border:1px solid #1e3a5f;"></div>
-        <button class="btn g" id="pd-aktiviraj-btn" onclick="aktivirajProjekt()" style="width:100%;margin-bottom:6px;"></button>
-        <div id="pd-dist-warn" style="display:none;margin-bottom:10px;"></div>
-        <button class="btn" id="pd-stats-btn" onclick="_pdToggleStats()" style="width:100%;margin-bottom:6px;background:#0f2940;border:1px solid #1e3a5f;color:#a5b4fc;font-size:13px;padding:8px;border-radius:8px;font-weight:600;"><svg class="ic"><use href="#ic-statistika"/></svg> Detaljna statistika</button>
-        <div id="pd-stats-sec" style="display:none;margin-bottom:12px;background:rgba(15,23,42,0.6);border:1px solid #1e3a5f;border-radius:8px;padding:11px;"></div>
-        <div style="font-size:11px;font-weight:bold;color:#64748b;letter-spacing:0.8px;text-transform:uppercase;margin-bottom:6px;">👥 Projektanti</div>
-        <div id="pd-clanovi" style="margin-bottom:12px;"></div>
+      <!-- RADNI EKRAN ODJELA (v6.2.0): jedan ekran umjesto liste + detalja. Prikazani projekat je
+           _pdProjektId; podtab i prikaz su data-t / data-v na #proj-panel. -->
+      <div class="sec proj-rad" id="proj-detalji-sec" style="display:none;">
+        <div class="pr-zag"><div class="pr-naslov"><b id="pd-title">—</b><small id="pd-info"></small></div><button type="button" class="pr-svi" onclick="showProjektiList(true)">Svi projekti</button></div>
+        <button type="button" class="pr-skica" id="proj-skica" onclick="zoomNaOdjel()" aria-label="Otvori odjel na karti" hidden></button>
+        <div class="proj-pregled" id="proj-pregled" aria-label="Pregled projekta"></div>
+        <button type="button" class="btn b" id="pd-aktiviraj-btn" onclick="aktivirajProjekt()" hidden>Radi ovdje</button>
+        <nav class="workflow-nav proj-akcije" id="proj-akcije" aria-label="Radnje aktivnog projekta"><button type="button" class="pa-glavna" id="pr-snimi" onclick="_projQuickRec()"><svg class="ic"><use href="#ic-pocni"/></svg> <span>Snimi vlaku</span></button><button type="button" id="pd-studio-btn" onclick="vlakeStudioOpen()" title="Crtanje svih vlaka i krakova odjela">Crtaj</button><button type="button" onclick="DepartmentReport.open()">Izvještaj</button></nav>
+        <div class="pr-fali" id="proj-fali" hidden></div>
+        <div id="pd-dist-warn" style="display:none;"></div>
+        <div class="pr-tabovi" id="proj-tabovi" role="tablist" aria-label="Dijelovi projekta" onkeydown="_projTabTipka(event)"><button type="button" role="tab" id="pr-tab-vlake" data-t="vlake" aria-controls="project-routes" onclick="_projTab('vlake')">Vlake</button><button type="button" role="tab" id="pr-tab-tim" data-t="tim" aria-controls="proj-tim" onclick="_projTab('tim')">Tim</button><button type="button" role="tab" id="pr-tab-dnevnik" data-t="dnevnik" aria-controls="project-log" onclick="_projTab('dnevnik')">Dnevnik</button><button type="button" role="tab" id="pr-tab-vise" data-t="vise" aria-controls="proj-vise" onclick="_projTab('vise')">Više</button></div>
+      </div>
+
+      <section class="sec proj-akt-only project-vlake" id="project-routes"><div class="sec-t"><span class="pr-skriven">Vlake</span><small id="project-vlake-count"></small></div><div class="pv-ctl"><select id="project-vlake-sort" aria-label="Sortiranje vlaka" onchange="_projektVlakeSortSet(this.value)"><option value="broj">Sortiraj: broj</option><option value="duz">Sortiraj: dužina ↓</option></select><label class="pv-chk"><input type="checkbox" id="project-vlake-sazmi" onchange="_projektVlakeSazmiSet(this.checked)"> Sažmi krakove</label></div><div id="project-vlake-list"></div><button id="project-vlake-more" class="btn" onclick="_projektVlakeMore()" hidden>Prikaži još</button></section>
+
+      <div class="sec" id="proj-tim">
+        <div id="pd-clanovi"></div>
         <div id="pd-add-clan-sec">
-          <button class="btn b" style="width:100%;margin-bottom:8px;font-size:13px;" onclick="openDodajClanPanel()"><svg class="ic"><use href="#ic-korisnik"/></svg> Dodaj projektanta</button>
+          <button type="button" class="btn b" onclick="openDodajClanPanel()"><svg class="ic"><use href="#ic-korisnik"/></svg> Dodaj projektanta</button>
           <div id="pd-add-panel" style="display:none;background:rgba(15,23,42,0.8);border:1px solid #1e3a5f;border-radius:7px;padding:10px;margin-bottom:8px;">
             <div id="pd-add-checks" style="max-height:180px;overflow-y:auto;margin-bottom:8px;"></div>
             <div style="display:flex;gap:6px;">
@@ -5092,24 +5097,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
             </div>
           </div>
         </div>
-        <!-- Sporedne radnje u mreži 2×N (v1.7.6) umjesto 6 dugmadi preko cijele
-             širine jedno ispod drugog. Aktiviraj ostaje puna širina iznad. -->
-        <div class="pd-akcije">
-        <button class="btn b" id="pd-import-vlake-btn" onclick="impVlakaOpen(_pdProjektId)"><svg class="ic"><use href="#ic-uvezi"/></svg> Uvezi vlake (KML)</button>
-        <button class="btn" id="pd-zoom-odjel-btn" onclick="zoomNaOdjel()" style="width:100%;margin-bottom:6px;background:#0f2940;border:1px solid #1e3a5f;color:#60a5fa;font-size:13px;padding:8px;border-radius:8px;font-weight:600;"><svg class="ic"><use href="#ic-karta"/></svg> Zoom na odjel</button>
-        <button class="btn" id="pd-draw-vlaka-btn" onclick="startManualVlakaDraw()" style="width:100%;margin-bottom:6px;background:linear-gradient(135deg,#059669,#10b981);border:none;color:#fff;font-size:13px;padding:9px;border-radius:8px;font-weight:600;letter-spacing:0.3px;"><svg class="ic"><use href="#ic-crtaj"/></svg> Nacrtaj vlaku ručno</button>
-        <button class="btn" id="pd-studio-btn" onclick="vlakeStudioOpen()" title="Modal za crtanje svih vlaka i krakova odjela mišem (desktop) ili dodirom" style="width:100%;margin-bottom:6px;background:linear-gradient(135deg,#0369a1,#0ea5e9);border:none;color:#fff;font-size:13px;padding:9px;border-radius:8px;font-weight:600;letter-spacing:0.3px;"><svg class="ic"><use href="#ic-crtaj"/></svg> Nacrtaj vlake u odjelu</button>
-        <button class="btn" id="pd-vlake-btn" onclick="toggleProjektVlakeVisible(_pdProjektId)" style="width:100%;margin-bottom:6px;background:#0f1f2e;border:1px solid #1e3a5f;color:#94a3b8;font-size:12px;padding:7px;"><svg class="ic"><use href="#ic-sakrij"/></svg> Sakrij vlake</button>
-        <button class="btn" onclick="exportProjektKml()" style="width:100%;margin-bottom:6px;background:#0f3460;border:1px solid #1e3a5f;color:#60a5fa;font-size:12px;padding:7px;"><svg class="ic"><use href="#ic-uvezi"/></svg> Izvezi KML</button>
-        <button class="btn" id="pd-share-code-btn" onclick="shareProjektCode()" style="display:none;width:100%;font-size:12px;padding:7px;margin-bottom:6px;background:#0f172a;border:1px solid #38bdf8;color:#38bdf8;"><svg class="ic"><use href="#ic-kljuc"/></svg> Podijeli šifrom (teren)</button>
-        <button class="btn" id="pd-transfer-btn" onclick="transferProjektUI()" style="display:none;width:100%;font-size:12px;padding:7px;margin-bottom:6px;background:#0f172a;border:1px solid #f59e0b;color:#f59e0b;"><svg class="ic"><use href="#ic-zamijeni"/></svg> Predaj projekat</button>
-        </div>
-        <details class="workflow-danger" open><summary>Brisanje projekta</summary><p class="project-vl-note">Brisanje je trajna radnja. Prvo sačuvaj sigurnosnu kopiju.</p><button class="btn project-delete" id="pd-delete-btn" onclick="deleteProjektUI()" style="width:100%;font-size:12px;padding:7px;"><svg class="ic"><use href="#ic-obrisi"/></svg> Obriši projekat</button></details>
       </div>
-
-      <div class="sec proj-akt-only proj-pregled" id="proj-pregled" aria-label="Pregled aktivnog projekta"></div>
-      <nav class="workflow-nav proj-akt-only proj-akcije" aria-label="Radnje aktivnog projekta"><button type="button" class="pa-glavna" onclick="_projQuickRec()"><svg class="ic"><use href="#ic-pocni"/></svg> Snimi vlaku</button><button type="button" onclick="_projIzvjestaji()">Izvještaji</button><button type="button" onclick="DepartmentReport.open()">Izvještaj odjela</button></nav>
-      <section class="sec proj-akt-only project-vlake" id="project-routes"><div class="sec-t">Vlake <small id="project-vlake-count"></small></div><div class="pv-ctl"><select id="project-vlake-sort" aria-label="Sortiranje vlaka" onchange="_projektVlakeSortSet(this.value)"><option value="broj">Sortiraj: broj</option><option value="duz">Sortiraj: dužina ↓</option></select><label class="pv-chk"><input type="checkbox" id="project-vlake-sazmi" onchange="_projektVlakeSazmiSet(this.checked)"> Sažmi krakove</label></div><div id="project-vlake-list"></div><button id="project-vlake-more" class="btn" onclick="_projektVlakeMore()" hidden>Prikaži još</button></section>
 
       <details class="sec proj-akt-only workflow-group" id="project-reports"><summary><b>Statistika i izvještaji</b><small>Dužine, površine, nagibi i transportna distanca</small></summary>
       <!-- REKAP -->
@@ -5165,15 +5153,32 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 
       <!-- KML DIJELJENJE -->
       <details class="sec workflow-group" id="project-export">
-        <summary><b>Izvoz projekta</b><small>KML fajl i dijeljenje</small></summary>
+        <summary><b>Podijeli ili sačuvaj KML</b><small>Pošalji KML fajl, na mail ili sačuvaj</small></summary>
         <button class="btn g" style="margin-bottom:8px;" onclick="kmlPodijeli()"><svg class="ic"><use href="#ic-posalji"/></svg> POŠALJI FAJL (Viber/Mail/Bluetooth...)</button>
-        <button class="btn gr" style="margin-bottom:8px;" onclick="kmlNaMail()"><svg class="ic"><use href="#ic-mail"/></svg>️ Samo tekst na mail (bez fajla)</button>
+        <button class="btn gr" style="margin-bottom:8px;" onclick="kmlNaMail()"><svg class="ic"><use href="#ic-mail"/></svg> Samo tekst na mail (bez fajla)</button>
         <button class="btn gr" style="margin-bottom:8px;" onclick="kmlPreuzmi()"><svg class="ic"><use href="#ic-sacuvaj"/></svg> Sačuvaj na uređaj</button>
         <button class="btn gr" onclick="kmlKopiraj()"><svg class="ic"><use href="#ic-kopiraj"/></svg> Kopiraj KML tekst</button>
         <div id="kml-share-info" style="margin-top:8px;font-size:11px;color:#64748b;line-height:1.5;display:none;"></div>
       </details>
 
-
+      <div class="sec" id="proj-vise">
+        <div class="pr-gr">Izvještaji</div>
+          <button type="button" class="pr-red" id="pd-stats-btn" onclick="_pdToggleStats()"><svg class="ic"><use href="#ic-statistika"/></svg><span>Detaljna statistika</span></button>
+        <div id="pd-stats-sec" style="display:none;"></div>
+        <div class="pr-gr">Karta</div>
+          <button type="button" class="pr-red" id="pd-zoom-odjel-btn" onclick="zoomNaOdjel()"><svg class="ic"><use href="#ic-karta"/></svg><span>Zumiraj na odjel</span></button>
+          <button type="button" class="pr-red" id="pd-vlake-btn" onclick="toggleProjektVlakeVisible(_pdProjektId)"><svg class="ic"><use href="#ic-sakrij"/></svg><span>Sakrij vlake</span></button>
+          <button type="button" class="pr-red" id="pd-draw-vlaka-btn" onclick="startManualVlakaDraw()"><svg class="ic"><use href="#ic-crtaj"/></svg><span>Nacrtaj jednu vlaku nišanom</span></button>
+        <div class="pr-gr">Podaci</div>
+          <button type="button" class="pr-red" id="pd-uredi-btn" onclick="_projUredi()"><svg class="ic"><use href="#ic-postavke"/></svg><span>Uredi podatke odjela</span></button>
+          <button type="button" class="pr-red" id="pd-import-vlake-btn" onclick="impVlakaOpen(_pdProjektId)"><svg class="ic"><use href="#ic-uvezi"/></svg><span>Uvezi vlake (KML)</span></button>
+          <button type="button" class="pr-red" onclick="exportProjektKml()"><svg class="ic"><use href="#ic-sacuvaj"/></svg><span>Izvezi KML ovog odjela</span></button>
+          <button type="button" class="pr-red" id="pd-share-code-btn" onclick="shareProjektCode()" style="display:none;"><svg class="ic"><use href="#ic-kljuc"/></svg><span>Podijeli šifrom (teren)</span></button>
+        <div class="pr-gr">Projekat</div>
+          <button type="button" class="pr-red" id="pd-transfer-btn" onclick="transferProjektUI()" style="display:none;"><svg class="ic"><use href="#ic-zamijeni"/></svg><span>Predaj projekat kolegi</span></button>
+          <button type="button" class="pr-red" id="pd-deakt-btn" onclick="deaktivirajProjekt()"><svg class="ic"><use href="#ic-opozovi"/></svg><span>Deaktiviraj projekat</span></button>
+        <details class="workflow-danger"><summary>Brisanje projekta</summary><p class="project-vl-note">Brisanje je trajna radnja. Prvo sačuvaj sigurnosnu kopiju.</p><button class="btn project-delete" id="pd-delete-btn" onclick="deleteProjektUI()"><svg class="ic"><use href="#ic-obrisi"/></svg> Obriši projekat</button></details>
+      </div>
 
     </div><!-- /proj-panel -->
 
@@ -5933,7 +5938,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.1.9';
+const APP_VER = 'v6.2.0';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -6753,8 +6758,9 @@ function _loadLocalVlake() {
 </div></section>
 <h3 class="help-grp" data-uloge="projektant vodeci admin">Projekat, server i fajlovi</h3>
 <section class="help-sec" data-uloge="projektant vodeci admin"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Projekat: odjel, vlake, boje i strelice</button><div class="help-sec-body">
+<div class="help-row"><div class="help-txt"><b>Radni ekran odjela</b><span>Tab <b>Projekat</b> otvara odjel na kojem radiš: skica vlaka, brojevi, <b>Snimi vlaku</b> i žuta kutija kad nešto fali. Podtabovi su Vlake, Tim, Dnevnik i Više (izvoz, uvoz, izmjena podataka odjela). Drugi odjel: <b>Svi projekti → Radi ovdje</b>.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Provjeri aktivni projekat</b><span>Naziv GJ (gospodarske jedinice) i odjel trebaju odgovarati mjestu gdje radiš. Projekat vlaka i odjel u Doznaci imaju zasebne izbore.</span></div></div>
-<div class="help-row"><div class="help-txt"><b>Projekat koji je dodao kolega</b><span>Otvori projekat u tabu <b>Projekat</b> ili odjel u <b>Doznaci</b> i na dnu pritisni <b>Ukloni sa mog spiska</b>. Potreban je internet. Prvo završi snimanje i pošalji neposlane podatke. Uklanja se samo tvoje članstvo; vlake, pojasevi i podaci ostaju cijelom timu. Za povratak te vlasnik ponovo dodaje.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Projekat koji je dodao kolega</b><span>Otvori projekat u tabu <b>Projekat</b> ili odjel u <b>Doznaci</b> i na dnu (u Projektu: podtab <b>Više</b> → Uklanjanje iz mog spiska) pritisni <b>Ukloni sa mog spiska</b>. Potreban je internet. Prvo završi snimanje i pošalji neposlane podatke. Uklanja se samo tvoje članstvo; vlake, pojasevi i podaci ostaju cijelom timu. Za povratak te vlasnik ponovo dodaje.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Vlake aktivnog projekta</b><span>Zajednički spisak prikazuje tvoje i kolegine vlake po broju, s dužinom i projektantom. Dodirni stavku za pregled na karti.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Poligon odjela i teren</b><span>Poligon je zatvorena granica odjela. Nacrtaj najmanje tri tačke i sačuvaj. Uključi nagib preko 30% ili ekspoziciju za to područje.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Stil i boja vlaka</b><span>Otvori <b>Meni → Stil i boja vlaka</b>. Izaberi zajednički izgled za sve svoje projekte ili poseban odjel/projekat. Tu podesi boje glavne vlake i kraka, debljinu, crtice/tačke i obrub. Početni izgled je 2 px, crtice i obrub; strelice su 25 px s potezom 2 px. Veličinu simbola lagera i njegovog teksta podešavaj odvojeno. U sklopivom pregledu lagera izaberi <b>Pomjeri lager</b> i dodirni njegovo novo mjesto na karti. <b>Smjer izvlačenja DS</b> uređuje strelice na vlaci ili pored nje. Poseban projekat možeš vratiti na zajednički stil; postavke se pamte.</span></div></div>

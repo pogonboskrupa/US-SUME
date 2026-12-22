@@ -59,6 +59,8 @@ async def main():
    members=await page.locator('#pd-clanovi').inner_text();assert 'Adnan Mahmic' in members and 'Drugi Korisnik' in members and '22222222' not in members
    await page.evaluate("""()=>{_projekti[0].korisnik_id=sbUser.id;_projekti[0].clanovi.push({korisnik_id:'33333333-3333-4333-8333-333333333333'});kolegeMap['33333333-3333-4333-8333-333333333333']={ime:'Drugi Korisnik'};showProjektDetalji('P');}""")
    assert await page.locator('#pd-clanovi .clan-row').count()==3
+   assert not await page.locator('#pd-delete-btn').is_visible()
+   await page.locator('#pr-tab-vise').click();await page.locator('#proj-vise .workflow-danger>summary').click()
    assert await page.locator('#pd-delete-btn').is_visible()
    assert await page.locator('#pd-delete-btn').evaluate('(e)=>getComputedStyle(e).backgroundColor')=='rgb(185, 28, 28)'
    assert await page.evaluate("!document.querySelector('#proj-panel .project-polygon')&&document.querySelector('#menu-department-report')&&document.querySelector('#department-report')"), 'Teren je premješten u Meni → Izvještaj odjela'

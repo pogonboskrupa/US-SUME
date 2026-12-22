@@ -5792,3 +5792,12 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 - **Dodir karte 160–180 ms** (`_kmlHitTest`): projektovao je sve tačke svih linija. Sad se sloj/segment van okvira dodira preskače u stepenima (`_kmlOkvirDodira`, `_kmlVanOkvira`). Izmjereno CPU 4×, 1600 poligona + 80 puteva × 1500 tačaka: 124 → 6 ms, isti pogoci.
 - **166 linija u `departmentReport`** = 83 puta × 2: smjer vožnje je crtao cijeli fajl puteva šumarije. `SmjerVoznje.izrezi` ostavlja dijelove do 1,5 km od odjela, crtaju se u dvije linije. Traženje najbližeg puta ide samo po rubu kvadrata (put na 1–1,5 km: 3× brže, isti rezultat).
 - Broj DOM elemenata sam po sebi nije zastoj; izvještaj sad kaže koji paneli ih nose (`domPo`).
+
+### Projekat — jedan radni ekran odjela (v6.2.0)
+- Tab više nema listu + detalje: `#proj-panel` ima `data-v` (`rad` | `svi` | `novi`, `_projPrikaz`) i `data-t` (`vlake` | `tim` | `dnevnik` | `vise`, `_projTab`); šta se vidi odlučuje CSS (kraj `field-design.css`). `switchTab('projekat')` → `_projOtvori()` (aktivni odjel, inače lista). `showProjektDetalji(id)` = radni ekran, `showProjektiList(true)` = lista po izboru korisnika (bez `true` se vraća na aktivni kad podaci stignu).
+- **Prikazani projekat je `_projPid()`** (`_pdProjektId` ili aktivni). `_projektVlakeRows(pid)` i lista vlaka rade i za projekat koji nije aktivan (zumiranje je tada samo pregled). Novi kod u ovom tabu ne smije čitati `_aktivniProjektId` za prikaz.
+- **Skica** `_projSkicaSvg` je čista funkcija (SVG iz vlaka i granice, bez pločica). Granica (`_projGranica`): nacrtani poligon, pa `graniceOdjeli` — samo TAČAN naziv i poznata GJ (isti broj odjela postoji u svakoj GJ; `_findOdjelInList` nagađa pa se tu ne koristi).
+- `#proj-fali` pokazuje samo ono što se odmah rješava: vlake bez lagera (→ popis u Studiju), površina, čeka slanje.
+- **Izmjena podataka odjela** (`_projUredi`, samo vlasnik): lokalno odmah + stavka reda `update_projekt` (ručno slanje; bez potvrde sa servera ostaje u redu). Neposlan projekat mijenja sam `insert_projekt`. `_projektiVratiNeposlane` čuva neposlanu izmjenu od starije verzije sa servera. Bez migracije.
+- **Ispravljeno**: `server-panel.js` `model()` nije prenosio `lager` vlastitih vlaka, pa je spisak projekta tvrdio da lagera nema.
+- Test: `projekat-tab.py`, `projekat-radni-ekran.test.js`. Na telefonu nije gledano.
