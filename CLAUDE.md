@@ -5873,3 +5873,11 @@ Povod: snimci kolege sa terena (T4.1, T4.1.2, T5/T5.2) i zahtjev za provjeru sni
 - Podijeli/Kopiraj poziciju: visina ide kroz `_trnNv` (nadmorska), ranije GPS (~45 m više); dijeljenje kroz `AndroidShare.shareText` (WebView nema `navigator.share`). Površina u spisku je u ha, ranije je pisala dužina.
 - Test: `tests/browser/teren-629.py`. Na telefonu nije gledano.
 - **Uvoz velike karte**: prekinut uvoz na sporom disku (ili ugašen proces) je ostavljao kopiju od ~1,5 GB zauvijek — otkrio CI pad v6.2.8 (zato v6.2.8 nema APK). `_sqlNedovrsene` pamti putanje nepotvrđenih kopija, `_sqlNedovrseneCisti` ih briše pri pokretanju i svakih 5 s dok fajl nije otpušten. Briše samo sa tog spiska i nikad fajl koji koristi sačuvana karta.
+
+### Izmjeri — kompaktne kartice (v6.3.0)
+- Odobreno po slici: karta mora ostati vidljiva. Visine (test ih čuva): izbor ~80, mjerenje ~110, tačka ~160, spremanje ~165 px. Novi podatak ne smije dodati red; rijetko korišteno ide iza `⋯` (`#mqm-izgled`).
+- `_msrStat` puni dva podatka uz rezultat i traku strmine. Na dodir gumica i „Do križića" prate nišan (`_msrKrizic` na `move`); miš ima svoj tok (`_msrMis`).
+- **Nagib se više ne završava sam** poslije druge tačke (kartica se nikad ne bi vidjela); treći dodir premješta drugu tačku. X (`_msrIzlaz`) pita od 3 tačke.
+- Poslije Sačuvaj/Preskoči ide na Kartu. Bez aktivnog projekta GJ i odjel dolaze iz granica (`GraniceTrazi.mjesto`); `#mqm-mjesto` piše broj odjela PRVI jer se kraj odsijeca.
+- `#msr-quick-meta` se otvara samo kroz `_mqmPrikazi` (`body.mqm-on` krije karticu ispod). Tačka: brzi nazivi `_TACKA_BRZI`, tastatura se na telefonu ne otvara sama.
+- Test `tests/browser/izmjeri-630.py` oponaša dodir preko CDP-a — bez toga `@media (hover:hover)` krije „Dodaj" i „Crtaj". Na telefonu nije gledano.

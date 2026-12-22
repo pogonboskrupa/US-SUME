@@ -17,7 +17,7 @@ q = o._msrVeziNadji({ lat: 0.0001, lng: 0.005 });
 assert(q && q.vrsta === 'linija' && Math.abs(q.lat) < 1e-9 && Math.abs(q.lng - 0.005) < 1e-9, 'lijepi se na liniju');
 assert.strictEqual(o._msrVeziNadji({ lat: 0.01, lng: 0.005 }), null, 'daleko: bez vezivanja');
 assert.strictEqual(o._msrVeziOn(), false); o._msrVeziSet(true); assert.strictEqual(o._msrVeziOn(), true);
-assert(/function _msrAddPoint[\s\S]{0,120}_msrVeziOn\(\)/.test(src), '_msrAddPoint koristi Veži');
+assert(/function _msrAddPoint[\s\S]{0,320}_msrVeziOn\(\)/.test(src), '_msrAddPoint koristi Veži');
 
 const P = (lat, lng) => ({ lat, lng });
 const linija = [P(0,0), P(0,1), P(0,2), P(0,3), P(0,4)];

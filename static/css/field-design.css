@@ -848,8 +848,6 @@ html[data-field-theme=day] #rb-kraj {background:#b91c1c;color:#fff;border-color:
 html[data-field-theme=day] #rec-banner {background:#fff;color:#102033;border-color:#64748b;}
 html[data-field-theme=day] #rec-banner :is(.rec-info,#rec-nm,#rec-stats,#rec-slope) {color:#102033!important;}
 html[data-field-theme=day] #rec-banner [style*="color:#64748b"] {color:#334155!important;opacity:1!important;}
-html[data-field-theme=day] #msr-main-val {color:#102033;}
-html[data-field-theme=day] #btn-msr-add {background:#1e40af;color:#fff;}
 html[data-field-theme=day] #vlaka-popup button[style*="background:#92400e"] {background:#fef3c7!important;color:#713f12!important;}
 /* Pozadine starih inline kartica normalizuju se prije boja njihovog teksta. */
 html[data-field-theme=day] :is(#debug-panel,#offline-modal,#doz-qr-show-modal,#tem-table-modal,#imv-modal,#izv-modal,#profil-modal,#sqlmap-modal,#cachemgr-modal,#mapmgr-modal,#tragovi-panel,#trag-reg-modal,#mjtrg-panel,#text-dialog) :is([style*="background:#0f172a" i],[style*="background:#1e293b" i],[style*="background:#080f1e" i],[style*="background:#16213e" i]) {
@@ -906,7 +904,6 @@ html[data-field-theme=day] #doz-type-picker button[style] {background:#e2e8f0!im
 html[data-field-theme=day] :is(#share-foto-ok,#share-foto-box .btn.b) {background:#1e40af;color:#fff;}
 html[data-field-theme=day] #help-modal .help-icon[style] {color:#334155!important;}
 html[data-field-theme=day] #mjtrg-dropdown .mt-slope {--mt-accent:#713f12;}
-html[data-field-theme=day] #mjtrg-panel .msr-draw {color:#334155;}
 /* Ekran prijave zadržava tamnu zelenu marku, sa čitljivim pomoćnim tekstom. */
 html[data-field-theme=day] #auth-screen :is(#auth-divlabel,.auth-field-hint,.auth-or-txt,.auth-foot-lnk,a[style*="color:#64748b"]) {color:#d1e8d5;}
 html[data-field-theme=day] :is(.ttm-colsbtn b,.ttm-foot b,#ttm-cols-menu .ttm-col-item em) {color:#334155;}
@@ -1615,16 +1612,6 @@ html.render-lite #share-sheet .shr-status.on .shr-status-dot{animation:none}
 html[data-field-theme=day] .le-pop2 .le-actions button.le-danger{color:#b91c1c;border-color:#fca5a5}
 
 /* Izgled mjerenja u panelu za uređivanje (v4.4.7) */
-.mqm-izgled{margin:0 0 12px;border:1.5px solid #e2e8f0;border-radius:12px;padding:8px 12px;background:#f8fafc;color:#1e293b}
-.mqm-izgled>summary{cursor:pointer;font-size:13px;font-weight:700;min-height:32px;display:flex;align-items:center}
-.mqm-red{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:8px 0;font-size:12px;color:#475569}
-.mqm-red>span{min-width:92px}.mqm-red input[type=range]{flex:1;accent-color:#2563eb}
-.mqm-red select{flex:1;min-height:38px;border-radius:9px;border:1.5px solid #e2e8f0;background:#fff;color:#1e293b;padding:4px 8px}
-.mqm-boje{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end;flex:1}
-.mqm-boja{width:30px;height:30px;border-radius:50%;border:2px solid #cbd5e1;cursor:pointer;padding:0}
-.mqm-boja.on{border-color:#1d4ed8;box-shadow:0 0 0 2px #93c5fd}
-.mqm-boje input[type=color]{width:34px;height:30px;border:0;background:none;padding:0;cursor:pointer}
-#msr-quick-meta{max-height:72vh;max-height:72dvh;overflow-y:auto;-webkit-overflow-scrolling:touch}
 
 /* Primljeni podaci: broj nepregledanih na dugmetu Meni (v4.4.8) */
 #menu-btn{position:relative}
@@ -2047,27 +2034,6 @@ html[data-field-theme=day] .tk-vodi{background:#1d4ed8}
 html[data-field-theme=day] .tk-ik{background:#f1f5f9;color:#102033}
 html[data-field-theme=day] .tk-ik.tk-del{color:#b91c1c;background:#fee2e2;border-color:#b91c1c}
 
-html #tacka-modal{background:var(--field-card,#0f172a);color:var(--field-ink,#f1f5f9);border-top:2px solid var(--field-border,#475569);padding:14px 14px calc(18px + env(safe-area-inset-bottom,0px))}
-#tacka-modal .tkm-h{display:flex;align-items:center;gap:11px;margin-bottom:12px}
-#tacka-modal .tkm-ik{flex:0 0 auto;display:grid;place-items:center;width:38px;height:38px;border-radius:12px;background:rgba(251,191,36,.18);color:#fbbf24}.tkm-ik .ic{width:22px;height:22px}
-#tacka-modal .tkm-t{flex:1;min-width:0}#tacka-modal .tkm-t b{display:block;font-size:17px}#tacka-modal .tkm-t small{display:block;margin-top:1px;font-size:12px;color:var(--field-muted,#b0bfd2)}
-#tacka-modal .tkm-x{flex:0 0 auto;width:44px;height:44px;border-radius:12px;border:0;background:none;cursor:pointer;display:grid;place-items:center}
-#tacka-modal .tkm-l{margin:2px 0 6px;font-size:12px;font-weight:800;letter-spacing:.3px;color:var(--field-muted,#b0bfd2)}#tacka-modal .tkm-l i{font-style:normal;font-weight:600}
-html #tacka-nm-input{background:rgba(148,163,184,.12);color:var(--field-ink,#f1f5f9);border:1px solid var(--field-border,#475569);font-size:16px;min-height:46px;margin-bottom:12px}
-html #tacka-nm-input::placeholder{color:var(--field-muted,#b0bfd2);opacity:.75}
-html #tacka-nm-input:focus{border-color:#60a5fa;box-shadow:0 0 0 3px rgba(96,165,250,.25)}
-#tacka-modal .tacka-modal-btns{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
-#tacka-modal .tkm-k{flex:none;flex-direction:column;gap:2px;min-height:84px;padding:10px 4px;border-radius:13px;border:1px solid var(--field-border,#475569);background:rgba(148,163,184,.14);color:inherit;text-align:center}
-#tacka-modal .tkm-k .ic{width:24px;height:24px;margin-bottom:2px}#tacka-modal .tkm-k b{font-size:13px;font-weight:800}#tacka-modal .tkm-k small{font-size:11px;font-weight:600;color:var(--field-muted,#b0bfd2)}
-#tacka-modal #tacka-btn-confirm.tkm-ok{background:#15803d;border-color:#15803d;color:#fff}#tacka-modal #tacka-btn-confirm.tkm-ok small{color:#dcfce7}
-#tacka-modal #tacka-btn-confirm:disabled{opacity:.55;cursor:not-allowed}
-#tacka-modal .tkm-odustani{display:block;width:100%;min-height:46px;border-radius:12px;border:1px solid var(--field-border,#475569);background:none;color:inherit;font:inherit;font-weight:700;font-size:14px;cursor:pointer}
-html[data-field-theme=day] #tacka-modal .tkm-ik{background:#fef3c7;color:#92400e}
-html[data-field-theme=day] #tacka-modal .tkm-t small,html[data-field-theme=day] #tacka-modal .tkm-l,html[data-field-theme=day] #tacka-modal .tkm-k small{color:#334155}
-html[data-field-theme=day] #tacka-modal .tkm-k{background:#f1f5f9;color:#102033}
-html[data-field-theme=day] #tacka-modal #tacka-btn-confirm.tkm-ok{background:#166534;border-color:#166534;color:#fff}
-html[data-field-theme=day] #tacka-modal #tacka-btn-confirm.tkm-ok small{color:#dcfce7}
-html[data-field-theme=day] html #tacka-nm-input,html[data-field-theme=day] #tacka-nm-input{background:#fff;color:#102033}
 
 /* Popup vlake (v4.8.9): zaglavlje sa bojom vlake, pločice podataka, jedna istaknuta radnja za oznake. */
 html #vlaka-popup{padding:12px 14px 14px;min-width:240px;max-width:min(300px,calc(100vw - 16px));border-radius:14px;border:1px solid var(--field-border,#334155);background:var(--field-card,#102032);color:var(--field-ink,#eef4ff);box-shadow:0 10px 30px rgba(0,0,0,.45)}
@@ -2327,44 +2293,15 @@ body.msr-mis #btn-msr-add,
 body.msr-mis #msr-draw-row { display:none !important; }
 
 /* Izmjeri — panel (v5.2.5): boja po načinu, redovi samo za taj način, prečice uz miš, panel ispod gornje trake */
-#mjtrg-sec-msr[data-mode=dist]{--msr-ak:#4ade80}
-#mjtrg-sec-msr[data-mode=area]{--msr-ak:#a78bfa}
-#mjtrg-sec-msr[data-mode=nagib]{--msr-ak:#fb923c}
-#mjtrg-panel .msr-modes button.on{box-shadow:inset 0 -3px 0 var(--msr-ak,#4ade80),0 1px 3px rgba(0,0,0,.4)}
-#mjtrg-panel .msr-res-val{color:var(--msr-ak,#4ade80)}
-#mjtrg-sec-msr[data-mode=area] .msr-det-row:has([data-lbl=up]),
-#mjtrg-sec-msr[data-mode=area] .msr-det-row:has([data-lbl=down]){display:none}
-/* površina: vrijednost je već u glavnom rezultatu (ha) i sažetku (m²) — detalji se ne ponavljaju */
-#mjtrg-sec-msr[data-mode=area] #msr-total-box{display:none!important}
 .msr-keys{display:none;grid-template-columns:1fr 1fr;gap:5px 8px;margin:0 2px 8px;font-size:11.5px;color:#94a3b8}
 .msr-keys span{white-space:nowrap}
 .msr-keys kbd{font:700 11px/1 system-ui,sans-serif;background:#0b1220;border:1px solid #334155;border-bottom-width:2px;border-radius:5px;padding:2px 6px;color:#e2e8f0;margin-right:4px;display:inline-block;min-width:34px;text-align:center}
 @media (hover:hover) and (pointer:fine){.msr-keys{display:grid}}
-@media (min-width:581px){#mjtrg-panel{top:59px}}
 html[data-field-theme=day] .msr-keys{color:#475569}
 html[data-field-theme=day] .msr-keys kbd{background:#fff;border-color:#cbd5e1;color:#0f172a}
 @media (hover:hover) and (pointer:fine){
   #mjtrg-panel #btn-msr-add,#mjtrg-panel #msr-draw-row{display:none!important}
   body:not(.msr-mis) .msr-keys{display:none}
-}
-
-/* Izmjeri na mobitelu (v5.2.6): kompaktan panel — oko pola prijašnje visine */
-@media (max-width:580px){
-  #mjtrg-sec-msr.msr-hud{padding:6px 12px 8px!important;display:grid;grid-template-columns:auto 1fr;column-gap:10px;align-items:center}
-  #mjtrg-sec-msr .msr-modes{grid-column:1;padding:2px;min-width:112px}
-  #mjtrg-sec-msr .msr-modes button{padding:5px 6px;font-size:12px}
-  #mjtrg-sec-msr .msr-res{grid-column:2;margin:0;justify-content:flex-end;flex-direction:column;align-items:flex-end;gap:0}
-  #mjtrg-sec-msr .msr-res-val{font-size:22px}
-  #mjtrg-sec-msr .msr-res-sub{font-size:11px}
-  #mjtrg-sec-msr .msr-hint,#mjtrg-sec-msr .msr-keys{display:none!important}
-  #mjtrg-sec-msr .msr-btns{grid-column:1/-1;margin-top:6px}
-  #mjtrg-sec-msr .msr-b{min-height:38px;font-size:13px;border-radius:10px}
-  #mjtrg-sec-msr .msr-draw{grid-column:1;margin-top:6px;font-size:12px}
-  #mjtrg-sec-msr .msr-draw-x{display:none}
-  #mjtrg-sec-msr .msr-det{grid-column:2;margin-top:6px;padding:2px 10px}
-  #mjtrg-sec-msr .msr-det-row{flex-basis:auto;padding:1px 0;font-size:11.5px}
-  #mjtrg-sec-msr .msr-det-row[style*="display:none"]{display:none}
-  #mjtrg-sec-msr #msr-profil{grid-column:1/-1}
 }
 
 /* Moja lokacija (v5.2.7): prekidač prvi i najveći, ≡ otkriva donji red, Izmjeri nije u modalu dok je lokacija uključena */
@@ -3974,3 +3911,93 @@ html #granice-list .le-card-info>small{display:none}
 html #share-sheet .rs-x{width:44px;height:44px;border-radius:11px}
 /* Dugme referentne karte lijevo od kolone dugmadi (prekrivalo je dugme za gornje trake i podlogu) */
 html #reference-quick-controls{right:62px;max-width:calc(100% - 120px)}
+
+/* === Izmjeri: kompaktne kartice (v6.3.0) — dva reda, karta ostaje vidljiva. Boje samo preko --iz-* === */
+:root{--iz-dist:#34d399;--iz-area:#c084fc;--iz-nagib:#fb923c;--iz-tacka:#60a5fa;--iz-akc:#0f766e;--iz-akcr:#2dd4bf;--iz-ok:#166534;--iz-okr:#22c55e;--iz-on:#4ade80;--iz-onb:#14342a}
+html[data-field-theme=day]{--iz-dist:#047857;--iz-area:#7e22ce;--iz-nagib:#c2410c;--iz-tacka:#1d4ed8;--iz-akcr:#0f766e;--iz-okr:#166534;--iz-on:#166534;--iz-onb:#dcfce7}
+html #ab-izmjeri-menu .abp-tiles{grid-template-columns:repeat(5,1fr);gap:6px}
+html #ab-izmjeri-menu .abp-tile{--c:var(--field-muted);min-width:0;min-height:56px;padding:6px 1px;gap:3px;border-radius:11px;background:var(--field-bg)!important;border:1px solid var(--field-border)!important;color:var(--field-ink)!important;text-shadow:none!important}
+html #ab-izmjeri-menu .abp-tile .ic{width:24px;height:24px;margin:0;color:var(--c);filter:none!important}
+html #ab-izmjeri-menu .abp-tile span{font-size:12px;font-weight:700}
+#ab-izmjeri-menu .iz-dist{--c:var(--iz-dist)!important}#ab-izmjeri-menu .iz-area{--c:var(--iz-area)!important}#ab-izmjeri-menu .iz-nagib{--c:var(--iz-nagib)!important}#ab-izmjeri-menu .iz-tacka{--c:var(--iz-tacka)!important}
+html #ab-izmjeri-menu .iz-moja{border-style:dashed!important}
+
+html :is(#mjtrg-panel,#msr-quick-meta,#tacka-modal){position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));top:auto;width:auto;max-width:480px;margin:0 auto;box-sizing:border-box;border:1px solid var(--field-border);border-radius:15px;background:var(--field-card);color:var(--field-ink);box-shadow:0 8px 26px rgba(0,0,0,.4)}
+html #mjtrg-panel #mjtrg-sec-msr{padding:8px 9px 9px!important;background:none}
+body.mqm-on #mjtrg-panel{display:none!important}
+#mjtrg-sec-msr[data-mode=dist]{--msr-ak:var(--iz-dist)}#mjtrg-sec-msr[data-mode=area]{--msr-ak:var(--iz-area)}#mjtrg-sec-msr[data-mode=nagib]{--msr-ak:var(--iz-nagib)}
+.msr-gl{display:flex;align-items:center;gap:8px;min-height:40px}
+html #mjtrg-panel .msr-modes{flex:none;display:block;margin:0;padding:0;background:none;border:0}
+html #mjtrg-panel .msr-modes button.on{display:grid;place-items:center;width:36px;height:36px;min-height:0;padding:0;border-radius:11px;border:1px solid var(--field-border);background:var(--field-bg);color:var(--msr-ak);box-shadow:none}
+html #mjtrg-panel .msr-modes .ic{width:22px;height:22px;margin:0}
+#mjtrg-panel .msr-res{margin:0;display:block}
+#mjtrg-panel .msr-res-val{font-size:26px;letter-spacing:-.8px;color:var(--msr-ak)}
+#mjtrg-sec-msr:not(.ima) .msr-res,#mjtrg-sec-msr:not(.ima) .msr-st,#mjtrg-sec-msr.ima .msr-uputa{display:none}
+.msr-uputa{flex:1;min-width:0}
+html .msr-uputa .msr-hint{margin:0;font-size:13.500px;font-weight:600;line-height:1.3;color:var(--field-ink)}
+html .msr-uputa .msr-res-sub{text-align:left;font-size:12px;line-height:1.3;color:var(--field-muted)}
+.msr-st{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-end;font-size:12.500px;line-height:1.4;color:var(--field-muted);white-space:nowrap}
+.msr-st b{color:var(--field-ink);font-size:13.500px;font-variant-numeric:tabular-nums}
+.msr-x{flex:none;width:44px;height:44px;margin:-2px 0;padding:0;border-radius:11px;border:1px solid #f87171;background:transparent;color:#fca5a5;display:grid;place-items:center;cursor:pointer}
+.msr-x .ic{width:20px;height:20px;margin:0}
+html[data-field-theme=day] :is(.msr-x,#tacka-modal .tkm-x){border-color:#b91c1c;color:#b91c1c}
+#mjtrg-panel .msr-btns{display:flex;gap:6px;margin-top:7px}
+#mjtrg-panel [hidden]{display:none!important}
+#mjtrg-panel .msr-b{min-height:44px;min-width:0;padding:0 8px;border-radius:11px;gap:5px;font-size:14px;border:1px solid var(--field-border);background:transparent;color:var(--field-ink)}
+#mjtrg-panel .msr-b-ik{flex:0 0 44px;padding:0}#mjtrg-panel .msr-b:disabled{opacity:.4}
+#mjtrg-panel .msr-b-add{background:var(--iz-akc);border-color:var(--iz-akcr);color:#fff}
+#mjtrg-panel :is(.msr-b-go,.msr-b-go.on){background:var(--iz-ok);border-color:var(--iz-okr);color:#fff}
+#mjtrg-panel .msr-draw{flex:0 0 44px;height:44px;margin:0;gap:0}
+#mjtrg-panel .msr-draw span{width:44px;height:44px;box-sizing:border-box;display:grid;place-items:center;border-radius:11px;border:1px solid var(--field-border);color:var(--field-muted)}
+#mjtrg-panel .msr-draw .ic{width:21px;height:21px;margin:0}
+#mjtrg-panel .msr-draw input:checked+span{background:var(--iz-onb);border-color:var(--iz-okr);color:var(--iz-on)}
+#mjtrg-panel .msr-draw input:focus-visible+span{outline:2px solid #38bdf8;outline-offset:2px}
+.msr-skala{flex:1;min-width:0;align-self:center;text-align:center;font-size:12px;font-weight:600;line-height:1.2;color:var(--field-muted)}
+.msr-skala i{display:block;position:relative;height:9px;margin:0 4px 5px;border-radius:5px;background:linear-gradient(90deg,#22c55e 0 22.200%,#eab308 22.200% 44.400%,#f97316 44.400% 66.700%,#dc2626 66.700%)}
+.msr-skala u{position:absolute;top:-4px;width:5px;height:17px;margin-left:-2px;border-radius:3px;background:var(--field-ink);box-shadow:0 0 0 2px var(--field-card)}
+#mjtrg-panel .msr-keys{margin:7px 0 0}
+
+/* Spremanje */
+html #msr-quick-meta{z-index:8500;padding:8px 9px 9px;max-height:calc(100dvh - 90px);overflow-y:auto}
+.mqm-r{display:flex;align-items:center;gap:7px}.mqm-r+.mqm-r,.mqm-izgled+.mqm-r{margin-top:7px}
+#msr-quick-meta [hidden]{display:none!important}
+.mqm-ik{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:11px;border:1px solid var(--field-border);background:var(--field-bg);color:var(--iz-dist)}
+.mqm-ik .ic{width:22px;height:22px;margin:0}.mqm-ik[data-mode=area],.mqm-ik[data-mode=area]+#mqm-title{color:var(--iz-area)}.mqm-ik[data-mode=nagib],.mqm-ik[data-mode=nagib]+#mqm-title{color:var(--iz-nagib)}
+#mqm-title{flex:none;font-size:23px;letter-spacing:-.6px;font-weight:800;color:var(--iz-dist);white-space:nowrap;font-variant-numeric:tabular-nums}
+html #msr-quick-meta :is(input:not([type=range]):not([type=color]),select){flex:1;min-width:0;width:100%;height:44px;box-sizing:border-box;margin:0;padding:0 11px;border:1px solid var(--field-border);border-radius:11px;background:var(--field-bg);color:var(--field-ink);font:600 14.500px system-ui}
+#msr-quick-meta button{min-height:44px;border-radius:11px;border:1px solid var(--field-border);background:transparent;color:var(--field-ink);font:700 14.500px system-ui;cursor:pointer}
+#msr-quick-meta .ic{width:20px;height:20px;margin:0}
+#mqm-mjesto{flex:1;min-width:0;padding:0 11px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600!important}
+#mqm-mjesto.prazno{color:var(--field-muted)!important;border-style:dashed!important}
+#mqm-vise-btn{flex:0 0 44px;font-size:20px!important}#mqm-vise-btn[aria-expanded=true]{background:var(--field-bg)}
+#msr-quick-meta .mqm-ok{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;background:var(--iz-ok);border-color:var(--iz-okr);color:#fff}
+.mqm-pre{flex:0 0 104px}#mqm-delete-btn{flex:0 0 44px;color:#f87171!important;border-color:#f87171!important}
+html[data-field-theme=day] #mqm-delete-btn{color:#b91c1c!important;border-color:#b91c1c!important}
+.mqm-boje{display:flex;gap:6px;flex-wrap:wrap}
+html #msr-quick-meta .mqm-red select{flex:0 0 96px;width:96px;padding:0 6px}.mqm-kl{flex:1;min-width:0;font-size:12.500px}.mqm-kl input{width:100%}
+#mqm-boje{gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:3px}#mqm-boje>*{flex:none}#msr-quick-meta .mqm-boja{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;border:2px solid rgba(100,116,139,.6)}
+#msr-quick-meta .mqm-boja.on{border-color:var(--field-card);box-shadow:0 0 0 2px var(--field-ink)}
+.mqm-boje input[type=color]{width:40px;height:36px;padding:0;border:0;background:none;cursor:pointer}
+.mqm-izgled{margin-top:7px;padding-top:7px;border-top:1px solid var(--field-border)}
+.mqm-mj{display:grid;grid-template-columns:1.300fr 1fr;gap:7px}#mqm-gj-cust{grid-column:1/-1}
+.mqm-red{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px;color:var(--field-ink)}.mqm-red>span{flex:0 0 96px}.mqm-red input[type=range]{flex:1;min-width:0;height:30px;accent-color:#0d9488}
+
+/* Tačka */
+html #tacka-modal{padding:8px 9px 9px;transform:none}
+html #tacka-modal-bg{background:rgba(0,0,0,.12)}
+#tacka-modal .tkm-h{display:flex;align-items:center;gap:8px}
+#tacka-modal .tkm-ik{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:11px;border:1px solid var(--field-border);background:var(--field-bg);color:var(--iz-tacka)}
+#tacka-modal .ic{width:20px;height:20px;margin:0;flex:none}
+html #tacka-modal #tacka-nm-input{flex:1;min-width:0;width:auto;height:44px;min-height:0;box-sizing:border-box;margin:0;padding:0 11px;border:1px solid var(--field-border);border-radius:11px;background:var(--field-bg);color:var(--field-ink);font:600 15px system-ui}
+#tacka-modal #tacka-nm-input::placeholder{color:var(--field-muted);opacity:1;font-weight:500}
+#tacka-modal .tkm-x{flex:none;width:44px;height:44px;padding:0;border-radius:11px;border:1px solid #f87171;background:none;display:grid;place-items:center;cursor:pointer}
+.tkm-brzi{display:flex;gap:6px;margin:7px -9px 0 0;padding-right:9px;overflow-x:auto;scrollbar-width:none}.tkm-brzi::-webkit-scrollbar{display:none}
+.tkm-brzi button{flex:none;min-height:40px;padding:0 12px;border-radius:20px;border:1px solid var(--field-border);background:transparent;color:var(--field-ink);font:600 13px system-ui;cursor:pointer}
+.tkm-brzi button.on{background:var(--iz-akc);border-color:var(--iz-akcr);color:#fff}
+#tacka-modal .tacka-modal-btns{display:grid;grid-template-columns:1.350fr 1fr 1fr;gap:6px;margin:7px 0 0}
+#tacka-modal .tkm-k{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:44px;padding:0 4px;border-radius:11px;border:1px solid var(--field-border);background:transparent;color:var(--field-ink);cursor:pointer}
+#tacka-modal .tkm-k b{font-size:14px}#tacka-modal .tkm-k small{font-size:12.500px;font-weight:600;white-space:nowrap}
+#tacka-modal #tacka-btn-confirm.tkm-ok{background:var(--iz-ok);border-color:var(--iz-okr);color:#fff}
+#tacka-modal #tacka-btn-confirm:disabled{opacity:.55}
+@media(max-width:350px){#mjtrg-panel .msr-res-val{font-size:22px}#mjtrg-panel .msr-b:not(.msr-b-ik){padding:0 4px;font-size:13px}#mjtrg-panel .msr-btns,.msr-gl{gap:5px}#mqm-title{font-size:19px}.msr-st{font-size:11.500px}.msr-st b{font-size:12.500px}}
+@media(max-width:350px){html #ab-izmjeri-menu .abp-tile span{font-size:11px;letter-spacing:-.2px}}

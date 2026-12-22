@@ -46,12 +46,16 @@
   function ha(l) {
     try { return typeof turf !== 'undefined' ? turf.area(l.toGeoJSON()) / 10000 : NaN; } catch (e) { return NaN; }
   }
-  function label(c) {
+  function dijelovi(c) {
     const a = attrs(c.l), pick = re => (a.find(([k]) => re.test(k)) || [])[1];
     const gj = pick(/^(gj|gospodarsk|gazdinsk.*jedin|g\.?j\.?)$/i), od = pick(/^odjel/i), os = pick(/^odsjek/i);
-    const parts = [gj, od ? 'odjel ' + String(od).replace(/\.0+$/, '') + (os || '') : ''].filter(Boolean);
-    return parts.join(' · ');
+    return { gj: gj || '', odjel: od ? String(od).replace(/\.0+$/, '') + (os || '') : '' };
   }
+  function label(c) {
+    const d = dijelovi(c);
+    return [d.gj, d.odjel ? 'odjel ' + d.odjel : ''].filter(Boolean).join(' · ');
+  }
+  function mjesto(la, lo) { const c = na(la, lo, true); return c ? dijelovi(c) : null; }
   function render() {
     const el = document.getElementById('granice-trazi-rez');
     if (!el) return;
@@ -114,5 +118,5 @@
     }
     return naj;
   }
-  root.GraniceTrazi = { search, na, render, open, clear, score, label };
+  root.GraniceTrazi = { search, na, mjesto, render, open, clear, score, label };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -45,7 +45,7 @@ html #map .tem-leg,html #dem-legend{bottom:16px;max-height:calc(100% - 220px)}
 /* Meni uz navigaciju, Pošta kao desna ladica, Izmjeri kao kartica */
 html body #menu-dropdown{left:calc(var(--rail) + 8px)!important;top:10px!important;width:440px!important;max-width:none!important;max-height:calc(100vh - 20px)!important}
 html body #primljeni-panel{left:auto;width:540px;max-width:60vw;border-left:1px solid var(--field-border,#1e3a5f);box-shadow:-18px 0 50px rgba(0,0,0,.45)}
-html body #mjtrg-panel{left:calc(var(--rail) + 66px);top:10px;bottom:auto;width:320px;max-height:calc(100vh - 110px)!important;border:1px solid var(--field-border,#1e3a5f);border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.4)}
+html body #mjtrg-panel{left:calc(var(--rail) + 66px);right:auto;margin:0;top:10px;bottom:auto;width:360px;max-height:calc(100vh - 110px)!important;border:1px solid var(--field-border,#1e3a5f);border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.4)}
 
 html body #vsd-panel{left:calc(var(--rail) + 66px);top:10px;right:auto}
 html body #proj-panel>#project-routes{position:sticky;top:0;align-self:start}

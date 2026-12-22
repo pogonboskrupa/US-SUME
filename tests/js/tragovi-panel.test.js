@@ -57,7 +57,7 @@ function makeEnv(st) {
     document: { getElementById: id => els[id] || null },
     _tragRegistry: st.trg || [], _msrRegistry: st.msr || [],
     _tragoviGrpBy: 'date', _tragOn: !!st.tragOn,
-    _msrPts: st.msrPts || [], _msrMode: st.msrMode || 'dist',
+    _msrPts: st.msrPts || [], _mqmId: null, _msrStat() {}, _msrMode: st.msrMode || 'dist',
     fmtDateShort: d => String(d).slice(0, 10),
     _tragCalcLen: pts => pts.length * 100, _tragFmtLen: m => (m / 1000).toFixed(2) + ' km',
     fmtHa: h => h.toFixed(2) + ' ha', _msrFmt: m => Math.round(m) + ' m',

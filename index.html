@@ -4538,12 +4538,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 .msr-b:active:not(:disabled) { transform: scale(0.97); }
 .msr-draw { position: relative; display: flex; align-items: center; gap: 10px; margin-top: 8px; font-size: 12.5px; color: #cbd5e1; cursor: pointer; }
 .msr-draw input { position: absolute; opacity: 0; width: 0; height: 0; }
-.msr-draw-sw { width: 38px; height: 22px; border-radius: 11px; background: #334155; position: relative; flex-shrink: 0; transition: background 0.15s; }
-.msr-draw-sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 16px; height: 16px; border-radius: 50%; background: #fff; transition: transform 0.15s; }
-.msr-draw input:checked + .msr-draw-sw { background: #22c55e; }
-.msr-draw input:checked + .msr-draw-sw::after { transform: translateX(16px); }
-.msr-draw input:focus-visible + .msr-draw-sw { outline: 2px solid #38bdf8; outline-offset: 2px; }
-.msr-det { margin-top: 8px; background: #0b1220; border: 1px solid #1e293b; border-radius: 10px; padding: 5px 12px;
+.msr-draw input:checked + .msr-draw input:checked + .msr-draw input:focus-visible + .msr-det { margin-top: 8px; background: #0b1220; border: 1px solid #1e293b; border-radius: 10px; padding: 5px 12px;
   display: flex; flex-wrap: wrap; column-gap: 18px; }
 /* Redovi jedan pored drugog (uspon | silaz) umjesto jedan ispod drugog — panel
    je niži za red, a na ekranu je i dalje par riječi po koloni. */
@@ -4623,6 +4618,12 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 <symbol id="ic-sunce" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><line x1="12" y1="2.5" x2="12" y2="4.8"/><line x1="12" y1="19.2" x2="12" y2="21.5"/><line x1="2.5" y1="12" x2="4.8" y2="12"/><line x1="19.2" y1="12" x2="21.5" y2="12"/><line x1="5.3" y1="5.3" x2="6.9" y2="6.9"/><line x1="17.1" y1="17.1" x2="18.7" y2="18.7"/><line x1="5.3" y1="18.7" x2="6.9" y2="17.1"/><line x1="17.1" y1="6.9" x2="18.7" y2="5.3"/></symbol>
 <symbol id="ic-stablo" viewBox="0 0 24 24"><polygon points="12,2.5 17,9.5 14.6,9.5 19,15.5 13.2,15.5 13.2,21.5 10.8,21.5 10.8,15.5 5,15.5 9.4,9.5 7,9.5"/></symbol><symbol id="ic-kompas" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><polygon points="15.6,8.4 13.2,13.2 8.4,15.6 10.8,10.8"/></symbol>
 <symbol id="ic-trag" viewBox="0 0 24 24"><path d="M3.5 20c1.6-4.4 4.6-6.8 8.2-7.4" stroke-dasharray="3 2.6"/><circle cx="3.5" cy="20" r="2.1" fill="currentColor" stroke="none"/><path d="M17.4 12.2s3.6-3.4 3.6-6a3.6 3.6 0 1 0-7.2 0c0 2.6 3.6 6 3.6 6z"/><circle cx="17.4" cy="6.1" r="1.35"/></symbol>
+<symbol id="ic-duzina" viewBox="0 0 24 24"><path d="M4 12h16M4 8v8M20 8v8M9.300 10v4M14.700 10v4"/></symbol>
+<symbol id="ic-povrsina" viewBox="0 0 24 24"><path d="M5 7l11-3 4 12-13 4z"/><circle cx="5" cy="7" r="1.200"/><circle cx="16" cy="4" r="1.200"/><circle cx="20" cy="16" r="1.200"/><circle cx="7" cy="20" r="1.200"/></symbol>
+<symbol id="ic-nagib" viewBox="0 0 24 24"><path d="M3 19h18V6z"/></symbol>
+<symbol id="ic-vezi" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1"/><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></symbol>
+<symbol id="ic-potez" viewBox="0 0 24 24"><path d="M4 20c4-8 7 0 10-7s4-7 6-9"/></symbol>
+<symbol id="ic-lista" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.010M4 12h.010M4 18h.010"/></symbol>
 <symbol id="ic-crtaj" viewBox="0 0 24 24"><path d="M4 20l1.2-4.4L16.1 4.7a2.3 2.3 0 0 1 3.2 3.2L8.4 18.8z"/><line x1="14.6" y1="6.2" x2="17.8" y2="9.4"/></symbol>
 <symbol id="ic-rucno" viewBox="0 0 24 24"><path d="M8.5 11.5V5.4a1.7 1.7 0 0 1 3.4 0v5.3"/><path d="M11.9 10.7V4.4a1.7 1.7 0 0 1 3.4 0v6.3"/><path d="M15.3 11.2V6.6a1.7 1.7 0 0 1 3.4 0v7.8c0 4-2.7 6.6-6.4 6.6-2.4 0-4-.9-5.4-2.9L4.6 14a1.6 1.6 0 0 1 2.6-1.9l1.3 1.8"/></symbol>
 <symbol id="ic-dodir" viewBox="0 0 24 24"><path d="M9.5 11.2V5.6a1.9 1.9 0 0 1 3.8 0v8.6"/><path d="M13.3 11.4a1.8 1.8 0 0 1 3.6 0v1"/><path d="M16.9 12.6a1.8 1.8 0 0 1 3.5 0v3.1c0 3.4-2.4 6.1-6 6.1-2.3 0-3.9-.9-5.2-2.8l-3.1-4.4a1.7 1.7 0 0 1 2.7-2l1.7 2.2"/></symbol>
@@ -5928,7 +5929,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.2.9';
+const APP_VER = 'v6.3.0';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -6834,7 +6835,7 @@ function _loadLocalVlake() {
 <li data-n="4.">Za slanje otvori trag (kartica ili dodir na liniju) pa <b>Pošalji</b> kolegi ili <b>Podijeli</b>. Ako trag ima slika, izaberi <b>Sa slikama</b> (.kmz) ili <b>Samo trag</b> (.kml).</li>
 </ol><div class="help-diagram"><b>Pauza i Završi nisu isto</b><p>Pauza samo privremeno prekida bilježenje tačaka. Završi zatvara trag. Ako Android ugasi aplikaciju usred snimanja, pri sljedećem otvaranju nudi se oporavak traga.</p></div>
 </div></section>
-<section class="help-sec" data-uloge="teren"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Tačke, mjerenja i fotografije</button><div class="help-sec-body"><div class="help-row"><div class="help-txt"><b>Tačka</b><span>Pritisni <b>Tačka</b>, upiši naziv (nije obavezan) i izaberi: <b>Moja pozicija</b>, <b>Centar karte</b> ili <b>Dodirni kartu</b>. Dodir na tačku otvara karticu s udaljenošću, smjerom i nadmorskom visinom, a tu su <b>Vodi me</b>, <b>Preimenuj</b> i <b>Obriši</b>. Brisanje traži potvrdu.</span></div></div>
+<section class="help-sec" data-uloge="teren"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Tačke, mjerenja i fotografije</button><div class="help-sec-body"><div class="help-row"><div class="help-txt"><b>Tačka</b><span>Pritisni <b>Tačka</b>, upiši naziv (nije obavezan) i izaberi: <b>Ovdje</b>, <b>Centar</b> ili <b>Dodir</b>. Dodir na tačku otvara karticu s udaljenošću, smjerom i nadmorskom visinom, a tu su <b>Vodi me</b>, <b>Preimenuj</b> i <b>Obriši</b>. Brisanje traži potvrdu.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Izmjeri</b><span><b>Izmjeri</b> nudi udaljenost, površinu i nagib. Tačke postavljaš dodirom ili nišanom u centru karte. Površina se piše u <b>hektarima</b>, a dužina i nagib uz liniju. Kvačica <b>Veži</b> lijepi tačke na liniju učitanog KML-a, pa ih ne moraš ciljati prstom.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Sačuvano mjerenje</b><span>Dodir na mjerenje na karti otvara karticu s opcijama za uređivanje, brisanje i <b>Profil terena</b> (kod mjerenja dužine i nagiba).</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Slika</b><span>Pritisni <b>Slika</b> i uslikaj. Odmah iskoči prozor za opis: izaberi brze izbore (npr. <b>Visok panj</b>, <b>Loš šumski red</b>, <b>Bespravna sječa</b>) i/ili ukucaj svoj tekst, pa upiši <b>Odjel</b> i <b>Gosp. jedinicu</b>. Dugme <b>Sačuvaj i pošalji kolegi</b> odmah šalje sliku s opisom.</span></div></div>
@@ -7461,67 +7462,38 @@ function _loadLocalVlake() {
     <div id="mjtrg-panel">
       <!-- IZMJERA -->
       <div id="mjtrg-sec-msr" class="sec msr-hud" data-mode="dist" style="border-bottom:none;">
-        <!-- Način mjerenja — ranije se birao SAMO iz menija Izmjeri i nigdje se
-             nije vidjelo šta se trenutno mjeri. -->
-        <div class="msr-modes" role="tablist">
-          <button id="msrm-dist" onclick="_msrSetMode('dist')"><svg class="ic"><use href="#ic-uglomjer"/></svg> Distanca</button>
-          <button id="msrm-area" onclick="_msrSetMode('area')"><svg class="ic"><use href="#ic-kvadrat"/></svg> Površina</button>
-          <button id="msrm-nagib" onclick="_msrSetMode('nagib')"><svg class="ic"><use href="#ic-visina"/></svg> Nagib</button>
+        <!-- Red 1: vrsta, rezultat, dva podatka, izlaz. Dok rezultata nema, na mjestu podataka stoji uputa. -->
+        <div class="msr-gl">
+          <!-- Vrsta se bira u meniju Izmjeri; ovdje je samo oznaka (v4.5.5) -->
+          <div class="msr-modes">
+            <button id="msrm-dist" tabindex="-1" aria-label="Mjeriš dužinu"><svg class="ic" aria-hidden="true"><use href="#ic-duzina"/></svg></button>
+            <button id="msrm-area" tabindex="-1" aria-label="Mjeriš površinu"><svg class="ic" aria-hidden="true"><use href="#ic-povrsina"/></svg></button>
+            <button id="msrm-nagib" tabindex="-1" aria-label="Mjeriš nagib"><svg class="ic" aria-hidden="true"><use href="#ic-nagib"/></svg></button>
+          </div>
+          <div class="msr-res"><div class="msr-res-val prazno" id="msr-main-val" aria-live="polite">—</div></div>
+          <div class="msr-uputa"><div class="msr-hint" id="msr-hint">Tapni kartu ili pritisni Dodaj.</div><div class="msr-res-sub" id="msr-main-sub">0 tačaka</div></div>
+          <div class="msr-st" id="msr-st"></div>
+          <button type="button" class="msr-x" onclick="_msrIzlaz()" aria-label="Zatvori mjerenje"><svg class="ic" aria-hidden="true"><use href="#ic-zatvori"/></svg></button>
         </div>
-
-        <!-- Glavni rezultat uživo: vidi se od prve tačke, bez skrolanja panela -->
-        <div class="msr-res">
-          <div class="msr-res-val" id="msr-main-val">—</div>
-          <div class="msr-res-sub" id="msr-main-sub">0 tačaka</div>
-        </div>
-        <div class="msr-hint" id="msr-hint">Pritisni Počni, pa dodaj tačke na karti.</div>
         <!-- Prečice (samo uz miš — vidi .msr-keys u CSS-u) -->
         <div class="msr-keys" id="msr-keys" aria-label="Prečice"><span><kbd>klik</kbd> dodaj</span><span><kbd>Enter</kbd> završi</span><span><kbd>⌫</kbd> poništi</span><span><kbd>Esc</kbd> prekid</span></div>
 
+        <!-- Red 2: radnje -->
         <div class="msr-btns">
-          <button id="btn-msr-add" class="msr-b msr-b-add" onclick="msrAddCenter()" title="Dodaj tačku u centru karte (nišan)">
-            <svg class="ic"><use href="#ic-meta"/></svg> Dodaj tačku
-          </button>
-          <!-- Poništi zadnju tačku (v1.4.4) — dosad je jedini način ispravke
-               bio desni klik TAČNO na postojeći marker, nezgodno na mobilnom. -->
-          <button id="btn-msr-undo" class="msr-b" onclick="msrUndo()" title="Poništi zadnju tačku" aria-label="Poništi zadnju tačku" style="display:none;">
-            <svg class="ic"><use href="#ic-vrati"/></svg>
-          </button>
-          <button id="btn-msr-start" class="msr-b msr-b-go" onclick="msrToggle()">
-            <svg class="ic"><use href="#ic-pocni"/></svg> Počni
-          </button>
-        </div>
-
-        <!-- Crtaj (dodaj tačke automatski dok se mapa pomjera — kao kod crtanja vlake) -->
-        <label id="msr-draw-row" class="msr-draw">
-          <input type="checkbox" id="msr-draw-chk" onchange="_msrToggleDraw(this.checked)">
-          <span class="msr-draw-sw"></span>
-          <span>Crtaj<span class="msr-draw-x"> — tačke se dodaju same dok pomjeraš kartu</span></span>
-        </label>
-
-        <label id="msr-vezi-row" class="msr-draw">
-          <input type="checkbox" id="msr-vezi-chk" onchange="_msrVeziSet(this.checked)">
-          <span class="msr-draw-sw"></span>
-          <span>Veži<span class="msr-draw-x"> — tačka se lijepi na tjeme ili liniju KML sloja (kao u QGIS-u)</span></span>
-        </label>
-
-        <!-- Detalji (vidljivi od 2 tačke) -->
-        <div id="msr-total-box" style="display:none;" class="msr-det">
-          <div class="msr-det-row" style="display:none;">
-            <span>Ukupno</span><b id="msr-total-dist">0 m</b>
-          </div>
-          <div class="msr-det-row">
-            <span data-lbl="up">⬆ Uspon</span><b id="msr-total-up" class="up">0 m</b>
-          </div>
-          <div class="msr-det-row">
-            <span data-lbl="down">⬇ Silaz</span><b id="msr-total-down" class="dn">0 m</b>
-          </div>
-          <div id="msr-area-row" style="display:none;" class="msr-det-row">
-            <span>Površina</span><b><span id="msr-area-m2">—</span> m² · <span id="msr-area-ha">—</span> ha</b>
-          </div>
+          <button id="btn-msr-undo" class="msr-b msr-b-ik" onclick="msrUndo()" title="Poništi zadnju tačku" aria-label="Poništi zadnju tačku" disabled><svg class="ic" aria-hidden="true"><use href="#ic-vrati"/></svg></button>
+          <button id="btn-msr-add" class="msr-b msr-b-add" onclick="msrAddCenter()" title="Dodaj tačku u centru karte (nišan)"><svg class="ic" aria-hidden="true"><use href="#ic-dodaj"/></svg> Dodaj</button>
+          <div id="msr-skala" class="msr-skala" hidden><i><u id="msr-skala-m"></u></i><span id="msr-skala-t"></span></div>
+          <button id="btn-msr-start" class="msr-b msr-b-go" onclick="msrToggle()"><svg class="ic" aria-hidden="true"><use href="#ic-pocni"/></svg> Počni</button>
+          <label id="msr-draw-row" class="msr-draw" title="Crtaj: tačke se dodaju same dok pomjeraš kartu">
+            <input type="checkbox" id="msr-draw-chk" aria-label="Crtaj: tačke se dodaju same dok pomjeraš kartu" onchange="_msrToggleDraw(this.checked);showToast(this.checked?'Crtaj uključen — pomjeraj kartu, tačke se dodaju same':'Crtaj isključen')">
+            <span><svg class="ic" aria-hidden="true"><use href="#ic-potez"/></svg></span>
+          </label>
+          <label id="msr-vezi-row" class="msr-draw" title="Veži: tačka se lijepi na liniju ili ugao KML sloja">
+            <input type="checkbox" id="msr-vezi-chk" aria-label="Veži: tačka se lijepi na liniju ili ugao KML sloja" onchange="_msrVeziSet(this.checked);showToast(this.checked?'Veži uključen — tačka se lijepi na liniju KML sloja':'Veži isključen')">
+            <span><svg class="ic" aria-hidden="true"><use href="#ic-vezi"/></svg></span>
+          </label>
         </div>
         <div id="msr-profil" class="msr-pf" style="display:none;"></div>
-
       </div>
 
       <!-- TRAGOVI + MJERENJA -->
@@ -7820,45 +7792,30 @@ function _loadLocalVlake() {
   </div>
 </div>
 
-<!-- === Quick meta prompt — po završetku mjerenja === -->
-<div id="msr-quick-meta" style="display:none;position:fixed;left:0;right:0;bottom:0;z-index:8500;
-  background:#fff;border-top:3px solid #2563eb;border-radius:20px 20px 0 0;
-  padding:16px 16px;padding-bottom:max(env(safe-area-inset-bottom,0px),16px);
-  box-shadow:0 -8px 40px rgba(0,0,0,0.18),0 -2px 8px rgba(0,0,0,0.06);">
-  <div style="width:32px;height:4px;background:#d1d5db;border-radius:2px;margin:0 auto 14px;"></div>
-  <div style="font-size:14px;font-weight:700;color:#1e293b;margin-bottom:12px;display:flex;align-items:center;gap:8px;" id="mqm-title">
-    📏 Mjerenje završeno — spremi opis
+<!-- === Spremanje i uređivanje mjerenja (v6.3.0): tri reda, ostalo iza ⋯ === -->
+<div id="msr-quick-meta" role="dialog" aria-label="Sačuvaj mjerenje" style="display:none;">
+  <div class="mqm-r">
+    <span class="mqm-ik" id="mqm-ik"></span><b id="mqm-title">—</b>
+    <input id="mqm-name" maxlength="80" aria-label="Naziv mjerenja" placeholder="Naziv mjerenja" autocomplete="off">
   </div>
-  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px;">
-    <div style="flex:2;min-width:140px;">
-      <div style="font-size:10px;color:#6b7280;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.8px;font-weight:600;">Naziv</div>
-      <input id="mqm-name" style="width:100%;background:#f8fafc;border:1.5px solid #e2e8f0;color:#1e293b;border-radius:10px;padding:9px 11px;font-size:13px;box-sizing:border-box;outline:none;transition:border-color 0.15s;" onfocus="this.style.borderColor='#2563eb'" onblur="this.style.borderColor='#e2e8f0'" placeholder="Naziv mjerenja">
-    </div>
-    <div style="flex:1;min-width:130px;">
-      <div style="font-size:10px;color:#6b7280;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.8px;font-weight:600;">GJ</div>
-      <select id="mqm-gj-sel" onchange="_gjSelChange('mqm')"
-        style="width:100%;background:#f8fafc;border:1.5px solid #e2e8f0;color:#1e293b;border-radius:10px;padding:9px 11px;font-size:13px;-webkit-appearance:none;"></select>
-      <input id="mqm-gj-cust" style="display:none;width:100%;margin-top:6px;background:#f8fafc;border:1.5px solid #e2e8f0;color:#1e293b;border-radius:10px;padding:9px 11px;font-size:13px;box-sizing:border-box;outline:none;" placeholder="Unesi naziv GJ">
-    </div>
-    <div style="flex:1;min-width:90px;">
-      <div style="font-size:10px;color:#6b7280;margin-bottom:4px;text-transform:uppercase;letter-spacing:0.8px;font-weight:600;">Odjel</div>
-      <input id="mqm-odjel" style="width:100%;background:#f8fafc;border:1.5px solid #e2e8f0;color:#1e293b;border-radius:10px;padding:9px 11px;font-size:13px;box-sizing:border-box;outline:none;transition:border-color 0.15s;" onfocus="this.style.borderColor='#2563eb'" onblur="this.style.borderColor='#e2e8f0'" placeholder="npr. 14a">
-    </div>
+  <div class="mqm-r">
+    <button type="button" id="mqm-mjesto" onclick="_mqmVise()"></button>
+    <span id="mqm-brze" class="mqm-boje"></span>
+    <button type="button" id="mqm-vise-btn" onclick="_mqmVise()" aria-label="Odjel, boje i linija" aria-expanded="false">⋯</button>
   </div>
-  <details id="mqm-izgled" class="mqm-izgled" open><summary>🎨 Izgled na karti</summary>
-    <div class="mqm-red"><span>Boja</span><div id="mqm-boje" class="mqm-boje"></div></div>
-    <div class="mqm-red"><span>Debljina <b id="mqm-deb-v">4</b> px</span><input type="range" id="mqm-deb" min="1" max="12" step="1" value="4" oninput="_mqmStil('weight',+this.value)"></div>
-    <div class="mqm-red"><span>Linija</span><select id="mqm-dash" onchange="_mqmStil('dash',this.value)"><option value="">Puna</option><option value="10 6">Crtice</option><option value="2 7">Tačke</option></select></div>
-    <div class="mqm-red" id="mqm-fill-red"><span>Ispuna <b id="mqm-fill-v">18</b>%</span><input type="range" id="mqm-fill" min="0" max="100" step="5" value="18" oninput="_mqmStil('fillOpacity',this.value/100)"></div>
-  </details>
-  <div style="display:flex;gap:10px;">
-    <button id="mqm-delete-btn" onclick="_mqmDelete()" style="display:none;flex:0 0 auto;background:#fef2f2;color:#dc2626;border:1.5px solid #fecaca;border-radius:12px;padding:12px 14px;font-size:14px;cursor:pointer;"><svg class="ic"><use href="#ic-obrisi"/></svg></button>
-    <button onclick="_mqmSave()"
-      style="flex:1;background:linear-gradient(135deg,#1d4ed8,#3b82f6);color:#fff;border:none;border-radius:12px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(37,99,235,0.3);transition:filter 0.15s,transform 0.1s;"
-      onmousedown="this.style.transform='scale(0.98)'" onmouseup="this.style.transform=''"><svg class="ic"><use href="#ic-potvrdi"/></svg> Spremi</button>
-    <button onclick="_mqmClose()"
-      style="flex:0 0 auto;background:#f1f5f9;color:#64748b;border:1.5px solid #e2e8f0;border-radius:12px;padding:12px 20px;font-size:14px;cursor:pointer;transition:background 0.15s;"
-      onmousedown="this.style.background='#e2e8f0'" onmouseup="this.style.background='#f1f5f9'">Preskoči</button>
+  <div id="mqm-izgled" class="mqm-izgled" hidden>
+    <div class="mqm-mj"><select id="mqm-gj-sel" aria-label="Gospodarska jedinica" onchange="_gjSelChange('mqm');_mqmMjesto()"></select>
+      <input id="mqm-odjel" aria-label="Odjel" placeholder="Odjel, npr. 14a" oninput="_mqmMjesto()">
+      <input id="mqm-gj-cust" style="display:none;" aria-label="Naziv GJ" placeholder="Unesi naziv GJ" oninput="_mqmMjesto()"></div>
+    <div class="mqm-red"><div id="mqm-boje" class="mqm-boje"></div></div>
+    <div class="mqm-red"><select id="mqm-dash" aria-label="Vrsta linije" onchange="_mqmStil('dash',this.value)"><option value="">Puna</option><option value="10 6">Crtice</option><option value="2 7">Tačke</option></select>
+      <label class="mqm-kl"><span>Debljina <b id="mqm-deb-v">4</b> px</span><input type="range" id="mqm-deb" min="1" max="12" step="1" value="4" oninput="_mqmStil('weight',+this.value)"></label>
+      <label class="mqm-kl" id="mqm-fill-red"><span>Ispuna <b id="mqm-fill-v">18</b> %</span><input type="range" id="mqm-fill" min="0" max="100" step="5" value="18" oninput="_mqmStil('fillOpacity',this.value/100)"></label></div>
+  </div>
+  <div class="mqm-r">
+    <button id="mqm-delete-btn" type="button" onclick="_mqmDelete()" style="display:none;" aria-label="Obriši mjerenje"><svg class="ic" aria-hidden="true"><use href="#ic-obrisi"/></svg></button>
+    <button type="button" class="mqm-pre" onclick="_mqmClose()">Preskoči</button>
+    <button type="button" class="mqm-ok" onclick="_mqmSave()"><svg class="ic" aria-hidden="true"><use href="#ic-potvrdi"/></svg> Sačuvaj</button>
   </div>
 </div>
 
@@ -7975,40 +7932,11 @@ function _loadLocalVlake() {
          jednom redu umjesto uske visoke liste. -->
     <div id="ab-izmjeri-menu" class="ab-pop" style="display:none;">
       <div class="abp-tiles">
-        <button class="abp-tile" onclick="_izmjeriPick('tacka')">
-          <svg width="26" height="26" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M10 2C7.24 2 5 4.24 5 7c0 3.75 5 10 5 10s5-6.25 5-10c0-2.76-2.24-5-5-5z" fill="#60a5fa"/>
-          <circle cx="10" cy="7" r="2" fill="#fff"/>
-        </svg>
-          <span>Tačka</span>
-        </button>
-        <button class="abp-tile" onclick="_izmjeriPick('dist')">
-          <svg width="26" height="26" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <line x1="3" y1="10" x2="17" y2="10" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>
-          <line x1="3" y1="7" x2="3" y2="13" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>
-          <line x1="17" y1="7" x2="17" y2="13" stroke="#34d399" stroke-width="2" stroke-linecap="round"/>
-          <circle cx="3" cy="10" r="1.5" fill="#34d399"/>
-          <circle cx="17" cy="10" r="1.5" fill="#34d399"/>
-        </svg>
-          <span>Distanca</span>
-        </button>
-        <button class="abp-tile" onclick="_izmjeriPick('area')">
-          <svg width="26" height="26" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <polygon points="10,3 17,14 3,14" fill="#a78bfa" fill-opacity="0.35" stroke="#a78bfa" stroke-width="1.8" stroke-linejoin="round"/>
-          <circle cx="10" cy="3" r="1.8" fill="#a78bfa"/>
-          <circle cx="17" cy="14" r="1.8" fill="#a78bfa"/>
-          <circle cx="3" cy="14" r="1.8" fill="#a78bfa"/>
-        </svg>
-          <span>Površina</span>
-        </button>
-        <button class="abp-tile" onclick="_izmjeriPick('nagib')">
-          <svg width="26" height="26" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path d="M3 15 L15 5" stroke="#fb923c" stroke-width="2" stroke-linecap="round"/>
-          <path d="M15 5 L15 15 L3 15" stroke="#fb923c" stroke-width="1.5" stroke-dasharray="2 2" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
-          <path d="M15 11 A4 4 0 0 0 11.8 7.5" stroke="#fbbf24" stroke-width="1.5" stroke-linecap="round" fill="none"/>
-        </svg>
-          <span>Nagib</span>
-        </button>
+        <button class="abp-tile iz-dist" onclick="_izmjeriPick('dist')"><svg class="ic" aria-hidden="true"><use href="#ic-duzina"/></svg><span>Dužina</span></button>
+        <button class="abp-tile iz-area" onclick="_izmjeriPick('area')"><svg class="ic" aria-hidden="true"><use href="#ic-povrsina"/></svg><span>Površina</span></button>
+        <button class="abp-tile iz-nagib" onclick="_izmjeriPick('nagib')"><svg class="ic" aria-hidden="true"><use href="#ic-nagib"/></svg><span>Nagib</span></button>
+        <button class="abp-tile iz-tacka" onclick="_izmjeriPick('tacka')"><svg class="ic" aria-hidden="true"><use href="#ic-pozicija"/></svg><span>Tačka</span></button>
+        <button class="abp-tile iz-moja" onclick="_izmjeriMoja()"><svg class="ic" aria-hidden="true"><use href="#ic-lista"/></svg><span>Moja</span></button>
       </div>
     </div>
   <div id="ab-loc-wrap" style="position:relative;display:flex;align-items:center;justify-content:center;">
@@ -8136,20 +8064,17 @@ function _loadLocalVlake() {
 <div id="tacka-modal-bg" onclick="_tackaCancelModal()"></div>
 <div id="tacka-modal" role="dialog" aria-modal="true" aria-label="Nova tačka">
   <div class="tkm-h">
-    <span class="tkm-ik"><svg class="ic"><use href="#ic-pozicija"/></svg></span>
-    <div class="tkm-t"><b>Nova tačka</b><small id="tkm-sub">Tačka 1</small></div>
-    <button type="button" class="tkm-x" onclick="_tackaCancelModal()" aria-label="Zatvori"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
+    <span class="tkm-ik"><svg class="ic" aria-hidden="true"><use href="#ic-pozicija"/></svg></span>
+    <input id="tacka-nm-input" type="text" aria-label="Naziv tačke" placeholder="Naziv (nije obavezan)" autocomplete="off" maxlength="40"
+      oninput="_tackaBrziOsvjezi()" onkeydown="if(event.key==='Enter'){_tackaConfirm();}">
+    <button type="button" class="tkm-x" onclick="_tackaCancelModal()" aria-label="Zatvori"><svg class="ic" aria-hidden="true"><use href="#ic-zatvori"/></svg></button>
   </div>
-  <label class="tkm-l" for="tacka-nm-input">Naziv <i>(nije obavezan)</i></label>
-  <input id="tacka-nm-input" type="text" placeholder="npr. Loš šumski red, Bespravna sječa, Napad potkornjaka" autocomplete="off" maxlength="40"
-    onkeydown="if(event.key==='Enter'){_tackaConfirm();}">
-  <div class="tkm-l">Gdje postaviti</div>
+  <div id="tkm-brzi" class="tkm-brzi"></div>
   <div class="tacka-modal-btns">
-    <button id="tacka-btn-confirm" type="button" class="tkm-k tkm-gps" onclick="_tackaConfirm()"><svg class="ic"><use href="#ic-pozicija"/></svg><b>Moja pozicija</b><small id="tkm-gps-txt">GPS</small></button>
-    <button type="button" class="tkm-k" onclick="_tackaAtCenter()"><svg class="ic"><use href="#ic-meta"/></svg><b>Centar karte</b><small>na križić</small></button>
-    <button type="button" class="tkm-k" onclick="var nm=document.getElementById('tacka-nm-input').value.trim();_tackaCancelModal();_tackaPlaceOnMap(nm);"><svg class="ic"><use href="#ic-dodir"/></svg><b>Dodirni kartu</b><small>prstom</small></button>
+    <button id="tacka-btn-confirm" type="button" class="tkm-k" onclick="_tackaConfirm()"><svg class="ic" aria-hidden="true"><use href="#ic-pozicija"/></svg><b>Ovdje</b><small id="tkm-gps-txt">GPS</small></button>
+    <button type="button" class="tkm-k" onclick="_tackaAtCenter()" title="Na sredinu karte"><svg class="ic" aria-hidden="true"><use href="#ic-meta"/></svg><b>Centar</b></button>
+    <button type="button" class="tkm-k" onclick="var nm=document.getElementById('tacka-nm-input').value.trim();_tackaCancelModal();_tackaPlaceOnMap(nm);" title="Dodirni mjesto na karti"><svg class="ic" aria-hidden="true"><use href="#ic-dodir"/></svg><b>Dodir</b></button>
   </div>
-  <button id="tacka-btn-cancel" type="button" class="tkm-odustani" onclick="_tackaCancelModal()">Odustani</button>
 </div>
 <!-- Tačka place-on-map banner -->
 <div id="tacka-place-banner">📍 Tapni na karti za postavljanje tačke</div>
