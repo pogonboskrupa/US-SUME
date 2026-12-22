@@ -4115,6 +4115,39 @@ let _lastVisKolegeSync = 0;  // zadnji kolege-catchup pri povratku u prvi plan
 let _kolegeActiveSince = {}; // kid → timestamp zadnjeg realtime updejta
 const _LIVE_BADGE_MS = 90000; // 90s — kolega se smatra aktivnim
 
+// Prazni projekti (14 dana bez vlake i bez izmjene) se brišu sami — odluku donosi server
+// (20261222_prazni_projekti.sql). Slanje je ručno, pa prvo javi projekte za koje OVAJ telefon ima
+// neposlane vlake: server ih tada čuva, a ako su već obrisani, vraća ih iz arhive.
+const _PRAZAN_DANA = 14;
+async function _prazniProjekti() {
+  if (!sbUser || sbUser._cachedStub || isReadOnly() || isSpdField()) return;
+  const owner = sbUser.id;
+  const ids = [...new Set(vlake.filter(v => v.projektId && !v.sbId && !v._deleted).map(v => v.projektId))];
+  let vraceno = 0, obrisano = [];
+  if (ids.length) {
+    const r = await sb.rpc('projekt_rad', { p_ids: ids });
+    if (r.error) return;   // bez potvrde da je rad prijavljen brisanje se ne traži (ni bez migracije)
+    vraceno = r.data || 0;
+  }
+  const kljuc = 'tvlake_prazni_t', zadnji = +(localStorage.getItem(kljuc) || 0);
+  if (Date.now() - zadnji > 6 * 3600e3) {
+    const r = await sb.rpc('obrisi_prazne_projekte');
+    if (r.error) return;
+    try { localStorage.setItem(kljuc, String(Date.now())); } catch (e) {}
+    obrisano = r.data || [];
+  }
+  if (sbUser?.id !== owner || (!vraceno && !obrisano.length)) return;
+  obrisano.forEach(o => _deletedProjektIds.add(o.id));
+  await sbLoadProjekti();
+  if (obrisano.length) showToast('Obrisano praznih projekata: ' + obrisano.length + ' (' + obrisano.slice(0, 3).map(o => 'odjel ' + (o.odjel || '—')).join(', ') + (obrisano.length > 3 ? '…' : '') + ')');
+}
+// Za karticu projekta: koliko dana ostaje praznom projektu; null = nije prazan ili server to još ne vodi.
+function _projBriseSe(p) {
+  if (!p?.zadnji_rad || p._pendingSync || vlake.some(v => v.projektId === p.id) || Object.values(kolegeVlakeMap).some(v => v.projektId === p.id)) return null;
+  const od = Math.max(Date.parse(p.zadnji_rad) || 0, Date.parse(p.created_at) || 0);
+  return od ? Math.max(0, Math.ceil(_PRAZAN_DANA - (Date.now() - od) / 864e5)) : null;
+}
+
 async function sbInitData() {
   if (!sbProfile) return;
   // v1.8.8: LOKALNI oporavak (prekinuto snimanje, QR pojasevi, projekti sa
@@ -4154,6 +4187,7 @@ async function sbInitData() {
     autoLoadAllKmlBuckets();        // fire-and-forget (granice u pozadini)
     _processOfflineQueue(); // flush any queued ops from offline sessions (red sam odlučuje o vezi)
     _retryOrphanVlake().catch(() => {}); // vlake bez sbId (npr. ranije trajno odbačene iz reda) — probaj opet
+    if (typeof _prazniProjekti === 'function') _prazniProjekti().catch(() => {});
     if (sbProfile?.is_admin) _adminCheckPending().catch(() => {}); // badge+toast: registracije na čekanju
   } finally {
     lokalniOporavak();
@@ -4369,13 +4403,15 @@ function _renderProjGroup(list) {
       const pv = vlake.filter(v => v.projektId === p.id && v.pts.length >= 2);
       const totLen = _ukupnoVlakeM(pv);
       const rad = typeof _projZadnjiRad === 'function' ? _projZadnjiRad(p.id) : 0;
+      // Vlake kolega u neaktivnom projektu nisu na telefonu, pa se rok piše samo kad kolega nema.
+      const brise = !nClan && typeof _projBriseSe === 'function' ? _projBriseSe(p) : null;
       const sk = typeof _projSkicaSvg === 'function' ? _projSkicaSvg(pv, _projGranica(p), 62, 62, false) : '';
       html += `<div class="proj-card ${isAkt ? 'aktivan' : ''}">
         <button type="button" class="pk-otvori" onclick="showProjektDetalji('${p.id}')" aria-label="Otvori odjel ${_escHtml(p.odjel || '—')}">
           <span class="pk-sk">${sk}</span>
           <span class="pk-tx"><b class="proj-card-odjel">Odjel ${_escHtml(p.odjel || '—')}</b>
             <small>${[!grupisi && p.gj ? _escHtml(p.gj) : '', p.povrsina ? fmtHa(p.povrsina) : '', nClan ? 'tim ' + (nClan + 1) : ''].filter(Boolean).join(' · ') || '—'}</small>
-            <small>${[pv.length ? pv.length + ' ' + _projVlakaRijec(pv.length) + ' · ' + fmtL(totLen) : 'bez vlaka', p._pendingSync ? 'čeka slanje' : rad ? 'rad ' + _fmtAgo(rad).toLowerCase() : p.datum ? 'od ' + fmtDate(p.datum).split(' - ')[0] : ''].filter(Boolean).join(' · ')}</small></span>
+            <small>${[pv.length ? pv.length + ' ' + _projVlakaRijec(pv.length) + ' · ' + fmtL(totLen) : 'bez vlaka', brise != null ? 'briše se ' + (brise ? 'za ' + brise + (brise === 1 ? ' dan' : ' dana') : 'uskoro') : '', p._pendingSync ? 'čeka slanje' : rad ? 'rad ' + _fmtAgo(rad).toLowerCase() : p.datum ? 'od ' + fmtDate(p.datum).split(' - ')[0] : ''].filter(Boolean).join(' · ')}</small></span>
         </button>
         ${isAkt ? '<span class="proj-card-badge">Aktivan</span>' : ro ? '' : `<button type="button" class="proj-card-akt" onclick="_projRadiOvdje('${p.id}')">Radi ovdje</button>`}
       </div>`;
@@ -40905,6 +40941,7 @@ const _MIGR_PROVJERE = [
   { mig: '20261101_karte_katalog_admin', opis: 'katalog karata (admin)', tip: 'tabela', t: 'karte_katalog' },
   { mig: '20261101_karte_katalog_admin', opis: 'admin_set_karta_katalog', tip: 'rpc-tip', fn: 'admin_set_karta_katalog', args: { p_kljuc: 'x', p_sakriveno: 'x', p_naziv: 'x', p_opis: 'x', p_redoslijed: 'x' } },
   { mig: '20261106_primljeni_podaci', opis: 'primljeni podaci', tip: 'tabela', t: 'primljeni_podaci' },
+  { mig: '20261222_prazni_projekti', opis: 'prazni projekti se brišu poslije 14 dana', tip: 'rpc-tip', fn: 'projekt_rad', args: { p_ids: 'x' } },
   { mig: '20261216_ui_izgled', opis: 'EDITOR izgleda traka po profilu', tip: 'tabela', t: 'ui_izgled' },
   { mig: '20261215_poslano_status', opis: 'status isporuke poslanog', tip: 'rpc-tip', fn: 'poslano_status', args: { p_ids: 'x' } },
   { mig: '20261107_primljeni_sifrom', opis: 'šifre za preuzimanje', tip: 'tabela', t: 'podaci_sifre' },
