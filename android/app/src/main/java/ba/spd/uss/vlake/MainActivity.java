@@ -1215,26 +1215,42 @@ public class MainActivity extends Activity {
         }
     }
 
+    // Bez dozvole za lokaciju Android 14 ruši aplikaciju čim location servis pokuša u prvi
+    // plan. Servis se tada pokreće tek kad korisnik odobri (onRequestPermissionsResult).
+    private volatile String cekaDozvoluGps = null;
+
+    private void pokreniGpsServis(String title) {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+                != PackageManager.PERMISSION_GRANTED) {
+            cekaDozvoluGps = title;
+            return;
+        }
+        cekaDozvoluGps = null;
+        Intent intent = new Intent(this, GpsService.class);
+        intent.putExtra("title", title);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent);
+            else startService(intent);
+        } catch (RuntimeException e) {
+            android.util.Log.e("US-SUME", "GPS servis nije pokrenut: " + e);
+        }
+    }
+
     class GpsBridge {
         @JavascriptInterface
         public void startRecording(String title) {
             isRecordingActive = true;
             requestBackgroundLocationIfNeeded();
-            Intent intent = new Intent(MainActivity.this, GpsService.class);
-            intent.putExtra("title", title != null ? title : "GPS Snimanje");
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                startForegroundService(intent);
-            } else {
-                startService(intent);
-            }
+            pokreniGpsServis(title != null ? title : "GPS Snimanje");
         }
 
         @JavascriptInterface
         public void stopRecording() {
             isRecordingActive = false;
+            cekaDozvoluGps = null;
             Intent intent = new Intent(MainActivity.this, GpsService.class);
             intent.setAction("stop");
-            startService(intent);
+            try { startService(intent); } catch (RuntimeException e) { stopService(intent); }
             // Ako je OVA Activity već uništena (korisnik je zatvorio/swipe-ovao app
             // dok je snimanje trajalo — WebView je bio namjerno pošteđen u onDestroy,
             // vidi napomenu kod sWebView), niko drugi neće pozvati webView.destroy()
@@ -1258,7 +1274,7 @@ public class MainActivity extends Activity {
             intent.setAction("update");
             intent.putExtra("title", title);
             intent.putExtra("body", body);
-            startService(intent);
+            try { startService(intent); } catch (RuntimeException ignored) {}
         }
 
         @JavascriptInterface
@@ -1335,9 +1351,12 @@ public class MainActivity extends Activity {
             public void onReceive(Context context, Intent intent) {
                 String action = intent.getStringExtra("action");
                 if (action != null && webView != null) {
-                    runOnUiThread(() -> webView.evaluateJavascript(
-                        "if(typeof _nativeRecAction==='function')_nativeRecAction('" + action + "')",
-                        null));
+                    runOnUiThread(() -> {
+                        // Renderer je mogao pasti između provjere i izvršenja.
+                        if (webView != null) webView.evaluateJavascript(
+                            "if(typeof _nativeRecAction==='function')_nativeRecAction('" + action + "')",
+                            null);
+                    });
                 }
             }
         };
@@ -1394,6 +1413,7 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode,
             @NonNull String[] permissions, @NonNull int[] grantResults) {
+        if (cekaDozvoluGps != null && isRecordingActive) pokreniGpsServis(cekaDozvoluGps);
         if (requestCode == REQ_PERMS) {
             for (int i = 0; i < permissions.length; i++) {
                 if (permissions[i].equals(Manifest.permission.ACCESS_FINE_LOCATION)

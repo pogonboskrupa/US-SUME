@@ -201,7 +201,7 @@
         if(!v||!v.pts?.length)throw Error('Vlaka više nije u lokalnoj kopiji. Preuzmi podatke projekta.');
         layer=L.polyline(v.pts.map(p=>[p.la,p.lo]),{color:'#f97316',weight:6});
       }else{
-        const c=(_OL.load(_OL.DOZ_MEMBERS)||{})[currentUid()+':'+id];
+        const c=typeof _dozLoadCachedLayers==='function'?_dozLoadCachedLayers(id):(_OL.load(_OL.DOZ_MEMBERS)||{})[currentUid()+':'+id];
         if(t.kind==='zone'){
           const m=c?.markings?.find(m=>m.id===t.id);if(!m)throw Error('Zona nije sačuvana offline. Preuzmi doznaku.');
           layer=L.geoJSON(typeof m.boundary_geojson==='string'?JSON.parse(m.boundary_geojson):m.boundary_geojson);

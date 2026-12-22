@@ -5751,3 +5751,10 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 - **Svaki zum** je preko `_vlakaStilApply` sastavljao skrivenu listu projekta (red i keš parsirani 3–6 puta, ~230 ms). `_projektVlakeRender` sad izlazi kad lista nije vidljiva; `server-panel.js` čita kroz `_lsJsonMemo`.
 - Krug tačnosti i živa linija traga idu u `_zivaRenderer` (inače svaki fiks ponovo crta KML/tragove ispod).
 - **Provjereno a nije problem**: curenje memorije (1800 fiksova, 18 MB stabilno), povratak poslije 1 h u pozadini (radi u komadima), rušenje renderera i malo memorije (Java već pokriva). Nije mjereno na telefonu.
+
+### Sistematska provjera rušenja i štekanja (v6.1.3)
+- **Native GPS upis je bio na glavnoj niti** sa `fsync` svake 2 s (`requestLocationUpdates` bez Looper-a) — zaustavljao dodir i kartu baš dok se snima, a JS mjerenja to ne vide. Sad `HandlerThread gps-journal`, `fsync` najviše svakih 15 s (upis bez njega preživi gašenje procesa). GPS se prijavljuje i kad je lokacija trenutno isključena.
+- **Rušenja**: `startForeground` za location servis baca kad nema dozvole (Android 14) ili pri sistemskom obnavljanju iz pozadine (12+) → `GpsService.naprijed()` hvata, a `pokreniGpsServis` čeka dozvolu. Ne zvati `showForegroundNotification` direktno.
+- **Doznaka tokom snimanja**: puni račun svakih 15 s (izmjereno 1,2 s pri 6000 tačaka, CPU 4×; 0,55 s i bez promjene). Tragovi i potpis se u jednom osvježavanju računaju jednom (`_dozCiklus`), razmak raste sa trajanjem (`_dozRacunMs`), keš se tokom snimanja ne prepisuje. Keš tačaka je sažet (`tz`, `_dozTackeSazmi/_dozTackeRazvij`) — čitati SAMO kroz `_dozLoadCachedLayers`; ukupno do ~1,2 M znakova.
+- **Puna memorija** (granica 5,24 M znakova): `_lsUpisi` prvo oslobodi obnovljivo (sličice karata, Wayback spisak) i pokuša ponovo; `_memUpozori` javlja pri startu snimanja preko 85 %; `stopRec` više ne piše "sačuvana" kad upis padne. Nove kritične upise pisati kroz `_lsUpisi`/`_localSetKriticno`.
+- **Provjereno bez nalaza**: 9 ekrana i 45 stavki Menija bez JS greške, trag od 2700 tačaka, puna memorija tokom snimanja (snimanje se nastavlja), curenje memorije.

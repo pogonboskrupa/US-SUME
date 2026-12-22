@@ -436,7 +436,7 @@ function _lsRaspodjela(n) {
 }
 
 function _localSetKriticno(key, vrijednost, opis) {
-  try { localStorage.setItem(key, vrijednost); return true; }
+  try { (typeof _lsUpisi === 'function' ? _lsUpisi : (k, v) => localStorage.setItem(k, v))(key, vrijednost); return true; }
   catch(e) {
     const puna = !!(e && (e.name === 'QuotaExceededError' || e.name === 'NS_ERROR_DOM_QUOTA_REACHED'
       || /quota|exceeded/i.test(e.message || '')));
@@ -16571,7 +16571,11 @@ function stopRec() {
     const _recV = vlake[actI];
     const _recNm = _recV?.nm || '';
     const _recPts = _recV?.pts?.length || 0;
-    sbFlushVlaka(actI).then(() => {
+    sbFlushVlaka(actI).then(ok => {
+      if (ok === false) {   // puna memorija: vlaka je samo u radnoj memoriji
+        showToast('⚠ ' + _recNm + ' NIJE sačuvana — memorija aplikacije je puna. Ne zatvaraj aplikaciju: Meni → Pošalji na server, pa obriši stare tragove.');
+        return;
+      }
       // v1.9.4: na server ide tek ručno — sbId sam znači samo da je RANIJA
       // verzija gore, ne i ova (ranije je tu pisalo "sačuvana na server").
       let ceka = true;
@@ -18715,11 +18719,23 @@ function _pauziOcistiZatvorene(win) {
 // po definiciji ne mogu pripadati pauzi one prethodne.
 function _pauziZavrsi(win) { _pauziZatvoriProzor(win); }
 function _pauziResetuj(win) { win.length = 0; _pauziSnimi(); }
+// Prije snimanja, dok se još može nešto uraditi — ne kad upis već padne na terenu.
+// Izmjerena granica WebView-a je ~5,24 M znakova.
+const _LS_GRANICA = 5242880;
+function _memUpozori() {
+  if (_memUpozori._ts && Date.now() - _memUpozori._ts < 30 * 60000) return;
+  let n = 0;
+  for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); n += k.length + (localStorage.getItem(k) || '').length; }
+  if (n < _LS_GRANICA * 0.85) return;
+  _memUpozori._ts = Date.now();
+  showToast('⚠ Memorija aplikacije je ' + Math.min(100, Math.round(n / _LS_GRANICA * 100)) + '% puna. Pošalji podatke na server i obriši stare tragove prije dužeg snimanja.');
+}
 function _bgRecStart(label) {
   const now = Date.now();
   if (recOn && !_nativeSessionSince.vlaka) _nativeSessionSince.vlaka = now;
   if (_tragOn && !_nativeSessionSince.trag) _nativeSessionSince.trag = now;
   if (_dozGpsOn && !_nativeSessionSince.doznaka) _nativeSessionSince.doznaka = now;
+  try { _memUpozori(); } catch (e) {}
   _iosBgRecWarn();          // iPhone: jednom upozori da pozadina ne radi na iOS-u
   _acquireWakeLock();
   _startBgAudio();
@@ -37169,7 +37185,7 @@ function _dozSubProject(projectId) {
         // Puni reload i dalje radi catch-up pri ponovnom spajanju.
         if (r.project_id === _dozSelId && r.latitude != null) _dozTracks.push(r);
         clearTimeout(_dozTrackRefreshTimer);
-        _dozTrackRefreshTimer = setTimeout(() => _dozOsvjeziTragove(projectId), 2000);
+        _dozTrackRefreshTimer = setTimeout(() => _dozOsvjeziTragove(projectId), Math.max(2000, Math.min(60000, _dozRacunMs * 20)));
       }
     })
     .subscribe(status => {
@@ -37181,20 +37197,32 @@ function _dozSubProject(projectId) {
 
 // Ponovo iscrtaj tragove/pojaseve/statistiku iz onoga što je već u memoriji
 // (bez mreže). Karta se NE centrira ponovo (_dozFitId).
-function _dozOsvjeziTragove(projectId) {
+// uzivo: ponavlja se tokom snimanja — crta se samo ono što se vidi, a keš se ne prepisuje
+// (vlastite tačke su već u FieldStore-u, tačke kolega se upisuju pri preuzimanju).
+function _dozOsvjeziTragove(projectId, uzivo) {
   if (!projectId || projectId !== _dozSelId) return;
-  try { dozRenderMapLayers(); } catch(e) {}
-  try { dozRenderDetail(); } catch(e) {}
-  try { _dozCacheLayers(projectId); } catch(e) {}
+  if (uzivo && document.hidden) return;
+  const t0 = performance.now();
+  _dozCiklus = {};
+  try {
+    try { dozRenderMapLayers(); } catch(e) {}
+    const modal = document.getElementById('doz-gps-modal');
+    if (!uzivo || _activeTab === 'doznaka' || (modal && !modal.hidden)) { try { dozRenderDetail(); } catch(e) {} }
+  } finally { _dozCiklus = null; }
+  if (!uzivo) { try { _dozCacheLayers(projectId); } catch(e) {} }
+  _dozRacunMs = performance.now() - t0;
 }
-// Vlastito snimanje: pojasevi/statistika se osvježe najviše jednom u 15 s —
-// računica pojaseva je skupa i ne smije ići na svaku GPS tačku (vrući put).
+// Tragovi se u jednom osvježavanju traže 6–8 puta; ništa se između ne mijenja (sinhrono je),
+// pa se sastave i potpišu jednom. Van osvježavanja nema keša — nema ni zastarjelog stanja.
+var _dozCiklus = null, _dozRacunMs = 0;   // var: čita se i prije nego izvršavanje dođe dovde
+// Vlastito snimanje: pojasevi/statistika najviše jednom u 15 s, a na sporom telefonu ili
+// velikom odjelu rjeđe — računica smije uzeti najviše ~2,5 % vremena.
 let _dozLiveRacunTs = 0;
 function _dozLiveRacunMozda() {
   const now = Date.now();
-  if (now - _dozLiveRacunTs < 15000) return;
+  if (now - _dozLiveRacunTs < Math.max(15000, Math.min(120000, _dozRacunMs * 40))) return;
   _dozLiveRacunTs = now;
-  setTimeout(() => _dozOsvjeziTragove(_dozSelId), 0);
+  setTimeout(() => _dozOsvjeziTragove(_dozSelId, true), 0);
 }
 
 // Throttled reload doznaka slojeva otvorenog odjela (pandan _schedKolegeFullSync za vlake)
@@ -37448,23 +37476,46 @@ function _dozCacheKey(projectId) {
   return (sbUser?.id || '_') + ':' + projectId;
 }
 
+// Tačke odjela u kešu kao kratki nizovi (~55 umjesto ~200 znakova po tački): dan rada
+// jednog odjela je inače sam zauzimao petinu cijele lokalne memorije aplikacije.
+function _dozTackeSazmi(tacke) {
+  const u = [], ix = new Map(), t = [];
+  for (const p of tacke || []) {
+    if (!p) continue;
+    if (!ix.has(p.user_id)) { ix.set(p.user_id, u.length); u.push(p.user_id); }
+    const ms = Date.parse(p.recorded_at);
+    t.push([ix.get(p.user_id), p.latitude, p.longitude, p.altitude ?? null, p.speed ?? null, Number.isFinite(ms) ? ms : p.recorded_at ?? null]);
+  }
+  return { u, t };
+}
+function _dozTackeRazvij(z) {
+  if (!z || !Array.isArray(z.t) || !Array.isArray(z.u)) return [];
+  return z.t.map(a => ({ user_id: z.u[a[0]], latitude: a[1], longitude: a[2], altitude: a[3], speed: a[4],
+    recorded_at: typeof a[5] === 'number' ? new Date(a[5]).toISOString() : a[5] }));
+}
 function _dozCacheLayers(projectId) {
   try {
     const all = _OL.load(_OL.DOZ_MEMBERS) || {};
     const ck = _dozCacheKey(projectId);
-    all[ck] = { members: _dozMembers, markings: _dozMarkings, tracks: _dozTracks, ts: Date.now() };
+    all[ck] = { members: _dozMembers, markings: _dozMarkings, tz: _dozTackeSazmi(_dozTracks), ts: Date.now() };
     const keys = Object.keys(all);
     if (keys.length > 5) {
       keys.sort((a, b) => (all[a].ts || 0) - (all[b].ts || 0));
       keys.slice(0, keys.length - 5).forEach(k => delete all[k]);
     }
+    // Ista lokalna memorija čuva i vlake i zaštitu snimanja: keš odjela ne smije je zauzeti.
+    // Preko ~1,2 M znakova prvo otpadaju najstariji odjeli (ponovo se preuzmu sa servera).
+    const stari = Object.keys(all).filter(k => k !== ck).sort((a, b) => (all[a].ts || 0) - (all[b].ts || 0));
+    while (stari.length && JSON.stringify(all).length > 1200000) delete all[stari.shift()];
     return _OL.save(_OL.DOZ_MEMBERS, all)!==false;
   } catch(e) {return false;}
 }
 
 function _dozLoadCachedLayers(projectId) {
   const all = _OL.load(_OL.DOZ_MEMBERS);
-  return all?.[_dozCacheKey(projectId)] || null;
+  const c = all?.[_dozCacheKey(projectId)] || null;
+  if (c && c.tz) { c.tracks = _dozTackeRazvij(c.tz); delete c.tz; }
+  return c;
 }
 
 // ─── Render Map Layers ────────────────────────────────────────────
@@ -37567,6 +37618,8 @@ function _dozGetBoundaryGeoJSON(odjel) {
 // vlastiti trag vidi i računa i prije sinkronizacije.
 function _dozTackaMs(p) { const t = Date.parse(p && p.recorded_at); return isFinite(t) ? t : NaN; }
 function _dozTragoviPoKorisniku() {
+  const ciklus = typeof _dozCiklus !== 'undefined' ? _dozCiklus : null;
+  if (ciklus && ciklus.tragovi) return ciklus.tragovi;
   const byUser = {};
   const seen = new Set();
   const dodaj = p => {
@@ -37586,6 +37639,7 @@ function _dozTragoviPoKorisniku() {
   // offline snimljene kasnije i sa starijim vremenom; bez sortiranja bi linija
   // skakala naprijed-nazad i pojas bi se računao nad pogrešnom geometrijom.
   Object.values(byUser).forEach(a => a.sort((x, y) => (_dozTackaMs(x) || 0) - (_dozTackaMs(y) || 0)));
+  if (ciklus) ciklus.tragovi = byUser;
   return byUser;
 }
 function _dozLocalStatusRender() {
@@ -37607,12 +37661,16 @@ function _dozLocalStatusRender() {
 
 // Potpis stanja tragova — kad se ne promijeni, skupa geometrija se ne računa ponovo.
 function _dozTragoviPotpis(byUser) {
-  return Object.keys(byUser).sort().map(u => {
+  const ciklus = typeof _dozCiklus !== 'undefined' && _dozCiklus && _dozCiklus.tragovi === byUser ? _dozCiklus : null;
+  if (ciklus && ciklus.potpis) return ciklus.potpis;
+  const potpis = Object.keys(byUser).sort().map(u => {
     // Isti broj tačaka/zadnji datum ne znači istu geometriju. Potpis obuhvata
     // i korigovane koordinate te unutrašnje prekide između GPS segmenata.
     const a = byUser[u];
     return u + ':' + JSON.stringify(a.map(p => [p.latitude,p.longitude,_dozTackaMs(p)]));
   }).join(',');
+  if (ciklus) ciklus.potpis = potpis;
+  return potpis;
 }
 let _dozUTMemo = { k: null, v: null };
 let _dozBandsMemo = { k: null, v: null };
@@ -39419,10 +39477,13 @@ function _dozCheckBandCross(lat, lng) {
   if (now - _dozCrossWarnTs < 15000) return;
   // Provjera najviše svakih 5 s — gradnja tragova je O(n²) (nearestPointOnLine
   // po tački), a ova funkcija se zove na SVAKU GPS tačku.
-  if (now - (_dozCheckBandCross._t || 0) < 5000) return;
+  if (now - (_dozCheckBandCross._t || 0) < Math.max(5000, (_dozCheckBandCross._ms || 0) * 40)) return;
   _dozCheckBandCross._t = now;
+  // Bez tačaka kolega nema u čiji pojas preći — ne gradi vlastite tragove uzalud.
+  if (!(_dozTracks || []).some(p => p && p.user_id !== _dozGpsUserId)) return;
 
-  const userTracks = _dozBuildUserTracks();
+  const _t0 = performance.now(), userTracks = _dozBuildUserTracks();
+  _dozCheckBandCross._ms = performance.now() - _t0;
   const otherTracks = userTracks.filter(t => t.uid !== _dozGpsUserId);
   if (!otherTracks.length) return;
 

@@ -24,6 +24,27 @@ function _genUUID() {
   });
 }
 
+// Upis koji pri punoj memoriji prvo oslobodi ono što se samo ponovo napravi (sličice
+// karata, spisak snimaka Wayback) pa pokuša još jednom. Terenski podaci se ne diraju.
+function _lsOslobodi() {
+  let n = 0;
+  try {
+    for (const k of Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i))) {
+      if (k && (k.startsWith('lm_thumb_') || k === 'tvlake_wayback_releases')) {
+        n += (localStorage.getItem(k) || '').length; localStorage.removeItem(k);
+      }
+    }
+  } catch (e) {}
+  return n;
+}
+function _lsUpisi(key, vrijednost) {
+  try { localStorage.setItem(key, vrijednost); }
+  catch (e) {
+    if (!_lsOslobodi()) throw e;
+    localStorage.setItem(key, vrijednost);
+  }
+}
+
 const _DOZ_TRACK_BUF_KEY = 'tvlake_doz_track_buf';
 const _OL = {
   VLAKE:    'tvlake_ol_vlake',
@@ -42,7 +63,7 @@ const _OL = {
   _seq: 0,   // D2-B: brojač za jedinstveni ključ reda (sprječava ts-koliziju u istoj ms)
 
   save(key, data) {
-    try { localStorage.setItem(key, JSON.stringify({ ts: Date.now(), data })); return true; }
+    try { _lsUpisi(key, JSON.stringify({ ts: Date.now(), data })); return true; }
     catch(e) { showToast('⚠ Lokalni upis nije uspio — sačuvaj izvoz prije zatvaranja'); return false; }
   },
 
@@ -132,7 +153,7 @@ const _OL = {
       if (op.type === 'upsert_vlaka' && op._verPoslana === undefined) op._verPoslana = false;
       q.push({ ...op, ts: Date.now(), _qid: qid, _uid: uid });
       if (q.length === 501) showToast('⚠ Više od 500 izmjena čeka slanje — sve su zadržane');
-      localStorage.setItem(this.QUEUE, JSON.stringify(q));
+      _lsUpisi(this.QUEUE, JSON.stringify(q));
       if (typeof _updSyncBadge === 'function') _updSyncBadge(q);   // red je već u ruci — ne parsiraj ga opet
       return qid;
     } catch(e) { showToast('⚠ Offline operacija nije sačuvana — provjeri memoriju i izvezi podatke'); return false; }
