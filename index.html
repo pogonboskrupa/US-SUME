@@ -777,7 +777,7 @@ input:focus { outline:none; border-color:#3b82f6; }
    glatko skrolanje bez obzira na broj vlaka. 'auto 150px' pamti stvarnu visinu
    reda nakon prvog prikaza pa nema skakanja scrollbara. Isto za trag/doznaka
    redove. scrollIntoView (aktivni red, selI) i dalje radi — forsira render. */
-.vrow { content-visibility:auto; contain-intrinsic-size:auto 64px; }
+.vrow { content-visibility:auto; contain-intrinsic-size:auto 46px; }
 .treg-row { content-visibility:auto; contain-intrinsic-size:auto 90px; }
 .doz-odjel-card { content-visibility:auto; contain-intrinsic-size:auto 74px; }
 /* Na WebView uređajima sa 4 GB RAM-a ili manje compositor zna odbaciti dio
@@ -813,7 +813,7 @@ html.render-lite #ab-trag-stats .ab-ts-lbl::before {animation:none!important;}
 .vcard-top { display:flex; align-items:center; gap:6px; }
 .vcard-name { font-weight:800; font-size:14px; color:#f1f5f9; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; min-width:0; }
 .vcard-km { margin-left:auto; font-size:13px; font-weight:800; color:#4ade80; white-space:nowrap; flex-shrink:0; font-variant-numeric:tabular-nums; }
-.vcard-arrow { color:#64748b; font-size:11px; }
+
 .vcard-sub { font-size:10.5px; color:#64748b; margin-top:1px; }
 /* "Završava na putu" je unos, ne podatak — podatak ("izlaz na put") već stoji u
    redu ispod imena. Kontrola se zato prikazuje samo na ODABRANOM kraku, isto kao
@@ -827,14 +827,10 @@ html.render-lite #ab-trag-stats .ab-ts-lbl::before {animation:none!important;}
   -webkit-tap-highlight-color:transparent; transition:transform .1s, background .12s;
 }
 .vact:active { transform:scale(0.95); background:rgba(255,255,255,0.08); }
-.vact-ico {
-  width:34px; height:34px; border-radius:50%; display:flex; align-items:center; justify-content:center;
-  color:var(--vc); background:rgba(148,163,184,0.14);
-  background:color-mix(in srgb, var(--vc) 20%, transparent);
-}
-.vact-ico .ic { width:18px; height:18px; margin:0; vertical-align:0; }
-.vact-lbl { font-size:10.5px; font-weight:600; color:#cbd5e1; }
-.vbuf-btns { display:flex; gap:8px; }
+
+
+
+
 /* Pretraga + sort iznad liste vlaka (v1.7.2) */
 #vl-alati { display:flex; gap:6px; align-items:center; margin-bottom:8px; flex-wrap:wrap; }
 .vla-trazi {
@@ -843,19 +839,19 @@ html.render-lite #ab-trag-stats .ab-ts-lbl::before {animation:none!important;}
 }
 .vla-trazi input { flex:1; min-width:0; background:none; border:none; outline:none; color:#e2e8f0; font-size:14px; padding:8px 0; }
 .vla-trazi:focus-within { border-color:#3b82f6; }
-.vla-sort { display:flex; background:#0b1220; border:1px solid #1e293b; border-radius:10px; padding:2px; gap:2px; }
-.vla-sort button { background:none; border:none; color:#94a3b8; font-size:11.5px; font-weight:700; padding:7px 9px; border-radius:8px; cursor:pointer; }
-.vla-sort button.on { background:#1e3a5f; color:#f1f5f9; }
+
+
+
 /* Oznaka krakova na matičnoj vlaci — tap sklapa/rasklapa granu. */
 .vkr-tog {
   display:inline-flex; align-items:center; gap:5px; margin-left:8px; padding:2px 8px;
   background:rgba(125,211,252,0.1); border:1px solid rgba(125,211,252,0.25); border-radius:10px;
   color:#7dd3fc; font-size:10.5px; font-weight:700; cursor:pointer; vertical-align:1px;
 }
-.vkr-ar { width:0; height:0; border-left:4px solid transparent; border-right:4px solid transparent; border-top:5px solid currentColor; transition:transform .15s; }
-.vkr-tog.skupljen .vkr-ar { transform:rotate(-90deg); }
-.vbuf-btns .btn { flex:1; margin:0; }
-.vcard-btns { display:none; }
+
+
+
+
 /* Vlake card — action buttons (bottom-bar stil).
    Prikazuju se SAMO na odabranoj vlaci (.vrow.act). Ranije je svaki red nosio
    svih 5 dugmadi sa krugovima (Snimi/Karta/Profil/Uredi/Briši) — kartica je
@@ -872,12 +868,8 @@ html.render-lite #ab-trag-stats .ab-ts-lbl::before {animation:none!important;}
 }
 .vrow.act .vcard-actions { display: flex; }
 /* Strelica koja pokazuje da red ima još akcija ispod (rotira kad je otvoren) */
-.vcard-caret {
-  flex-shrink:0; width:0; height:0; margin-left:2px;
-  border-left:4px solid transparent; border-right:4px solid transparent;
-  border-top:5px solid #475569; transition:transform 0.15s;
-}
-.vrow.act .vcard-caret { transform:rotate(180deg); border-top-color:#fbbf24; }
+
+
 .action-btn {
   flex: 1;
   display: flex;
@@ -919,31 +911,28 @@ html.render-lite #ab-trag-stats .ab-ts-lbl::before {animation:none!important;}
   background:#0a1628; border:1px solid #1e3a5f;
   border-radius:10px; padding:8px 10px; margin-bottom:8px; font-size:12px;
 }
-.vph-top { display:flex; align-items:center; gap:8px; }
-.vph-lbl { flex:1; color:#94a3b8; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.vph-lbl b { color:#e2e8f0; }
-.vph-dist { color:#4ade80; font-family:monospace; font-size:10px; white-space:nowrap; }
-.vph-nav { background:none; border:none; color:#7dd3fc; cursor:pointer; font-size:11.5px; font-weight:700; padding:4px 2px; line-height:1; white-space:nowrap; }
-.vph-nav:hover { color:#bae6fd; }
-.vph-stats { display:grid; grid-template-columns:repeat(3, 1fr); gap:6px; margin-top:8px; }
-.vph-stat { background:#0f172a; border:1px solid #1e293b; border-radius:8px; padding:6px 4px; text-align:center; min-width:0; }
-.vph-stat b { display:block; font-size:15px; font-weight:800; color:#e2e8f0; white-space:nowrap; font-variant-numeric:tabular-nums; }
-.vph-stat span { display:block; font-size:10px; color:#64748b; margin-top:1px; white-space:nowrap; }
+
+
+
+
+
+
+
+
+
+
 /* Traka nagiba iznad liste vlaka (v3.118.0) */
 #vl-nagib-traka {
   display:flex; align-items:center; gap:6px; flex-wrap:wrap;
   background:#0a1628; border:1px solid #1e3a5f;
   border-radius:10px; padding:6px 10px; margin-bottom:8px; font-size:11.5px;
 }
-.vnt-lbl { color:#94a3b8; white-space:nowrap; }
-.vnt-sel {
-  background:#0f172a; border:1px solid #374151; color:#e2e8f0;
-  border-radius:5px; padding:2px 4px; font-size:11px;
-}
-.vnt-bad { color:#fbbf24; font-weight:600; white-space:nowrap; }
-.vnt-ok  { color:#4ade80; white-space:nowrap; }
-.vnt-f { display:flex; align-items:center; gap:4px; color:#7dd3fc; cursor:pointer; margin-left:auto; white-space:nowrap; }
-.vnt-f input { width:13px; height:13px; flex-shrink:0; }
+
+
+
+
+
+
 
 /* AlpineQuest-stil segmented gumbi */
 .seg-grp {
@@ -1021,7 +1010,7 @@ html.render-lite #ab-trag-stats .ab-ts-lbl::before {animation:none!important;}
 .vpick-search-row button:active { background:#0ea5e9;color:#fff; }
 /* List */
 #vpicker-list { overflow-y:auto;flex:1;padding:4px 12px 12px;display:flex;flex-direction:column;gap:6px; }
-.vcard-elev { font-size:9px;color:#94a3b8;display:flex;gap:5px;flex-wrap:wrap;margin-top:0; }
+
 /* === Registar tragova === */
 #trag-reg-modal {
   display:none; position:fixed; inset:0; z-index:9500;
@@ -1150,11 +1139,10 @@ html.render-lite #ab-trag-stats .ab-ts-lbl::before {animation:none!important;}
 #del-modal .del-confirm { background:#7f1d1d; color:#fca5a5; }
 #del-modal .del-confirm:active { background:#991b1b; }
 #del-modal .del-confirm:disabled { opacity:0.35; cursor:not-allowed; }
-.vcard-elev .eu { color:#4ade80; } .vcard-elev .ed { color:#f87171; } .vcard-elev .eroad { color:#fbbf24; }
 /* Nagib: boja dolazi iz _gradeColor (inline), pa se ovdje NE postavlja — samo
    oblik. Dionica preko limita ide u zasebnu, uvijek crvenu oznaku. */
-.vcard-elev .vnag { font-weight:700; }
-.vcard-elev .vnag-bad { color:#fca5a5; }
+
+
 
 .mb {
   width:28px; height:28px; border-radius:5px;
@@ -1187,8 +1175,7 @@ html.render-lite #ab-trag-stats .ab-ts-lbl::before {animation:none!important;}
 .vrec-badge.paused { background:rgba(245,158,11,0.2); color:#fbbf24; }
 .vrec-badge.parent { background:rgba(245,158,11,0.15);color:#f59e0b; }
 /* Nastavi dugme na karticama */
-.btn-nastavi { margin-top:5px; width:100%; background:#166534; border:1px solid #4ade80;
-  color:#4ade80; border-radius:6px; padding:5px 8px; font-size:11px; font-weight:700; cursor:pointer; }
+
 
 /* KML */
 #kml-drop {
@@ -4623,6 +4610,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 <symbol id="ic-nagib" viewBox="0 0 24 24"><path d="M3 19h18V6z"/></symbol>
 <symbol id="ic-vezi" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 6 0l3-3a4 4 0 0 0-6-6l-1 1"/><path d="M14 10a4 4 0 0 0-6 0l-3 3a4 4 0 0 0 6 6l1-1"/></symbol>
 <symbol id="ic-potez" viewBox="0 0 24 24"><path d="M4 20c4-8 7 0 10-7s4-7 6-9"/></symbol>
+<symbol id="ic-sort" viewBox="0 0 24 24"><path d="M7 5v14M4 16l3 3 3-3M13 7h7M13 12h5M13 17h3"/></symbol>
 <symbol id="ic-lista" viewBox="0 0 24 24"><path d="M8 6h12M8 12h12M8 18h12M4 6h.010M4 12h.010M4 18h.010"/></symbol>
 <symbol id="ic-crtaj" viewBox="0 0 24 24"><path d="M4 20l1.2-4.4L16.1 4.7a2.3 2.3 0 0 1 3.2 3.2L8.4 18.8z"/><line x1="14.6" y1="6.2" x2="17.8" y2="9.4"/></symbol>
 <symbol id="ic-rucno" viewBox="0 0 24 24"><path d="M8.5 11.5V5.4a1.7 1.7 0 0 1 3.4 0v5.3"/><path d="M11.9 10.7V4.4a1.7 1.7 0 0 1 3.4 0v6.3"/><path d="M15.3 11.2V6.6a1.7 1.7 0 0 1 3.4 0v7.8c0 4-2.7 6.6-6.4 6.6-2.4 0-4-.9-5.4-2.9L4.6 14a1.6 1.6 0 0 1 2.6-1.9l1.3 1.8"/></symbol>
@@ -4923,33 +4911,23 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
       <!-- MOJE VLAKE -->
       <div class="sec" id="my-vlake-section">
         <div class="sec-t">📋 Moje vlake (<span id="vc">0</span>)</div>
-        <!-- Statusna traka snimanja — vidljiva samo tokom GPS snimanja -->
+        <!-- Snimanje vlake: isti izbor kao na Karti, dok je tab otvoren zamjenjuje donju traku (_recBarSync) -->
         <div id="rec-status-bar" style="display:none;">
-          <div id="rsb-row1">
-            <span class="rsb-dot"></span>
-            <span id="rsb-nm"></span>
-            <span id="rsb-len"></span>
-          </div>
-          <div id="rsb-parent" style="display:none;">⏸ čeka nastavak: <b id="rsb-parent-nm"></b></div>
+          <div id="rsb-row1"><span class="rsb-dot"></span><span id="rsb-nm"></span><span id="rsb-len"></span><span id="rsb-info"></span></div>
+          <div id="rsb-parent" style="display:none;"><button class="rsb-btn" onclick="vratiSeNaRoditelja()">Završi krak i nastavi <span id="rsb-parent-nm"></span></button></div>
           <div id="rsb-btns">
-            <button class="rsb-btn pause" id="rsb-pause" onclick="toggleRecPause()"><svg class="ic"><use href="#ic-pauza"/></svg> Pauza</button>
-            <button class="rsb-btn stop" onclick="stopRec()"><svg class="ic"><use href="#ic-stop"/></svg> Stop</button>
+            <button class="rsb-btn pause" id="rsb-pause" onclick="toggleRecPause()">Pauza</button>
+            <button class="rsb-btn" id="rsb-l" onclick="noviKrakStrana('L')" aria-label="Novi lijevi krak">+ Lijevi</button>
+            <button class="rsb-btn" id="rsb-d" onclick="noviKrakStrana('D')" aria-label="Novi desni krak">+ Desni</button>
+            <button class="rsb-btn stop" onclick="_recBarKraj()">Završi</button>
           </div>
         </div>
-        <div class="workflow-actions"><button type="button" class="workflow-write" onclick="togSnimVlaku()"><svg class="ic"><use href="#ic-pocni"/></svg> Snimi</button><button type="button" class="workflow-write" onclick="startManualVlakaDraw()"><svg class="ic"><use href="#ic-crtaj"/></svg> Nacrtaj</button><button type="button" onclick="switchTab('projekat')">Sve vlake projekta ↗</button></div>
         <div id="vlake-proj-hdr" style="display:none;"></div>
-        <div id="vl-nagib-traka" style="display:none;"></div>
         <div id="vl-filteri" style="display:none;"></div>
-        <!-- Pretraga i sortiranje (v1.7.2) — statični markup, pa ponovno crtanje
-             liste ne dira polje u koje korisnik upravo kuca. -->
+        <div id="vl-nagib-traka" style="display:none;"></div>
+        <!-- Statični markup: ponovno crtanje liste ne dira polje u koje korisnik upravo kuca. -->
         <div id="vl-alati" style="display:none;">
-          <label class="vla-trazi"><svg class="ic"><use href="#ic-trazi"/></svg>
-            <input id="vl-trazi" type="search" placeholder="Traži vlaku…" autocomplete="off" oninput="_vlTraziSet(this.value)"></label>
-          <div class="vla-sort" id="vl-sort">
-            <button data-s="naziv" onclick="_vlSortSet('naziv')">Naziv</button>
-            <button data-s="duzina" onclick="_vlSortSet('duzina')">Dužina</button>
-            <button data-s="nagib" onclick="_vlSortSet('nagib')">Nagib</button>
-          </div>
+          <label class="vla-trazi"><svg class="ic" aria-hidden="true"><use href="#ic-trazi"/></svg><input id="vl-trazi" type="search" placeholder="Traži vlaku ili lager…" aria-label="Traži vlaku ili lager" autocomplete="off" oninput="_vlTraziSet(this.value)"></label>
         </div>
         <div id="vl"></div>
         <div id="nv" style="font-size:12px;color:#475569;text-align:center;padding:16px;line-height:1.8;">
@@ -4975,7 +4953,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 
       <!-- BUFFER -->
       <details class="sec workflow-group" id="vlake-buffers">
-        <summary><b>Bafer i preklapanje</b><small>Širina, boja i pokrivena površina vlaka</small></summary>
+        <summary><b>Bafer</b><small id="vl-baf-txt">± 40 m · preklapanje na karti</small><label class="vl-baf-sw" onclick="event.stopPropagation()"><input type="checkbox" id="vl-baf-sw" aria-label="Prikaži bafer na karti" onchange="_vlBaferTog(this.checked)"><span></span></label></summary>
         <span class="lbl">Širina bafera</span>
         <select id="buf-sel" onchange="onBufChange()" style="width:100%;padding:8px 10px;background:#0f172a;border:1px solid #374151;border-radius:5px;color:#eee;font-size:14px;margin-bottom:8px;">
           <option value="60">60 m (30L + 30D)</option>
@@ -5000,10 +4978,6 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         <div style="display:flex;gap:6px;align-items:center;margin-bottom:10px;">
           <div style="width:14px;height:14px;border-radius:3px;background:rgba(239,68,68,0.55);border:1px solid #ef4444;flex-shrink:0;"></div>
           <span style="font-size:11px;color:#94a3b8;">Mrtva zona (preklapanje) — uvijek crvena</span>
-        </div>
-        <div class="vbuf-btns">
-          <button class="btn b" onclick="drawBuffers()"><svg class="ic"><use href="#ic-buffer"/></svg> PRIKAŽI</button>
-          <button class="btn gr" onclick="clearBuffers()"><svg class="ic"><use href="#ic-zatvori"/></svg> UKLONI</button>
         </div>
       </details>
 
@@ -5929,7 +5903,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.3.0';
+const APP_VER = 'v6.3.1';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -8463,7 +8437,7 @@ function _loadLocalVlake() {
 .data-controls small{width:100%;color:#94a3b8;font-size:11px;}.data-controls input{width:100%;min-height:44px;border:1px solid #475569;border-radius:8px;background:#0f172a;color:#e2e8f0;padding:8px;font-size:16px;}.data-pager span{flex:1;text-align:center;font-size:12px;color:#cbd5e1;}
 .data-context button,.data-controls button,.data-pager button {min-height:44px;border:1px solid #334155;background:#1e293b;color:#cbd5e1;border-radius:8px;padding:6px 10px;cursor:pointer;}
 .data-controls button[aria-pressed=true],.data-controls button[aria-selected=true] {background:#1d4ed8;color:white;border-color:#60a5fa;}.data-pager button:disabled{opacity:.4;cursor:default;}
-.data-row-status{font-size:10px;color:#94a3b8;margin-top:3px;}
+
 [hidden]{display:none!important;}
 </style>
 <script src="static/js/tab-data.js"></script>

@@ -73,14 +73,14 @@ function makeEnv(rows, { withDataVi = true } = {}) {
     document: doc,
     vlake: rows.map(() => ({})),
     actI: null,
-    rndList: () => log.push('rndList'),
+    _crtaj: a => { log.push('rndList'); rows.forEach(r => r.classList.toggle('act', r.vi === a)); },
     updOvl: () => log.push('updOvl'),
     _updFabVisibility: () => log.push('fab'),
     setTimeout: (fn) => { log.push('setTimeout'); fn(); },
     log
   };
   const keys = Object.keys(sandbox);
-  const fn = new Function(...keys, SRC_SEL_I + '\nreturn { selI, getActI: () => actI };');
+  const fn = new Function(...keys, SRC_SEL_I + '\nfunction rndList() { _crtaj(actI); }\nreturn { selI, getActI: () => actI };');
   const api = fn(...keys.map(k => sandbox[k]));
   return { ...api, rows, log };
 }

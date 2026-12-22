@@ -7133,11 +7133,7 @@ function _updateVlakaSyncIcon(i, status) {
   if (!el) return;
   if (status === 'error') {
     el.textContent = '⚠'; el.title = 'Lokalni upis nije uspio — izvezi snimak'; el.style.color = '#ef4444';
-  } else if (status === 'ok') {
-    el.textContent = '☁'; el.title = 'Sačuvano na server'; el.style.color = '#4ade80';
-  } else if (status === 'queue') {
-    el.textContent = '☁'; el.title = 'U redu čekanja — sačuvaće se kad bude veze'; el.style.color = '#fbbf24';
-  }
+  } else { el.textContent = ''; el.title = ''; } // uredno stanje se ne označava na svakom redu; „Za slanje“ ima svoj filter
 }
 
 // "T" je oznaka vlake — naziv MORA početi tim slovom (npr. T5, T5.1 za krak).
@@ -16103,26 +16099,16 @@ async function _lagerZauzeti() {
 function selI(i) {
   actI = i;
   if (typeof _tabReveal === 'function') _tabReveal(i);
-  // Brzo označavanje bez ponovnog crtanja liste. VAŽNO: red se traži po
+  // VAŽNO: red se traži po
   // data-vi (indeks u vlake[]), NE po poziciji u DOM-u — lista se crta
   // SORTIRANO i hijerarhijski (rootVlake sort + renderWithChildren), a vlake[]
   // je redoslijed nastanka/dolaska sa servera. Ta dva se poklapaju samo
   // slučajno; ranije poređenje `idx === i` je zato znalo označiti SUSJEDNU
   // vlaku (npr. istaknuto "T1.1" dok alati stvarno rade nad "T1") — opasno kod
   // Uredi/Briši. Sada je veza podatak↔red eksplicitna.
-  const rows = document.querySelectorAll('#vl .vrow[data-vi]');
-  const target = document.querySelector(`#vl .vrow[data-vi="${i}"]`);
-  if (target) {
-    rows.forEach(row => row.classList.toggle('act', row === target));
-    target.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-  } else {
-    rndList(); // red još nije nacrtan (npr. poziv iz addV prije rndList)
-    // Skrol tek poslije crtanja — opet po data-vi, ne po poziciji u DOM-u.
-    setTimeout(() => {
-      const r = document.querySelector(`#vl .vrow[data-vi="${i}"]`);
-      if (r) r.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    }, 50);
-  }
+  // Otvoreni red nosi brojke i radnje koje se prave samo za njega, pa se lista crta ponovo.
+  rndList();
+  document.querySelector(`#vl .vrow[data-vi="${i}"]`)?.scrollIntoView({ block: 'nearest' });
   updOvl();
   // Enable toolbar buttons that require a selected vlaka
   ['mt-addline','mt-addpt','mt-edit','mt-delnode','mt-merge'].forEach(id => {
@@ -16205,6 +16191,7 @@ function _updRecStatusBar() {
   if(typeof VlakaDirection!=='undefined')VlakaDirection.refreshRecording();
   const bar = document.getElementById('rec-status-bar');
   if (!bar) return;
+  document.body?.classList?.toggle('vl-snima', !!recOn);
   if (!recOn) {
     bar.style.display = 'none';
     rndList();
@@ -16215,12 +16202,8 @@ function _updRecStatusBar() {
   const v = actI !== null ? vlake[actI] : null;
   document.getElementById('rsb-nm').textContent = v ? v.nm : '';
   document.getElementById('rsb-len').textContent = v ? fmtL(calcL(v.pts)) : '';
-  const pauseBtn = document.getElementById('rsb-pause');
-  if (recPaused) {
-    pauseBtn.textContent = '▶ Nastavi '+(v?.nm||''); pauseBtn.title = 'Nastavi snimanje na odabranoj vlaci';
-  } else {
-    pauseBtn.textContent = '⏸ Pauza'; pauseBtn.title = 'Pauza';
-  }
+  document.getElementById('rsb-pause').textContent = recPaused ? 'Nastavi' : 'Pauza';
+  ['rsb-l', 'rsb-d'].forEach(id => { const b = document.getElementById(id); if (b) b.disabled = recPaused; });
   const parentDiv = document.getElementById('rsb-parent');
   if (_recParentIdx !== null && vlake[_recParentIdx]) {
     document.getElementById('rsb-parent-nm').textContent = vlake[_recParentIdx].nm;
@@ -19041,7 +19024,9 @@ function _recBarSync() {
   // pokriva ni na Karti, pa tamo traka ostaje jedini način da se vidi i zaustavi.
   const dozControls = document.getElementById('doz-gps-modal');
   const dupliraSe = _activeTab === 'karta' && s && (s.tip !== 'doznaka' || (dozControls && !dozControls.hidden));
-  const vidljiv = !!s && !dupliraSe;
+  // Tab Vlake ima svoju karticu snimanja (#rec-status-bar) sa istim radnjama; uz drugo snimanje traka ostaje.
+  const naVlakama = _activeTab === 'vlake' && s && s.tip === 'vlaka' && !s.ostalih;
+  const vidljiv = !!s && !dupliraSe && !naVlakama;
   bar.style.display = vidljiv ? 'flex' : 'none';
   document.body.classList.toggle('recbar-on', vidljiv);
   if (vidljiv) {
@@ -21381,6 +21366,8 @@ function updBan() {
     document.getElementById('rec-stats').textContent = _dz;
     const lenEl = document.getElementById('rsb-len');
     if (lenEl) lenEl.textContent = _dz;
+    const inf = document.getElementById('rsb-info');
+    if (inf) inf.textContent = typeof lastP !== 'undefined' && lastP && Number.isFinite(lastP.ac) ? 'GPS ±' + Math.round(lastP.ac) + ' m' : '';
     _updSlope();  // D3-N: "nagib u realnom vremenu" se ranije osvježavao samo na pauzi/nastavku
     // D3-R: notifikacija se ranije osvježavala samo svakih 10 PRIHVAĆENIH tačaka —
     // u rijetkom terenu (filteri odbace većinu fikseva) tekst je znao kasniti minutama.
@@ -21420,7 +21407,8 @@ function updOvl() {
 }
 
 function showVlakaOnMap(i) {
-  selI(i);
+  // Nove GPS tačke idu u vlake[actI]: pregled druge vlake usred snimanja ne smije promijeniti izbor.
+  if (!recOn) selI(i);
   switchTab('karta');
   zmV(i);
 }
@@ -21432,97 +21420,68 @@ function _vlKrakRijec(n) {
   return 'krakova';
 }
 function _renderVlakaRow(el, v, i, depth, dPre, grana) {
-  const d   = (dPre != null) ? dPre : calcL(v.pts);
+  const d = (dPre != null) ? dPre : calcL(v.pts);
   const row = document.createElement('div');
-  const isKrak = depth > 0;
-  row.className = 'vrow' + (i === actI ? ' act' : '') + (isKrak ? ' vrow-krak' : '');
+  const isKrak = depth > 0, izabrana = i === actI, ro = isReadOnly();
+  row.className = 'vrow' + (izabrana ? ' act' : '') + (isKrak ? ' vrow-krak' : '');
   // Veza red ↔ vlake[i]. Lista se crta sortirano/hijerarhijski pa pozicija u
   // DOM-u NIJE indeks u nizu — vidi napomenu u selI().
   row.dataset.vi = i;
-  if (depth > 1) row.style.marginLeft = (depth * 14) + 'px';
-  const lagerInfo    = v.lager ? ` · 🏷${_escHtml(v.lager)}` : '';
-  const isRecThis    = recOn && i === actI;
-  const isPausedPar  = recOn && i === _recParentIdx;
-  const stranaBadge  = isKrak ? _krakStranaBadge(v.strana) : '';
-  let badge = '';
-  if (isRecThis && !recPaused) badge = `<span class="vrec-badge rec">🔴 snima se</span>`;
-  else if (isRecThis && recPaused) badge = `<span class="vrec-badge paused">⏸ pauzirano</span>`;
-  else if (isPausedPar)            badge = `<span class="vrec-badge parent">⏸ čeka</span>`;
-  const nasaviBtn = isPausedPar
-    ? `<button class="btn-nastavi" onclick="event.stopPropagation();vratiSeNaRoditelja()"><svg class="ic"><use href="#ic-pocni"/></svg> Nastavi ${_escHtml(v.nm)}</button>`
-    : '';
-  // Elev stats + distanca od puta za krakove
-  const elvHtml = _elevHtml(v.pts);
-  let roadDistHtml = '';
-  if (isKrak && v.pts.length > 0) {
-    if (v.naPutu) {
-      roadDistHtml = `<span class="eroad">🛣 ${fmtL(d)} · izlaz na put</span>`;
-    } else {
-      const rd = _distToMainRoad(vlake, v) + d;
-      roadDistHtml = `<span class="eroad">📍${fmtL(rd)} od puta</span>`;
-    }
+  row.style.setProperty('--dub', Math.min(depth, 4));
+  const snima = recOn && izabrana, ceka = recOn && i === _recParentIdx;
+  const st = _vlNagib(v, d);
+  // Podnaslov: samo ono što traži radnju ili objašnjava red. Nagib je običan broj, bez boja (izričit zahtjev).
+  const opis = [];
+  if (snima) opis.push(`<span class="vrec">${recPaused ? 'pauzirano' : 'snima se'}</span>`);
+  else if (ceka) opis.push('<span class="vrec">čeka nastavak</span>');
+  else if (_vlSamoStrme && st && st.prekoM > 0) opis.push(`${fmtL(st.prekoM)} preko ${st.limit} %`);
+  else {
+    if (isKrak) opis.push({ L: 'lijevi krak', D: 'desni krak' }[v.strana] || 'krak');
+    if (v.lager) opis.push('lager ' + _escHtml(v.lager)); else if (_vlBezLagera(v)) opis.push('<span class="vfali">bez lagera</span>');
+    if (_vlKvalSlab(v)) opis.push('<span class="vfali">slab GPS</span>');
   }
-  const nagHtml = _vlNagibHtml(v, d);
-  const kvalHtml = _vlKvalHtml(v);
-  const elevRow = (elvHtml || roadDistHtml || nagHtml || kvalHtml)
-    ? `<div class="vcard-elev">${elvHtml}${roadDistHtml}${nagHtml}${kvalHtml}</div>` : '';
-  const displayColor=typeof _vlakaPrikazColor==='function'?_vlakaPrikazColor(v):v.color;
-  const stripeStyle = isKrak ? `background:${displayColor};opacity:.6` : `background:${displayColor}`;
-  const krakArrow   = isKrak ? `<span class="vcard-arrow">↳</span>` : '';
-  // Dugme odabrane vlake — jedan obrazac umjesto pet kopija inline stilova.
-  const act = (onclick, ico, boja, lbl) => `<button class="vact" style="--vc:${boja};" onclick="event.stopPropagation();${onclick}">
-          <span class="vact-ico"><svg class="ic"><use href="#${ico}"/></svg></span><span class="vact-lbl">${lbl}</span></button>`;
-  const snimIco = isRecThis && !recPaused ? 'ic-snimaj' : isRecThis && recPaused ? 'ic-pauza' : 'ic-pocni';
-  const snimLbl = isRecThis && !recPaused ? 'Snima' : isRecThis && recPaused ? 'Pauza' : 'Snimi';
+  if (grana && grana.skupljen) opis.push(`+ ${grana.nKrak} ${_vlKrakRijec(grana.nKrak)}`);
+  const boja = typeof _vlakaPrikazColor === 'function' ? _vlakaPrikazColor(v) : v.color;
   row.innerHTML = `
-    <div class="vcard-stripe" style="${stripeStyle}"></div>
+    <div class="vcard-stripe" style="background:${boja}"></div>
     <div class="vcard-info">
       <div class="vcard-top">
-        ${krakArrow}${stranaBadge}<span class="vcard-name">${_escHtml(v.nm)}</span>
-        ${badge}
-        <span class="vcard-km">${fmtL(d)}</span>
-        ${sbUser ? `<span class="vsync-icon" data-vi="${i}" title="${v.sbId ? 'Sačuvano na server' : 'Čeka sync...'}" style="font-size:11px;opacity:0.7;margin-left:2px;color:${v.sbId ? '#4ade80' : '#94a3b8'};">☁</span>` : ''}
-        <span class="vcard-caret"></span>
+        <span class="vcard-name">${_escHtml(v.nm)}</span><span class="vsync-icon" data-vi="${i}"></span><span class="vcard-sub">${opis.join(' · ')}</span>
+        <span class="vcard-km">${fmtL(d)}</span><span class="vcard-nag" title="Najveći nagib">${st ? st.max + ' %' : ''}</span>
       </div>
-      <div class="vcard-sub">${v.pts.length} tačaka${lagerInfo}${grana ? `<button class="vkr-tog${grana.skupljen ? ' skupljen' : ''}" onclick="event.stopPropagation();_vlKrakToggle(${i})" title="${grana.skupljen ? 'Prikaži krakove' : 'Sakrij krakove'}"><span class="vkr-ar"></span>${grana.nKrak} ${_vlKrakRijec(grana.nKrak)} · s kracima ${fmtL(grana.ukupnoM)}</button>` : ''}</div>
-      ${typeof _tabRowStatus === 'function' ? _tabRowStatus(v) : ''}
-      ${elevRow}
-      ${isKrak && !isReadOnly() ? `<label class="vcard-naputu" onclick="event.stopPropagation();">
-        <input type="checkbox" onchange="event.stopPropagation();listToggleNaPutu(${i},this.checked)" ${v.naPutu?'checked':''} style="width:16px;height:16px;flex-shrink:0;">
-        🛣 Završava na putu <span style="color:#64748b;">(samo dužina kraka)</span>
-      </label>` : ''}
-      ${nasaviBtn}
-      <div class="vcard-actions">
-        ${isReadOnly() ? '' : act(`selI(${i});switchTab('karta');${recOn?'':'setTimeout(togRec,30);'}`, snimIco, '#f87171', snimLbl)}
-        ${act(`showVlakaOnMap(${i})`, 'ic-karta', '#60a5fa', 'Karta')}
-        ${act(`showElevProfile(${i})`, 'ic-visina', '#34d399', 'Profil')}
-        ${isReadOnly() ? '' : act(`selI(${i});togEdit()`, 'ic-alat', '#fbbf24', 'Uredi')}
-        ${isReadOnly() ? '' : act(`dlV(${i})`, 'ic-zatvori', '#94a3b8', 'Briši')}
-      </div>
+      ${izabrana && !recOn ? _vlakaDetaljiHtml(v, i, d, st, isKrak, grana, ro) : ''}
     </div>`;
-  // Prvi tap odabire vlaku (otvara njena dugmad), drugi tap na VEĆ odabranu je
-  // vodi na kartu. Ranije je svaki tap odmah skakao na kartu, pa odabir nije
-  // imao vidljivu ulogu — a dugmad su zato morala stajati na SVAKOM redu.
-  row.onclick = () => (recOn || actI !== i) ? selI(i) : showVlakaOnMap(i);
+  // Prvi dodir otvara vlaku, drugi na VEĆ otvorenoj vodi na kartu. Dok se snima, dodir samo pokazuje
+  // vlaku na karti; u pauzi bira vlaku na kojoj se snimanje nastavlja.
+  row.onclick = () => {
+    if (recOn && recPaused && actI !== i) { selI(i); _updRecStatusBar(); return; }
+    if (recOn || actI === i) showVlakaOnMap(i); else selI(i);
+  };
   el.appendChild(row);
 }
 
-// Bedž nagiba u redu liste. Boja je iz ISTE skale (_gradeColor) kojom se vlaka
-// boji na karti, pa se "žuto u listi" i "žuto na karti" poklapaju bez učenja
-// druge legende.
-//
-// Kad vlaka prelazi limit, uz max se ispisuje i KOLIKO METARA je preko — max
-// sam po sebi ne razlikuje jednu kratku strminu (koja se rješava na licu
-// mjesta) od 200 m neprohodne dionice (koja traži drugu trasu). Metri su
-// otporniji i na GPS šum: jedan loš fiks daje par metara, ne dionicu.
-function _vlNagibHtml(v, d) {
-  const st = _vlNagib(v, d);
-  if (!st) return '';
-  const preko = st.prekoM > 0;
-  const _izv = st.izvor === 'dem+gps' ? 'teren + GPS' : st.izvor === 'dem' ? 'teren (DEM)' : 'GPS visina';
-  return `<span class="vnag" style="color:${_gradeColor(st.max)}" title="Najveći nagib ${st.max}%, prosjek ${st.avg}% — izvor: ${_izv}">⛰${st.max}%</span>` +
-    (preko ? `<span class="vnag-bad">${fmtL(st.prekoM)} preko ${st.limit}%</span>` : '');
+// Otvorena vlaka: brojke i radnje. Pravi se samo za nju, ne za svaki red.
+function _vlakaDetaljiHtml(v, i, d, st, isKrak, grana, ro) {
+  const p = (k, x) => `<span>${k} <b>${x}</b></span>`, ima = v.pts.some(q => q.al && q.al !== 0), k = _vlKvalZa(v), r = [];
+  if (ima) { const e = calcElev(v.pts); r.push(p('Uspon', e.up + ' m'), p('Silaz', e.down + ' m')); }
+  if (st) r.push(p('Prosjek', Math.round(st.avg) + ' %'), p(`Preko ${st.limit} %`, st.prekoM > 0 ? fmtL(st.prekoM) : 'nema'));
+  if (isKrak && v.pts.length) r.push(v.naPutu ? '<span>Izlazi na put</span>' : p('Do puta', fmtL(_distToMainRoad(vlake, v) + d)));
+  if (grana) r.push(p('S krakovima', fmtL(grana.ukupnoM)));
+  if (k) r.push(p('GPS', '±' + Math.round(k.med) + ' m'));
+  r.push(p('Tačaka', v.pts.length));
+  if (typeof _tabPending === 'function' && _tabPending(v)) r.push('<span class="vfali">Čeka slanje</span>');
+  const b = (kl, onclick, txt, ico) => `<button type="button" class="vact ${kl}" onclick="event.stopPropagation();${onclick}">${ico ? `<svg class="ic" aria-hidden="true"><use href="#${ico}"/></svg>` : ''}${txt}</button>`;
+  const lager = v.kr === 0 || v.naPutu;
+  return `<div class="vdet">${r.join('')}</div>
+      ${isKrak && !ro ? `<label class="vcard-naputu" onclick="event.stopPropagation();"><input type="checkbox" onchange="event.stopPropagation();listToggleNaPutu(${i},this.checked)" ${v.naPutu ? 'checked' : ''}> Završava na putu</label>` : ''}
+      <div class="vcard-actions">
+        ${ro ? '' : b('gl', `selI(${i});switchTab('karta');setTimeout(togRec,30)`, 'Nastavi', 'ic-pocni')}
+        ${b('', `showVlakaOnMap(${i})`, 'Karta')}${b('', `showElevProfile(${i})`, 'Profil')}
+        ${ro ? '' : b('', `selI(${i});togEdit()`, 'Uredi') + (lager ? b('', `_lagerPrisilno=true;_showLagerDlg(${i},true)`, v.lager ? 'Lager ' + _escHtml(v.lager) : 'Lager') : '') + b('br', `dlV(${i})`, 'Obriši')}
+      </div>
+      ${grana ? `<button type="button" class="vkr-tog" onclick="event.stopPropagation();_vlKrakToggle(${i})">${grana.skupljen ? 'Prikaži' : 'Sakrij'} ${grana.nKrak} ${_vlKrakRijec(grana.nKrak)}</button>` : ''}`;
 }
+
 
 // Vrati badge (L/D) za krak na osnovu strana polja
 function _krakStranaBadge(strana) {
@@ -21589,54 +21548,56 @@ function _vlKvalZa(v) {
 }
 function _vlKvalSlab(v) { const k = _vlKvalZa(v); return !!k && !k.dobar; }
 function _vlBezLagera(v) { return !!v && v.pts.length >= 2 && (v.kr === 0 || !!v.naPutu) && !v.lager; }
-function _vlKvalHtml(v) {
-  const k = _vlKvalZa(v);
-  if (!k) return '';
-  const tit = `GPS tačnost: medijan ±${Math.round(k.med)} m, ${k.udioSlab}% dužine sa slabijom tačnošću (>12 m)` + (k.prekida ? `, ${k.prekida} prekida` : '');
-  return k.dobar
-    ? `<span class="vkv ok" title="${tit}">✓ GPS ±${Math.round(k.med)} m</span>`
-    : `<span class="vkv slab" title="${tit}">⚠ slab GPS</span>`;
-}
 var _vlFilter = (function () { try { const f = localStorage.getItem('tvlake_vl_filter'); return f === 'gps' || f === 'lager' ? f : 'sve'; } catch (e) { return 'sve'; } })();
 function _vlFilterOk(v) {
   return _vlFilter === 'gps' ? _vlKvalSlab(v) : _vlFilter === 'lager' ? _vlBezLagera(v) : true;
 }
+// Jedan red čipova umjesto tri: u jednom trenutku važi samo jedan filter.
 function _vlFilterSet(f) {
   _vlFilter = f === 'gps' || f === 'lager' ? f : 'sve';
   try { localStorage.setItem('tvlake_vl_filter', _vlFilter); } catch (e) {}
-  rndList();
+  _vlSamoStrme = f === 'strme';
+  if (typeof _tabChanged === 'function') _tabChanged();
+  if (typeof _tabFilter === 'function') _tabFilter(f === 'ceka' ? 'pending' : 'all'); else rndList();
 }
-function _vlFilteriRender(nSlab, nBez) {
+function _vlFilteriRender(nSlab, nBez, nSve, nPreko) {
   const el = document.getElementById('vl-filteri');
   if (!el) return;
-  if (!nSlab && !nBez) { el.style.display = 'none'; _vlFilter = 'sve'; return; }
-  if (_vlFilter === 'gps' && !nSlab) _vlFilter = 'sve';
-  if (_vlFilter === 'lager' && !nBez) _vlFilter = 'sve';
-  const c = (f, txt) => `<button type="button" class="vlf${_vlFilter === f ? ' on' : ''}" aria-pressed="${_vlFilter === f}" onclick="_vlFilterSet('${f}')">${txt}</button>`;
+  if (!nSlab && _vlFilter === 'gps' || !nBez && _vlFilter === 'lager') _vlFilter = 'sve';
+  if (!nSve) { el.style.display = 'none'; return; }
+  const ceka = typeof _tabCeka === 'function' ? _tabCeka() : { n: 0, on: false };
+  const sad = ceka.on ? 'ceka' : _vlSamoStrme ? 'strme' : _vlFilter;
+  const c = (f, txt, n) => `<button type="button" class="vlf${sad === f ? ' on' : ''}" aria-pressed="${sad === f}" onclick="_vlFilterSet('${f}')">${txt} <em>${n}</em></button>`;
+  const ik = (id, fnk, lbl, on) => `<button type="button" class="vlf ik${on ? ' on' : ''}" onclick="${fnk}()" aria-label="${lbl}" title="${lbl}"><svg class="ic" aria-hidden="true"><use href="#ic-${id}"/></svg></button>`;
+  const x = el.scrollLeft; // izabrani čip na kraju reda ne smije odskočiti pri svakom crtanju
   el.style.display = 'flex';
-  el.innerHTML = c('sve', 'Sve') + (nSlab ? c('gps', `⚠ Slab GPS (${nSlab})`) : '') + (nBez ? c('lager', `Bez lagera (${nBez})`) : '');
+  el.innerHTML = (nSve > 1 ? ik('trazi', '_vlTraziTog', 'Traži', !!_vlTrazi) + ik('sort', '_vlSortMeni', 'Poredaj', _vlSort !== 'naziv') : '')
+    + c('sve', 'Sve', nSve) + c('strme', 'Strme', nPreko) + (nBez ? c('lager', 'Bez lagera', nBez) : '') + (nSlab ? c('gps', 'Slab GPS', nSlab) : '') + (ceka.n || ceka.on ? c('ceka', 'Za slanje', ceka.n) : '');
+  if (x) el.scrollLeft = x;
 }
-function _vlNagibFilterToggle(on) { _vlSamoStrme = !!on; if (typeof _tabChanged === 'function') _tabChanged(); rndList(); }
+function _vlTraziTog() {
+  const a = document.getElementById('vl-alati'), inp = document.getElementById('vl-trazi'); if (!a || !inp) return;
+  const otv = a.style.display === 'none';
+  a.dataset.otv = otv ? '1' : '';
+  if (!otv && _vlTrazi) { inp.value = ''; _vlTraziSet(''); }
+  a.style.display = otv ? '' : 'none';
+  if (otv) inp.focus();
+}
+async function _vlSortMeni() {
+  const s = ['naziv', 'duzina', 'nagib'], t = ['Po nazivu', 'Najduže prvo', 'Najveći nagib prvo'];
+  const kraci = vlake.some(v => v.projektId === _aktivniProjektId && v.kr !== 0);
+  const i = await _dlgActions('Poredaj vlake', s.map((k, n) => ({ label: (k === _vlSort ? '✓ ' : '') + t[n] }))
+    .concat(kraci ? [{ label: _vlSazmiSveStanje() ? 'Prikaži krakove' : 'Sakrij krakove' }] : []));
+  if (i == null || i < 0) return;
+  if (i < 3) _vlSortSet(s[i]); else _vlSazmiSveToggle();
+}
+// Granica strmine (zavisi od mehanizacije) se nudi samo uz izabran filter „Strme“.
 function _vlNagibTrakaRender(nVlaka, nPreko, prekoMUk, limit) {
   const el = document.getElementById('vl-nagib-traka');
   if (!el) return;
-  if (!nVlaka) { el.style.display = 'none'; _vlSamoStrme = false; return; }
-  const opts = _VL_NAGIB_LIMITI
-    .map(n => `<option value="${n}"${n === limit ? ' selected' : ''}>preko ${n}%</option>`).join('');
-  // Kad ništa ne prelazi limit, to je NAJVAŽNIJA informacija na ekranu i piše
-  // se otvoreno ("sve u granici") — prazan prostor bi se čitao kao "nije
-  // provjereno", što nije isto.
-  const sazetak = nPreko > 0
-    ? `<span class="vnt-bad">⚠ ${nPreko} ${_vlBrojVlaka(nPreko)} · ${fmtL(prekoMUk)}</span>`
-    : `<span class="vnt-ok">✓ sve u granici</span>`;
-  const filter = nPreko > 0
-    ? `<label class="vnt-f"><input type="checkbox" onchange="_vlNagibFilterToggle(this.checked)"${_vlSamoStrme ? ' checked' : ''}> samo te</label>`
-    : '';
+  if (!nVlaka || !_vlSamoStrme) { el.style.display = 'none'; return; }
   el.style.display = 'flex';
-  el.innerHTML = `<span class="vnt-lbl">⛰ Nagib</span>
-    <select class="vnt-sel" onchange="_vlNagibSetLimit(this.value)" title="Limit zavisi od mehanizacije">${opts}</select>
-    ${sazetak}${filter}`;
-  if (nPreko === 0) _vlSamoStrme = false;
+  el.innerHTML = '<span>Preko</span>' + _VL_NAGIB_LIMITI.map(n => `<button type="button" class="${n === limit ? 'on' : ''}" aria-pressed="${n === limit}" onclick="_vlNagibSetLimit(${n})">${n} %</button>`).join('');
 }
 // 1 vlaka / 2-4 vlake / 5+ vlaka — bosanska sklonidba.
 function _vlBrojVlaka(n) {
@@ -21694,28 +21655,22 @@ function rndList() {
   if (hdr) {
     const akt = (_projekti||[]).find(p => p.id === _aktivniProjektId);
     if (akt) {
-      const lbl = [akt.odjel, akt.gj].filter(Boolean).join(' · ') || 'Projekat';
       const _pv = _projPovrsinaHa();
-      const densHtml = (_pv.ha > 0 && totalDist > 0)
-        ? `<span class="vph-dist" style="color:#60a5fa;" title="Gustoća mreže vlaka (${_pv.ha} ha${_pv.src==='KML'?' iz KML':''})">${Math.round(totalDist/_pv.ha)} m/ha</span>` : '';
-      // v1.7.1: sažetak projekta kao tri broja (ukupno / gustoća / broj), ne
-      // jedan red sitnog monospace teksta — to su pokazatelji po kojima se
-      // ocjenjuje mreža vlaka, pa moraju biti čitljivi na prvi pogled.
-      const densVal = (_pv.ha > 0 && totalDist > 0) ? Math.round(totalDist / _pv.ha) + ' m/ha' : '—';
-      hdr.style.display = 'block';
-      hdr.innerHTML = `
-        <div class="vph-stats" aria-label="Mreža vlaka projekta ${_escHtml(lbl)}">
-          <div class="vph-stat"><b style="color:#4ade80;">${fmtL(totalDist)}</b><span>ukupno</span></div>
-          <div class="vph-stat" title="${densHtml ? 'Gustoća mreže vlaka (' + _pv.ha + ' ha' + (_pv.src==='KML' ? ' iz KML' : '') + ')' : 'Površina projekta nije poznata'}"><b style="color:#60a5fa;">${densVal}</b><span>gustoća</span></div>
-          <div class="vph-stat"><b>${rootVlake.length}${krakCount ? ' + ' + krakCount : ''}</b><span>${krakCount ? 'vlake + kraci' : 'vlake'}</span></div>
-        </div>`;
+      const gust = _pv.ha > 0 && totalDist > 0 ? Math.round(totalDist / _pv.ha) : null;
+      hdr.style.display = allProjVlake.length ? 'flex' : 'none';
+      hdr.innerHTML = `<span><b>${fmtL(totalDist)}</b></span>`
+        + (gust != null ? `<span title="Gustoća mreže vlaka (${_pv.ha} ha${_pv.src === 'KML' ? ' iz KML' : ''})"><b>${gust}</b> m/ha</span>` : '')
+        + `<span><b>${rootVlake.length}</b> ${_vlBrojVlaka(rootVlake.length)}${krakCount ? `, <b>${krakCount}</b> ${_vlKrakRijec(krakCount)}` : ''}</span>`;
     } else {
       hdr.style.display = 'none';
     }
   }
 
   _vlNagibTrakaRender(allProjVlake.length, nPreko, prekoMUk, nagLimit);
-  _vlFilteriRender(nSlab, nBez);
+  _vlFilteriRender(nSlab, nBez, allProjVlake.length, nPreko);
+  const sn = document.getElementById('vl-snimi-t');
+  if (sn && typeof _nextMainBr === 'function') sn.textContent = 'Snimi T' + _nextMainBr();
+  if (typeof _vlBaferSync === 'function') _vlBaferSync();
 
   if (!hasProj && !noProjects) {
     nv.style.display = 'block';
@@ -21725,7 +21680,7 @@ function rndList() {
     nv.innerHTML = `<div style="color:#f87171;margin-bottom:8px;">⚠ ${vlake.length} vlaka bez projekta</div><button onclick="_deleteAllOrphanVlake()" style="background:#7f1d1d;border:1px solid #ef4444;color:#fca5a5;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;"><svg class="ic"><use href="#ic-zatvori"/></svg> Obriši sve</button>`;
   } else if (rootVlake.length === 0) {
     nv.style.display = 'block';
-    nv.innerHTML = `Još nema vlaka za ovaj projekat.<br>Kliknite <b style="color:#ea580c;"><img src="forwarder.svg" alt="" style="width:14px;height:14px;object-fit:contain;vertical-align:middle;"> Snimi vlaku</b>.`;
+    nv.textContent = 'U ovom odjelu još nema vlaka. Snimi prvu na terenu ili je nacrtaj olovkom.';
   } else {
     nv.style.display = 'none';
   }
@@ -21770,21 +21725,20 @@ function rndList() {
   const q = _vlTraziNorm();
   const alati = document.getElementById('vl-alati');
   if (alati) {
-    alati.style.display = allProjVlake.length >= 2 ? '' : 'none';
-    alati.querySelectorAll('#vl-sort button').forEach(b => b.classList.toggle('on', b.dataset.s === _vlSort));
+    alati.style.display = (q || alati.dataset?.otv) && allProjVlake.length >= 2 ? '' : 'none';
   }
   if (q || pendingOnly) {
     // Pretraga je RAVNA lista (kao filter nagiba) — krak koji odgovara mora se
     // vidjeti i kad mu matična vlaka ne odgovara. Indeks ostaje STVARNI indeks.
     let arr = allProjVlake.filter(v => _vlOdgovara(v, q) && _vlFilterOk(v));
     if (pendingOnly) arr = arr.filter(v => _tabPending(v));
-    if (_vlSamoStrme && nPreko > 0) arr = arr.filter(v => { const st = _vlNagib(v, dMap.get(v)); return st && st.prekoM > 0; });
+    if (_vlSamoStrme) arr = arr.filter(v => { const st = _vlNagib(v, dMap.get(v)); return st && st.prekoM > 0; });
     arr.sort(poNazivu).forEach(v => renderRow(v, vlIndex.get(v), v.kr === 0 ? 0 : 1, dMap.get(v)));
     if (!arr.length && allProjVlake.length) {
       nv.style.display = 'block';
       nv.textContent = `Nijedna vlaka ne odgovara "${_vlTrazi.trim()}".`;
     }
-  } else if (_vlSamoStrme && nPreko > 0) {
+  } else if (_vlSamoStrme) {
     // Filtrirani prikaz je RAVAN (bez hijerarhije) — krak koji prelazi limit
     // mora biti vidljiv i kad njegova matična vlaka ne prelazi. Dubina se zato
     // izvodi iz v.kr, ne iz mjesta u stablu, da krak zadrži svoju oznaku
@@ -21796,6 +21750,7 @@ function rndList() {
       .filter(v => { const st = _vlNagib(v, dMap.get(v)); return st && st.prekoM > 0 && _vlFilterOk(v); })
       .sort((a, b) => (_vlNagib(b, dMap.get(b)).max - _vlNagib(a, dMap.get(a)).max))
       .forEach(v => renderRow(v, vlIndex.get(v), v.kr === 0 ? 0 : 1, dMap.get(v)));
+    if (!nPreko && allProjVlake.length) { nv.style.display = 'block'; nv.textContent = `Nijedna vlaka nema dionicu strmiju od ${nagLimit} %.`; }
   } else if (_vlFilter !== 'sve') {
     // Kao i filter nagiba: RAVNA lista sa STVARNIM indeksom, da krak koji ima
     // problem bude vidljiv i kad mu matična vlaka nema.
@@ -26065,8 +26020,8 @@ function doMerge(a,b){
 }
 
 // === END EDIT MODE ENGINE ===
-let bufRadius = 40; // meters half-width (default 80m total)
-let bufLayers = []; // L.polygon layers for buffers
+var bufRadius = 40; // meters half-width (default 80m total)
+var bufLayers = []; // L.polygon layers for buffers
 let deadLayers = []; // L.polygon layers for dead zones
 
 function onBufChange() { _bufIzbor(document.getElementById('buf-sel')); }
@@ -26289,6 +26244,18 @@ function drawBuffers(selected) {
   korak();
 }
 
+// Prekidač bafera u tabu Vlake prati stvarno stanje na karti (pali ga i popup vlake i Studio).
+function _vlBaferSync() {
+  const c = document.getElementById('vl-baf-sw'), t = document.getElementById('vl-baf-txt');
+  if (!bufLayers) return; // lista se zna nacrtati i prije nego skripta dođe do bafera
+  if (c) c.checked = bufLayers.length > 0;
+  if (t) t.textContent = '± ' + bufRadius + ' m · preklapanje na karti';
+}
+function _vlBaferTog(on) {
+  if (on) drawBuffers(); else clearBuffers();
+  _vlBaferSync();
+  showToast(!on ? 'Bafer je uklonjen sa karte' : bufLayers.length ? 'Bafer je na karti, preklapanje je crveno' : 'Nema vlaka za bafer');
+}
 function clearBuffers() {
   _bufPosao++;
   bufLayers.forEach(l => map.removeLayer(l));

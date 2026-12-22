@@ -21,15 +21,15 @@ html .vcard-name,html .proj-card-title {font-size:16px;}
 html .vcard-km {font-size:15px;}
 html .stat-card-title,html .stat-row,html .doz-odjel-name {font-size:14px;line-height:1.6;}
 html .doz-status-chip {font-size:12px;}
-html .vcard-sub,html .data-row-status,html .proj-card-sub,html .doz-sazetak,html .trn-sub {font-size:12px;line-height:1.55;color:var(--field-muted);}
+html .vcard-sub,html .proj-card-sub,html .doz-sazetak,html .trn-sub {font-size:12px;line-height:1.55;color:var(--field-muted);}
 html .data-context {font-size:14px;line-height:1.5;}
 html .data-controls small {font-size:12px;}
-html .vact-lbl {font-size:12px;}
-html .vla-sort button,html .vph-nav,html .vnt-sel {min-height:44px;}
-html .vph-stat span {font-size:12px;}
+
+
+
 html .vcard-actions {flex-wrap:wrap;gap:6px;}
 html .vact {min-width:58px;min-height:68px;}
-html .btn,html .doz-ico-btn,html .doz-odjel-oko,html .doz-back-btn,html .proj-card-akt,html .proj-card-rec,html .btn-nastavi {min-height:48px;}
+html .btn,html .doz-ico-btn,html .doz-odjel-oko,html .doz-back-btn,html .proj-card-akt,html .proj-card-rec {min-height:48px;}
 html .doz-odjel-oko,html .doz-back-btn,html .proj-card-akt,html .proj-card-rec {min-width:48px;}
 html .proj-card-title {padding-right:54px;}
 html .proj-card.aktivan .proj-card-title {padding-right:54px;}
@@ -61,23 +61,22 @@ html[data-field-theme=day] .vcard-name,html[data-field-theme=day] .proj-card-tit
 html[data-field-theme=day] .vcard-km,html[data-field-theme=day] .proj-card-badge,html[data-field-theme=day] .proj-card-vchip,html[data-field-theme=day] .trn-title,html[data-field-theme=day] .trn-odjel {color:#14532d;border-color:#166534;}
 html[data-field-theme=day] .vcard-actions {border-color:#cbd5e1;}
 html[data-field-theme=day] .vact {background:#f1f5f9;border-color:#94a3b8;}
-html[data-field-theme=day] .vact-lbl {color:var(--field-ink);}
-html[data-field-theme=day] .vact-ico {background:#e2e8f0;color:#1e3a5f;}
-html[data-field-theme=day] .vact:last-child .vact-ico {color:#991b1b;}
-html[data-field-theme=day] .vkr-tog,html[data-field-theme=day] .doz-odjel-oko,html[data-field-theme=day] .doz-back-btn,html[data-field-theme=day] .vcard-arrow {color:#334155;}
+
+
+
+html[data-field-theme=day] .vkr-tog,html[data-field-theme=day] .doz-odjel-oko,html[data-field-theme=day] .doz-back-btn {color:#334155;}
 html[data-field-theme=day] .data-context,html[data-field-theme=day] .data-controls button,html[data-field-theme=day] .data-pager button {background:#fff;color:var(--field-ink);border-color:var(--field-border);}
 html[data-field-theme=day] .data-context button {background:#e2e8f0;color:#102033;border-color:#94a3b8;}
 html[data-field-theme=day] .data-context small,html[data-field-theme=day] .data-controls small,html[data-field-theme=day] .data-pager span {color:var(--field-muted);}
 html[data-field-theme=day] .data-controls button[aria-selected=true],html[data-field-theme=day] .data-controls button[aria-pressed=true] {background:#1e40af;color:#fff;border-color:#1e40af;}
 html[data-field-theme=day] .data-controls input,html[data-field-theme=day] #vl-trazi,html[data-field-theme=day] #proj-trazi {background:#fff;color:#102033;border-color:#64748b;}
-html[data-field-theme=day] #vlake-proj-hdr,html[data-field-theme=day] .vph-stat,html[data-field-theme=day] #vl-nagib-traka,html[data-field-theme=day] .vla-trazi,html[data-field-theme=day] .vla-sort {background:#fff;border-color:#94a3b8;}
-html[data-field-theme=day] .vph-lbl,html[data-field-theme=day] .vph-lbl b,html[data-field-theme=day] .vph-stat b {color:#102033;}
-html[data-field-theme=day] .vph-stat span,html[data-field-theme=day] .vnt-lbl,html[data-field-theme=day] .vla-sort button {color:#475569;}
-html[data-field-theme=day] .vph-nav,html[data-field-theme=day] .vnt-f {color:#1e40af;}
-html[data-field-theme=day] .vla-sort button.on {background:#1e40af;color:#fff;}
-html[data-field-theme=day] .vnt-sel {background:#f1f5f9;color:#102033;border-color:#64748b;}
-html[data-field-theme=day] .vnt-ok {color:#14532d;}
-html[data-field-theme=day] .vnt-bad {color:#854d0e;}
+
+
+
+
+
+
+
 html[data-field-theme=day] .stat-card,html[data-field-theme=day] .doz-zone-row,html[data-field-theme=day] .doz-member-row,html[data-field-theme=day] .trn-tile {background:#fff;border-color:#94a3b8;color:#102033;}
 html[data-field-theme=day] .stat-row,html[data-field-theme=day] .proj-stat-cell {border-color:#cbd5e1;color:#475569;}
 html[data-field-theme=day] .stat-row span:last-child,html[data-field-theme=day] .proj-stat-cell.nm,html[data-field-theme=day] .doz-member-name,html[data-field-theme=day] .doz-zone-name {color:#102033;}
@@ -448,7 +447,7 @@ html #doznaka-panel .pm-kpi-val,html #doznaka-panel .pm-kpi-lbl {overflow-wrap:a
 @media(max-width:350px){html #doznaka-panel .pm-kpi-grid {grid-template-columns:repeat(2,minmax(0,1fr))!important;}}
 
 /* Tok rada: liste, izvještaji, zatim prikaz karte. */
-.workflow-nav,.workflow-actions{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 14px}.workflow-nav{padding:0 10px}.workflow-nav button,.workflow-actions button{flex:1;min-width:80px;min-height:44px;padding:8px;border:1px solid var(--field-border);border-radius:10px;background:var(--field-card);color:var(--field-ink);font:600 12px system-ui;line-height:1.4}.workflow-actions .workflow-write{background:var(--field-bg);color:var(--field-ink)}.workflow-group{scroll-margin-top:12px}.workflow-group>summary{cursor:pointer;min-height:48px;padding:4px 0;list-style-position:inside;color:var(--field-ink);font:700 14px system-ui;line-height:1.6}.workflow-group>summary small{display:block;color:var(--field-muted);font:400 12px/1.6 system-ui;margin:4px 0 0 18px}.workflow-group[open]>summary{margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--field-border)}#project-reports>.sec{margin:0 0 12px;padding:12px 0;border:0;background:transparent;border-radius:0}#project-reports>.sec:last-child{margin-bottom:0}.workflow-danger{margin-top:16px;border-top:1px solid var(--field-border);padding-top:10px}.workflow-danger>summary{cursor:pointer;color:var(--field-muted);font:600 12px system-ui;min-height:44px;display:flex;align-items:center}.workflow-danger[open]>summary{color:var(--field-ink)}.arrow-placement{display:block;font:600 12px/1.6 system-ui;color:var(--field-ink);margin-top:12px}.arrow-placement select{display:block;width:100%;min-height:44px;margin-top:6px;padding:10px;border:1px solid var(--field-border);border-radius:9px;background:var(--field-bg);color:var(--field-ink);font:600 14px system-ui}#project-routes,.project-polygon{scroll-margin-top:12px}#rec-banner #rec-row1{padding:8px 10px 5px}#rec-banner #rec-row-stat{padding:0 10px 7px}#rec-banner #rec-nm{font-size:16px}#action-bar.rec-mode>button{min-height:48px;min-width:44px}#action-bar.rec-mode>button>span:not(.ab-ico){max-width:100%;overflow-wrap:anywhere;text-align:center}
+.workflow-nav {display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 14px}.workflow-nav{padding:0 10px}.workflow-nav button {flex:1;min-width:80px;min-height:44px;padding:8px;border:1px solid var(--field-border);border-radius:10px;background:var(--field-card);color:var(--field-ink);font:600 12px system-ui;line-height:1.4}.workflow-actions .workflow-write{background:var(--field-bg);color:var(--field-ink)}.workflow-group{scroll-margin-top:12px}.workflow-group>summary{cursor:pointer;min-height:48px;padding:4px 0;list-style-position:inside;color:var(--field-ink);font:700 14px system-ui;line-height:1.6}.workflow-group>summary small{display:block;color:var(--field-muted);font:400 12px/1.6 system-ui;margin:4px 0 0 18px}.workflow-group[open]>summary{margin-bottom:14px;padding-bottom:12px;border-bottom:1px solid var(--field-border)}#project-reports>.sec{margin:0 0 12px;padding:12px 0;border:0;background:transparent;border-radius:0}#project-reports>.sec:last-child{margin-bottom:0}.workflow-danger{margin-top:16px;border-top:1px solid var(--field-border);padding-top:10px}.workflow-danger>summary{cursor:pointer;color:var(--field-muted);font:600 12px system-ui;min-height:44px;display:flex;align-items:center}.workflow-danger[open]>summary{color:var(--field-ink)}.arrow-placement{display:block;font:600 12px/1.6 system-ui;color:var(--field-ink);margin-top:12px}.arrow-placement select{display:block;width:100%;min-height:44px;margin-top:6px;padding:10px;border:1px solid var(--field-border);border-radius:9px;background:var(--field-bg);color:var(--field-ink);font:600 14px system-ui}#project-routes,.project-polygon{scroll-margin-top:12px}#rec-banner #rec-row1{padding:8px 10px 5px}#rec-banner #rec-row-stat{padding:0 10px 7px}#rec-banner #rec-nm{font-size:16px}#action-bar.rec-mode>button{min-height:48px;min-width:44px}#action-bar.rec-mode>button>span:not(.ab-ico){max-width:100%;overflow-wrap:anywhere;text-align:center}
 
 /* Granica odjela: online pomoć uz vidljiv, neizmijenjen ručni crtež. */
 #doz-boundary-tools[hidden],#doz-boundary-tools [hidden]{display:none!important}
@@ -804,8 +803,8 @@ html #map-ctrl-bar,html #scale-menu {top:var(--map-controls-top,44px);}
 .guide-choices {margin-top:8px;}.guide-choice {min-height:68px;padding:10px;}.guide-status {margin:0 0 8px;}.guide-saved {margin-top:12px;padding-top:12px;}
 html[data-field-theme=day] #proj-panel button[onclick="showProjektiList()"] {color:#1e40af!important;}
 html[data-field-theme=day] #proj-panel :is(.std-nm,.std-val) {color:#102033;}
-html[data-field-theme=day] #panel .vcard-elev .vnag {color:#713f12!important;}
-html[data-field-theme=day] #panel .vcard-elev :is(.vnag-bad,.ed) {color:#991b1b!important;}
+
+
 html[data-field-theme=day] #layer-sheet button[style*="background:#1e3a5f"] {background:#e2e8f0!important;color:#102033!important;border-color:#64748b!important;}
 html[data-field-theme=day] :is(#stil-modal,#tacka-modal) h3 {color:#102033;}
 html[data-field-theme=day] #mapmgr-box h3 {color:#102033;}
@@ -1091,8 +1090,8 @@ html .project-vl-row.krak{margin-left:18px;width:calc(100% - 18px)}
 html .project-vl-row.kolega{border-style:dashed}
 .proj-card-title{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 .proj-card-gj{font-size:12px;font-weight:600;color:var(--field-muted);background:var(--field-bg);border:1px solid var(--field-border);border-radius:999px;padding:1px 8px}
-html .data-row-status.pending{display:inline-block;color:#fbbf24;font-weight:600}
-html[data-field-theme=day] .data-row-status.pending{color:#92400e}
+
+
 
 /* Doznaka 2.9.7: pregled odmah ispod zaglavlja, navigacija u jednom redu,
    status sa natpisom, rijetke postavke sklopljene, brojači u listi su filter. */
@@ -2403,30 +2402,6 @@ html .project-vl-row{min-height:46px;padding:6px 10px;margin:4px 0}
 }
 
 /* Vlake tab: kompaktan raspored (v5.3.3) */
-#my-vlake-section>.sec-t{display:none}
-#my-vlake-section .workflow-actions{margin:8px 0;gap:8px;flex-wrap:nowrap}
-#my-vlake-section .workflow-actions button{min-width:0}
-#my-vlake-section .workflow-actions .workflow-write:first-child{flex:2;background:#c2410c;border-color:#c2410c;color:#fff;font-size:15px;font-weight:800}
-#my-vlake-section .workflow-actions button:not(.workflow-write){display:none}
-#vlake-proj-hdr .vph-stats{gap:5px;margin-top:0}
-html #vlake-proj-hdr .vph-stat{padding:4px 2px}
-html #vlake-proj-hdr .vph-stat b{font-size:14px}
-html #vlake-proj-hdr .vph-stat span{font-size:10px}
-html #vl-nagib-traka{padding:5px 8px;margin:6px 0}
-html #vl-alati{margin-bottom:4px;flex-wrap:nowrap}
-html #vl-alati .vla-trazi{flex:1;min-width:0}
-html #vl-alati .vla-sort button{min-height:36px;padding:4px 7px;font-size:11px}
-html #data-vl-controls{padding:2px 0 6px;gap:5px}
-html #data-vl-controls button{min-height:34px;padding:4px 11px;border-radius:16px;font-size:12.5px}
-html #data-vl-controls small{font-size:11px}
-html #vl .vrow{margin-bottom:6px}
-html #vl .vcard-info{padding:6px 9px}
-html #vl .vcard-name{font-size:15px}
-html #vl .vcard-sub{font-size:11.5px;margin-top:0}
-html #vl .vcard-elev{font-size:11px}
-html #vl .data-row-status.pending{display:inline-block;margin:3px 0 0;padding:1px 8px;border-radius:9px;background:#3b2a05;color:#fbbf24;font-size:10.5px;font-weight:700}
-html[data-field-theme=day] #vl .data-row-status.pending{background:#fef3c7;color:#92400e}
-html[data-field-theme=day] #my-vlake-section .workflow-actions .workflow-write:first-child{background:#c2410c;color:#fff}
 
 /* Doznaka: kompaktan redizajn liste i detalja (v5.3.4) */
 html #doz-panel-list>.sec{padding:10px 12px}
@@ -2747,16 +2722,8 @@ html[data-field-theme=day] .sdl-izlet-b { color:#9a3412; border-color:#c2410c; }
 html[data-field-theme=day] .sdl-izlet-uk { background:#c2410c; border-color:#c2410c; color:#fff; }
 
 /* v5.7.6 — filteri liste vlaka i bedž kvaliteta GPS-a */
-#vl-filteri{gap:6px;flex-wrap:wrap;margin:6px 0}
-#vl-filteri .vlf{min-height:44px;padding:0 14px;border-radius:999px;border:1px solid #475569;background:#1e293b;color:#e2e8f0;font-size:13px;font-weight:600;cursor:pointer}
-#vl-filteri .vlf.on{background:#0f766e;border-color:#2dd4bf;color:#fff}
-#vl .vcard-elev .vkv{font-weight:700}
-#vl .vcard-elev .vkv.ok{color:#4ade80}
-#vl .vcard-elev .vkv.slab{color:#fbbf24}
-html[data-field-theme=day] #vl-filteri .vlf{background:#fff;border-color:#94a3b8;color:#0f172a}
-html[data-field-theme=day] #vl-filteri .vlf.on{background:#0f766e;border-color:#0f766e;color:#fff}
-html[data-field-theme=day] #panel #vl .vcard-elev .vkv.ok{color:#14532d!important}
-html[data-field-theme=day] #panel #vl .vcard-elev .vkv.slab{color:#92400e!important}
+
+
 
 /* Upravljanje projektima: izbor šumarije i pogled liste (v5.7.8) */
 .pm-chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;margin:0 -2px;scrollbar-width:thin}
@@ -3934,10 +3901,10 @@ html #mjtrg-panel .msr-modes .ic{width:22px;height:22px;margin:0}
 #mjtrg-panel .msr-res-val{font-size:26px;letter-spacing:-.8px;color:var(--msr-ak)}
 #mjtrg-sec-msr:not(.ima) .msr-res,#mjtrg-sec-msr:not(.ima) .msr-st,#mjtrg-sec-msr.ima .msr-uputa{display:none}
 .msr-uputa{flex:1;min-width:0}
-html .msr-uputa .msr-hint{margin:0;font-size:13.500px;font-weight:600;line-height:1.3;color:var(--field-ink)}
+html .msr-uputa .msr-hint{margin:0;font-size:13.5px;font-weight:600;line-height:1.3;color:var(--field-ink)}
 html .msr-uputa .msr-res-sub{text-align:left;font-size:12px;line-height:1.3;color:var(--field-muted)}
-.msr-st{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-end;font-size:12.500px;line-height:1.4;color:var(--field-muted);white-space:nowrap}
-.msr-st b{color:var(--field-ink);font-size:13.500px;font-variant-numeric:tabular-nums}
+.msr-st{flex:1;min-width:0;display:flex;flex-direction:column;align-items:flex-end;font-size:12.5px;line-height:1.4;color:var(--field-muted);white-space:nowrap}
+.msr-st b{color:var(--field-ink);font-size:13.5px;font-variant-numeric:tabular-nums}
 .msr-x{flex:none;width:44px;height:44px;margin:-2px 0;padding:0;border-radius:11px;border:1px solid #f87171;background:transparent;color:#fca5a5;display:grid;place-items:center;cursor:pointer}
 .msr-x .ic{width:20px;height:20px;margin:0}
 html[data-field-theme=day] :is(.msr-x,#tacka-modal .tkm-x){border-color:#b91c1c;color:#b91c1c}
@@ -3964,8 +3931,8 @@ html #msr-quick-meta{z-index:8500;padding:8px 9px 9px;max-height:calc(100dvh - 9
 .mqm-ik{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:11px;border:1px solid var(--field-border);background:var(--field-bg);color:var(--iz-dist)}
 .mqm-ik .ic{width:22px;height:22px;margin:0}.mqm-ik[data-mode=area],.mqm-ik[data-mode=area]+#mqm-title{color:var(--iz-area)}.mqm-ik[data-mode=nagib],.mqm-ik[data-mode=nagib]+#mqm-title{color:var(--iz-nagib)}
 #mqm-title{flex:none;font-size:23px;letter-spacing:-.6px;font-weight:800;color:var(--iz-dist);white-space:nowrap;font-variant-numeric:tabular-nums}
-html #msr-quick-meta :is(input:not([type=range]):not([type=color]),select){flex:1;min-width:0;width:100%;height:44px;box-sizing:border-box;margin:0;padding:0 11px;border:1px solid var(--field-border);border-radius:11px;background:var(--field-bg);color:var(--field-ink);font:600 14.500px system-ui}
-#msr-quick-meta button{min-height:44px;border-radius:11px;border:1px solid var(--field-border);background:transparent;color:var(--field-ink);font:700 14.500px system-ui;cursor:pointer}
+html #msr-quick-meta :is(input:not([type=range]):not([type=color]),select){flex:1;min-width:0;width:100%;height:44px;box-sizing:border-box;margin:0;padding:0 11px;border:1px solid var(--field-border);border-radius:11px;background:var(--field-bg);color:var(--field-ink);font:600 14.5px system-ui}
+#msr-quick-meta button{min-height:44px;border-radius:11px;border:1px solid var(--field-border);background:transparent;color:var(--field-ink);font:700 14.5px system-ui;cursor:pointer}
 #msr-quick-meta .ic{width:20px;height:20px;margin:0}
 #mqm-mjesto{flex:1;min-width:0;padding:0 11px;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:600!important}
 #mqm-mjesto.prazno{color:var(--field-muted)!important;border-style:dashed!important}
@@ -3974,7 +3941,7 @@ html #msr-quick-meta :is(input:not([type=range]):not([type=color]),select){flex:
 .mqm-pre{flex:0 0 104px}#mqm-delete-btn{flex:0 0 44px;color:#f87171!important;border-color:#f87171!important}
 html[data-field-theme=day] #mqm-delete-btn{color:#b91c1c!important;border-color:#b91c1c!important}
 .mqm-boje{display:flex;gap:6px;flex-wrap:wrap}
-html #msr-quick-meta .mqm-red select{flex:0 0 96px;width:96px;padding:0 6px}.mqm-kl{flex:1;min-width:0;font-size:12.500px}.mqm-kl input{width:100%}
+html #msr-quick-meta .mqm-red select{flex:0 0 96px;width:96px;padding:0 6px}.mqm-kl{flex:1;min-width:0;font-size:12.5px}.mqm-kl input{width:100%}
 #mqm-boje{gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:3px}#mqm-boje>*{flex:none}#msr-quick-meta .mqm-boja{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;border:2px solid rgba(100,116,139,.6)}
 #msr-quick-meta .mqm-boja.on{border-color:var(--field-card);box-shadow:0 0 0 2px var(--field-ink)}
 .mqm-boje input[type=color]{width:40px;height:36px;padding:0;border:0;background:none;cursor:pointer}
@@ -3996,8 +3963,85 @@ html #tacka-modal #tacka-nm-input{flex:1;min-width:0;width:auto;height:44px;min-
 .tkm-brzi button.on{background:var(--iz-akc);border-color:var(--iz-akcr);color:#fff}
 #tacka-modal .tacka-modal-btns{display:grid;grid-template-columns:1.350fr 1fr 1fr;gap:6px;margin:7px 0 0}
 #tacka-modal .tkm-k{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:44px;padding:0 4px;border-radius:11px;border:1px solid var(--field-border);background:transparent;color:var(--field-ink);cursor:pointer}
-#tacka-modal .tkm-k b{font-size:14px}#tacka-modal .tkm-k small{font-size:12.500px;font-weight:600;white-space:nowrap}
+#tacka-modal .tkm-k b{font-size:14px}#tacka-modal .tkm-k small{font-size:12.5px;font-weight:600;white-space:nowrap}
 #tacka-modal #tacka-btn-confirm.tkm-ok{background:var(--iz-ok);border-color:var(--iz-okr);color:#fff}
 #tacka-modal #tacka-btn-confirm:disabled{opacity:.55}
-@media(max-width:350px){#mjtrg-panel .msr-res-val{font-size:22px}#mjtrg-panel .msr-b:not(.msr-b-ik){padding:0 4px;font-size:13px}#mjtrg-panel .msr-btns,.msr-gl{gap:5px}#mqm-title{font-size:19px}.msr-st{font-size:11.500px}.msr-st b{font-size:12.500px}}
+@media(max-width:350px){#mjtrg-panel .msr-res-val{font-size:22px}#mjtrg-panel .msr-b:not(.msr-b-ik){padding:0 4px;font-size:13px}#mjtrg-panel .msr-btns,.msr-gl{gap:5px}#mqm-title{font-size:19px}.msr-st{font-size:11.500px}.msr-st b{font-size:12.5px}}
 @media(max-width:350px){html #ab-izmjeri-menu .abp-tile span{font-size:11px;letter-spacing:-.2px}}
+
+/* === Tab Vlake (v6.3.1): lista počinje na prvoj trećini ekrana, red = jedan red teksta. Nagib bez boja (izričit zahtjev). === */
+html #panel{background:var(--field-bg);color:var(--field-ink)}
+#panel>.data-context{gap:7px;padding:8px 12px;flex-wrap:nowrap;background:var(--field-card);border-bottom:1px solid var(--field-border)}
+html #panel>.data-context button{min-height:44px;border-radius:12px;border:1px solid var(--field-border);background:transparent;color:var(--field-ink);font:700 14.5px system-ui}
+html #panel>.data-context .dc-odj{flex:1;min-width:0;padding:0;border:0;text-align:left;line-height:1.25}
+.dc-odj b{display:block;font-size:17px;font-weight:800;overflow-wrap:anywhere}
+html #panel .dc-odj small{display:block;font-size:12.5px;font-weight:500;color:var(--field-muted);overflow-wrap:anywhere}
+html #panel>.data-context .dc-crtaj{flex:0 0 44px;padding:0;display:grid;place-items:center}
+html #panel>.data-context .dc-snimi{flex:none;display:flex;align-items:center;gap:6px;padding:0 14px;background:#c2410c;border-color:#fb923c;color:#fff}
+html #panel>.data-context [hidden]{display:none}
+#panel .data-context .ic{width:19px;height:19px;margin:0}
+body.vl-snima #panel .dc-snimi{display:none!important}
+html #panel #my-vlake-section{padding:8px 12px 10px;border:0}
+#my-vlake-section>.sec-t{display:none}
+html #vlake-proj-hdr{gap:4px 14px;flex-wrap:wrap;margin:0;padding:0;border:0;background:none!important;font-size:13px;color:var(--field-muted)}
+#vlake-proj-hdr b{font-size:15px;color:var(--field-ink);font-variant-numeric:tabular-nums}
+#vl-filteri{gap:6px;margin:7px -12px 0 0;padding:1px 12px 1px 0;overflow-x:auto;scrollbar-width:none}#vl-filteri::-webkit-scrollbar{display:none}
+html #vl-filteri .vlf{flex:none;min-height:44px;padding:0 13px;border-radius:22px;border:1px solid var(--field-border);background:transparent;color:var(--field-ink);font:600 13px system-ui;cursor:pointer}
+#vl-filteri em{font-style:normal;color:var(--field-muted)}
+#vl-filteri .ik{width:44px;padding:0;display:grid;place-items:center}#vl-filteri .ik .ic{width:19px;height:19px;margin:0}
+html #vl-filteri .vlf.on{background:#0f766e;border-color:#2dd4bf;color:#fff}#vl-filteri .on em{color:#d5f5ef}
+html #vl-nagib-traka{align-items:center;gap:5px;margin:7px 0 0;padding:0;border:0;background:none!important;font-size:13px;color:var(--field-muted)}
+#vl-nagib-traka button{flex:1;min-width:0;min-height:44px;padding:0;border:1px solid var(--field-border);border-radius:10px;background:transparent;color:var(--field-ink);font:700 13px system-ui;cursor:pointer}
+#vl-nagib-traka button.on{background:var(--field-ink);border-color:var(--field-ink);color:var(--field-card)}
+html #vl-alati{margin:7px 0 0}html #vl-alati .vla-trazi{flex:1;min-width:0;min-height:44px;background:var(--field-card);border-color:var(--field-border);color:var(--field-ink)}
+html #data-vl-controls{padding:0;margin:0;gap:4px 8px;align-items:center}
+#data-vl-controls small{flex:1;font-size:12.5px;color:var(--field-muted)}
+html #data-vl-controls button{min-height:44px;padding:0 6px;border:0;background:none!important;color:var(--iz-tacka);font:700 13px system-ui}
+#data-vl-controls .data-pager{flex-basis:100%}
+
+#vl{margin-top:8px}
+html #vl .vrow{display:flex;margin:0;border:1px solid var(--field-border);border-top-width:0;border-radius:0;background:var(--field-card);box-shadow:none}
+html #vl .vrow:first-child{border-top-width:1px;border-radius:13px 13px 0 0}html #vl .vrow:last-child{border-radius:0 0 13px 13px}html #vl .vrow:only-child{border-radius:13px}
+html #vl .vrow-krak{padding-left:calc(var(--dub,1)*15px)}
+html #vl .vrow.act{background:var(--field-bg)}
+#vl .vrow-krak .vcard-stripe{width:3px;opacity:.7}
+html #vl .vcard-info{padding:0 11px 0 10px}
+#vl .vcard-top{min-height:45px;gap:8px}
+html #vl .vcard-name{flex:none;font-size:15.5px;color:var(--field-ink)}html #vl .vrow-krak .vcard-name{font-size:14px}
+html #vl .vcard-sub{flex:1;min-width:0;margin:0;font-size:12.5px;color:var(--field-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html #vl .vcard-km{margin:0;font-size:15px;font-weight:700;color:var(--field-ink)}
+#vl .vcard-nag{flex:0 0 40px;text-align:right;font-size:13px;color:var(--field-muted);font-variant-numeric:tabular-nums}
+#vl .vfali{color:#fbbf24;font-weight:700}#vl .vrec{color:#f87171;font-weight:700}
+html[data-field-theme=day] #vl .vfali{color:#92400e}html[data-field-theme=day] #vl .vrec{color:#b91c1c}
+.vdet{display:grid;grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:3px 12px;padding:2px 0 9px;font-size:12.5px;color:var(--field-muted)}
+.vdet b{font-size:13.5px;color:var(--field-ink);font-variant-numeric:tabular-nums}
+html #vl .vcard-naputu{min-height:44px;margin:0 0 6px;font-size:13px;color:var(--field-ink)}#vl .vcard-naputu input{width:22px;height:22px;accent-color:#22a06b}
+html #vl .vcard-actions{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:0;padding:0 0 10px;border:0}
+html #vl .vact{display:flex;flex-direction:row;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:44px;padding:0 5px;border-radius:11px;border:1px solid var(--field-border);background:transparent;color:var(--field-ink);font:700 13.5px system-ui;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#vl .vact .ic{width:18px;height:18px;margin:0;flex:none}
+html #vl .vact.gl{background:#c2410c;border-color:#fb923c;color:#fff}
+html #vl .vact.br{border-color:#f87171;color:#f87171}html[data-field-theme=day] #vl .vact.br{border-color:#b91c1c;color:#b91c1c}
+html #vl .vkr-tog{width:100%;min-height:44px;margin:-4px 0 4px;border:0;background:none;color:var(--iz-tacka);font:700 13px system-ui;justify-content:center;cursor:pointer}
+
+html #rec-status-bar{margin:0 0 9px;padding:8px 10px 10px;border:1px solid #ef4444;border-radius:13px;background:var(--field-card)}
+#rsb-row1{align-items:baseline;gap:8px;margin:0}#rsb-row1 .rsb-dot{align-self:center}
+html #rsb-nm{font-size:16px;color:var(--field-ink)}html #rsb-len{font-size:21px;font-weight:800;color:var(--field-ink);font-variant-numeric:tabular-nums}#rsb-info{font-size:12.5px;color:var(--field-muted)}
+#rsb-parent{margin:7px 0 0}#rsb-parent .rsb-btn{width:100%}
+#rsb-btns{margin-top:7px}
+html .rsb-btn{min-width:0;min-height:44px;padding:0 4px;border:1px solid var(--field-border);border-radius:11px;background:transparent;color:var(--field-ink);font:700 13.5px system-ui}
+.rsb-btn:disabled{opacity:.45}html .rsb-btn.stop{background:#b91c1c;border-color:#f87171;color:#fff}
+
+html #panel #vlake-buffers{margin:0 12px 16px;padding:0;border:1px solid var(--field-border);border-radius:13px;background:var(--field-card)}
+html #vlake-buffers>summary{display:flex;align-items:center;gap:9px;min-height:48px;margin:0;padding:0 12px;list-style:none}
+#vlake-buffers>summary::-webkit-details-marker{display:none}#vlake-buffers>summary::before{content:"›";font-size:18px;color:var(--field-muted);transition:transform .15s}#vlake-buffers[open]>summary::before{transform:rotate(90deg)}
+#vlake-buffers>summary small{flex:1;margin:0}
+#vlake-buffers[open]>:not(summary){margin-left:12px;margin-right:12px}#vlake-buffers[open]>select{width:calc(100% - 24px)!important}
+.vl-baf-sw{position:relative;flex:none;display:grid;place-items:center;width:48px;height:44px;cursor:pointer}.vl-baf-sw input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.vl-baf-sw span{width:40px;height:23px;border-radius:12px;background:#64748b;position:relative;pointer-events:none}.vl-baf-sw span::after{content:"";position:absolute;left:3px;top:3px;width:17px;height:17px;border-radius:50%;background:#fff;transition:transform .15s}
+.vl-baf-sw input:checked+span{background:#15803d}.vl-baf-sw input:checked+span::after{transform:translateX(17px)}.vl-baf-sw input:focus-visible+span{outline:2px solid #38bdf8;outline-offset:2px}
+html #panel #kolege-vlake-sec{padding:8px 12px 10px;border:0}#data-colleague-controls{padding:0;margin:0}#data-colleague-controls input{width:100%;margin:6px 0;box-sizing:border-box}
+#kolege-vl{margin-top:4px}
+html #kolege-vl .vrow{margin:0;border:1px solid var(--field-border);border-top-width:0;border-radius:0;background:var(--field-card);opacity:1}
+html #kolege-vl .vrow:first-child{border-top-width:1px;border-radius:13px 13px 0 0}html #kolege-vl .vrow:last-child{border-radius:0 0 13px 13px}html #kolege-vl .vrow:only-child{border-radius:13px}
+html #kolege-vl .vrow-krak{padding-left:15px}
+html #kolege-vl .vcard-info{padding:5px 11px 6px 10px}html #kolege-vl .vcard-name{font-size:15px;color:var(--field-ink)}html #kolege-vl .vcard-km{font-size:15px;font-weight:700;color:var(--field-ink)}html #kolege-vl .vcard-sub{margin:0;font-size:12.5px;line-height:1.35}

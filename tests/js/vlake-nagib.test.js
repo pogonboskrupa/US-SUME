@@ -67,12 +67,12 @@ const SRC = [
   extractFn('_hexToRgb'),
   extractFn('_rgbToHex'),
   extractFn('_gradeColor'),
-  extractFn('_vlNagibHtml')
+  ""
 ].join('\n');
 
 const F = new Function('localStorage', 'fmtL', SRC + `
   return { calcL, _ukupnoVlakeM, _vlNagibStat, _vlNagibLimit, _vlNagib,
-           _vlBrojVlaka, _vlNagibHtml, _smoothedGrades };
+           _vlBrojVlaka, _smoothedGrades };
 `)(localStorage, m => Math.round(m) + ' m');
 
 // ── Pomoćno: pravljenje vlaka poznate geometrije ─────────────────────
@@ -296,37 +296,6 @@ t('vrijednost van ponuđene liste se odbija (ne vjeruje se slijepo kešu)', () =
 });
 
 // =====================================================================
-grupa('_vlNagibHtml — bedž u redu liste:');
-
-t('bez visina nema bedža (prazan string, ne "0%")', () => {
-  const v = { pts: [{ la: 44.9, lo: 16.1, al: 0 }, { la: 44.901, lo: 16.1, al: 0 }] };
-  assert.strictEqual(F._vlNagibHtml(v, F.calcL(v.pts)), '');
-});
-
-t('blaga vlaka: pokazuje max, BEZ upozorenja o prelasku', () => {
-  delete store['tvlake_vl_nagib_limit'];
-  const v = vlakaNagiba(8, 5, 40);
-  const html = F._vlNagibHtml(v, F.calcL(v.pts));
-  assert.ok(/⛰\s*\d+%/.test(html), 'nema max nagiba: ' + html);
-  assert.ok(!/preko/.test(html), 'ne smije upozoravati kad ništa ne prelazi limit: ' + html);
-});
-
-t('strma vlaka: uz max ide i KOLIKO METARA je preko limita', () => {
-  const v = vlakaSaStrminom(5, 30, 5, 20, 20);
-  const html = F._vlNagibHtml(v, F.calcL(v.pts));
-  assert.ok(/preko 20%/.test(html), 'nedostaje oznaka prelaska: ' + html);
-  assert.ok(/\d+\s*m preko/.test(html), 'metri moraju biti navedeni: ' + html);
-});
-
-t('boja bedža dolazi iz iste skale kao bojenje na karti (_gradeColor)', () => {
-  const blaga = F._vlNagibHtml(vlakaNagiba(3, 5, 40), 200);
-  const strma = F._vlNagibHtml(vlakaNagiba(35, 5, 40), 200);
-  const boja = h => (h.match(/color:(#[0-9a-f]{6})/i) || [])[1];
-  assert.ok(boja(blaga) && boja(strma), 'boja nije upisana inline');
-  assert.notStrictEqual(boja(blaga), boja(strma), 'blaga i strma vlaka moraju imati različitu boju');
-});
-
-// =====================================================================
 grupa('_vlBrojVlaka — sklonidba:');
 
 t('1 vlaka / 2-4 vlake / 5+ vlaka', () => {
@@ -372,7 +341,7 @@ function pokreniRndList(opts) {
     '_vlNagib', '_vlNagibLimit', '_projPovrsinaHa', 'fmtL', '_vlNagibTrakaRender',
     '_renderVlakaRow', 'updOvl', 'updProjStats', '_vlSamoStrme', 'clearTimeout',
     'setTimeout', 'localStorage',
-    ['_vlKrakRijec', '_vlTraziNorm', '_vlOdgovara', '_vlSkupKljuc', '_escHtml', '_vlKvalZa', '_vlKvalSlab', '_vlBezLagera', '_vlFilterOk', '_vlFilteriRender'].map(extractFn).join('\n') +
+    ['_vlKrakRijec', '_vlBrojVlaka', '_vlTraziNorm', '_vlOdgovara', '_vlSkupKljuc', '_escHtml', '_vlKvalZa', '_vlKvalSlab', '_vlBezLagera', '_vlFilterOk', '_vlFilteriRender'].map(extractFn).join('\n') +
     `\nvar _vlKvalMemo = new WeakMap(), _vlFilter = ${JSON.stringify(opts.filter || 'sve')}; function _vlKvalitet(p) { return (p && p._k) || null; }\n` +
     `\nvar _vlSort = ${JSON.stringify(opts.sort || 'naziv')}, _vlTrazi = ${JSON.stringify(opts.trazi || '')}, _vlSkupljeni = new Set(${JSON.stringify(opts.skupljeni || [])});\n` +
     src + '\nrndList();'
@@ -463,9 +432,11 @@ t('sklonidba: 1 krak / 2 kraka / 5 krakova / 11 krakova / 21 krak / 22 kraka', (
 
 t('"Završava na putu" je vidljivo samo na ODABRANOM kraku, a dugmad bez inline kopija stilova', () => {
   const css = HTML.replace(/\/\*[\s\S]*?\*\//g, '');
-  assert.ok(/\.vcard-naputu \{ display:none;/.test(css) && /\.vrow\.act \.vcard-naputu \{ display:flex; \}/.test(css));
-  const row = extractFn('_renderVlakaRow');
+  // v6.3.1: brojke i radnje se prave samo za otvorenu vlaku, pa ih zatvoren red nema ni u DOM-u.
+  assert.ok(/izabrana && !recOn \? _vlakaDetaljiHtml\(/.test(extractFn('_renderVlakaRow')) && /izabrana = i === actI/.test(extractFn('_renderVlakaRow')));
+  const row = extractFn('_vlakaDetaljiHtml');
   assert.ok(row.includes('class="vcard-naputu"'));
+  assert.ok(!/_gradeColor/.test(row + extractFn('_renderVlakaRow')), 'nagib u listi je običan broj, bez boja (zahtjev korisnika)');
   assert.ok(!/width:38px;height:38px/.test(row), 'dugmad se ponovo prave inline stilovima');
   assert.ok(!/justify-content:space-between/.test((css.match(/\.vcard-top \{[^}]*\}/) || [''])[0]));
 });

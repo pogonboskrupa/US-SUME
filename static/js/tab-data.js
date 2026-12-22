@@ -3,7 +3,7 @@
   'use strict';
   const panels = {vlake:'panel', projekat:'proj-panel', doznaka:'doznaka-panel', tragovi:'tragovi-panel'};
   const states = new Map();
-  let scope = '', state, serverTab = 'send', serverPage = 0, serverScope = '', pending = new Set(), lastRows = [];
+  let scope = '', state, serverTab = 'send', serverPage = 0, serverScope = '', pending = new Set(), lastRows = [], ceka = 0;
   const size = 60;
   function key() { return (sbUser?.id || 'guest') + ':' + (_aktivniProjektId || 'none'); }
   function sync() {
@@ -40,6 +40,12 @@
       if (!bar) { bar = document.createElement('div'); bar.className = 'data-context'; panel.prepend(bar); }
       const label = p ? [p.gj,p.odjel].filter(Boolean).join(' · ') : 'Nije odabran projekat';
       const odjel = tab === 'doznaka' ? _dozOdjeli.find(o => o.id === _dozSelId) : null;
+      if (tab === 'vlake') { // zaglavlje taba: odjel, crtanje i snimanje u jednom redu
+        const pise = p && !(typeof isReadOnly==='function'&&isReadOnly()) && !(typeof isSpdField==='function'&&isSpdField());
+        bar.innerHTML = '<button type="button" class="dc-odj" onclick="switchTab(\'projekat\')"><b>' + _escHtml(p ? (p.odjel ? 'Odjel ' + p.odjel : p.gj || 'Projekat') : 'Izaberi projekat') + '</b><small>' + _escHtml(p ? p.gj || 'Projekat' : 'Vlake se vežu za odjel') + ' ›</small></button>' +
+          (pise ? '<button type="button" class="workflow-write dc-crtaj" onclick="startManualVlakaDraw()" aria-label="Nacrtaj vlaku ručno" title="Nacrtaj vlaku ručno"><svg class="ic" aria-hidden="true"><use href="#ic-crtaj"/></svg></button><button type="button" class="workflow-write dc-snimi" onclick="togSnimVlaku()"><svg class="ic" aria-hidden="true"><use href="#ic-pocni"/></svg> <span id="vl-snimi-t">Snimi</span></button>' : '');
+        return;
+      }
       bar.innerHTML = '<span>📁 ' + _escHtml(label) + '</span><button type="button" onclick="switchTab(\'projekat\')">Projekti</button>' +
         (odjel ? '<small>Doznaka: ' + _escHtml(odjel.name) + (_dozLinkedProjektId === p?.id ? ' · povezana' : ' · zaseban odjel') + '</small>' : '');
     });
@@ -68,13 +74,10 @@
     }
     // Broj na dugmetu: koliko vlaka aktivnog projekta stvarno čeka slanje.
     const nCeka = (typeof vlake !== 'undefined' ? vlake : []).filter(v => !v._deleted && v.projektId === _aktivniProjektId && isPending(v)).length;
-    if (controls) controls.innerHTML = '<button onclick="_tabFilter(\'all\')" aria-pressed="' + (state.filter==='all') + '">Sve vlake</button><button onclick="_tabFilter(\'pending\')" aria-pressed="' + (state.filter==='pending') + '">Za slanje' + (nCeka ? ' (' + nCeka + ')' : '') + '</button>'+'<button onclick="_vlSazmiSveToggle()" aria-pressed="'+(typeof _vlSazmiSveStanje==='function'&&_vlSazmiSveStanje())+'">Sažmi krakove</button>'+(state.search||state.steep||state.filter!=='all'?'<button class="data-reset" onclick="_tabReset()">Očisti filtere</button>':'')+'<small id="data-vl-summary">Pretraga i filteri rade offline</small>';
+    ceka = nCeka;
+    // Filteri su u jednom redu iznad (_vlFilteriRender); ovdje ostaje samo ono što važi dok je nešto suženo.
+    if (controls) controls.innerHTML = state.search||state.steep||state.filter!=='all'||(typeof _vlFilter!=='undefined'&&_vlFilter!=='sve') ? '<small id="data-vl-summary"></small><button class="data-reset" onclick="_tabReset()">Očisti filtere</button>' : '';
     return state.filter === 'pending';
-  }
-  function status(v) {
-    // Poslano je NORMALNO stanje: red "Na serveru" na svakoj kartici je samo
-    // šum. Kartica nosi oznaku tek kad vlaka stvarno čeka slanje.
-    return isPending(v) ? '<div class="data-row-status pending">⬆ Čeka slanje</div>' : '';
   }
   function pager(el, count, page, action) {
     if (count <= size) return;
@@ -86,7 +89,7 @@
     sync();
     lastRows=rows;
     const summary=document.getElementById('data-vl-summary');
-    if(summary)summary.textContent=rows.length+' rezultata · '+(state.filter==='pending'?'za slanje':state.search||state.steep?'filter uključen':'sve vlastite vlake')+' · offline pregled';
+    if(summary)summary.textContent='Prikazano '+rows.length;
     state.page = Math.max(0, Math.min(state.page, Math.ceil(rows.length / size)-1));
     rows.slice(state.page*size,(state.page+1)*size).forEach(args => _renderVlakaRow(el,...args));
     // Samo jedna stranica kartica u DOM-u; redovi i dalje nose stvarni vlake[] indeks.
@@ -100,7 +103,7 @@
   function filter(value) { sync(); state.filter = value==='pending'?'pending':'all'; state.page=0;persist(); rndList(); }
   function page(value) { sync(); state.page=Math.max(0,value|0); rndList(); document.getElementById('data-vl-controls')?.scrollIntoView({block:'start'}); }
   function changed() { sync(); state.search=_vlTrazi; state.sort=_vlSort; state.steep=_vlSamoStrme; state.page=0;persist(); }
-  function reset(){sync();_vlTrazi='';_vlSamoStrme=false;state.search='';state.steep=false;state.filter='all';state.page=0;const input=document.getElementById('vl-trazi');if(input)input.value='';persist();rndList();}
+  function reset(){sync();_vlTrazi='';if(typeof _vlFilter!=='undefined'){_vlFilter='sve';try{localStorage.setItem('tvlake_vl_filter','sve');}catch(e){}}const al=document.getElementById('vl-alati');if(al?.dataset)al.dataset.otv='';_vlSamoStrme=false;state.search='';state.steep=false;state.filter='all';state.page=0;const input=document.getElementById('vl-trazi');if(input)input.value='';persist();rndList();}
   function reveal(i) {
     sync();
     const index=lastRows.findIndex(args => args[1]===i);
@@ -117,7 +120,7 @@
       input.addEventListener('input',() => { sync(); state.colleagueSearch=input.value.slice(0,160); state.colleaguePage=0;persist(); rndKolegeVlakeList(); });
       controls.append(input); document.getElementById('kolege-vl').before(controls);
     }
-    if (controls) controls.querySelector('input').value=state.colleagueSearch;
+    if (controls) { const inp=controls.querySelector('input'); inp.value=state.colleagueSearch; inp.style.display=entries.length>5||state.colleagueSearch?'':'none'; }
     const query=state.colleagueSearch.trim().toLowerCase();
     const rows=entries.filter(([key,v]) => (key+' '+(v.ime||'')).toLowerCase().includes(query));
     state.colleaguePage=Math.max(0,Math.min(state.colleaguePage,Math.ceil(rows.length/size)-1));
@@ -157,7 +160,7 @@
     if (empty) { empty.hidden=serverTab!=='send'&&serverTab!=='problems'||!!rows.length; empty.textContent=serverTab==='problems'?'Nema zabilježenih problema pri slanju.':'Nema operacija u redu. GPS tačke doznake prikazane su u sažetku iznad.'; }
     return rows.slice(serverPage*size,(serverPage+1)*size);
   }
-  Object.assign(window, {_tabRemember:remember, _tabRestore:restore, _tabContext:context, _tabListPrepare:prepare, _tabPending:isPending, _tabRowStatus:status, _tabListRender:render, _tabReset:reset, _tabFilter:filter, _tabPage:page, _tabChanged:changed, _tabServerPrepare:serverPrepare, _tabServerCounts:serverCounts, _tabColleagues:colleagues, _tabReveal:reveal,
+  Object.assign(window, {_tabRemember:remember, _tabRestore:restore, _tabContext:context, _tabListPrepare:prepare, _tabPending:isPending, _tabCeka:()=>({n:ceka,on:state?.filter==='pending'}), _tabListRender:render, _tabReset:reset, _tabFilter:filter, _tabPage:page, _tabChanged:changed, _tabServerPrepare:serverPrepare, _tabServerCounts:serverCounts, _tabColleagues:colleagues, _tabReveal:reveal,
     _tabColleaguePage(value) { sync(); state.colleaguePage=Math.max(0,value|0); rndKolegeVlakeList(); },
     _tabServer(value) { serverTab=value==='project'?'received':['send','received','sent','problems'].includes(value)?value:'received'; serverPage=0; openSyncQueuePanel(); },
     _tabServerPage(value) { serverPage=Math.max(0,value|0); openSyncQueuePanel(); }

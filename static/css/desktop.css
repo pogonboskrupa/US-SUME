@@ -65,3 +65,4 @@ html body #dlg-sheet>div:first-child:empty{display:none}
 *{scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.45) transparent}
 :focus-visible{outline:2px solid #5eead4;outline-offset:2px}
 @media print{html{--rail:0px}}
+html body #vl-filteri{flex-wrap:wrap;overflow:visible;margin-right:0;padding-right:0}

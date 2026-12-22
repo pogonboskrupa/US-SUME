@@ -5881,3 +5881,11 @@ Povod: snimci kolege sa terena (T4.1, T4.1.2, T5/T5.2) i zahtjev za provjeru sni
 - Poslije Sačuvaj/Preskoči ide na Kartu. Bez aktivnog projekta GJ i odjel dolaze iz granica (`GraniceTrazi.mjesto`); `#mqm-mjesto` piše broj odjela PRVI jer se kraj odsijeca.
 - `#msr-quick-meta` se otvara samo kroz `_mqmPrikazi` (`body.mqm-on` krije karticu ispod). Tačka: brzi nazivi `_TACKA_BRZI`, tastatura se na telefonu ne otvara sama.
 - Test `tests/browser/izmjeri-630.py` oponaša dodir preko CDP-a — bez toga `@media (hover:hover)` krije „Dodaj" i „Crtaj". Na telefonu nije gledano.
+
+### Tab Vlake — jedan red filtera i otvorena vlaka (v6.3.1)
+- Lista je počinjala na 490 od 760 px, sad na ~207 (test: < 230). Zaglavlje pravi `tab-data.js` (`context`), filtere `_vlFilteriRender`; u jednom trenutku važi SAMO jedan filter (`_vlFilterSet`: sve/strme/lager/gps/ceka), pretraga i sort su iza ikona, granica strmine se nudi samo uz „Strme".
+- **Nagib je običan broj, bez boja, traka i sličica profila** — izričit zahtjev („biće previše šareno"). Profil je iza dugmeta.
+- Brojke i radnje pravi `_vlakaDetaljiHtml` samo za otvorenu vlaku, pa `selI` ponovo crta listu. „Čeka slanje" piše samo tu i kao filter, ne na svakom redu.
+- **Ispravljeno**: dodir na drugu vlaku u listi usred snimanja mijenjao je `actI`, pa bi nove GPS tačke ušle u nju. Sad je samo pokazuje na karti; u pauzi i dalje bira vlaku na kojoj se nastavlja. Novi kod koji zove `selI` mora paziti na `recOn`.
+- U tabu Vlake snimanje vlake nosi `#rec-status-bar` (pauza, krakovi, povratak na matičnu, završi), pa se `#rec-bar` tu ne prikazuje.
+- v6.3.0 nije izgrađen (test `navigation-design-278` je mjerio boje usred prelaza teme; sad čeka da se smire) — sadržaj je u ovom izdanju. Test: `tests/browser/vlake-631.py`. Na telefonu nije gledano.
