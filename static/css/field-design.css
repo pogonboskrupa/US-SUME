@@ -4046,3 +4046,56 @@ html #kolege-vl .vrow{margin:0;border:1px solid var(--field-border);border-top-w
 html #kolege-vl .vrow:first-child{border-top-width:1px;border-radius:13px 13px 0 0}html #kolege-vl .vrow:last-child{border-radius:0 0 13px 13px}html #kolege-vl .vrow:only-child{border-radius:13px}
 html #kolege-vl .vrow-krak{padding-left:15px}
 html #kolege-vl .vcard-info{padding:5px 11px 6px 10px}html #kolege-vl .vcard-name{font-size:15px;color:var(--field-ink)}html #kolege-vl .vcard-km{font-size:15px;font-weight:700;color:var(--field-ink)}html #kolege-vl .vcard-sub{margin:0;font-size:12.5px;line-height:1.35}
+
+/* === Doznaka (v6.4.0): snimanje i napredak na prvom ekranu, ostalo u tabovima. === */
+#doznaka-panel>.data-context{display:none}
+html #doznaka-panel{background:var(--field-bg);color:var(--field-ink)}
+html #doz-panel-list>.sec{padding:10px 12px;border:0}
+.dzl-hdr{display:flex;align-items:center;gap:8px;margin-bottom:8px}.dzl-hdr>div{flex:1;min-width:0}.dzl-hdr b{display:block;font-size:19px;line-height:1.2}.dzl-hdr small{font-size:12.5px;color:var(--field-muted)}
+.dzl-hdr button{min-height:44px;border-radius:12px;border:1px solid var(--field-border);background:transparent;color:var(--field-ink);font:700 14px system-ui;cursor:pointer}
+.dzl-ik{width:44px;padding:0;display:grid;place-items:center}.dzl-ik .ic{width:19px;height:19px;margin:0}
+.dzl-hdr .dzl-novi{padding:0 14px;background:#1d4ed8;border-color:#60a5fa;color:#fff}
+html #doz-search-box[hidden]{display:none}html #doz-search-box{margin:0 0 8px}html #doz-search-box span{display:none}
+html #doz-odjeli-sazetak{display:flex;flex-wrap:nowrap;gap:6px;margin:0 -12px 8px 0;padding:1px 12px 1px 0;overflow-x:auto;scrollbar-width:none}#doz-odjeli-sazetak::-webkit-scrollbar{display:none}
+html #doz-odjeli-sazetak .doz-filt{flex:none;min-height:44px;padding:0 14px;border-radius:22px;border:1px solid var(--field-border);background:transparent;color:var(--field-ink);font:600 13px system-ui}
+#doz-odjeli-sazetak .doz-filt b{color:var(--field-muted);font-weight:600}html #doz-odjeli-sazetak .doz-filt.on{background:#0f766e;border-color:#2dd4bf;color:#fff}#doz-odjeli-sazetak .doz-filt.on b{color:#d5f5ef}
+html #doz-odjeli-list .doz-odjel-card{position:relative;display:flex;align-items:center;gap:8px;min-height:58px;margin:0;padding:6px 6px 7px 14px;border:1px solid var(--field-border);border-top-width:0;border-radius:0;background:var(--field-card);box-shadow:none;contain-intrinsic-size:auto 58px}
+html #doz-odjeli-list .doz-odjel-card:first-child{border-top-width:1px;border-radius:13px 13px 0 0}html #doz-odjeli-list .doz-odjel-card:last-child{border-radius:0 0 13px 13px}html #doz-odjeli-list .doz-odjel-card:only-child{border-radius:13px}
+#doz-odjeli-list .doz-odjel-card::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:#22c55e}#doz-odjeli-list .st-paused::before{background:#f59e0b}#doz-odjeli-list .st-completed::before{background:#64748b}
+.dzl-tx{flex:1;min-width:0}html .dzl-tx .doz-odjel-name{font-size:15.5px;font-weight:700;color:var(--field-ink);overflow-wrap:anywhere}html .dzl-tx .doz-odjel-meta{display:block;margin:1px 0 0;font-size:12.5px;color:var(--field-muted)}
+html #doz-odjeli-list .doz-odjel-oko{width:44px;height:44px;min-height:44px;margin:0;padding:0;display:grid;place-items:center;border:0;background:none;color:var(--field-muted)}#doz-odjeli-list .doz-odjel-oko .ic{width:20px;height:20px;margin:0}
+.dzl-bar{position:absolute;left:4px;right:0;bottom:0;height:3px;background:transparent}.dzl-bar b{display:block;height:100%;background:#22c55e;opacity:.75}
+
+html #doz-panel-detail .doz-detail-hdr{gap:10px;padding:7px 12px;background:var(--field-card);border-bottom:1px solid var(--field-border)}
+html #doz-panel-detail .doz-back-btn{width:44px;height:44px;min-height:44px;margin:0;padding:0;border-radius:12px;border:1px solid var(--field-border);background:transparent;color:var(--field-ink);font-size:24px;line-height:1}
+.dzd-ime{flex:1;min-width:0}html .dzd-ime h3{margin:0;font-size:17px;line-height:1.2;color:var(--field-ink);overflow-wrap:anywhere;white-space:normal}html .dzd-ime .doz-detail-meta{display:block;font-size:12.5px;color:var(--field-muted)}
+html #doz-panel-detail .doz-pregled{margin:9px 12px 0;padding:9px 12px;border:1px solid var(--field-border);border-radius:13px;background:var(--field-card)}
+html #doz-pregled .dpg-top{display:flex;align-items:center;gap:10px}html #doz-pregled .dpg-top>b{font-size:25px}html #doz-pregled .dpg-top>span{flex:1;font-size:13px}html #doz-pregled .dpg-top .dpg-ost{flex:none;text-align:right;font-size:15px;font-weight:800;font-variant-numeric:tabular-nums}#doz-pregled .dpg-ost small{font-weight:500}
+html #doz-pregled .dpg-bar{height:7px;margin:7px 0 0}html #doz-pregled .dpg-meta{margin-top:6px}
+html #doz-panel-detail .doz-nav{top:58px;display:flex;gap:0;margin:9px 0 0;padding:0 6px;background:var(--field-bg);border-bottom:1px solid var(--field-border)}
+html #doz-panel-detail .doz-nav button{flex:1 1 auto;min-height:44px;padding:0 4px;border:0;border-bottom:3px solid transparent;border-radius:0;background:none;color:var(--field-muted);font:700 13.5px system-ui;white-space:nowrap}
+html #doz-panel-detail .doz-nav button[aria-selected=true]{color:var(--field-ink);border-bottom-color:#22c55e}
+#doz-panel-detail[data-t=rad]>[data-dt]:not([data-dt=rad]),#doz-panel-detail[data-t=zone]>[data-dt]:not([data-dt=zone]),#doz-panel-detail[data-t=vlake]>[data-dt]:not([data-dt=vlake]),#doz-panel-detail[data-t=vise]>[data-dt]:not([data-dt=vise]){display:none!important}
+html #doz-panel-detail>.sec{margin:9px 12px 0;padding:11px 12px;border:1px solid var(--field-border);border-radius:13px;background:var(--field-card)}html #doz-panel-detail>.sec:last-of-type{margin-bottom:16px}
+html #doz-panel-detail>.sec .sec-t{margin:0 0 7px;font-size:14px;font-weight:800;letter-spacing:0;text-transform:none;color:var(--field-ink)}
+html #doz-panel-detail>#doz-section-gps{padding:0;border:0;background:none}
+html #doz-gps-btn,.dzd-glavno{width:100%;min-height:54px!important;display:flex;align-items:center;justify-content:center;gap:8px;border-radius:14px!important;border:1px solid #fb923c!important;background:#c2410c!important;color:#fff!important;font:800 16.5px system-ui!important;cursor:pointer}
+.dzd-glavno{min-height:48px!important;margin-bottom:11px;border-color:#60a5fa!important;background:#1d4ed8!important;font-size:15px!important}
+#doz-gps-btn .ic,.dzd-glavno .ic{width:20px;height:20px;margin:0}
+html #doz-gps-pause{min-width:54px;min-height:54px;border-radius:14px}
+html #doz-gps-stats{margin-top:7px;font-size:13px;color:var(--field-ink)}
+html #doz-panel-detail .doz-ekipa{margin:9px 12px 0;padding:4px 12px;border:1px solid var(--field-border);border-radius:13px;background:var(--field-card)}
+html #doz-ekipa .dek-t{padding:6px 0}html #doz-ekipa .dek-r{min-height:48px}html #doz-ekipa .dek-d{font-size:14px;font-variant-numeric:tabular-nums}
+#doz-ekipa .dek-r i.uzivo{box-shadow:0 0 0 3px rgba(34,197,94,.45)}
+.dzd-brzo{display:flex;gap:8px;margin:9px 12px 16px}html #doz-panel-detail .dzd-brzo .btn{flex:1;min-width:0;min-height:44px!important;margin:0!important;padding:0 6px;border-radius:12px;border:1px solid var(--field-border);background:transparent;color:var(--field-ink);font:700 13.5px system-ui}
+html #doz-panel-detail .doz-row-lbl{margin:11px 12px 0;padding:0;font-size:13px;font-weight:700;letter-spacing:0;text-transform:none;color:var(--field-muted)}
+html #doz-status-row{padding:6px 12px 0!important}html #doz-status-row button{min-height:44px;font-size:13px!important}
+html #doz-context{margin:0 12px 18px;font-size:12px}
+html #doz-panel-detail .doz-zone-name{color:var(--field-ink);font-size:14px;font-weight:700}html #doz-panel-detail .doz-zone-del{width:44px;height:44px}
+#doz-markings-summary:has(.doz-marking-chip){display:none}
+html[data-field-theme=day] #doz-panel-detail .dzd-brzo .btn{color:#102033;background:#fff}
+html #doz-stats-box .pm-kpi{min-height:0;padding:7px 4px}html #doz-stats-box .pm-kpi-lbl{font-size:11.5px;letter-spacing:0;text-transform:none;line-height:1.25}
+html #doz-panel-detail [data-dt=vise]>.btn:not(.b){width:100%;min-height:44px;margin:0 0 8px;border:1px solid var(--field-border)!important;border-radius:12px;background:transparent!important;color:var(--field-ink)!important;font:700 14px system-ui!important}
+html #doz-panel-detail #doz-project-remove{margin:0;border-color:#f87171!important;color:#f87171!important}html[data-field-theme=day] #doz-panel-detail #doz-project-remove{border-color:#b91c1c!important;color:#b91c1c!important}
+html[data-field-theme=day] #doz-gps-status{color:#166534!important}html[data-field-theme=day] #doz-gps-stats b{color:#166534}
+@media(max-width:340px){html #doz-panel-detail .dzd-brzo .btn{font-size:12.5px;padding:0 3px}html #doz-panel-detail .doz-nav button{font-size:12.5px}}

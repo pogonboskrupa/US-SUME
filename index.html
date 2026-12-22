@@ -5465,14 +5465,10 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
       <!-- LIST VIEW -->
       <div id="doz-panel-list">
         <div class="sec">
-          <div class="sec-hdr">
-            <div class="sec-t">🌲 Odjeli za doznaku</div>
-            <div style="display:flex;gap:6px;flex-shrink:0;">
-              <button class="btn doz-ico-btn" onclick="dozLoadOdjeli()" title="Osvježi listu odjela"><svg class="ic"><use href="#ic-osvjezi"/></svg></button>
-              <button class="btn b" style="margin:0;padding:6px 12px;font-size:12px;" onclick="dozShowCreateOdjel()">+ Novi</button>
-            </div>
-          </div>
-          <label class="doz-search"><span>Pronađi odjel</span><input id="doz-search" type="search" placeholder="Naziv odjela ili GJ" oninput="dozRenderOdjeli()"></label>
+          <div class="dzl-hdr"><div><b>Doznaka</b><small id="doz-lista-sub"></small></div>
+            <button type="button" class="dzl-ik" onclick="dozLoadOdjeli()" aria-label="Osvježi listu odjela"><svg class="ic" aria-hidden="true"><use href="#ic-osvjezi"/></svg></button>
+            <button type="button" class="dzl-novi" onclick="dozShowCreateOdjel()">+ Novi odjel</button></div>
+          <label class="doz-search" id="doz-search-box" hidden><span>Pronađi odjel</span><input id="doz-search" type="search" placeholder="Naziv odjela ili GJ" oninput="dozRenderOdjeli()"></label>
           <div id="doz-odjeli-sazetak" class="doz-sazetak"></div>
           <div id="doz-odjeli-list"><div class="doz-empty">Učitavam odjele...</div></div>
         </div>
@@ -5481,21 +5477,19 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
       <!-- DETAIL VIEW -->
       <div id="doz-panel-detail" style="display:none;flex-direction:column;">
         <div class="doz-detail-hdr">
-          <button class="doz-back-btn" onclick="dozBackToList()" title="Nazad na listu">‹</button>
-          <h3 id="doz-detail-name">Odjel</h3>
-          <span class="doz-detail-meta" id="doz-detail-area"></span>
+          <button class="doz-back-btn" onclick="dozBackToList()" aria-label="Nazad na listu odjela">‹</button>
+          <div class="dzd-ime"><h3 id="doz-detail-name">Odjel</h3><span class="doz-detail-meta" id="doz-detail-area"></span></div>
         </div>
-        <div id="doz-context" class="doz-context"></div>
-        <div class="doz-top-add"><button class="btn b" id="doz-add-member-btn" onclick="dozAddMember()"><svg class="ic"><use href="#ic-korisnik"/></svg> Dodaj projektanta</button></div>
+
+
         <div id="doz-pregled" class="doz-pregled" hidden></div>
-        <div id="doz-ekipa" class="doz-ekipa" hidden></div>
-        <nav class="doz-nav" aria-label="Doznaka sekcije"><button onclick="dozGoSection('gps')">GPS</button><button onclick="dozGoSection('stats')">Pregled</button><button onclick="dozGoSection('zones')">Zone</button><button onclick="dozGoSection('vlake')">Vlake</button></nav>
-        <div class="doz-row-lbl">Status odjela</div>
-        <div id="doz-status-row" style="display:flex;flex-wrap:wrap;gap:6px;padding:4px 12px 4px;"></div>
-        <div class="sec" id="doz-section-gps">
-          <div class="sec-t">📍 GPS Trag projektanta</div>
+
+        <nav class="doz-nav" role="tablist" aria-label="Doznaka"><button role="tab" data-t="rad" onclick="dozGoSection('gps')">Rad</button><button role="tab" data-t="zone" onclick="dozGoSection('zones')">Zone</button><button role="tab" data-t="vlake" onclick="dozGoSection('vlake')">Vlake i stabla</button><button role="tab" data-t="vise" onclick="dozGoSection('stats')">Više</button></nav>
+
+
+        <div class="sec" data-dt="rad" id="doz-section-gps">
           <div style="display:flex;gap:6px;margin-bottom:4px;">
-            <button id="doz-gps-btn" class="btn g" onclick="dozToggleGPS()" style="flex:1;margin:0;"><svg class="ic"><use href="#ic-pozicija"/></svg> Počni GPS</button>
+            <button id="doz-gps-btn" class="btn g" onclick="dozToggleGPS()" style="flex:1;margin:0;"><svg class="ic" aria-hidden="true"><use href="#ic-pocni"/></svg> Snimi moj pojas</button>
             <button id="doz-gps-pause" class="btn" onclick="dozPauseGPS()" style="display:none;margin:0;padding:6px 12px;background:#422006;border:1px solid #92400e;color:#fbbf24;"><svg class="ic"><use href="#ic-pauza"/></svg></button>
           </div>
           <div id="doz-gps-status" style="display:none;font-size:11px;color:#4ade80;margin-top:5px;text-align:center;">● Snimanje aktivno</div>
@@ -5508,17 +5502,9 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
             <button class="btn b" onclick="dozShareQR()" style="font-size:11px;padding:5px 10px;margin:0;"><svg class="ic"><use href="#ic-posalji"/></svg> Pošalji QR</button>
           </div>
         </div>
-
-
-
-        <div class="sec" id="doz-section-stats">
-          <div class="sec-t">📊 Pregled odjela</div>
-          <button type="button" id="doz-pojas-quick" class="btn b" style="margin:0 0 8px;width:100%;min-height:44px;" onclick="dozPojasVidljivToggle()">👁 Sakrij poligone pojaseva</button>
-          <div id="doz-stats-box" style="font-size:11px;color:#94a3b8;line-height:1.8;"></div>
-        </div>
-
-
-        <div class="sec" id="doz-section-team">
+        <div data-dt="rad" id="doz-ekipa" class="doz-ekipa" hidden></div>
+        <div class="dzd-brzo" data-dt="rad"><button type="button" class="btn b" id="doz-pojas-quick" onclick="dozPojasVidljivToggle()">Sakrij pojaseve</button><button class="btn b" id="doz-add-member-btn" onclick="dozAddMember()"><svg class="ic"><use href="#ic-korisnik"/></svg> Dodaj u ekipu</button></div>
+        <div class="sec" id="doz-section-team" hidden>
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px;">
             <div class="sec-t" style="margin:0;">👥 Projektanti</div>
           </div>
@@ -5527,20 +5513,24 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 
 
 
-        <div class="sec" id="doz-section-zones">
-          <div class="doz-sec-hdr">
-            <div class="sec-t" style="margin:0;">📐 Zone (<span id="doz-markings-count">0</span>)</div>
-            <button class="btn b" style="margin:0;padding:4px 10px;font-size:11px;" onclick="dozShowTypePicker()"><svg class="ic"><use href="#ic-crtaj"/></svg> Nacrtaj</button>
-          </div>
+
+
+
+
+
+
+
+        <div class="sec" data-dt="zone" id="doz-section-zones">
+          <button type="button" class="dzd-glavno" onclick="dozShowTypePicker()"><svg class="ic" aria-hidden="true"><use href="#ic-crtaj"/></svg> Nacrtaj zonu</button>
+          <div class="sec-t">Zone (<span id="doz-markings-count">0</span>)</div>
           <div id="doz-markings-summary"><span class="doz-empty">Nema označenih zona</span></div>
           <div id="doz-marked-area"></div>
           <div id="doz-zones-list"></div>
-          <button class="btn" style="background:#0f172a;border:1px solid #1e3a5f;color:#94a3b8;font-size:12px;margin-top:8px;" onclick="dozLoadLayers(_dozSelId)"><svg class="ic"><use href="#ic-osvjezi"/></svg> Osvježi slojeve</button>
         </div>
 
-        <div class="sec" id="doz-section-vlake">
+        <div class="sec" data-dt="vlake" id="doz-section-vlake">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px;">
-            <div class="sec-t" style="margin:0;">🛤 Vlake</div>
+            <div class="sec-t" style="margin:0;">Vlake u odjelu</div>
             <button class="btn b" id="doz-vlake-toggle" style="margin:0;padding:4px 10px;font-size:11px;" onclick="dozToggleVlake()"><svg class="ic"><use href="#ic-prikazi"/></svg> Prikaži</button>
           </div>
           <div style="margin-bottom:6px;">
@@ -5553,7 +5543,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
           <button class="btn b" style="width:100%;margin:0 0 6px;font-size:11px;padding:6px;" onclick="document.getElementById('doz-vlake-kml-file').click()"><svg class="ic"><use href="#ic-folder"/></svg> Učitaj vlake (KML)</button>
           <div id="doz-vlake-list"><div class="doz-empty">Klikni "Prikaži" za vlake u odjelu</div></div>
           <div id="doz-buf-section" style="display:none;margin-top:8px;border-top:1px solid #1e293b;padding-top:8px;">
-            <div style="font-size:11px;color:#94a3b8;margin-bottom:5px;font-weight:600;">📏 Buffer zona vlaka</div>
+            <div style="font-size:11px;color:#94a3b8;margin-bottom:5px;font-weight:600;">Bafer vlaka</div>
             <select id="doz-buf-sel" onchange="dozBufChange()" style="width:100%;padding:6px 8px;background:#0f172a;border:1px solid #374151;border-radius:5px;color:#eee;font-size:12px;margin-bottom:6px;">
               <option value="60">60 m (30L + 30D)</option>
               <option value="80" selected>80 m (40L + 40D)</option>
@@ -5562,16 +5552,16 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
               <option value="custom">✎ Prilagođeno…</option>
             </select>
             <div style="display:flex;gap:6px;margin-bottom:6px;">
-              <button class="btn b" style="flex:1;font-size:11px;padding:6px;" onclick="dozDrawBuf()"><svg class="ic"><use href="#ic-buffer"/></svg> Bufferi</button>
+              <button class="btn b" style="flex:1;font-size:11px;padding:6px;" onclick="dozDrawBuf()"><svg class="ic"><use href="#ic-buffer"/></svg> Prikaži bafer</button>
               <button class="btn gr" style="flex:1;font-size:11px;padding:6px;" onclick="dozClearBuf()"><svg class="ic"><use href="#ic-zatvori"/></svg> Ukloni</button>
             </div>
             <div id="doz-buf-status" style="display:none;font-size:10px;color:#94a3b8;text-align:center;margin-top:4px;"></div>
           </div>
         </div>
 
-        <div class="sec">
-          <div class="sec-t">🌳 Stabla van dohvata vitla</div>
-          <div style="font-size:11px;color:#64748b;margin-bottom:8px;">Učitaj KML sa pozicijama doznačenih stabala (Point) — automatski se označe i prebroje ona van dosega vitla (koristi istu buffer zonu kao "Buffer zona vlaka" iznad, trenutno <span id="doz-trees-radius">80</span> m).</div>
+        <div class="sec" data-dt="vlake">
+          <div class="sec-t">Stabla van dohvata vitla</div>
+          <div style="font-size:11px;color:#64748b;margin-bottom:8px;">Učitaj KML sa tačkama doznačenih stabala; broje se i oboje ona van dometa vitla (isti bafer kao iznad).</div>
           <input type="file" id="doz-trees-file" accept=".kml" style="display:none;" onchange="dozTreesLoadKml(event)">
           <button class="btn b" style="width:100%;margin:0 0 8px;" onclick="document.getElementById('doz-trees-file').click()"><svg class="ic"><use href="#ic-folder"/></svg> Učitaj KML sa stablima</button>
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
@@ -5596,8 +5586,19 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
           <div id="doz-trees-summary"></div>
         </div>
 
-        <details class="sec doz-postavke" id="doz-postavke" ontoggle="_dozPostavkeToggle(this)">
-          <summary><span class="sec-t" style="margin:0;">⚙ Postavke prikaza</span><small>Pojasevi, upozorenje na prelaz, stil poligona</small></summary>
+
+
+
+
+        <div data-dt="vise" class="doz-row-lbl">Status odjela</div>
+        <div data-dt="vise" id="doz-status-row" style="display:flex;flex-wrap:wrap;gap:6px;padding:4px 12px 4px;"></div>
+        <div data-dt="vise" class="sec" id="doz-section-stats">
+          <div class="sec-t">Brojke odjela</div>
+          <div id="doz-stats-box" style="font-size:11px;color:#94a3b8;line-height:1.8;"></div>
+        </div>
+        <div data-dt="vise" class="sec" id="doz-section-plan"><button type="button" class="dp-entry" onclick="DoznakaPlan.open()"><span><b>Projekcija trajanja doznake</b><small id="doz-plan-summary">Izohipsni pojasevi i procjena radnih dana</small></span><strong aria-hidden="true">↗</strong></button></div>
+        <details data-dt="vise" class="sec doz-postavke" id="doz-postavke" ontoggle="_dozPostavkeToggle(this)">
+          <summary><span class="sec-t" style="margin:0;">Postavke prikaza</span><small>Pojasevi, upozorenje na prelaz, stil poligona</small></summary>
         <div class="doz-post-grupa">
           <div class="sec-t">📐 Pojasevi</div>
           <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
@@ -5659,22 +5660,22 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
           </div>
         </div>
         </details>
-
-        <div class="sec" id="doz-section-plan"><button type="button" class="dp-entry" onclick="DoznakaPlan.open()"><span><b>Projekcija trajanja doznake</b><small id="doz-plan-summary">Izohipsni pojasevi i procjena radnih dana</small></span><strong aria-hidden="true">↗</strong></button></div>
-
-        <div class="sec">
-          <div class="sec-t">📶 Dijeljenje pojasa bez interneta</div>
+        <div class="sec" data-dt="vise">
+          <div class="sec-t">Dijeljenje pojasa bez interneta</div>
           <div style="font-size:11px;color:#64748b;margin-bottom:8px;">Kolega bez signala? Pošalji svoj upravo snimljeni pojas preko QR koda — radi potpuno offline (nema veze sa serverom).</div>
           <button class="btn b" onclick="dozScanQR()" style="width:100%;margin:0 0 8px;"><svg class="ic"><use href="#ic-kamera"/></svg> Primi pojas (skeniraj QR)</button>
           <div id="doz-qr-received-list"></div>
         </div>
 
-        <div class="sec">
+        <div class="sec" data-dt="vise">
+          <button class="btn"  onclick="dozLoadLayers(_dozSelId)"><svg class="ic"><use href="#ic-osvjezi"/></svg> Osvježi slojeve</button>
           <button class="btn" id="doz-share-code-btn" style="display:none;background:#0f172a;border:1px solid #38bdf8;color:#38bdf8;font-size:12px;margin-bottom:6px;" onclick="shareDoznakaCode()"><svg class="ic"><use href="#ic-kljuc"/></svg> Podijeli šifrom (teren)</button>
           <button class="btn project-delete" id="doz-project-remove" style="background:#2d0a0a;border:1px solid #7f1d1d;color:#f87171;font-size:12px;" onclick="dozDeleteOdjel()"><svg class="ic"><use href="#ic-obrisi"/></svg> Obriši odjel</button>
         </div>
+        <div data-dt="vise" id="doz-context" class="doz-context"></div>
       </div>
 
+        
     </div><!-- /doznaka-panel -->
 
     <!-- MAP -->
@@ -6663,9 +6664,9 @@ function _loadLocalVlake() {
 <section class="help-start"><span class="help-eyebrow">Kratke upute</span><h3>Snimi prvi pojas doznake</h3><p>Odjel je granica rada. GPS trag je tvoja putanja, a pojas je procijenjena površina rada oko nje.</p><ol class="help-steps">
 <li data-n="1.">Otvori <b>Doznaka</b> i dodirni pravi odjel. Ako ga nema, napravi ga opcijom <b>+ Novi</b> (upute ispod).</li>
 <li data-n="2.">Dogovori s kolegama raspored. U ujednačenom odjelu radite <b>jedan iznad drugog po izohipsama</b>, od nižeg dijela prema višem.</li>
-<li data-n="3.">Dođi na početak svog pojasa, pritisni <b>Počni GPS</b> i sačekaj stabilan položaj. Otvara se prozor s dužinom, trajanjem i GPS preciznošću. <b>Pauza</b> prekida dodavanje tačaka, a <b>Nastavi</b> vraća snimanje. Uz <b>Prikaži kartu</b> trag se nastavlja snimati; kontrole ponovo otvori iz trake snimanja.</li>
+<li data-n="3.">Dođi na početak svog pojasa, pritisni <b>Snimi moj pojas</b> i sačekaj stabilan položaj. Otvara se prozor s dužinom, trajanjem i GPS preciznošću. <b>Pauza</b> prekida dodavanje tačaka, a <b>Nastavi</b> vraća snimanje. Uz <b>Prikaži kartu</b> trag se nastavlja snimati; kontrole ponovo otvori iz trake snimanja.</li>
 <li data-n="4.">Hodaj pojasom uz što manje penjanja i obavljaj doznaku. Za zastoj koristi <b>⏸</b>, zatim <b>▶</b> za nastavak.</li>
-<li data-n="5.">Na kraju pritisni <b>Završi snimanje</b>. Za sljedeći pojas ponovo pokreni <b>Počni GPS</b> tek kad stigneš na njegov početak.</li>
+<li data-n="5.">Na kraju pritisni <b>Završi snimanje</b>. Za sljedeći pojas ponovo pokreni <b>Snimi moj pojas</b> tek kad stigneš na njegov početak.</li>
 <li data-n="6.">Pregledaj pojaseve i površine. Uz internet otvori ovaj odjel i koristi <b>Pošalji i primi</b> za rad kolega.</li>
 </ol></section>
 <section class="help-sec"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Novi projekat: nacrtaj granicu ili izaberi odsjeke</button><div class="help-sec-body">

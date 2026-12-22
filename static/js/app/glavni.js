@@ -37227,34 +37227,29 @@ function dozRenderOdjeli() {
   let filt = typeof _dozListaFilterGet === 'function' ? _dozListaFilterGet() : '';
   if (sz) {
     const n = st => _dozOdjeli.filter(o => (o.status || 'active') === st).length;
-    const ha = _dozOdjeli.reduce((s, o) => s + (parseFloat(o.known_area_ha) || 0), 0);
     // Brojači su i filter: dodir prikaže samo taj status, ponovni dodir (ili
     // "sve") vraća sve. Filter koji više nema šta prikazati se sam gasi.
     if (filt && !n(filt)) filt = _dozListaFilterSet('');
     const chip = (st, cls, txt) => `<button type="button" class="doz-filt ${cls}${filt === st ? ' on' : ''}" aria-pressed="${filt === st}" onclick="_dozListaFilterSet('${filt === st ? '' : st}');dozRenderOdjeli()">${txt}</button>`;
-    sz.innerHTML = chip('', 'sve', `<b>${_dozOdjeli.length}</b> ${_dozOdjeli.length === 1 ? 'odjel' : 'odjela'}`) +
-      (n('active') ? chip('active', 'a', `● ${n('active')} aktivno`) : '') +
-      (n('paused') ? chip('paused', 'p', `● ${n('paused')} pauza`) : '') +
-      (n('completed') ? chip('completed', 'c', `● ${n('completed')} završeno`) : '') +
-      (ha > 0 ? `<span style="margin-left:auto;">${fmtHa(ha)}</span>` : '');
+    sz.innerHTML = chip('', 'sve', `Svi <b>${_dozOdjeli.length}</b>`) +
+      (n('active') ? chip('active', 'a', `U radu <b>${n('active')}</b>`) : '') +
+      (n('paused') ? chip('paused', 'p', `Pauza <b>${n('paused')}</b>`) : '') +
+      (n('completed') ? chip('completed', 'c', `Završeno <b>${n('completed')}</b>`) : '') +
+      '';
   }
   const query=(document.getElementById('doz-search')?.value||'').trim().toLocaleLowerCase('bs');
   const results=prikaz.filter(o=>(!filt||(o.status||'active')===filt)&&(!query||String(o.name||'').toLocaleLowerCase('bs').includes(query)));
+  const sbox = document.getElementById('doz-search-box'); if (sbox) sbox.hidden = _dozOdjeli.length <= 5 && !query;
+  const lsub = document.getElementById('doz-lista-sub');
+  if (lsub) { const ha = _dozOdjeli.reduce((s, o) => s + (parseFloat(o.known_area_ha) || 0), 0); lsub.textContent = _dozOdjeli.length + (_dozOdjeli.length === 1 ? ' odjel' : ' odjela') + (ha > 0 ? ' · ' + fmtHa(ha) : ''); }
+  let pokr = {}; try { pokr = JSON.parse(localStorage.getItem('tvlake_doz_pct') || '{}') || {}; } catch (e) {}
   el.innerHTML = results.map(o => {
-    const status = o.status || 'active';
-    const label  = status === 'active' ? 'Aktivno' : status === 'completed' ? 'Završeno' : 'Pauza';
-    const isHidden = hidden.has(o.id);
+    const status = o.status || 'active', skriven = hidden.has(o.id), pct = +pokr[o.id];
+    const sub = [o.known_area_ha ? fmtHa(o.known_area_ha) : '', status === 'completed' ? 'završeno' : status === 'paused' ? 'pauza' : pct > 0 ? 'pokriveno ' + Math.round(pct) + ' %' : 'od ' + fmtDateShort(o.created_at), o._pendingSync ? 'čeka slanje' : ''].filter(Boolean).join(' · ');
     return `<div class="doz-odjel-card st-${status}${_dozSelId===o.id?' selected':''}" onclick="dozSelectOdjel('${o.id}')">
-      <div style="display:flex;align-items:center;gap:8px;">
-        <div class="doz-odjel-name" style="flex:1;min-width:0;">${_escHtml(o.name)}</div>
-        <button class="doz-odjel-oko${isHidden ? ' skriven' : ''}" onclick="toggleDozOdjelVisible('${o.id}',event)" title="${isHidden ? 'Prikaži na karti' : 'Sakrij sa karte'}">${isHidden ? '<svg class="ic"><use href="#ic-sakrij"/></svg>' : '<svg class="ic"><use href="#ic-prikazi"/></svg>'}</button>
-      </div>
-      <div class="doz-odjel-meta">
-        ${o.known_area_ha ? `<span>📐 ${fmtHa(o.known_area_ha)}</span>` : ''}
-        <span class="doz-status-chip ${status}">${label}</span>
-        <span>${fmtDateShort(o.created_at)}</span>
-        ${o._pendingSync ? '<span style="font-size:10px;color:#f59e0b;margin-left:4px;">⏳ čeka sync</span>' : ''}
-      </div>
+      <div class="dzl-tx"><div class="doz-odjel-name">${_escHtml(o.name)}</div><div class="doz-odjel-meta">${sub}</div></div>
+      <button class="doz-odjel-oko${skriven ? ' skriven' : ''}" onclick="toggleDozOdjelVisible('${o.id}',event)" aria-label="${skriven ? 'Prikaži na karti' : 'Sakrij sa karte'}" title="${skriven ? 'Prikaži na karti' : 'Sakrij sa karte'}"><svg class="ic" aria-hidden="true"><use href="#ic-${skriven ? 'sakrij' : 'prikazi'}"/></svg></button>
+      ${pct > 0 && status !== 'completed' ? `<i class="dzl-bar"><b style="width:${Math.min(100, pct)}%"></b></i>` : ''}
     </div>`;
   }).join('')||'<div class="doz-empty">Nema odjela za uneseni naziv.</div>';
 }
@@ -37513,8 +37508,9 @@ async function dozSelectOdjel(id) {
   try { _dozPojasUI(); } catch (e) {}
   _dozRestoreTreesStyleUI();
   document.getElementById('doz-detail-name').textContent = odjel.name;
-  document.getElementById('doz-detail-area').textContent =
-    odjel.known_area_ha ? fmtHa(odjel.known_area_ha) : '';
+  _dozMetaRender();
+  if (dozSelectOdjel._zadnji !== id) dozGoSection('gps');
+  dozSelectOdjel._zadnji = id;
   // Šifru za teren smije napraviti samo vlasnik doznake (isto pravilo kao na serveru).
   const _dozShareBtn = document.getElementById('doz-share-code-btn');
   if (_dozShareBtn) _dozShareBtn.style.display = (odjel.created_by && odjel.created_by === sbUser?.id) ? '' : 'none';
@@ -38156,7 +38152,7 @@ function _dozPojasUI() {
   if ($('doz-pojas-vidljiv')) $('doz-pojas-vidljiv').checked = st.vidljiv;
   if ($('doz-pojas-op-lbl')) $('doz-pojas-op-lbl').textContent = Math.round(st.op * 100) + '%';
   if ($('doz-pojas-wt-lbl')) $('doz-pojas-wt-lbl').textContent = String(st.wt).replace('.', ',');
-  if ($('doz-pojas-quick')) $('doz-pojas-quick').textContent = st.vidljiv ? '👁 Sakrij poligone pojaseva' : '👁 Prikaži poligone pojaseva';
+  if ($('doz-pojas-quick')) $('doz-pojas-quick').textContent = st.vidljiv ? 'Sakrij pojaseve' : 'Prikaži pojaseve';
 }
 function dozPojasStilChange() {
   const $ = id => document.getElementById(id), st = _dozPojasStil();
@@ -38289,7 +38285,7 @@ function _dozRenderVlakeList() {
     const lenStr = len >= 1000 ? (len / 1000).toFixed(2) + ' km' : Math.round(len) + ' m';
     html += `<div style="display:flex;align-items:center;gap:6px;padding:3px 0;font-size:11px;border-bottom:1px solid #1e293b;">
       <span style="width:8px;height:8px;border-radius:50%;background:${v.color};flex-shrink:0;"></span>
-      <span style="color:#e2e8f0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${v.nm}</span>
+      <span style="color:#e2e8f0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${_escHtml(v.nm)}</span>
       <span style="color:#64748b;font-family:monospace;flex-shrink:0;">${lenStr}</span>
       <button onclick="_dozRenameVlaka(${i})" title="Preimenuj" style="background:none;border:none;color:#64748b;font-size:12px;cursor:pointer;padding:2px 4px;flex-shrink:0;line-height:1;"><svg class="ic"><use href="#ic-crtaj"/></svg></button>
     </div>`;
@@ -38730,7 +38726,14 @@ const _DOZ_STATUSES = [
   { key: 'completed', label: 'Završeno', color: '#60a5fa' }
 ];
 
+function _dozMetaRender() {
+  const el = document.getElementById('doz-detail-area'), o = _dozOdjeli.find(x => x.id === _dozSelId);
+  if (!el || !o) return;
+  const st = { paused: 'pauza', completed: 'završeno' }[o.status];
+  el.textContent = [o.known_area_ha ? fmtHa(o.known_area_ha) : '', st || 'u radu', o._pendingSync ? 'čeka slanje' : ''].filter(Boolean).join(' · ');
+}
 function _dozRenderStatusRow() {
+  _dozMetaRender();
   const el = document.getElementById('doz-status-row');
   if (!el) return;
   const odjel = _dozOdjeli.find(o => o.id === _dozSelId);
@@ -38802,8 +38805,14 @@ function _dozTrackLenByUser(byUserIn) {
   return lens;
 }
 
+// Tabovi odjela: prikazan je samo jedan dio, pa je snimanje pojasa uvijek na prvom ekranu.
+const _DOZ_TAB = { gps: 'rad', team: 'rad', zones: 'zone', vlake: 'vlake', stats: 'vise', plan: 'vise' };
 function dozGoSection(key) {
-  document.getElementById('doz-section-'+key)?.scrollIntoView({block:'start',behavior:'smooth'});
+  const det = document.getElementById('doz-panel-detail'); if (!det) return;
+  const t = _DOZ_TAB[key] || 'rad', isti = det.dataset.t === t;
+  det.dataset.t = t;
+  det.querySelectorAll('.doz-nav button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.t === t)));
+  const p = document.getElementById('doznaka-panel'); if (p && !isti) p.scrollTop = 0;
 }
 // ─── Ekipa u odjelu: ko je gdje (uživo ili zadnja poznata pozicija) ────────
 // Uživo (Realtime broadcast) radi samo kad OBA telefona imaju vezu. Bez signala
@@ -38858,24 +38867,24 @@ function _dozEkipaRender() {
   const ja = (typeof lastP !== 'undefined' && lastP) ? lastP : null;
   const red = _dozEkipaPodaci();
   const uzivo = red.filter(r => r.snima).length;
-  let h = '<div class="dek-t"><b>👥 Ekipa u odjelu</b><span>' + (uzivo ? uzivo + ' snima' : 'niko ne snima') + '</span></div>';
+  const duz = typeof _dozTrackLenByUser === 'function' ? _dozTrackLenByUser() : {}, stil = typeof _dozPojasStil === 'function' ? _dozPojasStil() : null;
+  let h = '<div class="dek-t"><b>Ekipa</b><span>' + (uzivo ? uzivo + ' snima' : 'niko ne snima') + '</span></div>';
   red.forEach(r => {
     const valid = r.poz && Number.isFinite(r.poz.la) && Number.isFinite(r.poz.lo);
     const st = valid ? sad - r.poz.t : null;
     let stanje;
-    if (!valid) stanje = 'nema poznate pozicije';
+    if (!valid) stanje = 'nema pozicije';
     else if (r.snima && st < 45000) stanje = (r.moj ? 'snimaš' : 'snima uživo') + ' · ' + _dozStarost(st);
-    else if (r.snima) stanje = 'signal slab · zadnja pozicija ' + _dozStarost(st);
-    else stanje = 'zadnja poznata pozicija ' + _dozStarost(st) + (r.izvor === 'trag' ? ' (iz poslanog traga)' : '');
+    else if (r.snima) stanje = 'signal slab · viđen ' + _dozStarost(st);
+    else stanje = r.moj ? 'ne snimaš' : 'viđen ' + _dozStarost(st);
     let udalj = '';
     if (valid && ja && !r.moj) { const d = dst(ja.la, ja.lo, r.poz.la, r.poz.lo); udalj = (d < 1000 ? Math.round(d) + ' m' : (d / 1000).toFixed(1) + ' km') + ' ' + _dozSmjer(ja.la, ja.lo, r.poz.la, r.poz.lo); }
     const stara = valid && st > _DOZ_LIVE_TTL;
     h += '<button type="button" class="dek-r' + (stara ? ' stara' : '') + '"' + (valid ? ' onclick="_dozEkipaIdi(\'' + _jsAttr(r.uid) + '\')"' : ' disabled') + '>' +
-      '<i style="background:' + (r.snima ? r.boja : '#94a3b8') + '"></i>' +
+      '<i class="' + (r.snima ? 'uzivo' : '') + '" style="background:' + (stil ? _dozPojasBoja(stil, r.boja) : r.boja) + '"></i>' +
       '<span class="dek-i"><b>' + _escHtml(r.ime) + '</b><small>' + stanje + '</small></span>' +
-      '<span class="dek-d">' + (udalj ? udalj + '<small>' : '<small>') + (r.ha ? fmtHa(r.ha) : '') + '</small></span></button>';
+      '<span class="dek-d">' + (r.ha ? fmtHa(r.ha) : '—') + '<small>' + (udalj || (duz[r.uid] > 0 ? fmtL(duz[r.uid]) : '')) + '</small></span></button>';
   });
-  h += '<div class="dek-n">Uživo prikaz traži vezu kod svih. Bez signala vidi se zadnja poznata pozicija; čim se veza vrati, pozicija se šalje sama.</div>';
   el.hidden = false;
   el.innerHTML = h;
 }
@@ -38900,7 +38909,7 @@ function _dozPregledRender(d) {
   if (!d || !(d.bndHa > 0)) { el.hidden = true; el.innerHTML = ''; return; }
   const pct = Math.max(0, Math.min(100, d.bandPct || 0));
   el.hidden = false;
-  el.innerHTML = `<div class="dpg-top"><b>${pct}%</b><span>pokriveno pojasevima<small>${fmtHa(d.bandHa)} od ${fmtHa(d.bndHa)} unutar granice</small></span></div>
+  el.innerHTML = `<div class="dpg-top"><b>${pct}%</b><span>pokriveno<small>${fmtHa(d.bandHa)} od ${fmtHa(d.bndHa)}</small></span><span class="dpg-ost">${fmtHa(Math.max(0, d.bndHa - d.bandHa))}<small>preostalo</small></span></div>
     <div class="dpg-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><i style="width:${pct}%"></i></div>
     <div class="dpg-meta"><span>${d.nZona} ${d.nZona === 1 ? 'zona' : (d.nZona % 10 >= 2 && d.nZona % 10 <= 4 && (d.nZona % 100 < 12 || d.nZona % 100 > 14)) ? 'zone' : 'zona'}</span><span>👣 ${fmtL(d.trag)}</span>${d.preklopHa >= 0.01 ? `<span class="w">preklop ${fmtHa(d.preklopHa)}</span>` : ''}</div>`;
 }
@@ -38948,6 +38957,7 @@ function dozRenderDetail() {
         ${kpi(fmtHa(Math.max(0, (bndHa || totalHa) - bandHa)), 'Preostalo', '#fbbf24')}
       </div>
       <div class="doz-kreiran">Kreiran ${created}</div>`;
+    if (bndHa > 0) try { const m = JSON.parse(localStorage.getItem('tvlake_doz_pct') || '{}') || {}; if (m[odjel.id] !== bandPct) { m[odjel.id] = bandPct; localStorage.setItem('tvlake_doz_pct', JSON.stringify(m)); } } catch (e) {}
     _dozPregledRender({ bndHa, bandHa, bandPct, preklopHa: pokr.preklopHa, nZona: _dozMarkings.length, trag: totalTrackLen });
   } else _dozPregledRender(null);
 
@@ -39013,7 +39023,7 @@ function dozRenderDetail() {
       return `<div class="doz-zone-row" onclick="dozZoomMarking('${m.id}')">
         <span class="doz-zone-emoji">${t.emoji}</span>
         <div class="doz-zone-info">
-          <div class="doz-zone-name" style="color:${t.color};">${_escHtml(m.label || t.label)}</div>
+          <div class="doz-zone-name">${_escHtml(m.label || t.label)}</div>
           <div class="doz-zone-meta">${meta}</div>
         </div>
         <button class="doz-zone-del" onclick="event.stopPropagation();dozDeleteMarking('${m.id}')" title="Obriši zonu"><svg class="ic"><use href="#ic-obrisi"/></svg></button>
@@ -39906,7 +39916,7 @@ async function dozStopGPS() {
   _bgRecStopIfIdle();  // otpusti pozadinski servis/lock ako ništa drugo ne snima
   try { localStorage.removeItem(_DOZ_LIVE_KEY); } catch {}
   const btn = document.getElementById('doz-gps-btn');
-  if (btn) { btn.innerHTML = '<svg class="ic"><use href="#ic-pozicija"/></svg> Počni GPS'; btn.style.background=''; btn.style.color=''; btn.style.borderColor=''; }
+  if (btn) { btn.innerHTML = '<svg class="ic"><use href="#ic-pocni"/></svg> Snimi moj pojas'; btn.style.background=''; btn.style.color=''; btn.style.borderColor=''; }
   const pauseBtn = document.getElementById('doz-gps-pause');
   if (pauseBtn) pauseBtn.style.display = 'none';
   document.getElementById('doz-gps-status').style.display = 'none';

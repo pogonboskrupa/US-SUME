@@ -134,7 +134,7 @@ async def main():
   await page.context.set_offline(True)
   await page.evaluate('showHelp()')
   await page.locator('.help-tab:visible').nth(1).click()
-  assert 'Počni GPS' in await page.locator('#help-pane-projektant').inner_text()
+  assert 'Snimi moj pojas' in await page.locator('#help-pane-projektant').inner_text()
   await page.locator('#help-pane-projektant .help-sec-hdr',has_text='Raspored ekipe').click()
   assert 'jedan iznad drugog' in await page.locator('#help-pane-projektant').inner_text()
   await page.get_by_role('button',name='Zatvori upute',exact=True).click()

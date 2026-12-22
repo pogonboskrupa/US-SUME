@@ -35,6 +35,7 @@ async def main():
     else:await r.fulfill(status=404,body='fixture')
    else:await r.abort()
   await page.route('**/*',route);await page.goto('https://ui.test/');assert not errors,errors
+  await page.evaluate("document.getElementById('doz-search-box').hidden=false") # polje se samo pokaže od 6 odjela
   await page.fill('#doz-search','206');assert await page.locator('.doz-odjel-card').count()==1;await page.fill('#doz-search','')
   # Slow old selection cannot restore its trees/link into the new department.
   await page.evaluate("holdLoad=true;window.first=dozSelectOdjel('D105');window.second=dozSelectOdjel('D206');pendingLoads.D206()")
