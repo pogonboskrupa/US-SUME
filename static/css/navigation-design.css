@@ -235,3 +235,6 @@ html body #menu-dropdown #menu-azuriraj:nth-child(n):is(:hover,:active){backgrou
 html body #menu-dropdown #menu-azuriraj:nth-child(n) .mdrop-lbl{color:#241800!important;font-weight:800}
 html body #menu-dropdown #menu-azuriraj:nth-child(n) .mdrop-ico{background:#3a2900;color:#ffe08a;--dm-accent:#ffe08a}
 html body #menu-dropdown #menu-azuriraj.ima-novu:nth-child(n){border-color:#fff3c4;box-shadow:0 0 0 3px #f7d56b88}
+/* Duga riječ (npr. "Administrator") se uz krupnija slova prelama umjesto da izađe iz pločice. */
+html body #menu-dropdown .mdrop-item{min-width:0}
+html body #menu-dropdown .mdrop-item .mdrop-lbl{min-width:0;max-width:100%;overflow-wrap:anywhere}
