@@ -51,6 +51,8 @@ async def popupi(page):
         await page.wait_for_timeout(250)
         r = await page.evaluate(f"(()=>{{const r=document.getElementById('{pop}').getBoundingClientRect(),a=document.getElementById('action-bar').getBoundingClientRect();return {{top:r.top,bottom:r.bottom,h:r.height,left:r.left,right:r.right,bar:a.top}}}})()")
         assert r['h'] > 20 and r['top'] >= 0 and r['bottom'] <= r['bar'] + 1 and r['left'] >= 0 and r['right'] <= 391, (dugme, r)
+        # v6.1.6: prozor mora imati širinu trake, ne širinu svog dugmeta (sklopljen prozor na telefonu)
+        assert r['right'] - r['left'] >= 300, (dugme, 'prozor sklopljen', r)
         x = await page.evaluate(f"(()=>{{const e=document.getElementById('{pop}'),r=e.getBoundingClientRect();const t=document.elementFromPoint(r.x+r.width/2,r.y+r.height/2);return e.contains(t)?'':(t&&(t.id||t.outerHTML.slice(0,150)))}})()")
         assert not x, (dugme, x, 'prozor prekriven ili odsječen', r)
         await page.evaluate(f"document.getElementById('{pop}').style.display='none'")

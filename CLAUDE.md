@@ -5770,3 +5770,6 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 - Oporavak vlake ide kroz `_vlakaProcessGpsPoint` (ne sirovi upis) i nastavlja snimanje do 2 h od zadnje tačke.
 - `_vlUkloniPrazanKrak` pomjera SVE indekse snimanja (`_vlSesijaPocetak`, `_vlakaSaveTimers`, `_recParentIdx`) — novi zapis po indeksu vlake mora ući i tamo.
 - Stanje „ČEKA GPS/PREBRZO” (`_recUpisJavi`) se mijenja poslije 4 odbijena fiksa; svaki novi rani `return` u `_vlakaProcessGpsPoint` mora javiti razlog ili `''`.
+
+### Prozor "Moja lokacija" sklopljen na širinu dugmeta (v6.1.6)
+- Prijava sa telefona (screenshot). `position:absolute` iz v6.1.2 mjeri se prema najbližem pozicioniranom roditelju, a `#ab-loc-popup` je dijete `#ab-loc-wrap` (inline `position:relative`), pa je prozor dobio širinu dugmeta. Omotač je sad `static` uz `teren-traka`. Test `ui-editor.py` je provjeravao samo da prozor nije van ekrana; sad traži i širinu ≥ 300 px.

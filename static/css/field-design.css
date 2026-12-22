@@ -3273,3 +3273,7 @@ html[data-field-theme=day] #uie-bg .uie-x{color:#b91c1c;border-color:#fca5a5;bac
 #uie-bg .uie-f .uie-sac[data-mirno]{background:none;color:var(--u-nag)}
 #uie-nazad{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 90px);z-index:999900;min-height:46px;padding:0 20px;border-radius:999px;border:1px solid #d8b25c;background:#151a20;color:#ecd9a4;font-size:14px;font-weight:700;box-shadow:0 6px 20px rgba(0,0,0,.6);cursor:pointer}
 @media (max-width:350px){#uie-bg .uie-f{grid-template-columns:1fr 1fr 1fr}#uie-bg .uie-f .uie-sac{grid-column:1/-1}}
+
+/* v6.1.6: #ab-loc-popup je dijete #ab-loc-wrap (inline position:relative), pa je uz position:absolute
+   (v6.1.2) dobijao širinu dugmeta Lokacija i bio sklopljen. Okvir mora biti cijela traka. */
+html #action-bar.teren-traka:not(.solo-loc) #ab-loc-wrap{position:static!important}
