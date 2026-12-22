@@ -27,7 +27,7 @@ sprite=SOURCE[sprite_start:SOURCE.index('</svg>',sprite_start)+6]
 server_html=section('<div id="syncq-bg"','<!-- Share foto')
 body=section('<div id="guide-choice-modal"','<!-- PROFIL VISINA MODAL -->')+section('<div id="layer-import-modal"','<!-- ══ OZNAKE PANEL')
 js='''
-let sbUser={id:'A'},sbProfile={ime:'Emina',prezime:'Projektant'},lastP={la:44.9,lo:16},_fotoSnapPos=null;
+let sbUser={id:'A'},sbProfile={ime:'Emina',prezime:'Projektant'},lastP={la:44.9,lo:16},_fotoSnapPos=null;const _gpsStaroTxt=()=>'';
 const _LOCAL_KML_KEY='fixture_local',_GUIDE_ROUTES_KEY='fixture_routes',_KML_USER_STYLES_KEY='fixture_styles';let _dozKmlSelMode=false;window._dozDrawType=null;window._dozDrawEnabled=false;
 const _KMLC_DB='fixture_cache',_KMLC_STORE='files',_KMLC_BLOB_MIN=200000,_kmlcMigrirano=new Set(),_KML_PO_DIJELOVIMA_MIN=1200000,_KML_VELIKI_PM=150000;let _kmlcDB=null,_kmlcKeys=new Set();
 let kmlLs=[],kmlCI=0;const KCOLS=['#16a34a','#2563eb'],_glCollapsed=new Set();
