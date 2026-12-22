@@ -5280,43 +5280,62 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
          jedna lista sa tabovima umjesto tri kartice jedna ispod druge. -->
     <div id="teren-panel" style="display:none;flex-direction:column;height:100%;overflow-y:auto;background:#0b1220;">
       <div class="trn-head">
-        <div style="min-width:0;">
-          <div class="trn-role" id="trn-profile-role">ŠPD US ŠUME · terenski nadzor</div>
-          <div class="trn-title"><svg class="ic"><use href="#ic-kompas"/></svg> Rad na terenu</div>
-          <div class="trn-sub" id="trn-profile-name">Tvoj terenski radni prostor</div><div id="trn-active-project" class="trn-project-context">Bez aktivnog projekta</div>
-          <button type="button" id="trn-profile-open" hidden onclick="SpdProfile.open()"><svg class="ic" aria-hidden="true"><use href="#ic-korisnik"/></svg> Moj profil</button>
+        <div class="trn-ko">
+          <div class="trn-title">Rad na terenu</div>
+          <div class="trn-ko-red"><span class="trn-role" id="trn-profile-role">ŠPD US ŠUME · terenski nadzor</span><span class="trn-sub" id="trn-profile-name">Tvoj terenski radni prostor</span></div>
+          <div id="trn-active-project" class="trn-project-context">Bez aktivnog projekta</div>
         </div>
         <div class="trn-chips" id="trn-chips"></div>
+        <button type="button" id="trn-profile-open" hidden onclick="SpdProfile.open()" aria-label="Moj profil" title="Moj profil"><svg class="ic" aria-hidden="true"><use href="#ic-korisnik"/></svg></button>
       </div>
 
       <div class="trn-body">
         <!-- POZICIJA -->
         <section class="trn-card trn-hero" id="trn-position">
-          <div class="trn-section-label">Gdje se nalaziš</div>
           <div class="trn-odjel" id="trn-odjel">—</div>
-          <div class="trn-tiles">
+          <div class="trn-koord">
             <div class="trn-tile gk"><span>Y (GK)</span><b id="trn-y">—</b></div>
             <div class="trn-tile gk"><span>X (GK)</span><b id="trn-x">—</b></div>
             <div class="trn-tile"><span id="trn-alt-lbl">Nadmorska visina</span><b id="trn-alt">— m</b></div>
             <div class="trn-tile"><span>Tačnost GPS-a</span><b id="trn-acc">— m</b><i class="trn-accbar"><i id="trn-accbar"></i></i></div>
           </div>
-          <div class="trn-fix" id="trn-gps-dot">GPS isključen</div><div class="trn-position-actions"><button id="trn-gps-btn" class="trn-btn trn-btn-outline trn-btn-sm" onclick="toggleGPS()"><svg class="ic"><use href="#ic-gps"/></svg> <span id="trn-gps-btn-txt">Uključi GPS</span></button><button class="trn-btn trn-btn-outline" onclick="terenCopyCoords()"><svg class="ic"><use href="#ic-kopiraj"/></svg> Kopiraj koordinate</button></div>
+          <div class="trn-gps-red">
+            <div class="trn-fix" id="trn-gps-dot">GPS isključen</div>
+            <button id="trn-gps-btn" onclick="toggleGPS()"><span id="trn-gps-btn-txt">Uključi GPS</span></button>
+          </div>
+          <div class="trn-position-actions">
+            <button onclick="switchTab('karta');fabLokacija()"><svg class="ic" aria-hidden="true"><use href="#ic-meta"/></svg> Na karti</button>
+            <button onclick="terenCopyCoords()"><svg class="ic" aria-hidden="true"><use href="#ic-kopiraj"/></svg> Kopiraj</button>
+            <button onclick="terenSendPos()"><svg class="ic" aria-hidden="true"><use href="#ic-posalji"/></svg> Podijeli</button>
+          </div>
         </section>
 
-        <div class="trn-section-label">Brze radnje</div>
-        <div class="trn-quick" aria-label="Terenski alati">
-          <button onclick="switchTab('karta');fabLokacija()"><svg class="ic"><use href="#ic-meta"/></svg><span>Moja pozicija</span></button>
-          <button onclick="TerenWorkspace.measure('dist')"><svg class="ic"><use href="#ic-uglomjer"/></svg><span>Izmjeri dužinu</span></button>
-          <button onclick="terenSendPos()"><svg class="ic"><use href="#ic-posalji"/></svg><span>Podijeli poziciju</span></button>
-          <button onclick="terenMarkHere()"><svg class="ic"><use href="#ic-pozicija"/></svg><span>Zabilježi tačku</span></button>
-          <button onclick="switchTab('karta');setTimeout(()=>startLocPhoto(),50);"><svg class="ic"><use href="#ic-kamera"/></svg><span>Fotografija</span></button>
-          <button id="trn-q-trag" onclick="terenTogTrag()"><svg class="ic"><use href="#ic-trag"/></svg><span id="trn-q-trag-txt">Snimi trag</span></button>
+        <!-- SNIMANJE TRAGA UŽIVO (samo dok snima) -->
+        <section class="trn-card trn-live" id="trn-trag-active" style="display:none;">
+          <div class="trn-card-h">
+            <span><i class="trn-rec"></i> Snimanje traga</span>
+            <span id="trn-trag-status" class="trn-muted">snima</span>
+          </div>
+          <div class="trn-live-stats" id="trn-trag-stats">0 tač. · 0 m</div>
+          <div class="trn-btn-row">
+            <button id="trn-trag-pause" class="trn-btn trn-btn-outline amber" onclick="terenPauseTrag()">⏸ Pauza</button>
+            <button class="trn-btn trn-btn-danger" onclick="terenStopTrag()"><svg class="ic" aria-hidden="true"><use href="#ic-stop"/></svg> Završi</button>
+          </div>
+        </section>
+
+        <div class="trn-quick" role="group" aria-label="Terenski alati">
+          <button id="trn-q-trag" class="q-trag" onclick="terenTogTrag()"><svg class="ic" aria-hidden="true"><use href="#ic-trag"/></svg><span id="trn-q-trag-txt">Snimi trag</span></button>
+          <button class="q-slika" onclick="switchTab('karta');setTimeout(()=>startLocPhoto(),50);"><svg class="ic" aria-hidden="true"><use href="#ic-kamera"/></svg><span>Slika</span></button>
+          <button class="q-tacka" onclick="terenMarkHere()"><svg class="ic" aria-hidden="true"><use href="#ic-pozicija"/></svg><span>Tačka</span></button>
+          <button class="q-izmjeri" onclick="TerenWorkspace.measureMeni()"><svg class="ic" aria-hidden="true"><use href="#ic-uglomjer"/></svg><span>Izmjeri</span></button>
+          <button class="q-vodi" onclick="switchTab('karta');showGuideChoice()"><svg class="ic" aria-hidden="true"><use href="#ic-naprijed"/></svg><span>Vodi me</span></button>
+          <button class="q-3d" onclick="TerenWorkspace.explorerMeni()"><svg class="ic" aria-hidden="true"><use href="#ic-visina"/></svg><span>3D prikaz</span></button>
         </div>
 
         <!-- DNEVNO SVJETLO -->
-        <section class="trn-card">
+        <section class="trn-card trn-sunce">
           <div class="trn-card-h">
-            <span><svg class="ic"><use href="#ic-sunce"/></svg> Dnevno svjetlo</span>
+            <span><svg class="ic" aria-hidden="true"><use href="#ic-sunce"/></svg> Dnevno svjetlo</span>
             <span id="trn-sun-ostalo" class="trn-pill"></span>
           </div>
           <div class="trn-sun" id="trn-sun"></div>
@@ -5345,95 +5364,62 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
               <div id="trn-compass-target" class="trn-target" style="display:none;"></div>
               <div class="trn-hub"></div>
             </div>
-            <div style="min-width:0;flex:1;">
-              <div class="trn-muted" style="font-size:11px;">Azimut uređaja</div>
+            <div class="trn-kompas-d">
               <div id="trn-heading" class="trn-heading">—°</div>
-              <div id="trn-heading-dir" class="trn-muted" style="font-size:12px;">azimut nedostupan</div>
+              <div id="trn-heading-dir" class="trn-muted">azimut nedostupan</div>
+              <div id="trn-nav-target" class="trn-nav" style="display:none;">
+                <div class="trn-nav-cilj">Do: <b id="trn-nav-name">—</b></div>
+                <div id="trn-nav-dist" class="trn-nav-dist">— m</div>
+                <button onclick="stopTackaNav()" class="trn-x">Prekini</button>
+              </div>
             </div>
-          </div>
-          <div id="trn-nav-target" class="trn-nav" style="display:none;">
-            <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">
-              <div style="font-size:12px;color:#7dd3fc;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">Cilj: <b id="trn-nav-name">—</b></div>
-              <button onclick="stopTackaNav()" class="trn-x"><svg class="ic"><use href="#ic-zatvori"/></svg> Prekini</button>
-            </div>
-            <div id="trn-nav-dist" class="trn-nav-dist">— m</div>
           </div>
         </section>
 
-        <!-- BRZE RADNJE -->
-        <!-- SNIMANJE TRAGA UŽIVO (samo dok snima) -->
-        <section class="trn-card trn-live" id="trn-trag-active" style="display:none;">
-          <div class="trn-card-h">
-            <span><i class="trn-rec"></i> Snimanje traga</span>
-            <span id="trn-trag-status" class="trn-muted">snima</span>
-          </div>
-          <div class="trn-live-stats" id="trn-trag-stats">0 tač. · 0 m</div>
-          <div class="trn-btn-row">
-            <button id="trn-trag-pause" class="trn-btn trn-btn-outline amber" onclick="terenPauseTrag()">⏸ Pauza</button>
-            <button class="trn-btn trn-btn-danger" onclick="terenStopTrag()"><svg class="ic"><use href="#ic-stop"/></svg> Završi</button>
-          </div>
-        </section>
-
-        <!-- MOJI PODACI -->
+        <!-- MOJI ZAPISI -->
         <section class="trn-card" id="trn-records">
-          <div class="trn-card-h"><span>Moji terenski zapisi</span><button class="trn-btn trn-btn-outline" onclick="TerenWorkspace.note()">+ Zapažanje</button></div>
-          <p class="trn-work-note">Sačuvane pozicije, tragovi obilazaka i mjerenja. Tačke su poredane od najbliže.</p>
-          <div class="trn-record-stats"><div><b id="trn-stat-points">0</b><span>tačaka</span></div><div><b id="trn-stat-tracks">0</b><span>tragova</span></div><div><b id="trn-stat-measurements">0</b><span>mjerenja</span></div></div>
-          <label class="trn-search">Pronađi zapis<input type="search" id="trn-search" maxlength="160" placeholder="Naziv tačke, traga ili mjerenja…" oninput="TerenWorkspace.search(this.value)"></label>
+          <div class="trn-card-h"><span>Moji zapisi</span><button class="trn-btn trn-btn-outline" onclick="TerenWorkspace.note()">+ Zapažanje</button></div>
           <div class="trn-seg" role="tablist">
             <button id="trn-seg-tacke" role="tab" aria-controls="trn-pane-tacke" onclick="terenSetTab('tacke')">Tačke <span id="trn-tacke-cnt">0</span></button>
             <button id="trn-seg-trag" role="tab" aria-controls="trn-pane-trag" onclick="terenSetTab('trag')">Tragovi <span id="trn-trag-cnt">0</span></button>
             <button id="trn-seg-msr" role="tab" aria-controls="trn-pane-msr" onclick="terenSetTab('msr')">Mjerenja <span id="trn-msr-cnt">0</span></button>
           </div>
+          <label class="trn-search" id="trn-search-wrap"><input type="search" id="trn-search" maxlength="160" placeholder="Traži po nazivu…" aria-label="Pronađi zapis" oninput="TerenWorkspace.search(this.value)"></label>
           <div id="trn-pane-tacke" class="trn-list"><div id="trn-tacke-list"></div></div>
           <div id="trn-pane-trag" class="trn-list" style="display:none;"><div id="trn-trag-list"></div></div>
-          <div id="trn-pane-msr" class="trn-list" style="display:none;"><div id="trn-msr-list"></div></div>
+          <div id="trn-pane-msr" class="trn-list" style="display:none;"><div id="trn-msr-list"></div>
+            <div class="trn-measure-actions"><button class="trn-btn trn-btn-outline" onclick="TerenWorkspace.measure('dist')">Izmjeri dužinu</button><button class="trn-btn trn-btn-outline" onclick="TerenWorkspace.measure('area')">Izmjeri površinu</button></div>
+          </div>
           <div class="trn-results"><span id="trn-result-count"></span><button id="trn-more" hidden class="trn-btn trn-btn-outline" onclick="TerenWorkspace.more()">Prikaži još 20</button></div>
-          <div class="trn-grid2 trn-measure-actions"><button class="trn-btn trn-btn-outline" onclick="TerenWorkspace.measure('dist')">Izmjeri dužinu</button><button class="trn-btn trn-btn-outline" onclick="TerenWorkspace.measure('area')">Izmjeri površinu</button></div>
+          <button class="trn-link trn-slike" id="trn-slike" hidden onclick="switchTab('tragovi');_tragoviSetTab('foto')"><svg class="ic" aria-hidden="true"><use href="#ic-slika"/></svg> <span id="trn-slike-txt">Slike sa terena</span> →</button>
         </section>
 
-        <!-- EXPLORER -->
-        <section class="trn-card trn-explorer" id="trn-explorer">
-          <div class="trn-explorer-art" aria-hidden="true"><svg viewBox="0 0 320 100"><path d="M0 90L65 30 111 65 185 12 246 64 289 35 320 70V100H0Z" fill="currentColor" opacity=".16"/><path d="M60 100L151 60 200 46 260 0" fill="none" stroke="currentColor" stroke-width="3" stroke-dasharray="6 6"/><path d="M149 57L160 34 171 57 160 51Z" fill="currentColor"/></svg></div>
-          <div class="trn-section-label">Orijentacija i navođenje</div>
-          <h3>Explorer mode - 3D prikaz</h3><p>3D pogled ispred tebe — karta prati položaj i smjer telefona, sa ili bez odredišta.</p>
-          <label class="trn-explorer-switch"><input type="checkbox" id="trn-explorer-toggle" onchange="TerenWorkspace.explorerToggle(this.checked)"><span>Koristi Explorer pri navođenju</span></label>
-          <div id="trn-explorer-state" role="status">Odaberi odredište za prikaz u smjeru kretanja.</div>
-          <button type="button" id="trn-explorer-open" class="trn-btn trn-btn-accent" onclick="TerenWorkspace.explorerOpen()">Odaberi odredište</button>
-        </section>
-
-        <!-- DIJELJENJE KRETANJA -->
-        <section class="trn-card">
-          <div class="trn-card-h">
-            <span><svg class="ic"><use href="#ic-satelit"/></svg> Dijeljenje kretanja</span>
-            <span id="trn-share-status" class="trn-muted">isključeno</span>
+        <!-- OSTALO: jedan red po stvari -->
+        <section class="trn-card trn-ostalo">
+          <div class="trn-red" id="trn-resources">
+            <i class="trn-red-ic c-proj"><svg class="ic" aria-hidden="true"><use href="#ic-kljuc"/></svg></i>
+            <div class="trn-red-t"><b>Projekat po šifri</b><small>Šifra učita vlake za rad bez interneta.</small></div>
+            <button class="trn-btn trn-btn-outline" onclick="terenUcitajProjekat()">Ukucaj šifru</button>
+            <div id="trn-shared-list"></div>
           </div>
-          <div class="trn-muted" style="font-size:12px;margin-bottom:10px;">Kolege iz tvoje šumarije (ako izabereš samo jednu osobu, ona dobija obavijest) ili bilo ko preko linka / QR koda vide tvoju poziciju uživo dok je dijeljenje uključeno.</div>
-          <div id="trn-share-who" class="trn-muted" style="font-size:12px;margin-bottom:10px;font-weight:700;"></div>
-          <button id="trn-share-btn" class="trn-btn trn-btn-share" onclick="terenTogShare()"><svg class="ic"><use href="#ic-snimaj"/></svg> Dijeli moje kretanje</button>
-        </section>
-
-        <!-- UČITAJ PROJEKAT (šifra od projektanta) -->
-        <section class="trn-card" id="trn-resources">
-          <div class="trn-card-h"><span><svg class="ic"><use href="#ic-kljuc"/></svg> Projekat od projektanta</span></div>
-          <div class="trn-muted" style="font-size:12px;margin-bottom:10px;">Ukucaj šifru (npr. RK70ABGH) — vlake odjela se prikažu na karti i ostaju offline.</div>
-          <button class="trn-btn trn-btn-accent" onclick="terenUcitajProjekat()"><svg class="ic"><use href="#ic-kljuc"/></svg> Ukucaj šifru</button>
-          <div id="trn-shared-list" style="display:flex;flex-direction:column;gap:6px;margin-top:10px;"></div>
-        </section>
-
-        <!-- KARTE I SLOJEVI -->
-        <section class="trn-card">
-          <div class="trn-card-h"><span><svg class="ic"><use href="#ic-slojevi"/></svg> Karte i slojevi</span></div>
-          <div class="trn-grid2">
-            <button class="trn-btn trn-btn-outline blue" onclick="openMapManager()"><svg class="ic"><use href="#ic-arhiva"/></svg> Offline karte</button>
-            <button class="trn-btn trn-btn-outline" onclick="_openLayerSheet()"><svg class="ic"><use href="#ic-podloga"/></svg> Podloga</button>
-            <button class="trn-btn trn-btn-outline" onclick="document.getElementById('kf').click()"><svg class="ic"><use href="#ic-folder"/></svg> Dodaj KML</button>
-            <button class="trn-btn trn-btn-outline" onclick="openOznakePanel()"><svg class="ic"><use href="#ic-prikazi"/></svg> Oznake i fajlovi</button>
+          <div class="trn-red" id="trn-share-red">
+            <i class="trn-red-ic c-share"><svg class="ic" aria-hidden="true"><use href="#ic-satelit"/></svg></i>
+            <div class="trn-red-t"><b>Dijeljenje kretanja <span id="trn-share-status" class="trn-pill">isključeno</span></b><small id="trn-share-who"></small></div>
+            <button id="trn-share-btn" class="trn-btn trn-btn-outline" onclick="terenTogShare()">Dijeli</button>
+          </div>
+          <div class="trn-red" id="trn-explorer">
+            <i class="trn-red-ic c-3d"><svg class="ic" aria-hidden="true"><use href="#ic-kompas"/></svg></i>
+            <div class="trn-red-t"><b>Navođenje u 3D</b><small id="trn-explorer-state" role="status">Karta se okreće prema smjeru kretanja.</small></div>
+            <button type="button" id="trn-explorer-open" class="trn-btn trn-btn-outline" onclick="TerenWorkspace.explorerOpen()">Odredište</button>
+            <label class="trn-explorer-switch"><input type="checkbox" id="trn-explorer-toggle" onchange="TerenWorkspace.explorerToggle(this.checked)"><span>Koristi 3D pri svakom navođenju</span></label>
+          </div>
+          <div class="trn-karte">
+            <button onclick="openMapManager()"><svg class="ic" aria-hidden="true"><use href="#ic-arhiva"/></svg><span>Offline karte</span></button>
+            <button onclick="_openLayerSheet()"><svg class="ic" aria-hidden="true"><use href="#ic-podloga"/></svg><span>Podloga</span></button>
+            <button onclick="openLayerImport()"><svg class="ic" aria-hidden="true"><use href="#ic-uvezi"/></svg><span>Dodaj fajl</span></button>
+            <button onclick="openOznakePanel()"><svg class="ic" aria-hidden="true"><use href="#ic-prikazi"/></svg><span>Oznake</span></button>
           </div>
         </section>
-
-
-
       </div>
     </div>
 
@@ -5942,7 +5928,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.2.8';
+const APP_VER = 'v6.2.9';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima

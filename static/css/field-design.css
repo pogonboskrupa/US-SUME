@@ -484,7 +484,6 @@ html #doznaka-panel .pm-kpi-val,html #doznaka-panel .pm-kpi-lbl {overflow-wrap:a
 .lm-upload-icon {width:42px;height:42px;display:grid;place-items:center;border-radius:10px;background:var(--lm-tone);color:var(--lm-accent);flex-shrink:0}
 .lm-upload-icon .ic {width:24px;height:24px;margin:0}
 @media(min-width:740px) {.lm-add-layout {grid-template-columns:1.1fr 1fr;gap:18px}}
-#trn-azimuth-card {padding:17px;min-height:170.4px}
 #trn-azimuth-card .trn-kompas {gap:20px;min-height:134.4px}
 #trn-azimuth-card .trn-rose {width:134.4px;height:134.4px}
 #trn-azimuth-card .trn-needle {height:52.8px;width:4.8px}
@@ -2521,31 +2520,6 @@ html[data-field-theme=day] #doz-panel-detail .sec .btn.b:not(.doz-tile),html[dat
 html[data-field-theme=day] #doz-panel-detail .doz-nav{background:#fff}
 .pv-ctl{flex-wrap:wrap}.pv-ctl select{flex:1 1 130px;min-width:0;max-width:100%}.pv-chk{white-space:normal;flex:0 1 auto}
 
-/* Teren: kompaktan raspored, brze radnje odmah ispod pozicije (v5.3.6) */
-html #teren-panel .trn-head{padding:10px 14px 8px}
-html #teren-panel .trn-title{font-size:22px}
-html #teren-panel .trn-body{gap:10px;padding:10px 12px 24px}
-html #teren-panel .trn-card{padding:11px 12px;border-radius:14px}
-html #teren-panel .trn-hero .trn-tiles{gap:6px}
-html #teren-panel .trn-tile{padding:6px 10px}
-html #teren-panel .trn-tile b{font-size:16px}
-html #teren-panel .trn-position-actions .trn-btn{min-height:44px;font-size:13px}
-html #teren-panel .trn-section-label{margin:2px 2px 6px}
-html #teren-panel .trn-quick{margin-top:0;gap:6px}
-html #teren-panel .trn-quick button{min-height:64px;padding:6px 4px;font-size:12px}
-html #teren-panel #trn-q-trag,html #teren-panel .trn-quick button:nth-child(4){border-color:#22c55e}
-html #teren-panel .trn-card-h{margin-bottom:6px}
-html #teren-panel .trn-sun{gap:6px}
-html #teren-panel #trn-records .trn-work-note{display:none}
-html #teren-panel #trn-records .trn-search{font-size:0}
-html #teren-panel #trn-records .trn-search input{margin-top:0;min-height:44px;font-size:14px}
-html #teren-panel #trn-records .trn-record-stats{gap:6px;margin:6px 0}
-html #teren-panel #trn-records .trn-record-stats b{font-size:18px}
-html #teren-panel #trn-records .trn-record-stats>div{padding:6px 0}
-html #teren-panel .trn-muted{line-height:1.45}
-html #teren-panel #trn-resources .trn-btn,html #teren-panel #trn-share-btn{min-height:44px;font-size:14px}
-html #teren-panel .trn-explorer{padding:10px 12px}
-
 /* Izvještaj odjela: kompaktniji rezultat (v5.3.7) */
 html #department-report .dr-body{padding:10px 12px 14px}
 html #department-report .dr-selection-editor>summary{padding:8px 10px;min-height:40px}
@@ -3158,8 +3132,6 @@ html #ab-loc-popup #ab-loc-foto .ic,html #ab-loc-popup #ab-loc-tacka .ic,html #a
 html #action-bar #ab-trag-foto{border-color:#38bdf8!important}
 html #action-bar #ab-trag-foto .ab-ico{background:linear-gradient(180deg,#38bdf8,#0284c7)}
 html .tv-act.tv-act-foto .tv-act-ico{background:linear-gradient(180deg,#38bdf8,#0284c7);color:#fff}
-html #trn-q-trag{border-color:#fb923c}
-html #trn-q-trag .ic{color:#fb923c}
 
 /* Prekidači (Šumski mod, Kompas, Radijus, Explorer, Prati me, Centriraj): mali prekidač + jasna razlika uklj./isklj. */
 html #ab-loc-popup .abp-donji .abp-chip,html #ab-loc-popup .abp-hb{position:relative}

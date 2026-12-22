@@ -106,9 +106,9 @@
     await _guideFinish([c.naziv, c.opis].filter(Boolean).join(' · '));
   }
   // Naziv odjela na dodirnutom mjestu (samo među učitanim granicama).
-  function nazivNa(la, lo) {
+  function nazivNa(la, lo, samoGranice) {
     if (typeof kmlLs === 'undefined' || !root.GraniceTrazi?.na) return '';
-    const r = root.GraniceTrazi.na(la, lo);
+    const r = root.GraniceTrazi.na(la, lo, samoGranice);
     return r ? root.GraniceTrazi.label(r) || r.l._kmlName || '' : '';
   }
   root.VodiMe = { crtaj, kreni, ruta, ciljevi, unutra, metri, strana, nazivNa };

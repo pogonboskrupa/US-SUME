@@ -2049,7 +2049,7 @@ function _startupRestore() {
     ['bufferStyle', () => { if(typeof _bufRestorePrefs==='function')_bufRestorePrefs(); }],
     ['visibility', () => { if(typeof _tvVisibilityRestore==='function')_tvVisibilityRestore(); }],
     ['switchTab',   () => switchTab('karta')],
-    ['sqlmapRestore', async () => { await sqlmapRestoreAll(); if(alive() && window.MapDownloads?.available()){await MapDownloads.resume();if(alive())await MapDownloads.openFromNotification();} }],
+    ['sqlmapRestore', async () => { await sqlmapRestoreAll(); if(typeof _sqlNedovrseneCisti==='function')_sqlNedovrseneCisti().catch(()=>{}); if(alive() && window.MapDownloads?.available()){await MapDownloads.resume();if(alive())await MapDownloads.openFromNotification();} }],
     ['projectPolygon',()=>{if(typeof ProjectTerrain!=='undefined')ProjectTerrain.refresh();}],
     ['loadProj',    () => loadProj()],        // lokalni podaci odmah
     typeof FieldStore !== 'undefined' ? ['fieldStore', async () => { await FieldStore.init(); if(alive())_updSyncBadge(); }] : null,
@@ -10274,13 +10274,17 @@ function _trnPozicijaRender() {
   _trnFixRender();
   const odEl = g('trn-odjel');
   if (odEl) {
-    const nm = _trnCurOdjel ? String(_trnCurOdjel) : '';
-    // SVG, ne emoji: emoji se na OEM WebView-ovima crta različito ili kao prazan kvadrat.
+    const o = lastP ? _trnOdjelNa(lastP.la, lastP.lo) : { stanje: _trnGraniceStanje(), nm: null };
     const ik = '<svg class="ic trn-odjel-ic" aria-hidden="true"><use href="#ic-stablo"/></svg>';
-    if (!graniceOdjeli.length) odEl.innerHTML = ik + '<small>Granice odjela nisu učitane</small>';
-    else if (!lastP)           odEl.innerHTML = ik + '<small>Odjel — čekam GPS poziciju</small>';
-    else if (nm)               odEl.innerHTML = ik + _escHtml(/^odjel/i.test(nm) ? nm : 'Odjel ' + nm);
-    else                       odEl.innerHTML = ik + '<small>Izvan učitanih odjela</small>';
+    let t;
+    if (o.stanje === 'nema') t = '<small>Granice odjela nisu na telefonu</small><button onclick="terenGraniceUcitaj()">Preuzmi</button>';
+    else if (o.stanje === 'ucitava') t = '<small>Učitavam granice odjela…</small>';
+    else if (o.stanje === 'lijeno') t = '<small>Koji je ovo odjel?</small><button onclick="terenGraniceUcitaj()">Pokaži</button>';
+    else if (!lastP) t = '<small>Odjel — čekam GPS poziciju</small>';
+    else if (o.nm) t = '<b>' + _escHtml(/odjel/i.test(o.nm) ? o.nm : 'Odjel ' + o.nm) + '</b>';
+    else t = '<small>Izvan učitanih odjela</small>';
+    const html = ik + t;
+    if (odEl._html !== html) { odEl._html = html; odEl.innerHTML = html; } // dodir na dugme ne smije nestati pri svakom fiksu
   }
 }
 
@@ -10289,16 +10293,16 @@ function _trnPozicijaRender() {
 function _trnFixRender() {
   const el = document.getElementById('trn-gps-dot');
   const gb = document.getElementById('trn-gps-btn-txt');
-  if (gb) gb.textContent = gpsOn ? 'Isključi GPS' : 'Uključi GPS';
+  if (gb) { gb.textContent = gpsOn ? 'Isključi GPS' : 'Uključi GPS'; gb.parentElement?.classList.toggle('on', !!gpsOn); }
   if (!el) return;
   let fixT = 0;
   try { fixT = _lastGpsFixTime || 0; } catch(e) {}
   let cls = '', txt;
-  if (!gpsOn) txt = 'GPS isključen — uključi ga ispod pozicije';
+  if (!gpsOn) txt = 'GPS je isključen';
   else if (!lastP || !fixT) { cls = 'warn'; txt = 'Tražim GPS signal…'; }
   else {
     const s = (Date.now() - fixT) / 1000;
-    if (s <= 30) { cls = 'ok'; txt = 'GPS aktivan · pozicija ' + (s < 3 ? 'upravo osvježena' : 'od prije ' + Math.round(s) + ' s'); }
+    if (s <= 30) { cls = 'ok'; txt = 'Svježa pozicija' + (s < 3 ? '' : ' · prije ' + Math.round(s) + ' s'); }
     else { cls = 'warn'; txt = 'Pozicija stara ' + _trnTrajanje(s) + ' — izađi na čistinu ili sačekaj signal'; }
   }
   el.className = 'trn-fix' + (cls ? ' ' + cls : '');
@@ -10465,14 +10469,42 @@ function _trnPodaciRender(sve) {
 }
 
 // ── Teren: trenutni odjel (tačka-u-poligonu nad granicama) ───────────────────
-let _trnCurOdjel = null;
+// Granice dolaze iz dva izvora: stari popis (graniceOdjeli) i KML slojevi (preuzeti sa servera ili
+// vlastiti). Teren je gledao samo prvi, koji je kod većine prazan, pa odjel nikad nije pisao.
+var _trnCurOdjel = null, _trnOdMemo = null, _trnGrUcitava = false;
+function _trnGraniceStanje() {
+  if (_trnGrUcitava) return 'ucitava';
+  if (graniceOdjeli.length) return 'ima';
+  const sl = (typeof kmlLs !== 'undefined' && window.GithubLayers) ? GithubLayers.layers('boundaries') : [];
+  if (!sl.length) return 'nema';
+  return sl.some(k => !k._lijeno) ? 'ima' : 'lijeno';
+}
+// Računa se tek poslije pomaka od 8 m ili kad se slojevi promijene (GPS vrući put).
+function _trnOdjelNa(la, lo) {
+  const sl = typeof kmlLs !== 'undefined' ? kmlLs : [];
+  const kljuc = graniceOdjeli.length + ':' + sl.length + ':' + sl.filter(k => k?._lijeno).length + ':' + _trnGrUcitava;
+  const m = _trnOdMemo;
+  if (m && m.kljuc === kljuc && _haversine(m.la, m.lo, la, lo) < 8) return m;
+  const stanje = _trnGraniceStanje();
+  let nm = null;
+  if (stanje === 'ima') {
+    try { nm = _findOdjelAtPoint(la, lo) || window.VodiMe?.nazivNa(la, lo, true) || null; } catch (e) {}
+  }
+  _trnOdMemo = { kljuc, la, lo, stanje, nm: nm ? String(nm) : null };
+  return _trnOdMemo;
+}
+async function terenGraniceUcitaj() {
+  if (_trnGraniceStanje() === 'nema') { openLayerImport(); layerImportTab('server'); return; }
+  _trnGrUcitava = true; _trnPozicijaRender();
+  try { await _kmlLijenoUcitajSve(k => GithubLayers.isBoundary(k)); }
+  catch (e) { showToast('Granice se nisu učitale: ' + (e?.message || e)); }
+  _trnGrUcitava = false; _trnPozicijaRender();
+}
 function _trnUpdOdjel(la, lo) {
-  if (!graniceOdjeli.length) return;
-  const od = _findOdjelAtPoint(la, lo);
-  if (od !== _trnCurOdjel) {
-    _trnCurOdjel = od;
-    if (od) showToast('🌲 Ušao si u odjel: ' + od);
-    if (_activeTab === 'teren') terenRender();
+  const o = _trnOdjelNa(la, lo);
+  if (o.stanje === 'ima' && o.nm !== _trnCurOdjel) {
+    _trnCurOdjel = o.nm;
+    if (o.nm) showToast('🌲 Ušao si u odjel: ' + o.nm);
   }
 }
 
@@ -10576,7 +10608,7 @@ function terenRenderShared() {
   const el = document.getElementById('trn-shared-list');
   if (!el) return;
   const arr = _trnSharedLoad();
-  if (!arr.length) { el.innerHTML = '<p class="trn-work-note">Još nema učitanih projekata. Zatraži šifru od projektanta i učitaj je dok imaš internet.</p>'; return; }
+  if (!arr.length) { el.innerHTML = ''; return; }
   el.innerHTML = arr.map(e => {
     const cnt = e.kind === 'doznaka' ? (e.markings || []).length + ' zona' : (e.vlake || []).length + ' vlaka';
     return `<div class="trn-shared-row" style="display:flex;align-items:center;gap:8px;background:#0f172a;border:1px solid #1e3a5f;border-radius:10px;padding:8px 10px;">
@@ -10607,27 +10639,21 @@ function _terenUpdShareUI() {
   const st  = document.getElementById('trn-share-status');
   const who = document.getElementById('trn-share-who');
   if (!btn) return;
-  if (btn.dataset) btn.dataset.active = String(!!_shareLiveOn);
-  if (_shareLiveOn) {
-    btn.innerHTML = '<svg class="ic"><use href="#ic-snimaj"/></svg> Dijeljenje: upravljaj';
-    btn.style.background = 'linear-gradient(135deg,#7f1d1d,#ef4444)';
-    if (st) { st.textContent = '🔴 uključeno'; st.style.color = '#f87171'; }
-    if (who) who.textContent = 'Dijeliš sa: ' + _shareOpisPrimalaca();
-  } else {
-    btn.innerHTML = '<svg class="ic"><use href="#ic-snimaj"/></svg> Dijeli moje kretanje';
-    btn.style.background = 'linear-gradient(135deg,#166534,#22c55e)';
-    if (st) { st.textContent = 'isključeno'; st.style.color = '#64748b'; }
-    if (who) who.textContent = _shareImaKolege() ? 'Izaberi sa kim dijeliš ili napravi link / QR kod.' : 'Napravi link / QR kod koji kolega skenira ili otvori.';
-  }
+  btn.textContent = _shareLiveOn ? 'Upravljaj' : 'Dijeli';
+  if (st) { st.textContent = _shareLiveOn ? 'uključeno' : 'isključeno'; st.className = 'trn-pill' + (_shareLiveOn ? ' bad' : ''); }
+  if (who) who.textContent = _shareLiveOn ? 'Vide te: ' + _shareOpisPrimalaca()
+    : _shareImaKolege() ? 'Kolege, link ili QR kod vide te uživo na karti.' : 'Ko ima tvoj link ili QR kod vidi te uživo na karti.';
 }
 
 // ── Teren: pošalji poziciju van aplikacije (SMS/Viber/WhatsApp...) ───────────
 function terenSendPos() {
   if (!lastP) { showToast('Nema GPS signala'); return; }
   const c = wgsToMGI(lastP.la, lastP.lo);
+  const nv = _trnNv(lastP.la, lastP.lo, lastP.al).txt;
   const txt = 'Moja pozicija: https://maps.google.com/?q=' + lastP.la.toFixed(6) + ',' + lastP.lo.toFixed(6)
-    + (c ? `\nGK Y: ${c.y}  X: ${c.x}` : '')
-    + (lastP.al != null ? ` · Visina: ${Math.round(lastP.al)} m` : '');
+    + (c ? `\nGK Y: ${c.y}  X: ${c.x}` : '') + (nv !== '— m' ? ` · Visina: ${nv}` : '');
+  // WebView nema navigator.share: bez ovoga je dugme u APK-u samo kopiralo tekst.
+  if (window.AndroidShare?.shareText) { try { AndroidShare.shareText('Moja pozicija', txt); return; } catch (e) {} }
   if (navigator.share) {
     navigator.share({ text: txt }).catch(() => {});
   } else if (navigator.clipboard) {
@@ -10647,7 +10673,7 @@ function terenUpdCompass() {
   _terenUpdNavTarget();  // prikaži/sakrij strelicu+udaljenost do aktivne nav-tačke
   if (_compassHeading == null) {
     if (hv) hv.textContent = '—°';
-    if (hd) hd.textContent = 'azimut nedostupan';
+    if (hd) hd.textContent = 'kompas nije dostupan';
     return;
   }
   const h = Math.round(_compassHeading);
@@ -10657,7 +10683,7 @@ function terenUpdCompass() {
     needle.style.transform = `translate(-50%,-100%) rotate(${_compassRotNeedle}deg)`;
   }
   if (hv) hv.textContent = h + '°';
-  if (hd) hd.textContent = _azimutSmjer(h) + ' · azimut uređaja';
+  if (hd) hd.textContent = _azimutSmjer(h) + ' · smjer telefona';
 }
 
 // Prikaz/sakrivanje bloka "cilj navigacije" na Teren tab kompasu — poziva se
@@ -10686,7 +10712,7 @@ function terenRenderTacke() {
   if (!list) return;
   if (!_tacke.length) {
     if(typeof TerenWorkspace!=='undefined')TerenWorkspace.rows([],'tacke',()=> '');
-    list.innerHTML = '<div class="trn-empty">Nema sačuvanih tačaka — dugme "Tačka" gore označava tvoju poziciju.</div>';
+    list.innerHTML = '<div class="trn-empty">Nema sačuvanih tačaka — dugme „Tačka“ gore označava tvoju poziciju.</div>';
     return;
   }
   // Najbliže prvo kad ima GPS-a; indeks koji dugmad nose ostaje STVARNI indeks
@@ -10705,7 +10731,7 @@ function terenRenderTacke() {
     const aktivna = _tackaNavIdx === i;
     return `<div class="trn-row"${aktivna ? ' style="border-color:#38bdf8;"' : ''}>
       <div class="trn-row-main" onclick="terenZoomTacka(${i})">
-        <div class="trn-row-t">${voz ? '<svg class="ic" style="color:#7dd3fc;"><use href="#ic-vozilo"/></svg> ' : ''}${_escHtml(nm)}</div>
+        <div class="trn-row-t">${voz ? '<svg class="ic trn-voz-ic"><use href="#ic-vozilo"/></svg> ' : ''}${_escHtml(nm)}</div>
         <div class="trn-row-s">${sub}${aktivna ? ' · <span style="color:#38bdf8;">navigacija</span>' : ''}</div>
       </div>
       <button class="trn-row-btn green" onclick="terenShareTacka(${i})" title="Podijeli koordinate"><svg class="ic"><use href="#ic-posalji"/></svg></button>
@@ -10736,7 +10762,7 @@ function terenCopyCoords() {
   if (!lastP) { showToast('Nema GPS signala'); return; }
   const c = wgsToMGI(lastP.la, lastP.lo);
   const txt = c
-    ? `Y: ${c.y}  X: ${c.x}\nVisina: ${lastP.al != null ? Math.round(lastP.al) : '—'} m`
+    ? `Y: ${c.y}  X: ${c.x}\nVisina: ${_trnNv(lastP.la, lastP.lo, lastP.al).txt}`
     : `Lat: ${lastP.la.toFixed(6)}, Lon: ${lastP.lo.toFixed(6)}`;
   if (navigator.clipboard) {
     navigator.clipboard.writeText(txt).then(
@@ -10855,12 +10881,12 @@ function terenRenderMjerenja() {
     return;
   }
   list.innerHTML = (typeof TerenWorkspace!=='undefined'?TerenWorkspace.rows(_msrRegistry,'msr',m=>m.name):_msrRegistry.slice(0,20)).map(m => {
-    const len = _msrFmt(_msrPts2Len(m.pts));
+    const v = _tvMsrVrijednost(m), vrsta = (_TV_MSR_MOD[m.mode] || _TV_MSR_MOD.dist).lbl;
     return `<div class="trn-row">
       <div style="width:4px;align-self:stretch;border-radius:2px;background:${_escHtml(m.color || '#fbbf24')};flex-shrink:0;"></div>
       <div class="trn-row-main" onclick="terenZoomMsr('${m.id}')">
         <div class="trn-row-t">${_escHtml(m.name || 'Mjerenje')}</div>
-        <div class="trn-row-s">${_trnKad(m.date)} · ${len} · ${m.pts.length} tač.</div>
+        <div class="trn-row-s"><b>${v.v}</b> · ${vrsta} · ${_trnKad(m.date)}</div>
       </div>
       <button class="trn-row-btn" onclick="_msrRegZoom('${m.id}')" title="Uredi mjerenje"><svg class="ic"><use href="#ic-crtaj"/></svg></button>
       <button class="trn-row-btn red" onclick="terenObrisiMsr('${m.id}')" title="Obriši"><svg class="ic"><use href="#ic-obrisi"/></svg></button>
@@ -33529,6 +33555,27 @@ async function _sqlImportDeleteFile(path) {
     catch(e){if(e.name==='NotFoundError')return;if(n===39)throw e;await new Promise(r=>setTimeout(r,Math.min(250,50*(n+1))));}
   }
 }
+// Putanje kopija koje još nisu potvrđene. Prekinut uvoz na sporom disku (ili proces ugašen usred uvoza)
+// ostavljao je kopiju od ~GB zauvijek; ovdje zapisana se briše kasnije ili pri sljedećem pokretanju.
+// Briše se SAMO ono sa ovog spiska i samo ako nijedna sačuvana karta ne koristi taj fajl.
+const _SQL_NEDOVRSENE_KEY='tvlake_sqlmap_nedovrsene';
+function _sqlNedovrsene(put,dodaj) {
+  let l=[];try{l=JSON.parse(localStorage.getItem(_SQL_NEDOVRSENE_KEY)||'[]');if(!Array.isArray(l))l=[];}catch(e){}
+  if(put){l=l.filter(x=>x!==put);if(dodaj)l.push(put);try{l.length?localStorage.setItem(_SQL_NEDOVRSENE_KEY,JSON.stringify(l)):localStorage.removeItem(_SQL_NEDOVRSENE_KEY);}catch(e){}}
+  return l;
+}
+async function _sqlNedovrseneCisti(pokusaj=0) {
+  const uToku=[..._sqlImports.values()].map(j=>j.path),lista=_sqlNedovrsene().filter(p=>!uToku.includes(p));
+  if(!lista.length)return;
+  const r=await _sqlWCall({type:'list'});if(!r?.ok||!Array.isArray(r.rows))return; // bez pouzdanog spiska se ništa ne briše
+  const root=await navigator.storage.getDirectory();let ostalo=0;
+  for(const p of lista){
+    if(r.rows.some(x=>x.opfsName===p)){_sqlNedovrsene(p,false);continue;}
+    try{await root.removeEntry(p);_sqlNedovrsene(p,false);}
+    catch(e){if(e.name==='NotFoundError')_sqlNedovrsene(p,false);else ostalo++;}
+  }
+  if(ostalo&&pokusaj<20)setTimeout(()=>_sqlNedovrseneCisti(pokusaj+1).catch(()=>{}),5000);
+}
 async function _sqlImportCancel(name) {
   const job=_sqlImports.get(name);if(!job)return;
   job.cancelled=true;job.copy?.cancel();await job.finished;
@@ -33537,6 +33584,7 @@ function _sqlImportSave(file,sl) {
   const job={name:sl.name,total:file.size,written:0,cancelled:false,published:false,copy:null};
   const path=sl.name+'.import-'+Date.now()+'-'+(++_sqlImportSeq)+'.sqlmap';
   const valid=()=>!job.cancelled&&_sqlLayers.includes(sl)&&_sqlImports.get(sl.name)===job;
+  job.path=path;_sqlNedovrsene(path,true);
   _sqlImports.set(sl.name,job);sl.saving=true;_sqlImportRender();
   job.finished=(async()=>{
     try{
@@ -33571,8 +33619,11 @@ function _sqlImportSave(file,sl) {
     }catch(e){
       if(!job.cancelled){console.warn('Čuvanje offline karte',e);showToast('⚠ Karta nije trajno sačuvana. Radi samo dok je aplikacija otvorena. Pokušaj ponovo: '+(e.message||e));}
     }finally{
-      if(!job.published)await _sqlImportDeleteFile(path).catch(e=>console.warn('Nedovršena kopija karte',e));
+      let ostala=false;
+      if(!job.published)await _sqlImportDeleteFile(path).catch(e=>{ostala=true;console.warn('Nedovršena kopija karte',e);});
+      if(!ostala)_sqlNedovrsene(path,false);
       if(_sqlImports.get(sl.name)===job)_sqlImports.delete(sl.name);
+      if(ostala)setTimeout(()=>_sqlNedovrseneCisti().catch(()=>{}),5000);
       sl.saving=false;_sqlImportRender();_sqlmapRenderLayers();_lsRenderSqlite();
       if(document.getElementById('mapmgr-modal')?.classList.contains('show'))_mapMgrRender();
       if(document.getElementById('loadmap-screen')?.classList.contains('show'))_loadmapRenderManage();

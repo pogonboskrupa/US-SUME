@@ -5865,3 +5865,11 @@ Povod: snimci kolege sa terena (T4.1, T4.1.2, T5/T5.2) i zahtjev za provjeru sni
 - **Referentna karta**: koraci su kartice (`_rkKorak`, `data-rk` na dijelovima, `data-korak` na prozoru); nova slika vodi na Poravnaj. Novi dio prozora mora nositi `data-rk`.
 - **Tematska**: jedan fajl otvara odmah temu; nazivi atributa u `_TEM_NAZIVI`.
 - Test: `tests/browser/pet-sekcija-628.py`. Na telefonu nije gledano (izbornik fajlova za .kmz, dva telefona za dijeljenje).
+
+### Redizajn taba Teren (v6.2.9)
+- Panel je bio ~2270 px (tri ekrana), sad ~1580: pozicija i šest radnji staju na prvi ekran, a dijeljenje kretanja, projekat po šifri i 3D navođenje su po jedan red u `.trn-ostalo`. Redoslijed pozicija → radnje → sunce → kompas (134,4 px) i uklonjeno „Vozilo"/„Tvoj obilazak" su izričite odluke — ne mijenjati. CSS je samo u `terrain-workspace.css` (učitava se poslije `field-design.css`).
+- **Odjel nije pisao**: Teren je gledao samo `graniceOdjeli` (stari popis, kod većine prazan), ne i KML granice. `_trnOdjelNa` pita oba, pamti rezultat do pomaka od 8 m; neučitane granice (`_lijeno`) učita dugme „Pokaži". `GraniceTrazi.na(la, lo, true)` gleda samo slojeve granica.
+- `GraniceTrazi.candidates` je `isBoundary` zvao po poligonu (kvadratno) — sad jednom po sloju.
+- Podijeli/Kopiraj poziciju: visina ide kroz `_trnNv` (nadmorska), ranije GPS (~45 m više); dijeljenje kroz `AndroidShare.shareText` (WebView nema `navigator.share`). Površina u spisku je u ha, ranije je pisala dužina.
+- Test: `tests/browser/teren-629.py`. Na telefonu nije gledano.
+- **Uvoz velike karte**: prekinut uvoz na sporom disku (ili ugašen proces) je ostavljao kopiju od ~1,5 GB zauvijek — otkrio CI pad v6.2.8 (zato v6.2.8 nema APK). `_sqlNedovrsene` pamti putanje nepotvrđenih kopija, `_sqlNedovrseneCisti` ih briše pri pokretanju i svakih 5 s dok fajl nije otpušten. Briše samo sa tog spiska i nikad fajl koji koristi sačuvana karta.

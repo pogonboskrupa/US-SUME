@@ -21,10 +21,11 @@
   }
   // Poligoni iz slojeva granica imaju prednost; ostali uvezeni poligoni se i
   // dalje pretražuju (vlastiti KML odjela nema GitHub ulogu).
-  function candidates() {
+  function candidates(samoGranice) {
     if (typeof kmlLs === 'undefined') return [];
     const isB = k => !!root.GithubLayers?.isBoundary?.(k) || /granic|odjel|boundary/i.test(String(k._origName || k.name || ''));
-    return kmlLs.flatMap((k, i) => k?.grp ? leaves(k).map(l => ({ k, i, l, b: isB(k) })) : []);
+    // isB jednom po sloju: poziv po poligonu je bio kvadratan (1600 odsjeka = milioni koraka)
+    return kmlLs.flatMap((k, i) => { if (!k?.grp) return []; const b = isB(k); return samoGranice && !b ? [] : leaves(k).map(l => ({ k, i, l, b })); });
   }
   // Rang: tačno poklapanje vrijednosti (npr. odjel "105") > početak > sadržano.
   // Broj se poredi i bez decimala ("105.000000" iz SHP-a je 105).
@@ -102,9 +103,9 @@
     map.on('popupclose', onClose);
   }
   // Poligon na dodirnutom mjestu; najmanji pobjeđuje (odsjek/odjel ispred cijele GJ).
-  function na(la, lo) {
+  function na(la, lo, samoGranice) {
     let naj = null, najP = Infinity;
-    for (const c of candidates()) {
+    for (const c of candidates(samoGranice)) {
       try {
         const b = c.l.getBounds(); if (!b.contains([la, lo])) continue;
         const p = (b.getNorth() - b.getSouth()) * (b.getEast() - b.getWest());
