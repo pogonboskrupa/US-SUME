@@ -15,6 +15,19 @@ render-bugu) koje je riješila tek mjerena dijagnostika.
 
 ---
 
+## Stanje od v6.2.3
+
+Uklonjeno kao riješeno (kod i zapisi): `app-lifecycle` (ponovno učitavanje, riješeno v3.111.4), hvatač
+„dugme ne reaguje" i ručna provjera klika (uzrok nađen v1.6.7 i v3.119.1), „Učitavam kartu — stanje" (v1.1.7),
+kartica veze `net-debug-card` (nije bila u panelu od v3.3.9; zamjenjuju je provjere i Meni → Server).
+`map-startup` se upisuje samo kad je učitavanje sporo ili sa greškom, `map-prekid` kad prošlo nije završeno.
+
+Umjesto toga: kartica **Provjera aplikacije** (`static/js/debug-provjere.js`), 19 provjera sa popravkom gdje je
+bezbjedna. Nova provjera = jedan unos u niz `P`; mora samo čitati, a mijenjati tek na dugme.
+Opisi ispod ostaju kao historija.
+
+---
+
 ## Zašto uopšte postoje
 
 Sandbox u kojem se ovaj kod razvija **ne može dozvati nijedan vanjski server**

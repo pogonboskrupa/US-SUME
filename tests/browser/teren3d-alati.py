@@ -46,6 +46,15 @@ async def main():
   await page.click('#t3d .t3-tabs [data-t=teren]');assert await page.locator('#t3-zr').is_visible()
   if OUT:await page.screenshot(path=OUT+'/t3-postavke.png')
   await page.click('#t3d .t3-skupi');assert not await page.locator('#t3-zr').is_visible()
+  # sakrij/prikaži dugmad desno: ostaje samo tipka, na istom mjestu; izbor se pamti
+  vid="()=>[...document.querySelectorAll('#t3d .t3-alati>button')].filter(e=>e.offsetParent).map(e=>e.id)";sve=await page.evaluate(vid)
+  m0=await page.locator('#t3-skrij').bounding_box();await page.click('#t3-skrij')
+  assert await page.evaluate(vid)==['t3-skrij'] and await page.get_attribute('#t3-skrij','aria-label')=='Prikaži dugmad'
+  assert await page.locator('#t3-skrij').bounding_box()==m0
+  if OUT:await page.screenshot(path=OUT+'/t3-skriveno.png')
+  await page.click('#t3d .t3-x');await page.evaluate("Teren3D.pogledKarte()");await page.wait_for_function("!document.querySelector('#t3d .t3-ctl')?.hidden",timeout=25000)
+  assert await page.evaluate(vid)==['t3-skrij'],'izbor se pamti'
+  await page.click('#t3-skrij');assert await page.evaluate(vid)==sve and len(sve)==8;await page.wait_for_timeout(300)
   # način se mijenja jednim dodirom
   await page.click('#t3d .t3-nacin [data-n=nagib]');assert await page.locator('#t3-leg').is_visible()
   # dodir na teren: visina, nagib, strana, udaljenost; karta se ne pomjera

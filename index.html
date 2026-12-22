@@ -5261,14 +5261,11 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         </button>
         <div style="flex:1;">
           <div style="font-weight:700;color:#f87171;font-size:15px;">🛠 DEBUG</div>
-          <div style="font-size:11px;color:#64748b;margin-top:2px;">Brzina aplikacije i GPS uživo — samo administrator</div>
+          <div style="font-size:11px;color:#64748b;margin-top:2px;">Provjere sa popravkom, brzina i GPS — samo administrator</div>
         </div>
       </div>
       <div style="padding:14px 16px;">
-        <!-- Terenski rad: izmjereno stanje veze + šta radi bez neta.
-             Mjerenje je PASIVNO (iz saobraćaja koji app ionako pravi) — vidi
-             komentar uz _netZabiljezi. Dugme ispod je JEDINI zahtjev koji ova
-             sekcija sama napravi, i to tek na izričit klik. -->
+        <div id="provjere-card" class="dbp"></div>
         <div id="gps-live-card" style="background:#080f1e;border:1px solid #166534;border-radius:10px;padding:12px;margin-bottom:12px;"></div>
         <div id="perf-diag-card" style="background:#080f1e;border:1px solid #0e7490;border-radius:10px;padding:12px;margin-bottom:12px;"></div>
         <div id="migr-card" style="background:#080f1e;border:1px solid #7c3aed;border-radius:10px;padding:12px;margin-bottom:12px;"></div>
@@ -5938,7 +5935,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.2.2';
+const APP_VER = 'v6.2.3';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -6017,6 +6014,14 @@ try {
   if (localStorage.getItem('tvlake_debug_ocisceno_v339') !== '1') {
     ['tvlake_admin_debug_v1', 'tvlake_startup_zadnje', 'tvlake_map_startup_diag_v1'].forEach(k => localStorage.removeItem(k));
     localStorage.setItem('tvlake_debug_ocisceno_v339', '1');
+  }
+  // v6.2.3: iz Debuga idu zapisi riješenih problema; stvarni kvarovi (pun upis, veza, journal) ostaju.
+  if (localStorage.getItem('tvlake_debug_ocisceno_v623') !== '1') {
+    const z = JSON.parse(localStorage.getItem('tvlake_admin_debug_v1') || '{}');
+    Object.keys(z).filter(k => /^(app-lifecycle|map-startup|mapa-zaglavljena|klik-|net-test|pozari|sjeca)/.test(k)).forEach(k => delete z[k]);
+    localStorage.setItem('tvlake_admin_debug_v1', JSON.stringify(z));
+    ['tvlake_startup_zadnje', 'tvlake_map_startup_diag_v1'].forEach(k => localStorage.removeItem(k));
+    localStorage.setItem('tvlake_debug_ocisceno_v623', '1');
   }
 } catch(e) {}
 
@@ -8568,5 +8573,6 @@ function _loadLocalVlake() {
 <script src="static/js/teren3d.js"></script>
 <script src="static/js/teren3d-adapter.js"></script>
 <script src="static/js/doznaka-plan.js"></script>
+<script src="static/js/debug-provjere.js"></script>
 </body>
 </html>

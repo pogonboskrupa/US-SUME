@@ -988,6 +988,7 @@
     el.innerHTML = `<div class="t3-hdr"><b>🏔 3D teren</b><span class="t3-naz"></span><button class="t3-x" aria-label="Zatvori">✕</button></div>
       <div class="t3-scena"><canvas class="t3-cv"></canvas>
         <div class="t3-alati" role="toolbar" aria-label="Alati za 3D pogled">
+          <button class="t3-skrij" id="t3-skrij" aria-label="Sakrij dugmad" title="Sakrij dugmad" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg></button>
           <button class="t3-kompas" id="t3-kompas" aria-label="Okreni prema sjeveru" title="Sjever gore"><span><b>S</b></span><small>Sjever</small></button>
           <button class="t3-gore" id="t3-gore" aria-label="Pogled odozgo" title="Pogled odozgo; drugi dodir vraća kosi pogled"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v9m0 0-4-4m4 4 4-4M3 16l9-3 9 3-9 5z"/></svg><small>Odozgo</small></button>
           <button class="t3-reset" id="t3-reset" aria-label="Početni pogled" title="Početni pogled"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><small>Cijelo</small></button>
@@ -1452,6 +1453,14 @@
       };
       kamRaf = requestAnimationFrame(kor);
     }
+    // dugmad desno se sakriju/vrate jednom tipkom; izbor se pamti
+    const alati = el.querySelector('.t3-alati'), skrij = el.querySelector('#t3-skrij');
+    const alatiPostavi = s => {
+      const t = s ? 'Prikaži dugmad' : 'Sakrij dugmad';
+      alati.classList.toggle('skriveno', s); skrij.setAttribute('aria-pressed', String(s)); skrij.setAttribute('aria-label', t); skrij.title = t;
+    };
+    try { alatiPostavi(localStorage.getItem('tvlake_t3_alati') === '0'); } catch (e) {}
+    skrij.onclick = () => { const s = !alati.classList.contains('skriveno'); alatiPostavi(s); try { localStorage.setItem('tvlake_t3_alati', s ? '0' : '1'); } catch (e) {} };
     const goreBtn = el.querySelector('#t3-gore');
     const pocetni = () => { goreBtn.classList.remove('on'); kamDo({ yaw: POC.yaw, pitch: POC.pitch, dist: pr.kadar(POC.yaw, POC.pitch), px: 0, py: 0, pz: 0 }); };
     goreBtn.onclick = () => {

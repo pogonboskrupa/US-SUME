@@ -200,3 +200,9 @@ body.t3-otvoren #t3-izbor, body.t3-otvoren #t3-crtaj-bar { display: none !import
 #t3d .t3-info{max-width:calc(100% - 78px);border-radius:14px}
 #t3d .t3-tacka{bottom:66px}
 #t3d .t3-pod #t3-podloga{flex:1 1 100%}
+
+/* v6.2.3: jedna tipka sakrije/vrati dugmad desno (kao strelica za gornju traku na karti) */
+#t3d .t3-alati>.t3-skrij{height:44px;padding:0}
+#t3d .t3-skrij svg{transition:transform .2s}
+#t3d .t3-alati.skriveno>.t3-skrij svg{transform:rotate(180deg)}
+#t3d .t3-alati.skriveno>button:not(.t3-skrij){display:none}

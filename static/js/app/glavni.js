@@ -3164,233 +3164,19 @@ async function _exportFieldRecovery() {
   a.href = URL.createObjectURL(new Blob([JSON.stringify({ version:1, uid:sbUser?.id, values },null,2)], {type:'application/json'}));
   a.download = 'US-SUME-oporavak-' + new Date().toISOString().slice(0,10) + '.json';
   a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  try { localStorage.setItem('tvlake_rezerva_zadnja', String(Date.now())); } catch (e) {}
 }
 
 function closeAdminModal() {}
 
-// ── Centralni DEBUG (samo admin) ────────────────────────────────────────────
-// Jedan ID predstavlja jedan aktivni problem. Novi pokušaj osvježi istu
-// karticu, a admin je briše tek kada je problem stvarno riješen.
+// ── DEBUG panel (samo admin): provjere sa popravkom (static/js/debug-provjere.js), brzina,
+// GPS uživo, migracije i lokalna pohrana. Zabilježene kvarove (_debugUpsert) prikazuje prva kartica.
 function _adminDebugRender() {
-  // Kartica stanja veze se osvježava zajedno sa listom — inače bi pokazivala
-  // stanje od prošlog otvaranja panela, što je na terenu gore od ničega.
-  try { _netDebugRender(); } catch(e) {}
+  try { if (typeof DebugProvjere !== 'undefined') DebugProvjere.render(); } catch(e) {}
   try { _perfDiagRender(); } catch(e) {}
   try { _gpsLiveRender(); } catch(e) {}
   try { _migrRender(); } catch(e) {}
   try { _lsRender(); } catch(e) {}
-  const el = document.getElementById('admin-debug-list');
-  if (!el) return;
-  if (!sbProfile?.is_admin) { el.innerHTML = ''; return; }
-  const all = Object.values(_debugRead()).sort((a,b) => (b.updatedAt || 0) - (a.updatedAt || 0));
-  if (!all.length) {
-    el.innerHTML = '<div style="text-align:center;color:#64748b;font-size:12px;padding:24px 8px;">✅ Nema aktivnih debug zapisa.</div>';
-    return;
-  }
-  el.innerHTML = all.map(d => {
-    const id = _escHtml(String(d.id || ''));
-    const dobro = d.state === 'karta prikazana' || d.state === 'uspjeh';
-    const stanje = (dobro ? '✅ ' : '⚠ ') + (d.state || 'aktivno');
-    return '<div style="background:#080f1e;border:1px solid #334155;border-radius:10px;padding:11px;margin-bottom:10px;">' +
-      '<div style="margin-bottom:7px;"><div style="font-size:13px;font-weight:700;color:#e2e8f0;">' + _escHtml(d.title || d.id) + '</div>' +
-      '<div style="font-size:10px;color:#64748b;margin-top:2px;">' + stanje + ' · ' + new Date(d.updatedAt || 0).toLocaleString() + '</div></div>' +
-      '<pre style="margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:#94a3b8;font:10.5px/1.55 ui-monospace,SFMono-Regular,Consolas,monospace;max-height:360px;overflow-y:auto;">' + _escHtml(d.text || '') + '</pre>' +
-      '<div style="display:flex;gap:7px;margin-top:9px;">' +
-      '<button onclick="_adminDebugCopy(\'' + id + '\')" style="flex:1;padding:7px;background:#1e3a5f;border:1px solid #3b82f6;border-radius:7px;color:#93c5fd;font-size:11px;cursor:pointer;">📋 Kopiraj</button>' +
-      '<button onclick="_adminDebugResolve(\'' + id + '\')" style="flex:1;padding:7px;background:#14532d;border:1px solid #22c55e;border-radius:7px;color:#bbf7d0;font-size:11px;cursor:pointer;">✓ Obriši kao riješeno</button>' +
-      '</div></div>';
-  }).join('');
-}
-// ─── DEBUG: terenski rad (bez neta / slab signal) ───────────────────────────
-// Odgovara na pitanje koje se sa terena ne može drugačije postaviti: "da li app
-// uopšte ima vezu, ili samo izgleda kao da ima". navigator.onLine se ISPISUJE
-// uz izmjereno stanje baš da se ta razlika VIDI kad laže.
-// Konzervativno: većina Android WebView-a daje ~5 MB po originu. Prag je samo
-// za UPOZORENJE (stvarna granica se ne može pročitati iz JS-a), pa je bolje
-// upozoriti malo ranije nego propustiti.
-const _LS_LIMIT_KB = 5120;
-const _NET_STANJA = {
-  dobra:     { boja:'#22c55e', znak:'✅', txt:'Dobra veza' },
-  slaba:     { boja:'#f59e0b', znak:'⚠',  txt:'Slab signal' },
-  nema:      { boja:'#ef4444', znak:'⛔', txt:'Nema veze' },
-  nepoznato: { boja:'#64748b', znak:'…',  txt:'Još nije mjereno' },
-};
-
-function _netRedHtml(oznaka, vrijednost, boja) {
-  return '<div style="display:flex;justify-content:space-between;gap:10px;padding:3px 0;">' +
-    '<span style="color:#64748b;">' + _escHtml(oznaka) + '</span>' +
-    '<span style="color:' + (boja || '#cbd5e1') + ';font-weight:600;text-align:right;">' + _escHtml(vrijednost) + '</span></div>';
-}
-
-function _netQueueDubina() {
-  try { return _OL.loadQueue().filter(op => !op._uid || op._uid === sbUser?.id).length; }
-  catch(e) { return null; }
-}
-
-function _netDebugRender() {
-  const el = document.getElementById('net-debug-card');
-  if (!el) return;
-  if (!sbProfile?.is_admin) { el.innerHTML = ''; return; }
-  const k = _netKvalitet();
-  const s = _NET_STANJA[k] || _NET_STANJA.nepoznato;
-  const uzorci = _netSvjezi();
-  const palo = uzorci.filter(u => !u.ok).length;
-  const med = _netMedijanMs();
-  const osKaze = (typeof navigator !== 'undefined' && navigator.onLine !== false);
-  const red = _netQueueDubina();
-
-  // Ovo je poenta cijele kartice: OS tvrdi da ima veze, a ništa ne prolazi.
-  const lazOs = osKaze && k === 'nema' && uzorci.length > 0;
-
-  let h = '<div style="font-size:13px;font-weight:700;color:' + s.boja + ';margin-bottom:8px;">' +
-    s.znak + ' ' + _escHtml(s.txt) + '</div>' +
-    '<div style="font:11.5px/1.6 ui-monospace,SFMono-Regular,Consolas,monospace;">';
-  h += _netRedHtml('Izmjereno iz', uzorci.length ? uzorci.length + ' zadnjih poziva' : 'nema svježih poziva');
-  if (uzorci.length) {
-    h += _netRedHtml('Neuspjelih', palo + ' / ' + uzorci.length, palo ? '#f59e0b' : '#22c55e');
-    h += _netRedHtml('Medijan odziva', med != null ? med + ' ms' : '—',
-      med != null && med > _NET_SPORO_MS ? '#f59e0b' : '#cbd5e1');
-  }
-  h += _netRedHtml('navigator.onLine', String(osKaze), lazOs ? '#ef4444' : '#cbd5e1');
-  // v1.8.8: odluke prate IZMJERENO stanje — vidljivo je da su online radnje
-  // namjerno pauzirane (a ne pokvarene) i kad dolazi sljedeći pravi pokušaj.
-  if (k === 'nema' && osKaze) {
-    const zadnji = _netUzorci.length ? _netUzorci[_netUzorci.length - 1].t : 0;
-    const zaS = Math.max(0, Math.ceil((Math.max(zadnji + _NET_PROBA_MS, _netProbaDo) - Date.now()) / 1000));
-    h += _netRedHtml('Online radnje', zaS ? 'pauzirane — proba za ' + zaS + ' s' : 'pauzirane — proba na sljedećem pozivu', '#f59e0b');
-  } else if (k === 'slaba') {
-    h += _netRedHtml('Online radnje', 'lokalni rad — slanje i preuzimanje na ručni zahtjev', '#f59e0b');
-  }
-  h += _netRedHtml('Čeka u redu za sync', red == null ? '—' : String(red), red ? '#f59e0b' : '#22c55e');
-  let pok = null;
-  try { pok = JSON.parse(localStorage.getItem('tvlake_startup_zadnje') || 'null'); } catch (e) {}
-  if (pok && pok.dcl) h += _netRedHtml('Zadnje pokretanje', pok.dcl + ' ms do DOM spreman' + (pok.restore ? ' · karta ' + pok.restore + ' ms' : ''),
-    pok.dcl > 4000 ? '#f59e0b' : '#cbd5e1');
-  try {
-    const R = window.DendroRender, st = R && R.state;
-    if (st) {
-      const nacin = (st.lite ? 'lagani' : 'puni') + (st.userMode && st.userMode !== 'auto' ? ' (ručno)' : st.slowDetected ? ' (auto: trzanje)' : ' (auto)');
-      h += _netRedHtml('Brzina prikaza', nacin + ' · RAM ' + (st.memoryGb || '?') + ' GB · ' + (st.cores || '?') + ' jezgri', st.lite ? '#f59e0b' : '#cbd5e1');
-      const hh = (st.hist || []).slice(-4);
-      if (hh.length) h += _netRedHtml('Zadnja pomicanja', hh.map(x => x.p50 + '/' + x.p95 + ' ms').join(' · ') + ' (medijan/95. perc., 16 = glatko)', hh.some(x => x.p50 > 32) ? '#f59e0b' : '#22c55e');
-    }
-  } catch (e) {}
-  h += _netRedHtml('Offline karata otvoreno', String((typeof _sqlLayers !== 'undefined' && _sqlLayers) ? _sqlLayers.length : 0));
-  // Ovo je jedina brojka koja pokazuje koliko još terenskog rada STANE. Pregled
-  // offline karata mjeri origin kvotu (GB) i o localStorage-u ne govori ništa.
-  const zauzeto = _lsZauzetoKB();
-  const popunjenost = zauzeto == null ? 0 : zauzeto / _LS_LIMIT_KB;
-  h += _netRedHtml('Lokalno zauzeto', zauzeto == null ? '—' : zauzeto + ' KB (~' + Math.round(popunjenost * 100) + '%)',
-    popunjenost > 0.8 ? '#ef4444' : popunjenost > 0.6 ? '#f59e0b' : '#22c55e');
-  h += '</div>';
-
-  if (popunjenost > 0.8) {
-    h += '<div style="margin-top:9px;padding:8px;background:#450a0a;border:1px solid #ef4444;border-radius:7px;font-size:10.5px;line-height:1.5;color:#fecaca;">' +
-      'Lokalna memorija je skoro puna. Kad se napuni, NOVI snimci se ne mogu sačuvati. ' +
-      'Sinkronizuj (ili izvezi) pa obriši stare tragove i mjerenja.</div>';
-  }
-
-  if (lazOs) {
-    h += '<div style="margin-top:9px;padding:8px;background:#450a0a;border:1px solid #ef4444;border-radius:7px;font-size:10.5px;line-height:1.5;color:#fecaca;">' +
-      'Sistem tvrdi da veza POSTOJI, a nijedan zadnji poziv nije prošao. To je poznata laž ' +
-      'Androida na mrtvoj vezi — app zato radi lokalno i sve upise drži u redu.</div>';
-  }
-
-  // Šta radi bez neta — da se sa terena ne nagađa šta je pokvareno, a šta
-  // jednostavno TRAŽI vezu po prirodi stvari.
-  h += '<div style="margin-top:10px;font-size:10.5px;line-height:1.7;color:#94a3b8;">' +
-    '<div style="color:#22c55e;font-weight:700;margin-bottom:2px;">Radi i bez veze</div>' +
-    'GPS snimanje (vlaka, trag, doznaka) · preuzete offline karte · keširane pločice · ' +
-    'prijava sa keširanim profilom · mjerenja · novi projekat · N.V. i profil iz preuzetog ' +
-    'modela terena · sve izmjene idu u red i čekaju' +
-    '<div style="color:#f59e0b;font-weight:700;margin:7px 0 2px;">Traži vezu (do tada keš ili prazno)</div>' +
-    'sinkronizacija sa serverom · vlake kolega · ruta putem' +
-    '<div style="color:#f59e0b;font-weight:700;margin:7px 0 2px;">Traži DOBRU vezu (na slaboj čeka)</div>' +
-    'slanje fotografija · preuzimanje terena (pita) · novi projekat direktno na server' +
-    '</div>';
-  el.innerHTML = h;
-}
-
-
-async function _adminDebugCopy(id) {
-  if (!sbProfile?.is_admin) return;
-  const d = _debugRead()[id];
-  if (!d) return;
-  try {
-    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(d.text || '');
-    else { const ta=document.createElement('textarea'); ta.value=d.text || ''; ta.style.cssText='position:fixed;left:-9999px'; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); ta.remove(); }
-    showToast('📋 Debug kopiran');
-  } catch(e) { showToast('⚠ Kopiranje nije uspjelo'); }
-}
-// Obriši SVE zapise odjednom. Do sada se moglo samo jedan po jedan, a poslije
-// duže dijagnostike (kapa je 12 zapisa) to je bio niz od desetak potvrda.
-async function _adminDebugObrisiSve() {
-  if (!sbProfile?.is_admin) return;
-  const n = Object.keys(_debugRead()).length;
-  if (!n) { showToast('Nema zapisa za brisanje'); return; }
-  if (!await _dlgConfirm('Obrisati svih ' + n + ' debug zapisa?',
-      { title:'DEBUG — obriši sve', danger:true })) return;
-  try { localStorage.removeItem(_ADMIN_DEBUG_KEY); } catch(e) {}
-  try { _adminDebugRender(); } catch(e) {}
-  showToast('✓ Debug zapisi obrisani');
-}
-
-async function _adminDebugResolve(id) {
-  if (!sbProfile?.is_admin) return;
-  const all = _debugRead();
-  const d = all[id];
-  if (!d) return;
-  if (!await _dlgConfirm('Obrisati debug "' + d.title + '" kao riješen?', { title:'DEBUG riješen', danger:true })) return;
-  _debugRemove(id);
-  if (id === 'map-startup') {
-    _mapLoadDiag = null;
-    try { localStorage.removeItem(_MAP_LOAD_DIAG_KEY); } catch(e) {}
-  }
-  showToast('✅ Debug uklonjen');
-  _adminDebugRender();
-}
-// Ručna provjera "koje dugme sad stvarno može primiti klik" — radi SAMO za
-// dugmad koja su TRENUTNO na ekranu (Karta/Projekat tab), _KLIK_WATCH hvatač
-// (gore) pokriva slučaj kad admin nije baš na tom tabu dok se problem desi.
-function _adminDebugKlikNow() {
-  if (!sbProfile?.is_admin) return;
-  const lines = _KLIK_WATCH.map(w => {
-    let btn; try { btn = document.querySelector(w.sel); } catch(e) { btn = null; }
-    if (!btn) return w.label + ': nije u DOM-u';
-    const r = btn.getBoundingClientRect();
-    if (r.width < 1 || r.height < 1) return w.label + ': trenutno nije na ekranu — otvori Kartu/Projekat panel gdje se nalazi pa ponovi provjeru';
-    const top = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
-    const ok = top === btn || btn.contains(top);
-    return w.label + ': ' + (ok ? '✅ klikabilno' : '❌ BLOKIRANO — na sredini dugmeta stoji ' + _klikDijagOpis(top));
-  });
-  _debugUpsert('klik-provjera-rucna', 'Ručna provjera klikabilnosti', lines.join('\n'), lines.some(l => l.includes('❌')) ? 'blokirano' : 'ok');
-  showToast('🖱 Provjera zapisana u DEBUG');
-  _adminDebugRender();
-}
-
-// Trenutno (živo) stanje "Učitavam kartu" indikatora — dopunjuje istoriju
-// koraka (_mapLoadDiagText, v1.1.6/v1.1.7) sa "da li je BAŠ SADA i dalje
-// prikazan i koliko dugo", jer istorija sama po sebi ne kaže je li se
-// otkucaj ikad završio.
-function _adminDebugMapStuckNow() {
-  if (!sbProfile?.is_admin) return;
-  const el = document.getElementById('map-restore-indicator');
-  const showing = !!(el && el.classList.contains('show'));
-  const elapsed = (_mapRestoreIndicatorShownAt != null) ? Math.round((performance.now() - _mapRestoreIndicatorShownAt) / 1000) : null;
-  const sqlAktivne = (typeof _sqlLayers !== 'undefined' ? _sqlLayers : []).filter(sl => sl.visible && map.hasLayer(sl.layer)).map(sl => sl.name);
-  const tileAktivni = Object.keys(TL).filter(k => map.hasLayer(TL[k]));
-  const lines = [
-    'Trenutno stanje indikatora: ' + (showing ? '⚠ PRIKAZAN ("Učitavam kartu…")' : '✅ skriven'),
-    'Prošlo od prikazivanja: ' + (elapsed != null ? elapsed + 's' : '— (nije prikazan u ovoj sesiji)'),
-    'Aktivni SQLite slojevi: ' + (sqlAktivne.length ? sqlAktivne.join(', ') : 'nijedan'),
-    'Aktivni tile slojevi: ' + (tileAktivni.length ? tileAktivni.join(', ') : 'nijedan'),
-    '',
-    '— Istorija ovog učitavanja —',
-    _mapLoadDiagText() || '(nema zabilježenog toka)',
-  ];
-  _debugUpsert('mapa-zaglavljena', 'Učitavam kartu — trenutno stanje', lines.join('\n'), showing ? 'zaglavljeno' : 'ok');
-  showToast(showing ? '⚠ I dalje prikazan — zapisano u DEBUG' : '✅ Trenutno skriven — zapisano u DEBUG');
-  _adminDebugRender();
 }
 
 // --- Admin: učitaj listu korisnika ---
@@ -13448,57 +13234,13 @@ function _debugRemove(id) {
   try { if (typeof _adminDebugRender === 'function') _adminDebugRender(); } catch(e) {}
 }
 
-// ── Hvatač "dugme ne reaguje" (v1.3.2) ──────────────────────────────────────
-// Terenska prijava: 📁 Lista oznaka/KML i ✏ Nacrtaj vlaku ručno ponekad ne
-// reaguju na dodir, i restart app-a ne pomaže. Ta dugmad su vidljiva SAMO na
-// Karta/Projekat tabu (nv-badge/#pd-draw-vlaka-btn se sakriju na drugim
-// tabovima preko _setMapUIVisible), pa dijagnostika iz #debug-panel-a NE MOŽE
-// naknadno "pogoditi" pravo mjesto klika — sandbox isto ne može reprodukovati
-// stvaran render Android WebView-a (vidi CLAUDE.md "Osirotjeli #dlg-overlay").
-// Zato se prati SVAKI stvaran klik u capture fazi: ako korisnik tapne TAČNO
-// unutar granica ovih dugmadi a browser klik dodijeli NEKOM DRUGOM elementu,
-// to je direktan dokaz da nešto (nevidljiv overlay, pogrešan z-index...)
-// presreće dodir — upisuje se u ISTI centralni DEBUG (📁 admin ga vidi u
-// 🛠 DEBUG tabu na ISTOM uređaju gdje se problem desio).
-const _KLIK_WATCH = [
-  { sel: '#oznake-btn', label: '📁 Lista oznaka/KML (srednje dugme ispod biranja mapa)' },
-  { sel: '#pd-draw-vlaka-btn', label: '✏ Nacrtaj vlaku ručno' },
-];
-function _klikDijagOpis(el) {
-  if (!el) return '(nema mete — klik nije stigao ni do jednog elementa)';
-  const cs = getComputedStyle(el);
-  const cls = (typeof el.className === 'string' && el.className.trim()) ? '.' + el.className.trim().replace(/\s+/g, '.') : '';
-  return '<' + el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + cls + '> · z-index:' + cs.zIndex + ' · position:' + cs.position + ' · pointer-events:' + cs.pointerEvents + ' · opacity:' + cs.opacity;
-}
-function _klikDijagInstall() {
-  document.addEventListener('click', function(e) {
-    _KLIK_WATCH.forEach(w => {
-      let btn; try { btn = document.querySelector(w.sel); } catch(err) { return; }
-      if (!btn) return;
-      const r = btn.getBoundingClientRect();
-      if (r.width < 1 || r.height < 1) return; // trenutno nije na ekranu (drugi tab) - nema šta provjeriti
-      const cx = e.clientX, cy = e.clientY;
-      if (cx < r.left || cx > r.right || cy < r.top || cy > r.bottom) return; // klik nije bio na ovom dugmetu
-      if (btn === e.target || btn.contains(e.target)) return; // klik je stigao do dugmeta - sve OK
-      const lines = [
-        'Dugme: ' + w.label + ' (' + w.sel + ')',
-        'Vrijeme: ' + new Date().toLocaleString(),
-        'Klik na (' + cx + ',' + cy + ') je stigao do: ' + _klikDijagOpis(e.target),
-        'Umjesto do samog dugmeta: ' + _klikDijagOpis(btn),
-      ];
-      _debugUpsert('klik-blokada-' + w.sel.replace(/\W/g, ''), 'Dugme ne reaguje na dodir — ' + w.label, lines.join('\n'), 'zabilježeno');
-      try { console.warn('[klik-dijagnoza] ' + lines.join(' | ')); } catch(err) {}
-    });
-  }, true);
-}
-try { _klikDijagInstall(); } catch(e) {}
-
 const _MAP_LOAD_DIAG_KEY = 'tvlake_map_startup_diag_v1';
 let _mapLoadDiag = null;
 try { _mapLoadDiag = JSON.parse(localStorage.getItem(_MAP_LOAD_DIAG_KEY) || 'null'); } catch(e) {}
+// Prošlo učitavanje nikad nije završilo = aplikacija je stala ili zatvorena dok je karta čitana.
+try { if (_mapLoadDiag?.state === 'u toku') _debugUpsert('map-prekid', 'Prošlo učitavanje karte nije završeno', _mapLoadDiagText(), 'aplikacija je stala ili zatvorena'); } catch(e) {}
 function _mapLoadDiagSave() {
   try { localStorage.setItem(_MAP_LOAD_DIAG_KEY, JSON.stringify(_mapLoadDiag)); } catch(e) {}
-  try { _debugUpsert('map-startup', 'Učitavanje offline karte', _mapLoadDiagText(), _mapLoadDiag?.state); } catch(e) {}
   try { if (typeof _loadmapRenderStartupDiag === 'function') _loadmapRenderStartupDiag(); } catch(e) {}
 }
 function _mapLoadDiagStart(name) {
@@ -13520,12 +13262,11 @@ function _mapLoadDiagFinish(state) {
   _mapLoadDiag.state = state || 'završeno';
   _mapLoadDiag.finishedAt = Date.now();
   _mapLoadDiagSave();
-  // Brz i potpuno uspješan startup više nije aktivan problem. Ne vraćaj ga u
-  // centralni DEBUG pri svakom urednom ulasku; ponovo se deponuje samo ako
-  // traje >1.5 s ili neki korak prijavi grešku/neuspjeh.
+  // U Debug ide samo učitavanje duže od 1,5 s ili ono sa greškom; uredno briše stari zapis.
   const sporo = performance.now() - (_mapLoadDiag.perf0 || 0) > 1500;
   const imaProblem = (_mapLoadDiag.steps || []).some(s => /greška|nije uspio|neuspjeh/i.test((s.label || '') + ' ' + (s.detail || '')));
   if (_mapLoadDiag.state === 'karta prikazana' && !sporo && !imaProblem) _debugRemove('map-startup');
+  else _debugUpsert('map-startup', 'Offline karta se učitala sporo ili sa greškom', _mapLoadDiagText(), _mapLoadDiag.state);
 }
 function _mapLoadDiagText() {
   if (!_mapLoadDiag) return '';
@@ -13559,31 +13300,6 @@ function _mapRestoreIndicatorHide() {
   if (el) el.classList.remove('show');
 }
 
-// Razlikuj stvarno ponovno učitavanje dokumenta od običnog povratka iz
-// pozadine. SQLite worker/OPFS veza ne može preživjeti novi WebView dokument,
-// pa je ovaj podatak presudan kad se na telefonu opet pojavi "Učitavam kartu".
-function _appLifecycleDebug(eventName, persisted) {
-  let broj = 1;
-  try { broj = Number(sessionStorage.getItem('tvlake_page_load_count') || 0) + (eventName === 'load' ? 1 : 0); if (eventName === 'load') sessionStorage.setItem('tvlake_page_load_count', String(broj)); } catch(e) {}
-  let nav = 'nepoznato';
-  try { nav = performance.getEntriesByType?.('navigation')?.[0]?.type || nav; } catch(e) {}
-  const txt = [
-    'Događaj: ' + eventName,
-    'Učitavanja u ovoj app sesiji: ' + broj,
-    'Navigation tip: ' + nav,
-    'Page persisted/BFCache: ' + (persisted ? 'DA' : 'NE'),
-    'Vidljivost: ' + (document.visibilityState || 'nepoznato'),
-    // Ručno, ne toLocaleString: prvi Intl poziv učitava podatke o lokalu, a ovo
-    // se izvršava na SVAKOM pokretanju (izmjereno 33–86 ms uz CPU 4×, v1.9.3).
-    'Vrijeme: ' + (d => [d.getDate(), d.getMonth() + 1, d.getFullYear()].join('.') + '. ' +
-      [d.getHours(), d.getMinutes(), d.getSeconds()].map(x => String(x).padStart(2, '0')).join(':'))(new Date())
-  ].join('\n');
-  _debugUpsert('app-lifecycle', 'Zašto se karta ponovo učitava', txt,
-    broj > 1 && eventName === 'load' ? 'ponovno učitan dokument' : 'informacija');
-}
-_appLifecycleDebug('load', false);
-window.addEventListener('pageshow', e => { if (e.persisted) _appLifecycleDebug('pageshow', true); });
-window.addEventListener('pagehide', e => _appLifecycleDebug('pagehide', !!e.persisted));
 // Vrati zadnju kartu ili defaultuj na Topo
 (function _restoreLastMap() {
   let restoredKey = '⛰ Topo';
@@ -41067,7 +40783,6 @@ function _perfSnimak() {
 // Pravila: šta je izmjereno → šta bi se moglo popraviti.
 function _perfPreporuke(o) {
   const r = [];
-  if (o.dom > 9000) r.push(['#f59e0b', 'DOM ima ' + o.dom + ' elemenata' + (o.domPo?.length ? ' — najviše: ' + o.domPo.slice(0, 3).join(', ') : '') + '. Skriveni paneli jedva usporavaju; bitno je samo ako raste iz sesije u sesiju.']);
   if (o.slojeva > 4000) r.push(['#f59e0b', 'Na karti je ' + o.slojeva + ' slojeva — zum/pomak projektuje sve. Kandidat: isključiti nepotrebne KML/vlake slojeve ili ih pojednostaviti.']);
   if (o.plocica > 160) r.push(['#f59e0b', o.plocica + ' pločica u DOM-u — previše za slab GPU. Kandidat: manji keepBuffer.']);
   if (o.heapMB && o.heapLimMB && o.heapMB / o.heapLimMB > 0.6) r.push(['#ef4444', 'JS memorija ' + o.heapMB + ' od ' + o.heapLimMB + ' MB — blizu granice, rizik od rušenja WebView-a. Kandidat: zatvoriti velike KML/GeoJSON slojeve.']);
@@ -41080,7 +40795,7 @@ function _perfPreporuke(o) {
   for (const x of o.funkcije) if (x.max > 150 && x !== f) { r.push(['#f59e0b', x.fn + ': jedan poziv je trajao ' + x.max + ' ms — blokira ekran.']); break; }
   if (o.nacin === 'puni' && (o.pomicanja || []).some(s => +s.split('/')[0] > 32)) r.push(['#f59e0b', 'Pomicanje karte trza u punom prikazu — uključi Lagani prikaz (Meni → Brzina prikaza).']);
   if (o.dcl > 4000) r.push(['#f59e0b', 'Pokretanje do DOM-a: ' + o.dcl + ' ms.']);
-  if (o.lsKB && o.lsKB > 3500) r.push(['#ef4444', 'Lokalna pohrana ' + o.lsKB + ' KB od ~5000 — blizu kvote.']);
+  if (o.lsKB && o.lsKB > 8700) r.push(['#ef4444', 'Lokalna pohrana ' + o.lsKB + ' KB od ~10240 — blizu kvote.']);
   if (!r.length) r.push(['#22c55e', 'Ništa alarmantno u izmjerenom. Pusti app da radi (pomjeri kartu, otvori tabove, snimaj) pa osvježi.']);
   return r;
 }
@@ -41108,7 +40823,7 @@ function _perfDiagRender(elId) {
   if (o.loaf && o.loaf.length) { h += '<div style="margin-top:8px;font-size:11px;color:#94a3b8;">Šta je držalo nit (skripta · crtanje)</div>'; o.loaf.forEach(t => { h += red('+' + Math.round(t.at / 1000) + ' s · ' + t.tab + ' · ' + t.ms + ' ms (crtanje ' + t.crtanje + ')', (t.skripte.join('; ') || 'bez skripte — stil/raspored/slike')); }); }
   if (o.idb && o.idb.length) { h += '<div style="margin-top:8px;font-size:11px;color:#94a3b8;">Čitanja IndexedDB (vrsta zapisa)</div>'; o.idb.slice(0, 6).forEach(t => { h += red(t.vrsta, t.n + '× · ' + t.ms + ' ms · max ' + t.max + (t.kbMax ? ' · do ' + t.kbMax + ' KB' : '')); }); }
   if (o.koraci && o.koraci.length) { h += '<div style="margin-top:8px;font-size:11px;color:#94a3b8;">Spori koraci pokretanja</div>'; o.koraci.forEach(k => { h += red(k.ime, k.sync + ' ms sinhrono' + (k.ukupno != null ? ' · ' + k.ukupno + ' ms ukupno' : '') + ' · +' + k.at + ' ms'); }); }
-  if (o.najduzi.length) { h += '<div style="margin-top:8px;font-size:11px;color:#94a3b8;">Najduži zastoji</div>'; o.najduzi.forEach(t => { h += red('+' + Math.round(t.at / 1000) + ' s · ' + t.tab, t.ms + ' ms'); }); }
+  if (o.najduzi.length && !(o.loaf && o.loaf.length)) { h += '<div style="margin-top:8px;font-size:11px;color:#94a3b8;">Najduži zastoji</div>'; o.najduzi.forEach(t => { h += red('+' + Math.round(t.at / 1000) + ' s · ' + t.tab, t.ms + ' ms'); }); }
   h += '<div style="display:flex;gap:8px;margin-top:10px;"><button onclick="_perfDiagRender(\'' + (typeof elId === 'string' ? elId : 'perf-diag-card') + '\')" style="flex:1;padding:9px;background:#0c4a6e;border:1px solid #38bdf8;border-radius:8px;color:#e0f2fe;font-size:12px;font-weight:700;">Osvježi</button>' +
     '<button onclick="_perfKopiraj()" style="flex:1;padding:9px;background:#14532d;border:1px solid #22c55e;border-radius:8px;color:#bbf7d0;font-size:12px;font-weight:700;">Kopiraj izvještaj</button>' +
     '<button onclick="_perfReset()" style="flex:1;padding:9px;background:#1e293b;border:1px solid #475569;border-radius:8px;color:#cbd5e1;font-size:12px;font-weight:700;">Resetuj</button></div>';
@@ -41248,7 +40963,7 @@ function _lsRender() {
   if (!el) return;
   const r = _lsRaspodjela(12);
   if (!r) { el.innerHTML = ''; return; }
-  const pun = r.ukupnoKB > 4000;
+  const pun = r.ukupnoKB > 8700;   // granica je ~5,24 M znakova = ~10240 KB (UTF-16)
   const jr = _nativeJournalStat();
   const red = x => '<div style="display:flex;justify-content:space-between;gap:8px;font-size:11px;line-height:1.5;color:#cbd5e1;"><span style="overflow-wrap:anywhere;">' + _escHtml(x.k) + '</span><span style="color:#94a3b8;white-space:nowrap;">' + x.kb + ' KB</span></div>';
   el.innerHTML = '<div style="font-weight:700;color:#cbd5e1;font-size:13px;margin-bottom:6px;">💾 Lokalna pohrana</div>' +

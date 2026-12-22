@@ -221,9 +221,10 @@ await t('drugi restore u istoj JS sesiji ne otvara ponovo istu kartu', async () 
   assert.strictEqual(poziva, prvi, 'dupli poziv ne smije ponovo čitati IDB/OPFS');
 });
 
-await t('lifecycle debug razlikuje reload od povratka iz pozadine', () => {
-  ['Zašto se karta ponovo učitava','Navigation tip:','Page persisted/BFCache:','tvlake_page_load_count']
-    .forEach(x => assert.ok(HTML.includes(x), 'nedostaje lifecycle trag: ' + x));
+await t('u Debug ide samo sporo, neuspjelo ili prekinuto učitavanje karte', () => {
+  assert.ok(!extractFn('_mapLoadDiagSave').includes('_debugUpsert'));
+  assert.ok(/else _debugUpsert\('map-startup'/.test(extractFn('_mapLoadDiagFinish')));
+  assert.ok(HTML.includes("_debugUpsert('map-prekid'"));
 });
 
 await t('zadnja OPFS karta postaje vidljiva PRIJE sporog IndexedDB list poziva', async () => {
