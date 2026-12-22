@@ -1275,12 +1275,12 @@ html.render-lite #ab-trag-stats .ab-ts-lbl::before {animation:none!important;}
 #rec-banner.paused .rec-stanje { background:rgba(245,158,11,0.18); color:#fcd34d; }
 #rec-banner.paused .rec-stanje .st-snima { display:none; }
 #rec-banner.paused .rec-stanje .st-pauza { display:inline; }
-.rec-stanje :is(.st-gps,.st-brzo) { display:none; }
-#rec-banner:is(.ceka-gps,.prebrzo):not(.paused) { border-color:#facc15; }
-#rec-banner:is(.ceka-gps,.prebrzo):not(.paused) .rec-stanje { background:#facc15; color:#1c1400; }
-#rec-banner:is(.ceka-gps,.prebrzo):not(.paused) .rec-stanje .rdot { background:#1c1400; }
-#rec-banner:is(.ceka-gps,.prebrzo):not(.paused) .rec-stanje .st-snima { display:none; }
-#rec-banner.ceka-gps:not(.paused) .rec-stanje .st-gps, #rec-banner.prebrzo:not(.paused) .rec-stanje .st-brzo { display:inline; }
+.rec-stanje :is(.st-gps,.st-brzo,.st-slab) { display:none; }
+#rec-banner:is(.ceka-gps,.prebrzo,.slab-gps):not(.paused) { border-color:#facc15; }
+#rec-banner:is(.ceka-gps,.prebrzo,.slab-gps):not(.paused) .rec-stanje { background:#facc15; color:#1c1400; }
+#rec-banner:is(.ceka-gps,.prebrzo,.slab-gps):not(.paused) .rec-stanje .rdot { background:#1c1400; }
+#rec-banner:is(.ceka-gps,.prebrzo,.slab-gps):not(.paused) .rec-stanje .st-snima { display:none; }
+#rec-banner.ceka-gps:not(.paused) .rec-stanje .st-gps, #rec-banner.prebrzo:not(.paused) .rec-stanje .st-brzo, #rec-banner.slab-gps:not(.paused) .rec-stanje .st-slab { display:inline; }
 #rec-nm-btn { min-width:0; }
 #rec-boja { width:10px; height:10px; border-radius:3px; flex-shrink:0; background:#fbbf24; }
 #rec-nm { font-size:17px; }
@@ -5773,7 +5773,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
       <!-- ═══ GPS SNIMANJE BANNER ═══ -->
       <div id="rec-banner">
         <div id="rec-row1">
-          <span class="rec-stanje"><span class="rdot"></span><span class="st-snima">SNIMA</span><span class="st-pauza">PAUZA</span><span class="st-gps">ČEKA GPS</span><span class="st-brzo">PREBRZO</span></span>
+          <span class="rec-stanje"><span class="rdot"></span><span class="st-snima">SNIMA</span><span class="st-pauza">PAUZA</span><span class="st-gps">ČEKA GPS</span><span class="st-slab">SLAB GPS</span><span class="st-brzo">PREBRZO</span></span>
           <button id="rec-nm-btn" onclick="_recPromijeniVlaku()" title="Promijeni vlaku" style="background:none;border:none;cursor:pointer;padding:0;display:flex;align-items:center;gap:6px;">
             <span id="rec-boja"></span>
             <div id="rec-nm">T1</div>
@@ -5935,7 +5935,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.2.3';
+const APP_VER = 'v6.2.4';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima

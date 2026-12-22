@@ -5825,3 +5825,15 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 - **Granica localStorage-a je ~5,24 M znakova = ~10240 KB po `_lsZauzetoKB`** (UTF-16). Kartica i preporuka su upozoravale već na 3500–4000 KB („od ~5000"), lažno; sad na 8700 KB.
 - **3D teren**: prva tipka u `.t3-alati` (`#t3-skrij`) sakrije/vrati dugmad desno, `tvlake_t3_alati`. Novi alat u `.t3-alati` se sakriva sam.
 - Testovi: `debug-provjere.test.js`, `tests/browser/debug-provjere.py`, `teren3d-alati.py`. Na telefonu nije gledano (baterija, WebView i GPS vrijeme se provjeravaju samo tamo).
+
+### Snimanje pod krošnjama i povratak do vozila (v6.2.4)
+Povod: snimci kolege sa terena (T4.1, T4.1.2, T5/T5.2) i zahtjev za provjeru snimanja u šumi. Sve reprodukovano u `tests/browser/suma-slab-signal.py`.
+- **Ravna linija od vrha kraka**: poslije povratka istim putem, silazak sa linije je dodavao tačku skretanja na kraj vlake (tetiva od vrha) i cijeli povratak do vozila je ulazio u krak (111 m → ~285 m). Sad `_vlOdlazakKorak` (stanje na funkciji `.s`): hod po matičnoj/drugom kraku se ne upisuje, a udaljenje ≥ max(20 m, 1,5·tačnost) od SVIH linija iste vlake počinje nov krak sa mjesta silaska, sa tačkama skupljenim otad. Bliže od toga samo jedna poruka da se pritisne ⊕. **Ne vraćati `addPt(z)` na kraj vlake.**
+- **Krak odvojen od matične**: spoj postaje prava tačka matične (`_vlUmetniSpoj`, pomjera `junctionOnParent` i `_vlSesijaPocetak`). Ranije je bio između dvije tačke pa ga je čišćenje/trim razdvojilo za nekoliko metara.
+- **Vlaka uz tačnost > 15 m nije snimala ništa** (0 od 200 m). `_vlAccPrag`: poslije 12 s bez dobrog fiksa prima do 35 m; traka piše „SLAB GPS", tačka pamti `ac` pa je kvalitet vidljiv. Prvi dobar fiks vraća 15 m.
+- **Trag**: fiksevi odbijeni u prvih 60 s se čuvaju i upišu ako dobar signal ne stigne (`_tragAccIspusti`); prag popusti poslije 15 s bez upisa; traka kaže kad se čeka GPS. Slab fiks (> 15 m) traži veći korak.
+- **GPS bez visine (2D fiks)**: vrijedi zadnja poznata, nikad 0 (`_filteredAlt`, `_nativeBufUzmi`).
+- **Istek roka (kod 3) više ne pokreće GPS ispočetka** — watch i dalje traži. Nadzor (`_gpsNadzor`) važi i za trag, a poslije 20 s tišine uzima tačke native servisa. `_gpsZivT` je za nadzor, `_lastGpsFixTime` samo za prikaz starosti.
+- **Stara pozicija** (> 30 s): tačka i vozilo pitaju, slika upozori (`_gpsStaroTxt`); dugme Lokacija se osvježava i kad fiksevi ne stižu.
+- `_drainNativeGpsBuffer`: automatski krak mijenja `actI`, pa se ključ sesije tada osvježi (inače bi dopuna stala).
+- Pragovi su iz simulacije; na telefonu nije potvrđeno. Već snimljene vlake se ne mijenjaju same.

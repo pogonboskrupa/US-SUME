@@ -56,7 +56,7 @@ function env(opts) {
   const v = { nm: 'T1', pts: (opts.pocetne || []).map(q => ({ ...q })), poly: { setLatLngs() {}, addLatLng() {} } };
   const vlake = [v].concat(opts.ostale || []);
   const imena = ['_rtLa', '_rtLo', '_vlVrhSumnjiv', '_vlRetraceSkiniSiljak', '_vlRetraceSirina', '_vlRetraceTest', '_vlUgaoSkretanja', '_vlRetraceObreziVrh',
-    '_vlRetraceZastita', '_recUpisJavi', '_recUpisPostavi', '_vlakaProcessGpsPoint', 'dst', '_vlDwR', '_vlDwTeziste', '_vlDwKvalifikuje', '_vlDwellKorak', '_vlDwZavrsi'];
+    '_vlRetraceZastita', '_recUpisJavi', '_recUpisPostavi', '_vlAccPrag', '_vlNajblizaURodu', '_vlOdlazakKorak', '_vlakaProcessGpsPoint', 'dst', '_vlDwR', '_vlDwTeziste', '_vlDwKvalifikuje', '_vlDwellKorak', '_vlDwZavrsi'];
   const src =
     'const MPDEG = 111320, GPS_MAX_ACC = ' + konst('GPS_MAX_ACC') + ', GPS_MAX_JUMP = ' + konst('GPS_MAX_JUMP') +
     ', GPS_MAX_SPEED = ' + konst('GPS_MAX_SPEED') + ', GPS_MIN_DIST = ' + konst('GPS_MIN_DIST') +
@@ -65,6 +65,8 @@ function env(opts) {
     'let recOn = true, recPaused = false, actI = 0, _lastFixRaw = null, _pendingJumpFix = null, ' +
     '_lastRecTime = 0, _lastPtAcceptedAt = 0, _parentReturnIdx = null, _parentReturnTrimToIdx = -1, ' +
     '_vlRetrace = null, _vlSesijaPocetak = {}, _vlNastavakJavljen = {}, _vlDw = null, _recNastavakGap = false;\n' + HTML.match(/const _VL_DW_MIN_N[^;]+;/)[0] + '\nconst _VL_NASTAVAK_MAX_M = ' + konst('_VL_NASTAVAK_MAX_M') + ';\n' +
+    'const GPS_SLAB_ACC = 35, GPS_SLAB_CEKA_MS = 12000; function _vlStranaOdLinije() { return "L"; }\n' +
+    'function noviKrakStrana(s, n, q) { vlake.push({ nm: vlake[actI].nm + ".1", br: vlake[actI].br, kr: 1, junctionOnParent: 0, pts: [{ ...q }], poly: { setLatLngs() {}, addLatLng() {} } }); actI = vlake.length - 1; }\n' +
     'const _forestMode = false; function _gpsDistMul() { return 0.35; }\n' +
     'function addPt(i, la, lo, al, gap) { const w = vlake[i]; if (w.pts.length) { const l = w.pts[w.pts.length-1]; if (dst(l.la,l.lo,la,lo) < 0.1) return; } w.pts.push({ la, lo, al, ...(gap ? { gap: true } : {}) }); }\n' +
     imena.map(extractFn).join('\n') +
@@ -81,7 +83,7 @@ function env(opts) {
       api.run(p.la, p.lo, ac || 4, 300, null, tt);
     }
   };
-  return { v, api, pusti, toasts };
+  return { v, vlake, api, pusti, toasts };
 }
 
 // Pomoćno: šum, putanja.
@@ -180,19 +182,18 @@ t('pravi oštar ugao od 90° ostaje (nije povratak)', () => {
   assert.strictEqual(e.toasts.length, 0);
 });
 
-t('dug povratak pa skretanje sa SREDINE linije → zadržan put do mjesta skretanja (nema tetive)', () => {
+t('dug povratak pa skretanje sa SREDINE linije → vlaka ostaje na vrhu, skretanje je nov krak (nema tetive)', () => {
   const r = rnd(9);
   const e = env();
   e.pusti([{ x: 0, y: 0 }].concat(hod(0, 0, 40, 0, 1, 0.5, r)));
   e.pusti(hod(40, 0, 15, 0, 1, 0.5, r, { x: 0, y: 2 }));
   e.pusti(hod(15, 0, 15, 25, 1, 0.5, r));
   const xy = mjere(e.v).xy;
-  const prvaSjeverno = xy.findIndex(p => p.y > 8);
-  assert.ok(prvaSjeverno > 0, 'skretanje nije snimljeno');
-  const prije = xy[prvaSjeverno - 1];
-  assert.ok(prije.x < 25, 'linija skače od vrha (x≈40) pravo na novu poziciju — tetiva preko šume (x=' + prije.x.toFixed(1) + ')');
-  assert.ok(xy.some(p => p.x > 38), 'stvarni vrh (40 m) je izgubljen');
-  assert.ok(Math.abs(prije.y) < 3, 'mjesto skretanja nije na liniji (y=' + prije.y.toFixed(1) + ')');
+  assert.ok(Math.abs(xy[xy.length - 1].x - 40) < 3 && xy.every(p => Math.abs(p.y) < 4), 'vlaka mora ostati na svom vrhu');
+  assert.strictEqual(e.vlake.length, 2, 'skretanje je nov krak');
+  const k = mjere(e.vlake[1]).xy;
+  assert.ok(Math.abs(k[0].x - 15) < 4 && Math.abs(k[0].y) < 3, 'krak počinje na liniji, gdje se sišlo');
+  assert.ok(k.length >= 3 && k[k.length - 1].y > 20 && k[1].y < 14, 'krak ima i tačke skupljene prije nego je počeo');
 });
 
 t('duži povratak javlja ZAŠTO linija čeka (jednom), kratak okret ne smeta porukom', () => {

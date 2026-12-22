@@ -143,6 +143,7 @@ t('vozilo je obična tačka "Vozilo": drugo označavanje je PREMJEŠTA, ne pravi
     function _saveTacke() { log.push('save'); }
     function showToast() {}
     function terenRender() {}
+    const _gpsStaroPitaj = async () => true;
     ${fns('_trnVoziloIdx', 'terenVoziloOznaci')}
     return terenVoziloOznaci().then(() => _tacke);`);
   const tacke = await f(log);

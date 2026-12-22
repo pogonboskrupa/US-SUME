@@ -55,9 +55,9 @@ function env() {
   const v = { nm: 'T1', pts: [], poly: { setLatLngs() {}, addLatLng() {} } };
   const vlake = [v];
   const imena = ['_rtLa', '_rtLo', '_vlVrhSumnjiv', '_vlRetraceSkiniSiljak', '_vlRetraceSirina', '_vlRetraceTest', '_vlUgaoSkretanja', '_vlRetraceObreziVrh',
-    '_vlRetraceZastita', '_recUpisJavi', '_recUpisPostavi', '_vlakaProcessGpsPoint', 'dst', '_vlDwR', '_vlDwTeziste', '_vlDwKvalifikuje', '_vlDwellKorak', '_vlDwZavrsi'];
+    '_vlRetraceZastita', '_recUpisJavi', '_recUpisPostavi', '_vlAccPrag','_vlNajblizaURodu','_vlOdlazakKorak','_vlakaProcessGpsPoint', 'dst', '_vlDwR', '_vlDwTeziste', '_vlDwKvalifikuje', '_vlDwellKorak', '_vlDwZavrsi'];
   const src =
-    'const MPDEG = 111320, GPS_MAX_ACC = ' + konst('GPS_MAX_ACC') + ', GPS_MAX_JUMP = ' + konst('GPS_MAX_JUMP') +
+    'const GPS_SLAB_ACC = 35, GPS_SLAB_CEKA_MS = 12000, MPDEG = 111320, GPS_MAX_ACC = ' + konst('GPS_MAX_ACC') + ', GPS_MAX_JUMP = ' + konst('GPS_MAX_JUMP') +
     ', GPS_MAX_SPEED = ' + konst('GPS_MAX_SPEED') + ', GPS_MIN_DIST = ' + konst('GPS_MIN_DIST') +
     ', GPS_GAP_WARN_MS = ' + konst('GPS_GAP_WARN_MS') + ', _VL_RETRACE_MIN_W = 6, _VL_RETRACE_MAX_W = 9, _VL_NASTAVAK_MAX_M = 30;\n' +
     DW_LINIJA[0] + '\n' +
