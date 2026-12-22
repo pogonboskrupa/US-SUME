@@ -26,6 +26,7 @@
     "static/js/tab-data.js",
     "static/js/field-design.js",
     "static/css/field-design.css",
+    "static/css/desktop.css",
     "static/libs/leaflet.min.js",
     "static/libs/leaflet.min.css",
     "static/libs/proj4.js",

@@ -12315,6 +12315,8 @@ const _renderCfg = window.DendroRender?.state || {
   tileBuffer:4,overlayBuffer:2,sqlCache:160,mainTileConcurrency:8,
   workerTileConcurrency:5,animations:true
 };
+// Gornja i donja traka stoje PREKO karte: popup se pomjera tako da stane između njih.
+if (L.Popup && L.Popup.mergeOptions) L.Popup.mergeOptions({ autoPanPaddingTopLeft: [10, 64], autoPanPaddingBottomRight: [10, 76] });
 const map = L.map('map',{
   maxZoom:22,
   zoomControl:false,
@@ -24028,7 +24030,7 @@ function _kmlOpenPopup(layer, latlng) {
   if(window.DepartmentReport?.openAt(latlng))return;
   const uid = '_kp_' + Math.random().toString(36).slice(2, 8);
   layer._kmlPopupId = uid;
-  L.popup({ maxWidth: 300, minWidth: 200, keepInView: true, autoPanPaddingTopLeft: [12,56], autoPanPaddingBottomRight: [12,12], className: 'kml-info-popup' })
+  L.popup({ maxWidth: 300, minWidth: 200, keepInView: true, autoPanPaddingTopLeft: [12,64], autoPanPaddingBottomRight: [12,76], className: 'kml-info-popup' })
     .setLatLng(latlng)
     .setContent(_kmlPopupHtml(layer, uid))
     .openOn(map);
@@ -28677,7 +28679,7 @@ function switchTab(tab) {
   if (tab === 'debug' && !sbProfile?.is_admin) return;
   const prev = _activeTab;
   // v6.0.7: traka se sama sakrije samo kad se panel otvara iz Menija; svaki drugi prelaz je vraća.
-  if (tab !== prev) { try { const dd = document.getElementById('menu-dropdown'); _tbMenuSkr = tab !== 'karta' && !!((dd && dd.style.display !== 'none' && dd.style.display !== '') || Date.now() - _menuZatvorenT < 600); } catch (e) { _tbMenuSkr = false; } }
+  if (tab !== prev) { try { const dd = document.getElementById('menu-dropdown'); _tbMenuSkr = tab !== 'karta' && !(typeof matchMedia === 'function' && matchMedia('(min-width:1000px) and (hover:hover) and (pointer:fine)').matches) && !!((dd && dd.style.display !== 'none' && dd.style.display !== '') || Date.now() - _menuZatvorenT < 600); } catch (e) { _tbMenuSkr = false; } }
   if (typeof _tabRemember === 'function') _tabRemember(prev);
   // v1.5.1: #oznake-panel i #layer-sheet su bottom-sheet modali nad kartom
   // (otvaraju se preko dugmadi na #map-ctrl-bar ILI preko dugmeta u Terenu),
@@ -31236,6 +31238,30 @@ map.on('moveend zoomend', () => {
 
 // Bijela tačka centra (#map-center-dot) je iznad svih Leaflet slojeva, pa i popupa — stajala je preko
 // sadržaja popupa (KML objekat, vlaka, mjerenje). Dok je popup otvoren, sakrij je (CSS: body.popup-otvoren).
+// Kontrole i legende stoje iznad Leaflet popupa: sakrij samo one koje ga stvarno prekrivaju
+// (inače se ne mogu dodirnuti "Sačuvaj", "Pošalji", "Obriši" u popupu).
+function _popupPreklop() {
+  const el = map._popup && map.hasLayer(map._popup) && map._popup.getElement ? map._popup.getElement() : null;
+  const p = el ? el.getBoundingClientRect() : null;
+  ['tem-legend', 'dem-legend', 'map-zoom-btns', 'map-layer-btns', 'nv-badge'].forEach(id => {
+    const k = document.getElementById(id);
+    if (!k) return;
+    const r = k.getBoundingClientRect();
+    k.classList.toggle('pod-popupom', !!p && r.width > 0 && r.left < p.right && r.right > p.left && r.top < p.bottom && r.bottom > p.top);
+  });
+}
+let _popupMjerac = null;
+map.on('popupopen', () => {
+  if (typeof ResizeObserver === 'function') {
+    if (!_popupMjerac) _popupMjerac = new ResizeObserver(() => _popupPreklop());
+    _popupMjerac.disconnect();
+    const el = map._popup && map._popup.getElement && map._popup.getElement();
+    if (el) _popupMjerac.observe(el);
+  }
+  setTimeout(_popupPreklop, 0);
+});
+map.on('popupclose', () => setTimeout(_popupPreklop, 0));
+map.on('moveend', () => { if (map._popup || document.querySelector('.pod-popupom')) _popupPreklop(); });
 map.on('popupopen', () => document.body.classList.add('popup-otvoren'));
 map.on('popupclose', () => setTimeout(() => { if (!map._popup || !map.hasLayer(map._popup)) document.body.classList.remove('popup-otvoren'); }, 0));
 

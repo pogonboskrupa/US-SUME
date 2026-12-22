@@ -3277,3 +3277,21 @@ html[data-field-theme=day] #uie-bg .uie-x{color:#b91c1c;border-color:#fca5a5;bac
 /* v6.1.6: #ab-loc-popup je dijete #ab-loc-wrap (inline position:relative), pa je uz position:absolute
    (v6.1.2) dobijao širinu dugmeta Lokacija i bio sklopljen. Okvir mora biti cijela traka. */
 html #action-bar.teren-traka:not(.solo-loc) #ab-loc-wrap{position:static!important}
+
+/* v6.1.7: preklapanja nađena sistematskom provjerom svih prozora (tests/browser/raspored-617.py). */
+/* Popup na karti (fotografija, KML, vlaka) je unutar #map, a kontrole i legende su iznad njega.
+   _popupPreklop() označi samo one koje ga stvarno prekrivaju, dok je popup otvoren. */
+html .pod-popupom:not(#x){visibility:hidden!important;pointer-events:none!important}
+/* Legende iznad trake snimanja i donje trake, ne preko njih. */
+html #map .tem-leg{bottom:calc(max(var(--ab-h,0px),60px) + var(--rb-h,0px) + 10px);max-height:min(45vh,calc(100% - var(--ab-h,0px) - var(--rb-h,0px) - 230px))}
+html #dem-legend{bottom:calc(max(var(--ab-h,0px),60px) + var(--rb-h,0px) + 10px);max-height:calc(100% - var(--ab-h,0px) - var(--rb-h,0px) - 230px)}
+/* Snimanje pojasa doznake: na Karti traka sa Pauza/Završi mora biti iznad donje trake, ne ispod nje. */
+html body.ab-on #rec-bar{bottom:calc(var(--ab-h,60px) + 4px);border-radius:16px;left:4px;right:4px}
+html #doz-type-picker{z-index:1700}
+#fop-bg .fop-sh{max-height:100%;overflow-y:auto}
+#fop-bg .fop-odj>*{min-width:0}
+#fop-bg .fop-odj input{width:100%;box-sizing:border-box}
+.vpick-search-row input{min-width:0}
+.vpick-search-row button{flex-shrink:0}
+/* Crveni X (nazad na kartu) stoji preko prvog reda panela otvorenog iz Menija. */
+html body.tb-skrivena:not(.tb-karta)   :is(.data-context,.tv-actions){padding-right:58px!important}

@@ -60,7 +60,7 @@ async def main():
     await page.evaluate('(t)=>document.documentElement.dataset.fieldTheme=t',theme)
     for w,h in [(320,568),(390,800),(568,320),(1280,800)]:
      await page.set_viewport_size({'width':w,'height':h});await page.wait_for_timeout(100)
-     gap=await page.evaluate("""()=>{const b=document.getElementById('nv-badge').getBoundingClientRect(),c=document.getElementById('map-ctrl-bar').getBoundingClientRect();return c.top-b.bottom;}""")
+     gap=await page.evaluate("""()=>{const b=document.getElementById('nv-badge').getBoundingClientRect(),c=document.getElementById('map-ctrl-bar').getBoundingClientRect();if(c.top<b.bottom){const d=['map-zoom-btns','map-layer-btns'].map(i=>document.getElementById(i).getBoundingClientRect());return Math.min(...d.map(r=>Math.max(r.left-b.right,b.left-r.right)));}return c.top-b.bottom;}""")
      assert gap>=7,(theme,w,h,gap)
      await page.screenshot(path=str(OUT/f'controls-{theme}-{w}.png'))
    assert not errors,errors

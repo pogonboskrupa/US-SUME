@@ -4563,6 +4563,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 <link rel="stylesheet" href="static/css/teren3d.css">
 <link rel="stylesheet" href="static/css/terrain-workspace.css">
 <link rel="stylesheet" href="static/css/spd-profile.css">
+<link rel="stylesheet" href="static/css/desktop.css" media="(min-width:1000px) and (hover:hover) and (pointer:fine)">
 </head>
 <body>
 <button id="tb-x" onclick="switchTab('karta')" title="Zatvori — nazad na kartu" aria-label="Zatvori i vrati se na kartu"><svg class="ic" viewBox="0 0 24 24"><use href="#ic-zatvori"/></svg></button>
@@ -5932,7 +5933,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.1.6';
+const APP_VER = 'v6.1.7';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
