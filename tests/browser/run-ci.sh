@@ -8,6 +8,7 @@ cd "$(dirname "$0")/../.."
 SAMI="kml-tacke-canvas field-five-hours field-offline-5400 slow-render-289 resize-img"
 PARALELNO=(
   tests/browser/terenski-alati-626.py
+  tests/browser/stampa-projekti-izvjestaji-627.py
   tests/browser/server-posta-625.py
   tests/browser/ui-editor.py
   tests/browser/projekat-tab.py

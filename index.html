@@ -5942,7 +5942,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.2.6';
+const APP_VER = 'v6.2.7';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -6457,38 +6457,40 @@ function _loadLocalVlake() {
   <div id="pm-box">
     <div id="pm-hdr">
       <button id="pm-back-btn" onclick="_pmShowList()"><svg class="ic"><use href="#ic-nazad"/></svg> Nazad</button>
-      <h3 id="pm-title">📊 Upravljanje projektima</h3>
+      <h3 id="pm-title">Upravljanje projektima</h3>
       <button id="pm-close-btn" aria-label="Zatvori upravljanje projektima" onclick="closeProjectManagement()"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
     </div>
     <div id="pm-body">
-      <div id="pm-list-wrap"><div id="pm-school-actions" class="pm-actions" hidden><button type="button" class="pm-act-btn" onclick="closeProjectManagement();showIzvjestaji()">Projektanti · sedmični i mjesečni učinak</button></div><div class="pm-intro"><b>Projekti na jednom mjestu</b><p>Odjel, gospodarska jedinica i projektanti, uz dužine i izvještaje.</p></div><div class="pm-toolbar"><input id="pm-search" type="search" aria-label="Pretraži projekte" placeholder="Odjel, G.J. ili projektant…" oninput="_pmFilterList(this.value)"><select id="pm-filter" aria-label="Filter projekata" onchange="_pmFilterList(undefined,this.value)"><option value="all">Svi projekti</option><option value="active">Aktivni projekat</option><option value="mine">Moji projekti</option><option value="shared">Dijeljeni sa mnom</option></select></div><div id="pm-tabs" class="pm-views" role="tablist" aria-label="Prikaz"></div><div id="pm-sum-chips" class="pm-chips" role="group" aria-label="Šumarija" hidden></div><div id="pm-view" class="pm-views" role="group" aria-label="Pogled liste"></div><p id="pm-list-caption" class="pm-caption"></p><div class="pm-data-note">Prikaz zadnjih dostupnih podataka. Zajedničke vlake osvježi u Serveru.</div><div id="pm-list"></div></div>
+      <div id="pm-list-wrap"><div id="pm-school-actions" class="pm-actions" hidden><button type="button" class="pm-act-btn" onclick="closeProjectManagement();showIzvjestaji()"><svg class="ic"><use href="#ic-statistika"/></svg> Učinak projektanata — sedmica i mjesec</button></div><div class="pm-toolbar"><input id="pm-search" type="search" aria-label="Pretraži projekte" placeholder="Odjel, G.J. ili projektant…" oninput="_pmFilterList(this.value)"><select id="pm-filter" aria-label="Filter projekata" onchange="_pmFilterList(undefined,this.value)"><option value="all">Svi projekti</option><option value="active">Aktivni projekat</option><option value="mine">Moji projekti</option><option value="shared">Dijeljeni sa mnom</option></select></div><div id="pm-tabs" class="pm-views" role="tablist" aria-label="Prikaz"></div><div id="pm-sum-chips" class="pm-chips" role="group" aria-label="Šumarija" hidden></div><div id="pm-view" class="pm-views" role="group" aria-label="Pogled liste"></div><p id="pm-list-caption" class="pm-caption"></p><div id="pm-list"></div><div class="pm-data-note">Prikaz zadnjih dostupnih podataka. Zajedničke vlake osvježi u Serveru.</div></div>
       <div id="pm-detail" style="display:none;"><div id="pm-detail-body"></div></div>
     </div>
   </div>
 </div>
 
 <!-- ─── IZVJEŠTAJI — sedmični/mjesečni pregled aktivnosti ────────────────── -->
-<div id="izv-modal" onclick="if(event.target===this)closeIzvjestaji()">
+<div id="izv-modal" role="dialog" aria-modal="true" aria-labelledby="izv-title" onclick="if(event.target===this)closeIzvjestaji()">
   <div id="izv-box">
     <div id="izv-hdr">
-      <h3 id="izv-title">📅 Sedmični / mjesečni izvještaji</h3>
-      <button id="izv-close-btn" onclick="closeIzvjestaji()"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
+      <div><h3 id="izv-title">Učinak projektanata</h3><small id="izv-opseg"></small></div>
+      <button id="izv-close-btn" type="button" aria-label="Zatvori izvještaje" onclick="closeIzvjestaji()"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
     </div>
     <div id="izv-toolbar">
       <div class="izv-mode-grp">
-        <button class="izv-mode-btn" id="izv-mode-sedmica" onclick="_izvSetMode('sedmica')">Sedmica</button>
-        <button class="izv-mode-btn" id="izv-mode-mjesec" onclick="_izvSetMode('mjesec')">Mjesec</button>
+        <button type="button" class="izv-mode-btn" id="izv-mode-sedmica" onclick="_izvSetMode('sedmica')">Sedmica</button>
+        <button type="button" class="izv-mode-btn" id="izv-mode-mjesec" onclick="_izvSetMode('mjesec')">Mjesec</button>
       </div>
       <div class="izv-nav">
-        <button class="izv-nav-btn" onclick="_izvNav(-1)">◀</button>
-        <span id="izv-period-label">—</span>
-        <button class="izv-nav-btn" onclick="_izvNav(1)"><svg class="ic"><use href="#ic-pocni"/></svg></button>
-        <button class="izv-nav-btn" onclick="_izvDanas()" title="Vrati na tekući period">Danas</button>
+        <button type="button" class="izv-nav-btn" aria-label="Prethodni period" onclick="_izvNav(-1)">‹</button>
+        <span id="izv-period-label" aria-live="polite">—</span>
+        <button type="button" class="izv-nav-btn" id="izv-danas" onclick="_izvDanas()" hidden>Danas</button>
+        <button type="button" class="izv-nav-btn" id="izv-napred" aria-label="Sljedeći period" onclick="_izvNav(1)">›</button>
       </div>
     </div>
     <div id="izv-body"></div>
-    <div id="izv-foot">
-      <button class="pm-act-btn g" onclick="_izvExport()"><svg class="ic"><use href="#ic-stampaj"/></svg> Izvještaj</button>
+    <div id="izv-foot" hidden>
+      <button type="button" onclick="_izvPodijeli()">Pošalji sažetak</button>
+      <button type="button" onclick="_izvCsv()">Excel (CSV)</button>
+      <button type="button" class="g" onclick="_izvExport()"><svg class="ic"><use href="#ic-stampaj"/></svg> PDF</button>
     </div>
   </div>
 </div>
@@ -8581,6 +8583,7 @@ function _loadLocalVlake() {
 <script src="static/js/teren3d.js"></script>
 <script src="static/js/teren3d-adapter.js"></script>
 <script src="static/js/vodi-me.js"></script>
+<script src="static/js/izvjestaji.js"></script>
 <script src="static/js/doznaka-plan.js"></script>
 <script src="static/js/debug-provjere.js"></script>
 </body>

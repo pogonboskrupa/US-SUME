@@ -5849,3 +5849,11 @@ Povod: snimci kolege sa terena (T4.1, T4.1.2, T5/T5.2) i zahtjev za provjeru sni
 - **Panel Tragovi** ima treći tab **Slike** (`_tvFotoRender`, `_tragoviTab` 'foto'): vlastite fotografije sa opisom, odjelom i ⋯. Kartica traga nosi obris (`_tvSkica`, memo po broju tačaka), radnje su sa natpisom, mjerenja imaju filter po vrsti sa zbirom (`_tvMsrLista`). Boje panela idu preko `--field-*` (u dnevnoj temi su kartice bile tamne).
 - **Uslikaj lokaciju** bez GPS-a nudi čekanje ili sredinu karte (`_fotoBezGps`; `rucno:true`), slika pamti tačnost `ac`. Prozor opisa: Sačuvaj je uvijek vidljiv na dnu, "Još jedna slika" otvara kameru odmah.
 - Testovi: `vodi-me.test.js`, `tests/browser/terenski-alati-626.py`. Na telefonu nije gledano (kamera poslije dijaloga, stvarni GPS).
+
+### Štampa, Upravljanje projektima, učinak projektanata (v6.2.7)
+- **Izvještaji se otvaraju u aplikaciji** (`static/js/izvjestaji.js`, `_openOrDownloadReport`): APK nema drugi prozor, pa su se ranije samo preuzimali kao .html bez štampe. Sad `#rep-ov` (shadow DOM) + „Štampaj / PDF" kroz `AndroidPrint`. `body.rep-on` ostaje dok je pregled otvoren — Android slaže stranice tek kad se otvori sistemski prozor. Koristi ga i analiza nagiba i panel Server.
+- `_izv*` je preseljen iz `glavni.js` u isti modul: grafikon po danu (vlaka i doznaka zasebno, različite mjere), poređenje sa prethodnim periodom (drugi RPC, tiho izostane), filter po projektantu/danu/šumariji, sažetak kao tekst, CSV. Stariji odgovor ne smije pregaziti noviji (`_izvSeq`); pomak mjeseca ide od prvog u mjesecu (31.03. − 1).
+- **Redoslijed vlaka u izvještajima** ide SAMO kroz `_vlakeStablo` (T1, T1.1, T2, T10). Ranije se krak prepoznavao samo po „T1 - krak 1", pa su T2.1 bili iza T8.
+- **Štampa**: ± mjerilo i izbor, „Sve vlake" (zadano kad nema granice odjela), upozorenje kad odjel/vlake ne staju, i mjesto za naslov (`_stpNaslovMm`) — okvir naslova je prekrivao vrh vlake. Uokvirivanje samo kroz `_stpUkadriraj`.
+- **Projekti**: kartica nosi dužinu, površinu, gustoću i zadnji rad; brojke su u jednoj kartici, da spisak počne na prvom ekranu.
+- Test: `tests/browser/stampa-projekti-izvjestaji-627.py`. Štampa izvještaja na telefonu nije probana.

@@ -26570,7 +26570,7 @@ function _pmMatchProject(p,owner) {
 }
 function _pmListCaption(shown,total) {
   const el=document.getElementById('pm-list-caption');
-  if(el)el.textContent='Prikazano '+shown+' od '+total+' projekata · Sažetak svih dostupnih projekata';
+  if(el)el.textContent=shown===total?'':'Prikazano '+shown+' od '+total+' projekata';
 }
 function _pmProjectRows(p) {
   if(typeof _serverProjektModel==='function')return _serverProjektModel(p.id).rows.filter(r=>r.metres!==null);
@@ -26578,13 +26578,13 @@ function _pmProjectRows(p) {
 }
 function _pmCardHtml(p,owner,nV,nK,len,zadnja) {
   const active=p.id===_aktivniProjektId;
-  const rad=(_pmView==='rad'&&_pmZadnjiRad(zadnja))?`<span class="pm-card-rad">Zadnji rad: ${_escHtml(_pmZadnjiRad(zadnja))}</span>`:'';
+  const kad=_pmZadnjiRad(zadnja),ha=Number(p.povrsina)||0;
+  const gdje=[_pmView==='gj'&&p.gj?'':(p.gj||'Gospodarska jedinica nije unesena'),_pmView==='projektant'?'':owner].filter(Boolean).map(_escHtml).join(' · ');
   return `<button type="button" class="pm-card${active?' pm-current':''}" data-project="${_escHtml(p.id)}" onclick="_pmOpenDetail(this.dataset.project)">
-    <span class="pm-card-top"><span class="pm-card-odjel">${_escHtml(/^odjel/i.test(p.odjel || '') ? p.odjel : 'Odjel '+(p.odjel || '—'))}</span>${active?'<span class="pm-card-akt">Aktivan</span>':''}<span class="pm-card-arrow" aria-hidden="true">›</span></span>
-    <span class="pm-card-gj">${_escHtml(p.gj || 'Gospodarska jedinica nije unesena')}</span>
-    <span class="pm-card-owner">Vlasnik: ${_escHtml(owner)}</span>${rad}
-    <span class="pm-card-metrics"><span><b>${nV}</b><small>Vlaka</small></span><span><b>${nK}</b><small>Krakova</small></span><span><b>${fmtL(len)}</b><small>Ukupna dužina</small></span></span>
-    <span class="pm-card-foot"><span>Kreirano ${_escHtml(fmtDateShort(p.datum))}</span><span>${Number(p.povrsina)>0?fmtHa(Number(p.povrsina)):'Površina —'}</span></span>
+    <span class="pm-card-top"><span class="pm-card-odjel">${_escHtml(/^odjel/i.test(p.odjel || '') ? p.odjel : 'Odjel '+(p.odjel || '—'))}</span>${active?'<span class="pm-card-akt">Aktivan</span>':''}<span class="pm-card-km">${fmtL(len)}</span><span class="pm-card-arrow" aria-hidden="true">›</span></span>
+    ${gdje?`<span class="pm-card-gj">${gdje}</span>`:''}
+    <span class="pm-card-metrics"><span><b>${nV}</b><small>Vlaka</small></span><span><b>${nK}</b><small>Krakova</small></span><span><b>${ha>0?fmtHa(ha):'—'}</b><small>Površina</small></span><span><b>${ha>0&&len>0?Math.round(len/ha)+' m/ha':'—'}</b><small>Gustoća</small></span></span>
+    <span class="pm-card-foot"><span>Kreirano ${_escHtml(fmtDateShort(p.datum))}</span>${kad?`<span class="pm-card-rad">Zadnji rad: ${_escHtml(kad)}</span>`:''}</span>
   </button>`;
 }
 
@@ -26607,7 +26607,7 @@ async function showProjectManagement(nadzor = false) {
   const search=document.getElementById('pm-search'),filter=document.getElementById('pm-filter');
   if(search)search.value='';if(filter){filter.value='all';filter.hidden=_pmNadzor;}
   const reports=document.getElementById('pm-school-actions');
-  if(reports)reports.hidden=!(_pmNadzor && leading);
+  if(reports)reports.hidden=!(_pmNadzor && (leading || isAdmin()));
   document.getElementById('pm-modal').classList.add('show');
   if (_pmNadzor) {
     _pmAdminRows = null; _pmDozRows = null;
@@ -26646,7 +26646,7 @@ function _pmShowList() {
   document.getElementById('pm-list-wrap').style.display = '';
   document.getElementById('pm-title').textContent = (_pmNadzor && isVodeci() && sbProfile?.sumarija)
     ? 'Izvještaj šumarije — ' + sbProfile.sumarija
-    : '📊 Upravljanje projektima';
+    : 'Upravljanje projektima';
   document.getElementById('pm-body').scrollTop = 0;
   _pmRenderList();
 }
@@ -26680,10 +26680,10 @@ function _pmRenderList() {
 
   const skpi = (v, l) => `<div class="pm-skpi"><div class="pm-skpi-v">${v}</div><div class="pm-skpi-l">${l}</div></div>`;
   el.innerHTML = `<div class="pm-summary">
-    ${skpi(_projekti.length, 'Projekata')}
+    ${skpi(_projekti.length, 'Projekti')}
     ${skpi(sumVlaka, 'Vlaka i krakova')}
     ${skpi((sumLen / 1000).toFixed(1) + ' km', 'Ukupno vlaka')}
-    ${skpi(sumPov > 0 ? fmtHa(sumPov) : '—', 'Površina')}
+    ${skpi(sumPov > 0 ? Math.round(sumPov) + ' ha' : '—', 'Površina')}
     ${skpi(allDesigners.size, 'Projektanata')}
     ${skpi(allDays.size || '—', 'Radnih dana')}
   </div><div id="pm-list-inner"></div>`;
@@ -26739,7 +26739,7 @@ function _pmRenderAdminList(el) {
     ${skpi(totMa, 'Vlaka')}
     ${skpi(totKr, 'Krakova')}
     ${skpi((totM / 1000).toFixed(1) + ' km', 'Ukupno vlaka')}
-    ${skpi(totPov > 0 ? fmtHa(totPov) : '—', 'Površina')}
+    ${skpi(totPov > 0 ? Math.round(totPov) + ' ha' : '—', 'Površina')}
   </div><div id="pm-list-inner"></div>`;
   el = document.getElementById('pm-list-inner');
 
@@ -26846,7 +26846,7 @@ async function _pmOpenDetail(id) {
   document.getElementById('pm-list-wrap').style.display = 'none';
   document.getElementById('pm-detail').style.display = '';
   document.getElementById('pm-back-btn').style.display = 'inline-flex';
-  document.getElementById('pm-title').textContent = '📂 ' + (p.odjel || '—') + (p.gj ? ' · GJ ' + p.gj : '');
+  document.getElementById('pm-title').textContent = 'Detalji projekta';
   document.getElementById('pm-body').scrollTop = 0;
   const d = document.getElementById('pm-detail-body');
   d.innerHTML = '<div class="pm-empty">⏳ Učitavanje statistike...</div>';
@@ -27194,15 +27194,9 @@ tbody tr:nth-child(even) td{background:#f9fafb}
 <p style="font-size:9pt;color:#374151;margin:4px 0 10px">Glavnih vlaka: <b>${nV}</b> &nbsp;·&nbsp; Krakova: <b>${nK}</b> &nbsp;·&nbsp; Ukupna dužina: <b>${fmtM(totalLen)}</b> &nbsp;·&nbsp; Uspon: <b>↑ ${up} m</b> &nbsp;·&nbsp; Pad: <b>↓ ${down} m</b></p>
 ${(() => {
     if (!valid.length) return '';
-    const mainR = valid.filter(r => (r.kr || 0) === 0).sort((a, b) => (a.br || 0) - (b.br || 0));
-    const krakR = valid.filter(r => (r.kr || 0) > 0);
-    const krByNm = {};
-    krakR.forEach(r => { const base = (r.nm || '').replace(/\\s*-\\s*krak.*$/i, '').trim(); (krByNm[base] = krByNm[base] || []).push(r); });
-    const mSet = new Set(mainR.map(r => (r.nm || '').trim()));
     const vRow = (r, indent) => { const len = calcL(r.pts); const el = calcElev(r.pts); const proj = r.projektant_ime || _pmUserName(r.korisnik_id); const tag = r._enriched ? ' <span style="font-size:7.5pt;color:#7c3aed;">(ručno)</span>' : ''; return '<tr><td' + (indent ? ' style="padding-left:18px;color:#555"' : '') + '>' + (indent ? '└ ' : '') + _esc(r.nm || '?') + tag + '</td><td class="r">' + fmtM(len) + '</td><td class="r">↑ ' + el.up + ' m</td><td class="r">↓ ' + el.down + ' m</td><td>' + _esc(proj) + '</td></tr>'; };
     let rows = '';
-    mainR.forEach(r => { rows += vRow(r, false); (krByNm[(r.nm || '').trim()] || []).sort((a, b) => (a.kr || 0) - (b.kr || 0)).forEach(k => { rows += vRow(k, true); }); });
-    krakR.filter(r => !mSet.has((r.nm || '').replace(/\\s*-\\s*krak.*$/i, '').trim())).forEach(r => { rows += vRow(r, false); });
+    _vlakeStablo(valid).forEach(x => { rows += vRow(x.r, x.d > 0); });
     rows += '<tr class="tot"><td>Ukupno</td><td class="r">' + fmtM(totalLen) + '</td><td class="r">↑ ' + up + ' m</td><td class="r">↓ ' + down + ' m</td><td></td></tr>';
     return '<h2>Statistike vlaka</h2><table><thead><tr><th>Vlaka</th><th class="r">Dužina</th><th class="r">Uspon</th><th class="r">Pad</th><th>Projektant</th></tr></thead><tbody>' + rows + '</tbody></table>';
   })()}
@@ -27217,260 +27211,25 @@ ${dayRows ? `<table><thead><tr><th>Datum</th><th>Projektant</th><th class="r">Du
   _openOrDownloadReport(html, 'Izvjestaj_' + (p.odjel || ''));
 }
 
-// Prikaži izvještaj u novom prozoru (print); ako je popup blokiran (Android WebView) →
-// preuzmi kao .html fajl (otvara se / dijeli iz Fajlova). Dijele ga izvještaj i analiza nagiba.
-function _openOrDownloadReport(html, baseName) {
-  const win = window.open('', '_blank', 'width=860,height=960,scrollbars=yes');
-  if (win) {
-    win.document.write(html);
-    win.document.close();
-    setTimeout(() => { try { win.focus(); win.print(); } catch(e) {} }, 500);
-    return;
-  }
-  try {
-    const safe = s => String(s || 'izvjestaj').replace(/[^\w\-]+/g, '_').slice(0, 48);
-    const fname = safe(baseName) + '_' + fmtDateShort(new Date().toISOString()).replace(/\./g, '-') + '.html';
-    const url = URL.createObjectURL(new Blob([html], { type: 'text/html' }));
-    const a = document.createElement('a');
-    a.href = url; a.download = fname;
-    document.body.appendChild(a); a.click(); a.remove();
-    setTimeout(() => URL.revokeObjectURL(url), 4000);
-    showToast('📄 Izvještaj preuzet — otvori/podijeli iz Fajlova (Downloads)');
-  } catch(e) {
-    showToast('⚠ Izvještaj nije uspio: ' + (e.message || 'nepoznato'));
-  }
-}
-
-// ═══ IZVJEŠTAJI — sedmični/mjesečni pregled aktivnosti (vlaka + doznaka) ═════
-// Nadzorni prikaz (admin: sve šumarije; vodeći: svoja šumarija) preko RPC-a
-// izvjestaj_aktivnost — podaci se čitaju direktno iz trajno pohranjenih
-// dnevni_log/doz_area_markings zapisa, pa je "cijela godina" samo pitanje
-// proširenja p_od/p_do raspona (bez posebnog lokalnog keširanja).
-let _izvMode   = 'sedmica';   // 'sedmica' | 'mjesec'
-let _izvAnchor = new Date();  // dan unutar trenutno prikazanog perioda
-let _izvRows   = null;        // rezultat RPC-a (niz) ili {_err}
-
-const _DANI_PUNI = ['nedjelja','ponedjeljak','utorak','srijeda','četvrtak','petak','subota'];
-function _izvDanPuni(dateStr) {
-  const d = new Date(String(dateStr).length <= 10 ? dateStr + 'T12:00:00' : dateStr);
-  return fmtDateShort(dateStr) + ' (' + _DANI_PUNI[d.getDay()] + ')';
-}
-function _izvIso(d) {
-  return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-}
-function _izvRangeOf(mode, anchor) {
-  const d = new Date(anchor);
-  if (mode === 'sedmica') {
-    const dow = (d.getDay() + 6) % 7; // 0=pon .. 6=ned
-    const mon = new Date(d.getFullYear(), d.getMonth(), d.getDate() - dow);
-    const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6);
-    const od = _izvIso(mon), doo = _izvIso(sun);
-    return { od, doo, label: 'Sedmica ' + fmtDateShort(od) + ' – ' + fmtDateShort(doo) };
-  }
-  const first = new Date(d.getFullYear(), d.getMonth(), 1);
-  const last  = new Date(d.getFullYear(), d.getMonth() + 1, 0);
-  const MJESECI = ['Januar','Februar','Mart','April','Maj','Juni','Juli','Avgust','Septembar','Oktobar','Novembar','Decembar'];
-  return { od: _izvIso(first), doo: _izvIso(last), label: MJESECI[d.getMonth()] + ' ' + d.getFullYear() + '.' };
-}
-const _izvFmtKm = m => (Number(m || 0) / 1000).toFixed(2).replace('.', ',') + ' km';
-const _izvFmtHa = h => Number(h || 0).toFixed(2).replace('.', ',') + ' ha';
-
-function showIzvjestaji() {
-  if (!(sbProfile?.is_admin || isVodeci())) return;
-  document.getElementById('izv-modal').classList.add('show');
-  // Naslov jasno kaže opseg: admin = sve šumarije, vodeći = isključivo svoja
-  document.getElementById('izv-title').textContent = sbProfile?.is_admin
-    ? '📅 Izvještaji — sve šumarije'
-    : '📅 Izvještaji — ' + (sbProfile?.sumarija || 'moja šumarija');
-  _izvUpdModeButtons();
-  _izvFetch();
-}
-function closeIzvjestaji() {
-  document.getElementById('izv-modal').classList.remove('show');
-}
-function _izvUpdModeButtons() {
-  document.getElementById('izv-mode-sedmica').classList.toggle('active', _izvMode === 'sedmica');
-  document.getElementById('izv-mode-mjesec').classList.toggle('active', _izvMode === 'mjesec');
-}
-function _izvSetMode(mode) {
-  if (_izvMode === mode) return;
-  _izvMode = mode;
-  _izvAnchor = new Date();
-  _izvUpdModeButtons();
-  _izvFetch();
-}
-function _izvNav(dir) {
-  const d = new Date(_izvAnchor);
-  if (_izvMode === 'sedmica') d.setDate(d.getDate() + dir * 7);
-  else d.setMonth(d.getMonth() + dir);
-  _izvAnchor = d;
-  _izvFetch();
-}
-function _izvDanas() {
-  _izvAnchor = new Date();
-  _izvFetch();
-}
-async function _izvFetch() {
-  const r = _izvRangeOf(_izvMode, _izvAnchor);
-  document.getElementById('izv-period-label').textContent = r.label;
-  _izvRows = null;
-  _izvRenderBody();
-  try {
-    const { data, error } = await sb.rpc('izvjestaj_aktivnost', { p_od: r.od, p_do: r.doo });
-    if (error) throw error;
-    let rows = data || [];
-    // Vodeći: sigurnosni filter na klijentu — isključivo aktivnosti projektanata
-    // SVOJE šumarije (RPC već filtrira server-side; defense-in-depth).
-    if (isVodeci() && sbProfile?.sumarija) {
-      rows = rows.filter(row => (row.sumarija || '') === sbProfile.sumarija);
-    }
-    _izvRows = rows;
-  } catch(e) {
-    _izvRows = { _err: e };
-  }
-  _izvRenderBody();
-}
-function _izvRenderBody() {
-  const el = document.getElementById('izv-body');
-  if (_izvRows === null) { el.innerHTML = '<div class="pm-empty">⏳ Učitavam izvještaj...</div>'; return; }
-  if (_izvRows._err) {
-    const e = _izvRows._err;
-    const missing = /function .*does not exist|schema cache|PGRST202/i.test(e.message || '') || e.code === 'PGRST202';
-    el.innerHTML = `<div class="pm-empty">${missing
-      ? '⚠ Primijeni migraciju 20260707 na Supabase (izvjestaj_aktivnost ne postoji)'
-      : 'Greška: ' + _esc(e.message || '?')}</div>`;
-    return;
-  }
-  const rows = _izvRows;
-  if (!rows.length) { el.innerHTML = '<div class="pm-empty">Nema aktivnosti u ovom periodu.</div>'; return; }
-  const isAdm = !!sbProfile?.is_admin;
-
-  // Rekap po projektantu
-  const byPerson = {};
-  rows.forEach(r => {
-    const p = byPerson[r.ime_prezime] || (byPerson[r.ime_prezime] = { vlaka: 0, doznaka: 0, sum: r.sumarija || '—' });
-    if (r.vrsta === 'vlaka') p.vlaka += Number(r.vrijednost || 0);
-    else p.doznaka += Number(r.vrijednost || 0);
-  });
-  const personList = Object.entries(byPerson).sort((a, b) => b[1].vlaka - a[1].vlaka);
-  const totVlaka = rows.filter(r => r.vrsta === 'vlaka').reduce((s, r) => s + Number(r.vrijednost || 0), 0);
-  const totDoz   = rows.filter(r => r.vrsta === 'doznaka').reduce((s, r) => s + Number(r.vrijednost || 0), 0);
-  const nDays    = new Set(rows.map(r => r.datum)).size;
-
-  // Zbirni KPI red za period
-  const skpi = (v, l) => `<div class="pm-skpi"><div class="pm-skpi-v">${v}</div><div class="pm-skpi-l">${l}</div></div>`;
-  let html = `<div class="pm-summary" style="grid-template-columns:repeat(4,1fr);">
-    ${skpi(totVlaka ? _izvFmtKm(totVlaka) : '—', 'Vlaka')}
-    ${skpi(totDoz ? _izvFmtHa(totDoz) : '—', 'Doznaka')}
-    ${skpi(nDays, 'Radnih dana')}
-    ${skpi(personList.length, 'Projektanata')}
-  </div>`;
-
-  html += '<div class="pm-sec"><div class="pm-sec-t">👤 Rekap po projektantu</div>';
-  html += `<table class="pm-tbl"><thead><tr><th>Projektant</th>${isAdm ? '<th>Šumarija</th>' : ''}<th class="r">Vlaka</th><th class="r">Doznaka</th></tr></thead><tbody>`;
-  personList.forEach(([nm, v]) => {
-    html += `<tr><td>${_esc(nm)}</td>${isAdm ? '<td style="color:#94a3b8;">' + _esc(v.sum) + '</td>' : ''}<td class="r">${v.vlaka ? _izvFmtKm(v.vlaka) : '—'}</td><td class="r">${v.doznaka ? _izvFmtHa(v.doznaka) : '—'}</td></tr>`;
-  });
-  html += `<tr style="border-top:2px solid #1e3a5f;"><td><b>Ukupno</b></td>${isAdm ? '<td></td>' : ''}<td class="r"><b>${totVlaka ? _izvFmtKm(totVlaka) : '—'}</b></td><td class="r"><b>${totDoz ? _izvFmtHa(totDoz) : '—'}</b></td></tr>`;
-  html += '</tbody></table></div>';
-
-  // Po danu — hronološki, format "DD.MM.GGGG (dan)  Ime Prezime / X,XX km vlaka"
-  const byDay = {};
-  rows.forEach(r => { (byDay[r.datum] = byDay[r.datum] || []).push(r); });
-  const dayKeys = Object.keys(byDay).sort();
-  html += '<div class="pm-sec"><div class="pm-sec-t">📅 Po danu</div>';
-  dayKeys.forEach(dt => {
-    const dayVl  = byDay[dt].filter(e => e.vrsta === 'vlaka').reduce((s, e) => s + Number(e.vrijednost || 0), 0);
-    const dayDoz = byDay[dt].filter(e => e.vrsta === 'doznaka').reduce((s, e) => s + Number(e.vrijednost || 0), 0);
-    const dayTot = [dayVl ? _izvFmtKm(dayVl) : '', dayDoz ? _izvFmtHa(dayDoz) : ''].filter(Boolean).join(' · ');
-    const lines = byDay[dt].map(e => {
-      const val = e.vrsta === 'vlaka' ? _izvFmtKm(e.vrijednost) + ' vlaka' : 'doznaka ' + _izvFmtHa(e.vrijednost);
-      const extra = [e.odjel, isAdm ? e.sumarija : null].filter(Boolean).map(_esc).join(' · ');
-      const odj = extra ? ' <span style="color:#64748b;">(' + extra + ')</span>' : '';
-      return `<div class="pm-day-line"><b>${_esc(e.ime_prezime)}</b> / ${val}${odj}</div>`;
-    }).join('');
-    html += `<div class="pm-day"><div class="pm-day-hdr"><span class="pm-day-date">${_izvDanPuni(dt)}</span><span class="pm-day-tot">${dayTot}</span></div>${lines}</div>`;
-  });
-  html += '</div>';
-  el.innerHTML = html;
-}
-function _izvExport() {
-  if (!_izvRows || _izvRows._err || !_izvRows.length) { showToast('Nema podataka za izvještaj'); return; }
-  const r = _izvRangeOf(_izvMode, _izvAnchor);
-  const rows = _izvRows;
-
-  const isAdm = !!sbProfile?.is_admin;
-  const nCols = isAdm ? 4 : 3;
-  const byPerson = {};
-  rows.forEach(row => {
-    const p = byPerson[row.ime_prezime] || (byPerson[row.ime_prezime] = { vlaka: 0, doznaka: 0, sum: row.sumarija || '—' });
-    if (row.vrsta === 'vlaka') p.vlaka += Number(row.vrijednost || 0);
-    else p.doznaka += Number(row.vrijednost || 0);
-  });
-  const totVlaka = rows.filter(r => r.vrsta === 'vlaka').reduce((s, r) => s + Number(r.vrijednost || 0), 0);
-  const totDoz   = rows.filter(r => r.vrsta === 'doznaka').reduce((s, r) => s + Number(r.vrijednost || 0), 0);
-  const personRows = Object.entries(byPerson).sort((a, b) => b[1].vlaka - a[1].vlaka)
-    .map(([nm, v]) => `<tr><td>${_esc(nm)}</td>${isAdm ? '<td>' + _esc(v.sum) + '</td>' : ''}<td class="r">${v.vlaka ? _izvFmtKm(v.vlaka) : '—'}</td><td class="r">${v.doznaka ? _izvFmtHa(v.doznaka) : '—'}</td></tr>`).join('')
-    + `<tr class="tot"><td>Ukupno</td>${isAdm ? '<td></td>' : ''}<td class="r">${totVlaka ? _izvFmtKm(totVlaka) : '—'}</td><td class="r">${totDoz ? _izvFmtHa(totDoz) : '—'}</td></tr>`;
-
-  const byDay = {};
-  rows.forEach(row => { (byDay[row.datum] = byDay[row.datum] || []).push(row); });
-  const dayKeys = Object.keys(byDay).sort();
-  const dayHtml = dayKeys.map(dt => {
-    const lines = byDay[dt].map(e => {
-      const val = e.vrsta === 'vlaka' ? _izvFmtKm(e.vrijednost) + ' vlaka' : 'doznaka ' + _izvFmtHa(e.vrijednost);
-      return `<tr><td>${_esc(e.ime_prezime)}</td><td>${val}</td><td>${_esc(e.odjel || '—')}</td>${isAdm ? '<td>' + _esc(e.sumarija || '—') + '</td>' : ''}</tr>`;
-    }).join('');
-    return `<tr><td colspan="${nCols}" style="background:#eef2ff;font-weight:bold;padding-top:10px;">${_izvDanPuni(dt)}</td></tr>${lines}`;
-  }).join('');
-  const now = new Date().toLocaleString('hr', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
-  const sumLabel = (sbProfile?.is_admin) ? 'Sve šumarije' : (sbProfile?.sumarija || '—');
-
-  const html = `<!DOCTYPE html><html lang="bs"><head><meta charset="UTF-8">
-<title>Izvještaj — ${_esc(r.label)}</title>
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:Arial,Helvetica,sans-serif;font-size:10.5pt;color:#111;background:#fff;padding:14mm 16mm}
-h1{font-size:15pt;margin-bottom:2px}
-.sub{font-size:9.5pt;color:#555;margin-bottom:14px}
-h2{font-size:11.5pt;margin:18px 0 6px;padding-bottom:3px;border-bottom:2px solid #1e3a5f;color:#1e3a5f}
-.info{display:grid;grid-template-columns:1fr 1fr 1fr 1fr;gap:5px 24px;margin-bottom:16px;background:#f5f7fa;border-radius:6px;padding:10px 14px}
-.il{font-size:9pt;color:#555}.iv{font-weight:bold;font-size:10.5pt}
-table{width:100%;border-collapse:collapse;font-size:9.5pt;margin-bottom:8px}
-thead th{background:#1e3a5f;color:#fff;padding:5px 8px;text-align:left;font-weight:600}
-thead th.r{text-align:right}
-tbody td{padding:4px 8px;border-bottom:1px solid #e5e7eb;vertical-align:top}
-tbody td.r{text-align:right}
-tbody tr:nth-child(even) td{background:#f9fafb}
-.tot td{font-weight:bold;border-top:2px solid #1e3a5f;background:#eef2ff!important}
-@media print{body{padding:8mm 10mm}@page{margin:8mm}}
-</style></head><body>
-<h1>ŠPD Unsko-sanske šume — Izvještaj aktivnosti</h1>
-<div class="sub">Generiran: ${now}</div>
-<div class="info">
-  <div><div class="il">Period</div><div class="iv">${_esc(r.label)}</div></div>
-  <div><div class="il">Šumarija</div><div class="iv">${_esc(sumLabel)}</div></div>
-  <div><div class="il">Ukupno vlaka</div><div class="iv">${_izvFmtKm(totVlaka)}</div></div>
-  <div><div class="il">Ukupno doznaka</div><div class="iv">${_izvFmtHa(totDoz)}</div></div>
-</div>
-<h2>Rekap po projektantu</h2>
-<table><thead><tr><th>Projektant</th>${isAdm ? '<th>Šumarija</th>' : ''}<th class="r">Vlaka</th><th class="r">Doznaka</th></tr></thead>
-<tbody>${personRows}</tbody></table>
-<h2>Po danu</h2>
-<table><thead><tr><th>Projektant</th><th>Aktivnost</th><th>Odjel/projekat</th>${isAdm ? '<th>Šumarija</th>' : ''}</tr></thead>
-<tbody>${dayHtml || '<tr><td colspan="' + nCols + '" style="font-style:italic;color:#777">Nema aktivnosti.</td></tr>'}</tbody></table>
-<div class="footer" style="margin-top:22px;font-size:8.5pt;color:#888;border-top:1px solid #d1d5db;padding-top:7px;display:flex;justify-content:space-between">
-  <span>ŠPD Unsko-sanske šume d.o.o. Bihać — Traktorske vlake</span><span>${_esc(sumLabel)} · ${_esc(r.label)}</span>
-</div>
-</body></html>`;
-
-  _openOrDownloadReport(html, 'Izvjestaj_' + _izvMode + '_' + r.od);
-}
+// Sedmični/mjesečni izvještaji i pregled izvještaja (_openOrDownloadReport): static/js/izvjestaji.js
 
 // Zajedničke sekcije statistike vlaka: KPI grid + per-vlaka tabela (krakovi
 // ugniježđeni, lager badge) + tabela lagera. Koriste ih admin "Upravljanje
 // projektima" detalj i Projekat tab "Detaljna statistika".
 // rows: [{nm, br, kr, pts, lager, projektant_ime?, korisnik_id?, _enriched?}]
+// Vlake pa njihovi krakovi, brojčano (T1, T1.1, T2, T10; i stari oblik "T1 - krak 1").
+// Dva projektanta mogu imati istu oznaku, pa krak ostaje uz svog autora. d = dubina kraka.
+function _vlakeStablo(rows) {
+  const x = rows.map(r => ({ r, n: (String(r.nm || '').match(/\d+/g) || []).map(Number), a: String(r.korisnik_id || r.projektant_ime || '') }));
+  x.forEach(o => { o.d = (o.r.kr || 0) > 0 ? Math.max(1, o.n.length - 1) : 0; });
+  const br = o => o.n.length ? o.n[0] : Infinity;
+  return x.sort((p, q) => {
+    if (br(p) !== br(q)) return br(p) - br(q);
+    if (p.a !== q.a) return p.a < q.a ? -1 : 1;
+    for (let i = 1; i < Math.max(p.n.length, q.n.length); i++) { const k = (p.n[i] ?? -1) - (q.n[i] ?? -1); if (k) return k; }
+    return p.d - q.d;
+  });
+}
 function _vlakeStatsSecsHtml(pov, rows) {
   const valid = rows.filter(r => (r.pts || []).length >= 2);
   const nV = valid.filter(r => (r.kr || 0) === 0).length;
@@ -27482,96 +27241,32 @@ function _vlakeStatsSecsHtml(pov, rows) {
   const projName = r => r.projektant_ime || (r.korisnik_id ? _pmUserName(r.korisnik_id) : '—');
   let html = '';
 
-  // Vlake KPI
   html += `<div class="pm-sec">
-    <div class="pm-sec-t">📐 Vlake</div>
+    <div class="pm-sec-t">Mreža vlaka</div>
     <div class="pm-kpi-grid">
-      ${kpi(nV || '0', 'Glavnih vlaka')}
-      ${kpi(nK || '0', 'Krakova')}
       ${kpi(fmtL(totalLen), 'Ukupna dužina')}
       ${kpi(gustoca != null ? Math.round(gustoca) + ' m/ha' : '—', 'Gustoća mreže')}
+      ${kpi(nV + ' + ' + nK, 'Vlaka + krakova')}
+      ${kpi(pov > 0 ? fmtHa(pov) : '—', 'Površina')}
       ${kpi('↑ ' + up + ' m', 'Uspon')}
       ${kpi('↓ ' + down + ' m', 'Pad')}
     </div>
   </div>`;
 
-  // Per-vlaka statistika
   if (valid.length) {
-    const mainV = valid.filter(r => (r.kr || 0) === 0).sort((a, b) => (a.br || 0) - (b.br || 0));
-    const krakovi = valid.filter(r => (r.kr || 0) > 0);
-    const krakoviByNm = {};
-    const ownerKey = (r,nm) => String(r.korisnik_id || r.projektant_ime || '') + '::' + nm;
-    krakovi.forEach(r => {
-      const base = (r.nm || '').replace(/\s*-\s*krak.*$/i, '').trim();
-      const key = ownerKey(r,base);
-      if (!krakoviByNm[key]) krakoviByNm[key] = [];
-      krakoviByNm[key].push(r);
-    });
-
-    html += `<div class="pm-sec">
-      <div class="pm-sec-t">📊 Statistike vlaka</div>
-      <table class="pm-tbl"><thead><tr>
-        <th>Vlaka</th><th class="r">Dužina</th><th class="r">↑ Uspon</th><th class="r">↓ Pad</th><th class="r">Proj.</th>
-      </tr></thead><tbody>`;
-
-    const vlRow = (r, indent) => {
-      const len = calcL(r.pts);
-      const el = calcElev(r.pts);
-      const nm = _esc(r.nm || '?');
-      const pre = indent ? '<span style="color:#475569;margin-right:2px;">└</span>' : '';
-      const style = indent ? ' style="padding-left:16px;color:#94a3b8;"' : '';
-      const badge = r._enriched ? ' <span style="font-size:9px;color:#a78bfa;font-weight:normal;">✏ ručno</span>' : '';
-      const lagerBadge = r.lager ? ` <span style="font-size:9px;color:#fbbf24;font-weight:normal;">🏷${_esc(r.lager)}</span>` : '';
-      return `<tr>
-        <td${style}>${pre}${nm}${badge}${lagerBadge}</td>
-        <td class="r">${fmtL(len)}</td>
-        <td class="r">${el.up} m</td>
-        <td class="r">${el.down} m</td>
-        <td class="r" style="font-size:11px;">${_esc(projName(r))}</td>
-      </tr>`;
+    const vlRow = ({ r, d }) => {
+      const el = calcElev(r.pts), badge = r._enriched ? '<small class="pm-t-ruc">ručno</small>' : '';
+      const lager = r.lager ? `<small class="pm-t-lag">${_esc(r.lager)}</small>` : '';
+      return `<tr${d ? ' class="pm-t-krak"' : ''}><td style="padding-left:${8 + Math.min(d, 3) * 12}px">${d ? '└ ' : ''}${_esc(r.nm || '?')}${lager}${badge}</td><td class="r">${fmtL(calcL(r.pts))}</td><td class="r">↑${el.up} ↓${el.down}</td><td>${_esc(projName(r))}</td></tr>`;
     };
-
-    mainV.forEach(r => {
-      html += vlRow(r, false);
-      const base = (r.nm || '').trim();
-      (krakoviByNm[ownerKey(r,base)] || []).sort((a, b) => (a.kr || 0) - (b.kr || 0)).forEach(k => {
-        html += vlRow(k, true);
-      });
-    });
-    // Krakovi koji nemaju odgovarajuću glavnu vlaku
-    const matched = new Set(mainV.map(r => ownerKey(r,(r.nm || '').trim())));
-    krakovi.filter(r => {
-      const base = (r.nm || '').replace(/\s*-\s*krak.*$/i, '').trim();
-      return !matched.has(ownerKey(r,base));
-    }).forEach(r => html += vlRow(r, false));
-
-    html += `<tr style="border-top:1px solid #334155;font-weight:bold;">
-      <td>Ukupno</td>
-      <td class="r">${fmtL(totalLen)}</td>
-      <td class="r">${up} m</td>
-      <td class="r">${down} m</td>
-      <td></td>
-    </tr>`;
-    html += `</tbody></table></div>`;
+    html += `<div class="pm-sec"><div class="pm-sec-t">Vlake i krakovi</div>
+      <table class="pm-tbl"><thead><tr><th>Vlaka</th><th class="r">Dužina</th><th class="r">↑↓ m</th><th>Projektant</th></tr></thead><tbody>${_vlakeStablo(valid).map(vlRow).join('')}
+      <tr class="pm-t-uk"><td>Ukupno</td><td class="r">${fmtL(totalLen)}</td><td class="r">↑${up} ↓${down}</td><td></td></tr></tbody></table></div>`;
   }
 
-  // Lageri
-  const lageri = valid.filter(r => r.lager && (r.kr || 0) === 0);
-  if (lageri.length) {
-    html += `<div class="pm-sec">
-      <div class="pm-sec-t">🏷 Lageri (${lageri.length})</div>
-      <table class="pm-tbl"><thead><tr>
-        <th>Lager</th><th>Vlaka</th><th class="r">Projektant</th>
-      </tr></thead><tbody>`;
-    lageri.sort((a, b) => (a.lager || '').localeCompare(b.lager || '', 'hr')).forEach(r => {
-      html += `<tr>
-        <td style="color:#fbbf24;font-weight:bold;">${_esc(r.lager)}</td>
-        <td>${_esc(r.nm || '?')}</td>
-        <td class="r" style="font-size:11px;">${_esc(projName(r))}</td>
-      </tr>`;
-    });
-    html += `</tbody></table></div>`;
-  }
+  // Lageri: i krak koji završava na putu može imati svoj lager
+  const lageri = valid.filter(r => r.lager).sort((a, b) => String(a.lager).localeCompare(String(b.lager), 'bs', { numeric: true }));
+  if (lageri.length) html += `<div class="pm-sec"><div class="pm-sec-t">Lageri <small>${new Set(lageri.map(r => r.lager)).size}</small></div><div class="pm-lageri">${lageri.map(r => `<span><b>${_esc(r.lager)}</b> ${_esc(r.nm || '?')}</span>`).join('')}</div></div>`;
 
   return html;
 }
@@ -27605,11 +27300,9 @@ function _pmBuildDetail(p, vlakeRows, logRows) {
   });
   const dayKeys = Object.keys(byDay).sort((a, b) => b.localeCompare(a));
 
-  const row = (l, v) => `<div class="pm-row"><span class="pm-row-l">${l}</span><span class="pm-row-v">${v}</span></div>`;
-
   const isAkt = p.id === _aktivniProjektId;
   const canActivate = _projekti.some(item => item.id === p.id);
-  let html = `<div class="pm-detail-hero"><div><span class="pm-eyebrow">${isAkt ? 'Aktivni projekat' : 'Pregled projekta'}</span><h2>${_escHtml(/^odjel/i.test(p.odjel || '') ? p.odjel : 'Odjel '+(p.odjel || '—'))}</h2><p>${_escHtml(p.gj || 'Gospodarska jedinica nije unesena')}</p><small>Vlasnik: ${_escHtml(_pmUserName(p.korisnik_id))}</small></div><div class="pm-hero-length"><b>${fmtL(valid.reduce((n,r)=>n+calcL(r.pts),0))}</b><span>${valid.length} vlaka i krakova</span></div></div>`;
+  let html = `<div class="pm-detail-hero"><div><span class="pm-eyebrow">${isAkt ? 'Aktivni projekat' : 'Pregled projekta'}</span><h2>${_escHtml(/^odjel/i.test(p.odjel || '') ? p.odjel : 'Odjel '+(p.odjel || '—'))}</h2><p>${_escHtml(p.gj || 'Gospodarska jedinica nije unesena')}</p><small>Vlasnik: ${_escHtml(p.vlasnik || _pmUserName(p.korisnik_id))} · kreirano ${_escHtml(fmtDateShort(p.datum))}</small></div><div class="pm-hero-length"><b>${fmtL(valid.reduce((n,r)=>n+calcL(r.pts),0))}</b><span>${valid.length} vlaka i krakova</span></div></div>`;
 
   // Akcije
   html += `<div class="pm-actions">
@@ -27619,71 +27312,32 @@ function _pmBuildDetail(p, vlakeRows, logRows) {
     <button class="pm-act-btn" onclick="_pmNagibAnaliza()"><svg class="ic"><use href="#ic-uglomjer"/></svg> Analiza nagiba</button>
   </div>`;
 
-  // Osnovno
-  html += `<div class="pm-sec">
-    <div class="pm-sec-t">📋 Osnovni podaci</div>
-    ${row('Gospodarska jedinica', p.gj ? _esc(p.gj) : '—')}
-    ${row('Odjel', _esc(p.odjel || '—'))}
-    ${row('Površina', pov > 0 ? fmtHa(pov) : '—')}
-    ${row('Vlasnik projekta', _esc(_pmUserName(p.korisnik_id)))}
-    ${row('Datum kreiranja', fmtDate(p.datum))}
-  </div>`;
-
   // Vlake KPI + per-vlaka tabela + lageri (zajednički renderer s Projekat tabom)
   html += _vlakeStatsSecsHtml(pov, vlakeRows);
 
-  // Vremenski tok
-  html += `<div class="pm-sec">
-    <div class="pm-sec-t">⏱ Vremenski tok</div>
-    ${row('Započeto (prva aktivnost)', firstAct ? fmtDate(firstAct) : '—')}
-    ${row('Zadnja aktivnost', lastAct ? fmtDate(lastAct) : '—')}
-    ${row('Broj radnih dana', nDays || '—')}
-    ${row('Ukupno aktivno vrijeme', totalHrs)}
-  </div>`;
+  const kpi = (v, l) => `<div class="pm-kpi"><div class="pm-kpi-val">${v}</div><div class="pm-kpi-lbl">${l}</div></div>`;
+  html += `<div class="pm-sec"><div class="pm-sec-t">Rad na terenu</div><div class="pm-kpi-grid pm-kpi-2">
+    ${kpi(nDays || '—', 'Radnih dana')}${kpi(totalHrs, 'Aktivno vrijeme')}${kpi(fmtDateShort(firstAct), 'Prvi dan')}${kpi(fmtDateShort(lastAct), 'Zadnji dan')}</div></div>`;
 
-  // Projektanti
-  html += `<div class="pm-sec"><div class="pm-sec-t">👥 Projektanti (${projList.length})</div>`;
-  if (projList.length) {
-    html += `<table class="pm-tbl"><thead><tr>
-      <th>Projektant</th><th class="r">Dužina</th><th class="r">Dana</th><th class="r">Vrijeme</th>
-    </tr></thead><tbody>`;
-    projList.forEach(d => {
-      const hrs = d.activeMin ? (d.activeMin / 60).toFixed(1) + ' h' : '—';
-      html += `<tr>
-        <td>${_esc(d.name)}</td>
-        <td class="r">${d.len ? fmtL(d.len) : '—'}</td>
-        <td class="r">${d.days.size || '—'}</td>
-        <td class="r">${hrs}</td>
-      </tr>`;
-    });
-    html += `</tbody></table>`;
-  } else {
-    html += `<div class="pm-empty">Nema podataka o projektantima.</div>`;
-  }
-  html += `</div>`;
+  html += `<div class="pm-sec"><div class="pm-sec-t">Projektanti <small>${projList.length}</small></div>`;
+  html += projList.length ? `<table class="pm-tbl"><thead><tr><th>Projektant</th><th class="r">Dužina</th><th class="r">Dana</th><th class="r">Vrijeme</th></tr></thead><tbody>${projList.map(d =>
+    `<tr><td>${_esc(d.name)}</td><td class="r">${d.len ? fmtL(d.len) : '—'}</td><td class="r">${d.days.size || '—'}</td><td class="r">${d.activeMin ? (d.activeMin / 60).toFixed(1) + ' h' : '—'}</td></tr>`).join('')}</tbody></table>`
+    : '<div class="pm-empty">Nema podataka o projektantima.</div>';
+  html += '</div>';
 
-  // Dani rada
-  html += `<div class="pm-sec"><div class="pm-sec-t">📅 Dani rada (${dayKeys.length})</div>`;
-  if (dayKeys.length) {
-    dayKeys.forEach(dt => {
-      const entries = byDay[dt];
-      const dayTot = entries.reduce((s, e) => s + (e.meters || 0), 0);
-      let lines = entries.map(e => {
-        const hrs = e.active_min ? ' · ' + (e.active_min / 60).toFixed(1) + ' h' : '';
-        const tm = (e.work_start && e.work_end) ? ' · ' + _pmTime(e.work_start) + '–' + _pmTime(e.work_end) : '';
-        return `<div class="pm-day-line"><b>${_esc(e.projektant || '?')}</b>: ${fmtL(e.meters || 0)}${hrs}${tm}</div>`;
-      }).join('');
-      html += `<div class="pm-day">
-        <div class="pm-day-hdr">
-          <span class="pm-day-date">${fmtDateShort(dt)}</span>
-          <span class="pm-day-tot">${fmtL(dayTot)}</span>
-        </div>${lines}
-      </div>`;
-    });
-  } else {
-    html += `<div class="pm-empty">Nema zabilježenih radnih dana za ovaj odjel.</div>`;
-  }
-  html += `</div>`;
+  // Dani rada: zadnjih pet odmah, stariji na dodir
+  const dan = dt => {
+    const lines = byDay[dt].map(e => {
+      const hrs = e.active_min ? ' · ' + (e.active_min / 60).toFixed(1) + ' h' : '';
+      const tm = (e.work_start && e.work_end) ? ' · ' + _pmTime(e.work_start) + '–' + _pmTime(e.work_end) : '';
+      return `<div class="pm-day-line"><b>${_esc(e.projektant || '?')}</b>: ${fmtL(e.meters || 0)}${hrs}${tm}</div>`;
+    }).join('');
+    return `<div class="pm-day"><div class="pm-day-hdr"><span class="pm-day-date">${fmtDateShort(dt)}</span><span class="pm-day-tot">${fmtL(byDay[dt].reduce((n, e) => n + (e.meters || 0), 0))}</span></div>${lines}</div>`;
+  };
+  html += `<div class="pm-sec"><div class="pm-sec-t">Dani rada <small>${dayKeys.length}</small></div>`;
+  html += dayKeys.length ? dayKeys.slice(0, 5).map(dan).join('') + (dayKeys.length > 5 ? `<details class="pm-stariji"><summary>Stariji dani (${dayKeys.length - 5})</summary>${dayKeys.slice(5).map(dan).join('')}</details>` : '')
+    : '<div class="pm-empty">Nema zabilježenih radnih dana za ovaj odjel.</div>';
+  html += '</div>';
 
   return html.replaceAll('<table class="pm-tbl">','<div class="pm-table-scroll" tabindex="0" aria-label="Tabela projekta"><table class="pm-tbl">').replaceAll('</table>','</table></div>');
 }
@@ -30833,7 +30487,6 @@ const _STP_MARGINA_MM = 8;
 const _STP_PX_MM = 96 / 25.4;
 const _STP_M_PO_PX_PAPIRA = 0.0254 / 96;           // 1 CSS px na papiru, u metrima
 const _STP_MJERILA = [500, 1000, 2000, 2500, 5000, 7500, 10000, 12500, 15000, 20000, 25000, 50000, 100000, 200000];
-const _STP_BRZA = [2500, 5000, 10000, 25000, 50000];
 const _STP_KEY = 'tvlake_stampa_v1';
 var _stp = null;   // stanje otvorenog pregleda; null = zatvoren
 
@@ -30864,8 +30517,8 @@ function _stpDimPx(fmt) {
   return { w: Math.round(f.w * _STP_PX_MM), h: Math.round(f.h * _STP_PX_MM) };
 }
 // Mjerilo pri kojem okvir (L.LatLngBounds) stane na list, uz ~8 % zraka.
-function _stpMjeriloZaOkvir(b, fmt) {
-  const { w, h } = _stpDimPx(fmt);
+function _stpMjeriloZaOkvir(b, fmt, naslovMm) {
+  const d = _stpDimPx(fmt), w = d.w, h = d.h - (naslovMm || 0) * _STP_PX_MM;
   const lat = (b.getNorth() + b.getSouth()) / 2;
   const wM = Math.abs(b.getEast() - b.getWest()) * 111320 * Math.cos(lat * Math.PI / 180);
   const hM = Math.abs(b.getNorth() - b.getSouth()) * 110574;
@@ -31043,6 +30696,7 @@ function _stpOverlays() {
     leg.innerHTML = ima ? '<div class="pl-title">LEGENDA</div>' + (_stp.opisLegende ? '<div class="pl-opis">'+_escHtml(_stp.opisLegende)+'</div>' : '') + redovi.join('') : '';
   }
   _stpSkalaTraka();
+  _stpStanje();
 }
 
 // Traka se računa iz STVARNOG m/px karte, pa ostaje tačna i kad se list
@@ -31082,6 +30736,43 @@ function _stpRaspored() {
   _stpOverlays();
 }
 
+// Sve vlake na karti (aktivan projekat ako ga ima, inače sve učitane)
+function _stpVlakeBounds() {
+  try {
+    const ap = _stpAktivniProjekat(), sve = vlake.filter(v => (v.pts || []).length > 1), moje = ap ? sve.filter(v => v.projektId === ap.id) : [];
+    const pts = (moje.length ? moje : sve).flatMap(v => v.pts.map(p => [p.la, p.lo]));
+    const b = pts.length ? L.latLngBounds(pts) : null;
+    return b && b.isValid() ? b : null;
+  } catch (e) { return null; }
+}
+// Naslov stoji preko vrha lista: okvir se računa bez te trake, a sredina pomjeri nagore
+function _stpNaslovMm() { return _stp && _stp.naslov ? (_stp.opis ? 28 : 20) : 0; }
+function _stpUkadriraj(b) {
+  _stp.mjerilo = _stpMjeriloZaOkvir(b, _stp.fmt, _stpNaslovMm());
+  const c = b.getCenter(), lat = c.lat + _stpNaslovMm() / 2 * _stp.mjerilo / 1000 / 111320;
+  map.setView([lat, c.lng], _stpZoomZaMjerilo(_stp.mjerilo, lat), { animate: false });
+}
+function _stpOkvir() { return _stp?.okvirOdjel ? _stpOdjelBounds() : _stp?.okvirVlake ? _stpVlakeBounds() : null; }
+// Šta ne staje na list u trenutnom mjerilu i položaju ('' = sve stane)
+function _stpNeStaje() {
+  try {
+    const m = map.getBounds(), o = _stpOdjelBounds(), v = _stpVlakeBounds();
+    if (o && !m.contains(o)) return 'odjel ne staje cijeli na list';
+    if (v && !m.contains(v)) return 'dio vlaka je van lista';
+  } catch (e) {}
+  return '';
+}
+function _stpStanje() {
+  const el = document.getElementById('stk-stanje');
+  if (!el || !_stp) return;
+  const n = _stpNeStaje();
+  el.textContent = n ? '⚠ ' + n : 'List pokriva ' + _stpPokrivaTxt();
+  el.classList.toggle('upoz', !!n);
+}
+// Sljedeće lijepo mjerilo: smjer -1 krupnije (1:5 000), +1 sitnije (1:25 000)
+function _stpMjeriloKorak(mj, smjer) {
+  return smjer < 0 ? (_STP_MJERILA.filter(x => x < mj * 0.999).pop() || mj) : (_STP_MJERILA.find(x => x > mj * 1.001) || mj);
+}
 function _stpOdjelBounds() {
   if (!_stp || !_stp.odjel) return null;
   try { const b = getOdjelBounds(_stp.odjel); return b && b.isValid() ? b : null; } catch (e) { return null; }
@@ -31128,8 +30819,11 @@ function stampaOtvori() {
   const b = _stpOdjelBounds();
   if (b) {
     _stp.okvirOdjel = true;
-    _stp.mjerilo = _stpMjeriloZaOkvir(b, _stp.fmt);
-    map.setView(b.getCenter(), map.getZoom(), { animate: false });
+    _stpUkadriraj(b);
+  } else if (ap && vlake.some(v => v.projektId === ap.id) && _stpVlakeBounds()) {
+    const v = _stpVlakeBounds();
+    _stp.okvirVlake = true;
+    _stpUkadriraj(v);
   } else {
     _stp.mjerilo = _stpLijepoMjerilo(_stpMjeriloZaZoom(z0, c0.lat));
   }
@@ -31235,8 +30929,8 @@ window.addEventListener('popstate', () => { if (_stp) _stpZatvoriInterno(); });
 function _stpFormat(fmt) {
   if (!_stp || !_STP_FORMATI[fmt]) return;
   _stp.fmt = fmt;
-  const b = _stp.okvirOdjel ? _stpOdjelBounds() : null;
-  if (b) _stp.mjerilo = _stpMjeriloZaOkvir(b, fmt);
+  const b = _stpOkvir();
+  if (b) _stpUkadriraj(b);
   _stpPostavkeSacuvaj();
   _stpKontroleRender();
   _stpRaspored();
@@ -31245,7 +30939,7 @@ function _stpMjerilo(mj) {
   if (!_stp) return;
   mj = Math.round(+mj);
   if (!(mj >= 200 && mj <= 1000000)) { showToast('⚠ Mjerilo između 1:200 i 1:1 000 000'); return; }
-  _stp.mjerilo = mj; _stp.okvirOdjel = false;
+  _stp.mjerilo = mj; _stp.okvirOdjel = _stp.okvirVlake = false;
   const c = map.getCenter();
   map.setView(c, _stpZoomZaMjerilo(mj, c.lat), { animate: false });
   _stpKontroleRender(); _stpOverlays();
@@ -31254,10 +30948,16 @@ function _stpNaOdjel() {
   if (!_stp) return;
   const b = _stpOdjelBounds();
   if (!b) { showToast('Nema granice za odjel "' + (_stp.odjel || '') + '" — upiši odjel u "Uredi" ili pomjeri kartu ručno'); return; }
-  _stp.okvirOdjel = true;
-  _stp.mjerilo = _stpMjeriloZaOkvir(b, _stp.fmt);
-  const c = b.getCenter();
-  map.setView(c, _stpZoomZaMjerilo(_stp.mjerilo, c.lat), { animate: false });
+  _stpUokviri(b, 'okvirOdjel');
+}
+function _stpNaVlake() {
+  const b = _stp && _stpVlakeBounds();
+  if (!b) { showToast('Nema vlaka na karti'); return; }
+  _stpUokviri(b, 'okvirVlake');
+}
+function _stpUokviri(b, okvir) {
+  _stp.okvirOdjel = _stp.okvirVlake = false; _stp[okvir] = true;
+  _stpUkadriraj(b);
   _stpKontroleRender(); _stpOverlays();
 }
 function _stpPrekidac(k, v) {
@@ -31317,33 +31017,23 @@ function _stpPokrivaTxt() {
 function _stpKontroleRender() {
   const el = document.getElementById('stampa-kontrole');
   if (!el || !_stp) return;
-  const chip = (sel, on, txt) => `<button class="stk-chip${sel ? ' sel' : ''}" onclick="${on}">${txt}</button>`;
-  const fmt = Object.keys(_STP_FORMATI).map(k => chip(_stp.fmt === k, `_stpFormat('${k}')`, _STP_FORMATI[k].ime)).join('');
+  const chip = (sel, on, txt) => `<button type="button" class="stk-chip${sel ? ' sel' : ''}" aria-pressed="${!!sel}" onclick="${on}">${txt}</button>`;
+  const vel = _stp.fmt.slice(0, 2), pol = _stp.fmt.slice(2);
+  const papir = ['A4', 'A3'].map(v => chip(vel === v, `_stpFormat('${v + pol}')`, v)).join('')
+    + [['L', 'Položeno', 'pol'], ['P', 'Uspravno', 'usp']].map(([k, t, c]) => chip(pol === k, `_stpFormat('${vel + k}')`, `<i class="stk-list ${c}"></i>${t}`)).join('');
   const mjTxt = m => '1:' + _stpBroj(m);
-  const mj = chip(_stp.okvirOdjel, '_stpNaOdjel()', 'Cijeli odjel' + (_stp.okvirOdjel ? ' · ' + mjTxt(_stp.mjerilo) : ''))
-    + _STP_BRZA.map(m => chip(!_stp.okvirOdjel && _stp.mjerilo === m, `_stpMjerilo(${m})`, mjTxt(m))).join('')
-    + (!_stp.okvirOdjel && !_STP_BRZA.includes(_stp.mjerilo) ? chip(true, '_stpUredi()', mjTxt(_stp.mjerilo)) : '');
+  const mjSve = [...new Set([..._STP_MJERILA, _stp.mjerilo])].sort((a, b) => a - b);
+  const mj = `<div class="stk-korak"><button type="button" class="stk-chip" aria-label="Krupnije mjerilo" onclick="_stpMjerilo(_stpMjeriloKorak(_stp.mjerilo,-1))">＋</button><select aria-label="Mjerilo" onchange="_stpMjerilo(this.value)">${mjSve.map(m => `<option value="${m}"${m === _stp.mjerilo ? ' selected' : ''}>${mjTxt(m)}</option>`).join('')}</select><button type="button" class="stk-chip" aria-label="Sitnije mjerilo" onclick="_stpMjerilo(_stpMjeriloKorak(_stp.mjerilo,1))">−</button></div>`
+    + chip(_stp.okvirOdjel, '_stpNaOdjel()', 'Cijeli odjel') + chip(_stp.okvirVlake, '_stpNaVlake()', 'Sve vlake');
   const sim = _stpSimboli();
   const uredi = !_stp.uredi ? '' : `<div id="stk-uredi">
+      <h5 class="stk-gr">Naslov</h5>
       <div class="stk-polja">
         <label>Odjel<input type="text" value="${_escHtml(_stp.odjel)}" oninput="_stpPolje('odjel',this.value)" placeholder="npr. 14"></label>
         <label>Gospodarska jedinica<input type="text" value="${_escHtml(_stp.gj)}" oninput="_stpPolje('gj',this.value)" placeholder="npr. Una"></label>
       </div>
-      <label class="stk-tekst">Opis u gornjem srednjem dijelu<textarea maxlength="300" rows="2" oninput="_stpPolje('opis',this.value)" placeholder="npr. Plan traktorskih vlaka · Radilište 2026">${_escHtml(_stp.opis || '')}</textarea></label>
-      <label class="stk-tekst">Opis legende<textarea maxlength="300" rows="2" oninput="_stpPolje('opisLegende',this.value)" placeholder="Napomena uz simbole i linije…">${_escHtml(_stp.opisLegende || '')}</textarea></label>
-      <div class="stk-polja">
-        <label>Drugo mjerilo 1 :<input type="number" inputmode="numeric" min="200" step="500" value="${_stp.mjerilo}" onchange="_stpMjerilo(this.value)"></label>
-      </div>
-      <details class="stk-leg-nazivi"><summary>Izgled linija u štampi</summary>
-        <p class="stk-hint">Početni izgled prati kartu. Izmjene vrijede za ovaj pregled i PDF. Privatna granica je uvijek crvena puna linija.</p>
-        ${_stpSlojevi().map((r,i)=>{const o=r.layers[0].options,priv=r.role==='gr_privat';return `<div class="stk-print-layer"><b>${_escHtml(r.name)}</b><div class="stk-polja">
-          <label>Vrsta<select aria-label="Vrsta ${_escHtml(r.name)}" onchange="_stpStil(${i},'role',this.value)">${['','vlaka','krak','kamput','gr_odjela','gr_odsjeka','potok','gr_privat'].map(k=>`<option value="${k}" ${r.role===k?'selected':''}>${k?sim[k].label:'Drugi sloj'}</option>`).join('')}</select></label>
-          <label>Boja<input type="color" aria-label="Boja ${_escHtml(r.name)}" value="${/^#[a-f\d]{6}$/i.test(o.color||'')?o.color:'#111111'}" ${priv?'disabled':''} onchange="_stpStil(${i},'color',this.value)"></label></div><div class="stk-polja">
-          <label>Debljina<input type="number" aria-label="Debljina ${_escHtml(r.name)}" min="0.5" max="12" step="0.5" value="${o.weight||2}" onchange="_stpStil(${i},'weight',this.value)"></label>
-          <label>Linija<select aria-label="Linija ${_escHtml(r.name)}" ${priv?'disabled':''} onchange="_stpStil(${i},'dashArray',this.value)"><option value="" ${!o.dashArray?'selected':''}>Puna</option><option value="8 4" ${o.dashArray&&!String(o.dashArray).startsWith('0.01')?'selected':''}>Crtice</option><option value="0.01 8" ${String(o.dashArray).startsWith('0.01')?'selected':''}>Tačke</option></select></label></div></div>`;}).join('')}
-        <button class="stk-chip" onclick="_stpStilReset()">Vrati izgled s karte</button>
-      </details>
-      <div class="stk-lbl" style="margin-bottom:6px;">Stavke legende</div>
+      <label class="stk-tekst">Opis ispod naslova<textarea maxlength="300" rows="2" oninput="_stpPolje('opis',this.value)" placeholder="npr. Plan traktorskih vlaka · Radilište 2026">${_escHtml(_stp.opis || '')}</textarea></label>
+      <h5 class="stk-gr">Legenda</h5>
       <div class="stk-leg">${Object.keys(sim).map(k =>
         `<label><input type="checkbox" ${_stp.leg.has(k) ? 'checked' : ''} onchange="_stpLegStavka('${k}',this.checked)">${sim[k].label}</label>`).join('')}${
         _stp.custom.map((t, i) => `<label style="border-style:dashed;">${_escHtml(t)} <button type="button" aria-label="Ukloni stavku" onclick="_stpUkloniStavku(${i})" class="stk-remove">✕</button></label>`).join('')}
@@ -31353,22 +31043,37 @@ function _stpKontroleRender() {
         <label>Vlastita stavka<input type="text" id="stk-nova-stavka" placeholder="npr. Stovarište" onkeydown="if(event.key==='Enter')_stpDodajStavku()"></label>
         <button class="stk-chip" onclick="_stpDodajStavku()">＋ Dodaj</button>
       </div>
+      <label class="stk-tekst">Opis legende<textarea maxlength="300" rows="2" oninput="_stpPolje('opisLegende',this.value)" placeholder="Napomena uz simbole i linije…">${_escHtml(_stp.opisLegende || '')}</textarea></label>
+      <h5 class="stk-gr">Izgled i mjerilo</h5>
+      <details class="stk-leg-nazivi"><summary>Izgled linija u štampi</summary>
+        <p class="stk-hint">Početni izgled prati kartu. Izmjene vrijede za ovaj pregled i PDF. Privatna granica je uvijek crvena puna linija.</p>
+        ${_stpSlojevi().map((r,i)=>{const o=r.layers[0].options,priv=r.role==='gr_privat';return `<div class="stk-print-layer"><b>${_escHtml(r.name)}</b><div class="stk-polja">
+          <label>Vrsta<select aria-label="Vrsta ${_escHtml(r.name)}" onchange="_stpStil(${i},'role',this.value)">${['','vlaka','krak','kamput','gr_odjela','gr_odsjeka','potok','gr_privat'].map(k=>`<option value="${k}" ${r.role===k?'selected':''}>${k?sim[k].label:'Drugi sloj'}</option>`).join('')}</select></label>
+          <label>Boja<input type="color" aria-label="Boja ${_escHtml(r.name)}" value="${/^#[a-f\d]{6}$/i.test(o.color||'')?o.color:'#111111'}" ${priv?'disabled':''} onchange="_stpStil(${i},'color',this.value)"></label></div><div class="stk-polja">
+          <label>Debljina<input type="number" aria-label="Debljina ${_escHtml(r.name)}" min="0.5" max="12" step="0.5" value="${o.weight||2}" onchange="_stpStil(${i},'weight',this.value)"></label>
+          <label>Linija<select aria-label="Linija ${_escHtml(r.name)}" ${priv?'disabled':''} onchange="_stpStil(${i},'dashArray',this.value)"><option value="" ${!o.dashArray?'selected':''}>Puna</option><option value="8 4" ${o.dashArray&&!String(o.dashArray).startsWith('0.01')?'selected':''}>Crtice</option><option value="0.01 8" ${String(o.dashArray).startsWith('0.01')?'selected':''}>Tačke</option></select></label></div></div>`;}).join('')}
+        <button class="stk-chip" onclick="_stpStilReset()">Vrati izgled s karte</button>
+      </details>
+      <div class="stk-polja">
+        <label>Drugo mjerilo 1 :<input type="number" inputmode="numeric" min="200" step="500" value="${_stp.mjerilo}" onchange="_stpMjerilo(this.value)"></label>
+      </div>
     </div>`;
   el.innerHTML = `
-    <div class="stk-head"><div><b>Pregled za štampu</b><small>${_STP_FORMATI[_stp.fmt].ime} · ${mjTxt(_stp.mjerilo)} · list pokriva ${_stpPokrivaTxt()}</small></div><button class="stk-chip" aria-expanded="${!_stp.sazeto}" onclick="_stpPregled()">${_stp.sazeto ? 'Postavke ▴' : 'Veći pregled ▾'}</button></div>
+    <div class="stk-head"><div><b>${_STP_FORMATI[_stp.fmt].ime.slice(0, 2)} · ${mjTxt(_stp.mjerilo)}</b><small id="stk-stanje"></small></div><button type="button" class="stk-chip" aria-expanded="${!_stp.sazeto}" onclick="_stpPregled()">${_stp.sazeto ? 'Postavke ▴' : 'Veći pregled ▾'}</button></div>
     ${_stp.sazeto ? '' : `
-    <div class="stk-red"><span class="stk-lbl">Papir</span>${fmt}</div>
-    <div class="stk-red"><span class="stk-lbl">Mjerilo</span>${mj}</div>
-    <div class="stk-red">
-      <label class="stk-chip prek"><input type="checkbox" ${_stp.naslov ? 'checked' : ''} onchange="_stpPrekidac('naslov',this.checked)">Naslov (odjel, G.J.)</label>
+    <div class="stk-red stk-papir" role="group" aria-label="Papir">${papir}</div>
+    <div class="stk-red stk-mjr" role="group" aria-label="Mjerilo">${mj}</div>
+    <div class="stk-red stk-sadr">
+      <label class="stk-chip prek"><input type="checkbox" ${_stp.naslov ? 'checked' : ''} onchange="_stpPrekidac('naslov',this.checked)">Naslov</label>
       <label class="stk-chip prek"><input type="checkbox" ${_stp.legenda ? 'checked' : ''} onchange="_stpPrekidac('legenda',this.checked)">Legenda</label>
-      <button class="stk-chip${_stp.uredi ? ' sel' : ''}" onclick="_stpUredi()">${_stp.uredi ? 'Gotovo ▴' : 'Uredi ▾'}</button>
+      <button type="button" class="stk-chip${_stp.uredi ? ' sel' : ''}" onclick="_stpUredi()">${_stp.uredi ? 'Gotovo ▴' : 'Uredi ▾'}</button>
     </div>
-    ${uredi}<p class="stk-hint">Pomjeri kartu prstom. Opis i legendu mijenjaj kroz Uredi.</p>`}
+    ${uredi}`}
     <div class="stk-akcije">
       <button class="stk-zatvori" onclick="stampaZatvori()">Zatvori</button>
       <button class="stk-stampaj" onclick="stampaStampaj()"><svg class="ic"><use href="#ic-stampaj"/></svg> Štampaj / PDF</button>
     </div>`;
+  _stpStanje();
 }
 
 // Leaflet GridLayer.isLoading() — čeka se da pločice lista stignu, inače bi
