@@ -37,7 +37,7 @@ async def main():
     heights=await page.locator('#mjtrg-dropdown button').evaluate_all('(bs)=>bs.map(b=>b.getBoundingClientRect().height)');assert min(heights)>=44,heights
     await page.screenshot(path=str(out/f'measurements-235-{theme}-{w}x{h}.png'))
     await page.locator('#mjtrg-close').focus();await page.keyboard.press('Shift+Tab')
-    assert await page.evaluate('document.activeElement===document.querySelector(".mt-foot button")')
+    assert await page.evaluate('document.activeElement===document.querySelector(".mt-saved button:last-child")')
     await page.keyboard.press('Tab');assert await page.locator('#mjtrg-close').evaluate('(e)=>document.activeElement===e')
     await page.keyboard.press('Escape');assert not await page.locator('#mjtrg-dropdown').is_visible()
     assert await page.locator('#menu-btn').evaluate('(e)=>document.activeElement===e')

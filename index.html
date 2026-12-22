@@ -5474,6 +5474,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
       <div class="tv-seg" role="tablist">
         <button id="tv-seg-trg" class="on" onclick="_tragoviSetTab('trg')">Tragovi <span id="tragovi-count"></span></button>
         <button id="tv-seg-msr" onclick="_tragoviSetTab('msr')">Mjerenja <span id="tragovi-msr-count"></span></button>
+        <button id="tv-seg-foto" onclick="_tragoviSetTab('foto')">Slike <span id="tragovi-foto-count"></span></button>
       </div>
 
       <div id="tv-pane-trg">
@@ -5486,7 +5487,13 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         <div id="tragovi-list"></div>
       </div>
       <div id="tv-pane-msr" style="display:none;">
+        <div id="tragovi-msr-sum" class="tv-filt"></div>
         <div id="tragovi-msr-list"></div>
+      </div>
+      <div id="tv-pane-foto" style="display:none;">
+        <label class="tv-trazi" id="tv-foto-trazi-wrap" style="display:none;"><svg class="ic"><use href="#ic-trazi"/></svg>
+          <input id="tv-foto-trazi" type="search" placeholder="Traži opis ili odjel…" autocomplete="off" oninput="_tvFotoTrazi=this.value;_tvFotoRender()"></label>
+        <div id="tragovi-foto-list"></div>
       </div>
 
     </div>
@@ -5935,7 +5942,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.2.5';
+const APP_VER = 'v6.2.6';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -6586,7 +6593,7 @@ function _loadLocalVlake() {
 <section class="help-sec"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Dnevni mod, navigacija i štampanje</button><div class="help-sec-body">
 <div class="help-row"><div class="help-txt"><b>Rad na terenu</b><span>Projektanti otvaraju Meni → Rad na terenu, iznad Dnevnog moda. ŠPD i administrator imaju i tab Teren. Tu su pozicija, aktivni projekat, tragovi, zapažanja i Explorer. Odaberi odredište; checkbox određuje hoće li karta pratiti tvoj smjer ili ostati u običnom prikazu.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Dnevni mod</b><span>Uključi u Meniju za tamna slova na svijetloj podlozi. Ponovni pritisak vraća tamni prikaz.</span></div></div>
-<div class="help-row"><div class="help-txt"><b>Vodi me</b><span>Izaberi cilj na karti kroz <b>Vodi me do odjela/lokacije</b> ili <b>Vodi me</b> na sačuvanoj tački/tragu. Checkbox <b>Explorer prikaz</b> uključuje perspektivu i praćenje smjera. Udaljenost do cilja je zračna.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Vodi me</b><span>U <b>Vodi me do odjela/lokacije</b> upiši broj odjela ili naziv tačke i dodirni red; <b>Putem</b> pravi rutu cestom (traži signal, bez njega zračna linija). Cilj možeš i dodirnuti na karti, a <b>Vodi me</b> imaju i sačuvane tačke i tragovi. Checkbox <b>Explorer prikaz</b> uključuje perspektivu i praćenje smjera. Udaljenost do cilja je zračna.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Print / štampanje</b><span>Prvo podesi sadržaj karte. Izaberi format i razmjeru, unesi svoj opis na vrhu i opis legende. Provjeri lager, linije i legendu u pregledu prije štampe ili PDF-a.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Ažuriranje i sigurnosna kopija</b><span>Koristi <b>Meni → Ažuriraj aplikaciju</b>. Administrator ima i <b>Preuzmi APK fajl</b> za instalaciju na drugom telefonu. Korisnik i verzija su na kraju Menija. Sigurnosnu kopiju napravi prije promjene telefona ili uklanjanja aplikacije.</span></div></div>
 
@@ -7009,12 +7016,11 @@ function _loadLocalVlake() {
   style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.4);z-index:98000;touch-action:none;"></div>
 <div id="mjtrg-dropdown" role="dialog" aria-modal="true" aria-labelledby="mjtrg-title" onkeydown="_mjtrgDialogKey(event)" style="display:none;">
   <header class="mt-head">
-    <div><span class="mt-eyebrow">TERENSKI ALATI</span><h2 id="mjtrg-title">Mjerenja i tragovi</h2></div>
+    <div><h2 id="mjtrg-title">Mjerenja i tragovi</h2></div>
     <button id="mjtrg-close" type="button" aria-label="Zatvori mjerenja i tragove" onclick="closeMjtrgDropdown()">×</button>
   </header>
   <div class="mt-body">
-    <div class="mt-context"><span>AKTIVNI PROJEKAT</span><strong id="mjtrg-project">Nema aktivnog projekta</strong><small id="mjtrg-rec-status" hidden></small></div>
-    <div class="mt-section-title"><h3>Alati na karti</h3><span>Odaberi alat</span></div>
+    <div class="mt-context"><strong id="mjtrg-project">Nema aktivnog projekta</strong><small id="mjtrg-rec-status" hidden></small></div>
     <div class="abp-tiles mt-tools">
 <button type="button" class="abp-tile mt-tool mt-dist" onclick="closeMjtrgDropdown();_msrSetMode('dist');switchTab('mjtrg');_mjtrgTab('msr')">
       <svg aria-hidden="true" width="26" height="26" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -7024,7 +7030,7 @@ function _loadLocalVlake() {
       <circle cx="3" cy="10" r="1.5" fill="#34d399"/>
       <circle cx="17" cy="10" r="1.5" fill="#34d399"/>
     </svg>
-      <span>Udaljenost</span><small>Izmjeri dužinu između tačaka.</small><em>m / km</em>
+      <span>Udaljenost</span><em>m</em>
     </button>
 <button type="button" class="abp-tile mt-tool mt-area" onclick="closeMjtrgDropdown();_msrSetMode('area');switchTab('mjtrg');_mjtrgTab('msr')">
       <svg aria-hidden="true" width="26" height="26" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -7033,7 +7039,7 @@ function _loadLocalVlake() {
       <circle cx="17" cy="14" r="1.8" fill="#a78bfa"/>
       <circle cx="3" cy="14" r="1.8" fill="#a78bfa"/>
     </svg>
-      <span>Površina</span><small>Ocrtaj poligon i izračunaj površinu.</small><em>m² / ha</em>
+      <span>Površina</span><em>ha</em>
     </button>
 <button type="button" class="abp-tile mt-tool mt-slope" onclick="closeMjtrgDropdown();_msrSetMode('nagib');switchTab('mjtrg');_mjtrgTab('msr')">
       <svg aria-hidden="true" width="26" height="26" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -7041,7 +7047,7 @@ function _loadLocalVlake() {
       <path d="M15 5 L15 15 L3 15" stroke="#fb923c" stroke-width="1.5" stroke-dasharray="2 2" stroke-linecap="round" stroke-linejoin="round" opacity="0.5"/>
       <path d="M15 11 A4 4 0 0 0 11.8 7.5" stroke="#fbbf24" stroke-width="1.5" stroke-linecap="round" fill="none"/>
     </svg>
-      <span>Nagib</span><small>Provjeri nagib između dvije tačke.</small><em>% / °</em>
+      <span>Nagib</span><em>%</em>
     </button>
 <button type="button" class="abp-tile mt-tool mt-track" onclick="closeMjtrgDropdown();switchTab('mjtrg');_mjtrgTab('trg')">
       <svg aria-hidden="true" width="26" height="26" viewBox="0 0 20 20" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -7049,17 +7055,17 @@ function _loadLocalVlake() {
       <circle cx="3" cy="16" r="1.8" fill="#38bdf8"/>
       <circle cx="16" cy="6.5" r="1.8" fill="#38bdf8"/>
     </svg>
-      <span>Tragovi</span><small>Pregledaj tragove i zapise sa terena.</small><em>GPS</em>
+      <span>Snimi ili uredi trag</span><small>GPS snimanje hoda</small>
     </button>
     </div>
-    <div class="mt-section-title mt-saved-title"><h3>Sačuvani zapisi</h3><span>Na ovom uređaju · svi projekti</span></div>
+    <div class="mt-section-title mt-saved-title"><h3>Sačuvano na telefonu</h3></div>
     <div class="mt-saved">
       <button type="button" onclick="_mjtrgSaved('msr')"><span><b>Mjerenja</b><small>Dužine, površine i nagibi</small></span><strong id="mjtrg-msr-count">0</strong><i aria-hidden="true">›</i></button>
-      <button type="button" onclick="_mjtrgSaved('trg')"><span><b>GPS tragovi</b><small>Prikaz, stil i izvoz zapisa</small></span><strong id="mjtrg-trg-count">0</strong><i aria-hidden="true">›</i></button>
+      <button type="button" onclick="_mjtrgSaved('trg')"><span><b>GPS tragovi</b><small>Karta, slanje i izvoz</small></span><strong id="mjtrg-trg-count">0</strong><i aria-hidden="true">›</i></button>
+      <button type="button" onclick="_mjtrgSaved('foto')"><span><b>Slike sa terena</b><small>Opis, odjel i pozicija</small></span><strong id="mjtrg-foto-count">0</strong><i aria-hidden="true">›</i></button>
     </div>
     <p class="mt-note">Udaljenost i površina rade bez interneta. Za nagib su potrebne visine terena.</p>
   </div>
-  <footer class="mt-foot"><button type="button" onclick="closeMjtrgDropdown()">Zatvori pregled</button></footer>
 </div>
 
 <!-- OFFLINE MODAL -->
@@ -7744,14 +7750,15 @@ function _loadLocalVlake() {
 <!-- VODI ME DO ODJELA/LOKACIJE — izbor moda -->
 <div id="guide-choice-modal" class="guide-modal" role="dialog" aria-modal="true" aria-labelledby="guide-title" style="display:none;" onclick="if(event.target===this)closeGuideChoice()">
   <div class="guide-sheet">
-    <header class="guide-header"><div><h2 id="guide-title">Vodi me do odjela/lokacije</h2></div><button type="button" onclick="closeGuideChoice()" aria-label="Zatvori navigaciju"><svg class="ic"><use href="#ic-zatvori"/></svg></button></header>
+    <header class="guide-header"><div><h2 id="guide-title">Vodi me</h2><span id="guide-location-status" class="guide-status"></span></div><button type="button" onclick="closeGuideChoice()" aria-label="Zatvori navigaciju"><svg class="ic"><use href="#ic-zatvori"/></svg></button></header>
     <div class="guide-body">
-      <span id="guide-location-status" class="guide-status"></span>
+      <label class="vm-trazi"><svg class="ic"><use href="#ic-trazi"/></svg><input id="guide-routes-search" type="search" autocomplete="off" aria-label="Traži odjel, tačku ili rutu" placeholder="Broj odjela, tačka ili ruta…" oninput="_guideRenderRoutes()"></label>
+      <div id="vm-ciljevi" aria-live="polite"></div>
       <div class="guide-choices">
-        <button type="button" class="guide-choice" onclick="_guideStart(true)"><span class="guide-choice-icon"><svg class="ic"><use href="#ic-pozicija"/></svg></span><span><b>Vodi me do cilja</b><small>Dodirni odjel ili lokaciju na karti</small></span><span aria-hidden="true">›</span></button>
-        <button type="button" class="guide-choice" onclick="_guideStart(false)"><span class="guide-choice-icon"><svg class="ic"><use href="#ic-zabiljezi"/></svg></span><span><b>Pripremi rutu</b><small>Označi početak i odredište</small></span><span aria-hidden="true">›</span></button>
+        <button type="button" class="guide-choice" onclick="_guideStart(true)"><span class="guide-choice-icon"><svg class="ic"><use href="#ic-pozicija"/></svg></span><span><b>Izaberi na karti</b><small>Dodirni mjesto</small></span><span aria-hidden="true">›</span></button>
+        <button type="button" class="guide-choice" onclick="_guideStart(false)"><span class="guide-choice-icon"><svg class="ic"><use href="#ic-zabiljezi"/></svg></span><span><b>Pripremi rutu</b><small>Početak i kraj</small></span><span aria-hidden="true">›</span></button>
       </div>
-      <section class="guide-saved"><div class="guide-saved-heading"><h3>Sačuvane rute</h3><span id="guide-routes-count"></span></div><input id="guide-routes-search" type="search" aria-label="Pretraži sačuvane rute" placeholder="Traži rutu po nazivu…" oninput="_guideRenderRoutes()"><div id="guide-routes-list"></div></section>
+      <section class="guide-saved"><div class="guide-saved-heading"><h3>Sačuvane rute</h3><span id="guide-routes-count"></span></div><div id="guide-routes-list"></div></section>
     </div>
   </div>
 </div>
@@ -8573,6 +8580,7 @@ function _loadLocalVlake() {
 <script src="static/js/department-report.js"></script>
 <script src="static/js/teren3d.js"></script>
 <script src="static/js/teren3d-adapter.js"></script>
+<script src="static/js/vodi-me.js"></script>
 <script src="static/js/doznaka-plan.js"></script>
 <script src="static/js/debug-provjere.js"></script>
 </body>

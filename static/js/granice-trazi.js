@@ -101,5 +101,17 @@
     onClose = () => setTimeout(() => { if (highlight === mine) clear(); }, 0);
     map.on('popupclose', onClose);
   }
-  root.GraniceTrazi = { search, render, open, clear, score, label };
+  // Poligon na dodirnutom mjestu; najmanji pobjeđuje (odsjek/odjel ispred cijele GJ).
+  function na(la, lo) {
+    let naj = null, najP = Infinity;
+    for (const c of candidates()) {
+      try {
+        const b = c.l.getBounds(); if (!b.contains([la, lo])) continue;
+        const p = (b.getNorth() - b.getSouth()) * (b.getEast() - b.getWest());
+        if (p < najP && turf.booleanPointInPolygon([lo, la], c.l.toGeoJSON())) { naj = c; najP = p; }
+      } catch (e) {}
+    }
+    return naj;
+  }
+  root.GraniceTrazi = { search, na, render, open, clear, score, label };
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -8344,16 +8344,38 @@ var _tragFotoCeka = false;   // sljedeća slika iz kamere pripada tragu koji se 
 function startLocPhoto() {
   // Dok se snima trag, svaka slika iz kamere pripada tragu (najviše 30), ne samo ona sa dugmeta u traci.
   _tragFotoCeka = typeof _tragOn !== 'undefined' && !!_tragOn && (((typeof _tragLiveMeta !== 'undefined' && _tragLiveMeta && _tragLiveMeta.fotos) || []).length < 30);
-  if (!lastP) { _tragFotoCeka = false; showToast('Nema GPS signala — pokreni GPS prvo'); return; }
+  if (!lastP) { _tragFotoCeka = false; if (typeof _fotoBezGps === 'function') _fotoBezGps(); else showToast('Nema GPS signala — pokreni GPS prvo'); return; }
   const inp = document.getElementById('loc-photo-cam');
   if (!inp || inp.disabled) return;
   const project=(_projekti||[]).find(p=>p.id===_aktivniProjektId);
-  _fotoSnapPos = { la: lastP.la, lo: lastP.lo, odjel:project?.odjel||'', gj:project?.gj||'' };
+  _fotoSnapPos = { la: lastP.la, lo: lastP.lo, ac: lastP.ac, odjel:project?.odjel||'', gj:project?.gj||'' };
   inp.value = '';
   if (_gpsStaroTxt()) showToast('⚠ Pozicija slike je stara ' + _gpsStaroTxt() + ' — GPS nema signal');
   inp.click();
 }
 
+// Bez GPS pozicije: ranije je „Uslikaj“ samo javio da nema signala i stao. Sad korisnik bira — sačeka GPS
+// ili sam odredi mjesto (sredina karte). Dodir na dugme dijaloga daje pravo da se kamera otvori.
+async function _fotoBezGps() {
+  const i = await _dlgActions('Telefon još nema GPS poziciju', [{ label: '📡 Sačekaj GPS pa slikaj' }, { label: '🗺 Slikaj — mjesto je sredina karte' }]);
+  if (i === 1) {
+    const c = map.getCenter(), project = (_projekti || []).find(p => p.id === _aktivniProjektId), inp = document.getElementById('loc-photo-cam');
+    if (!inp || inp.disabled) return;
+    _fotoSnapPos = { la: c.lat, lo: c.lng, rucno: true, odjel: project?.odjel || '', gj: project?.gj || '' };
+    inp.value = ''; inp.click();
+    return;
+  }
+  if (i !== 0) return;
+  if (!gpsOn) startGPS();
+  showToast('📡 Tražim GPS poziciju…');
+  const kraj = Date.now() + 60000;
+  const t = setInterval(async () => {
+    if (!lastP && gpsOn && Date.now() < kraj) return;
+    clearInterval(t);
+    if (!lastP) { showToast('GPS nije našao poziciju — izađi na otvoreno ili izaberi mjesto na karti'); return; }
+    if (await _dlgConfirm('GPS je našao poziciju' + (isFinite(lastP.ac) ? ' (±' + Math.round(lastP.ac) + ' m)' : '') + '.', { title: '📷 Uslikaj lokaciju', okLabel: 'Slikaj' })) startLocPhoto();
+  }, 500);
+}
 function _tragFotoBroj() {
   const n = (_tragLiveMeta && _tragLiveMeta.fotos && _tragLiveMeta.fotos.length) || 0;
   const el = document.getElementById('ab-trag-foto-n');
@@ -8366,7 +8388,7 @@ function _tragFoto() {
   const inp = document.getElementById('loc-photo-cam');
   if (!inp || inp.disabled) return;
   const project = (_projekti || []).find(p => p.id === _aktivniProjektId);
-  _fotoSnapPos = { la: lastP.la, lo: lastP.lo, odjel: project?.odjel || '', gj: project?.gj || '' };
+  _fotoSnapPos = { la: lastP.la, lo: lastP.lo, ac: lastP.ac, odjel: project?.odjel || '', gj: project?.gj || '' };
   inp.value = '';
   _tragFotoCeka = true;
   if (_gpsStaroTxt()) showToast('⚠ Pozicija slike je stara ' + _gpsStaroTxt() + ' — GPS nema signal');
@@ -8389,7 +8411,7 @@ async function onLocPhotoSelected(input) {
     const [thumb, full] = await _resizeImgVise(file, [[60, 0.78], [900, 0.80]]);
     const idx = _locFotos.length;
     const m = _buildFotoMarker(la, lo, thumb, full, idx, ts, true);
-    _locFotos.push({la, lo, ts, thumb, full, marker: m, shared: false, sharedWith: null, sbId: null, odjel:pos.odjel||'', gj:pos.gj||''});
+    _locFotos.push({la, lo, ts, thumb, full, marker: m, shared: false, sharedWith: null, sbId: null, odjel:pos.odjel||'', gj:pos.gj||'', ac: isFinite(pos.ac) ? Math.round(pos.ac) : null, rucno: !!pos.rucno});
     _saveFotos();
     // OS-V2: full u IndexedDB dok ne stigne na server — localStorage čuva samo thumb,
     // a Android ubija WebView pri povratku iz kamere; bez ovoga offline foto trajno
@@ -8490,8 +8512,8 @@ function _fotoOpisPitaj(ts, staro) {
     const r = _fotoOpisRastavi(staro || _fotoOpisNacrt(ts)), izabrani = new Set(r.izabrani);
     const bg = document.createElement('div'); bg.id = 'fop-bg'; bg.setAttribute('role', 'dialog'); bg.setAttribute('aria-modal', 'true');
     const fk = _locFotos.find(x => x.ts === ts);
-    bg.innerHTML = '<div class="fop-sh"><div class="fop-h"><b>📝 Opis fotografije</b><small>Izaberi i/ili napiši — može više izbora</small></div>' +
-      (fk && fk.thumb ? '<img class="fop-th" alt="" src="' + _escHtml(fk.thumb) + '">' : '') +
+    bg.innerHTML = '<div class="fop-sh"><div class="fop-h">' + (fk && fk.thumb ? '<img class="fop-th" alt="" src="' + _escHtml(fk.thumb) + '">' : '') +
+      '<div><b>Šta je na slici?</b><small>' + (fk && fk.rucno ? 'Mjesto određeno na karti' : fk && fk.ac ? 'Pozicija ±' + fk.ac + ' m' : 'Slika je sačuvana sa pozicijom') + '</small></div><button type="button" class="fop-x" aria-label="Zatvori opis slike">✕</button></div>' +
       '<div class="fop-brzi">' + _FOTO_OPIS_BRZI.map(t => '<button type="button" data-t="' + _escHtml(t) + '" aria-pressed="' + izabrani.has(t) + '">' + _escHtml(t) + '</button>').join('') + '</div>' +
       '<textarea id="fop-tekst" maxlength="' + _FOTO_OPIS_MAX + '" rows="3" placeholder="Ili napiši svoj opis (npr. vrsta, prečnik, šteta)…">' + _escHtml(r.tekst) + '</textarea>' +
       (fk ? '<div class="fop-odj"><label>Odjel<input id="fop-odjel" list="fop-odjeli" maxlength="40" inputmode="text" autocomplete="off" value="' + _escHtml(fk.odjel || '') + '"></label>' +
@@ -8499,8 +8521,8 @@ function _fotoOpisPitaj(ts, staro) {
         '<datalist id="fop-odjeli">' + _fotoOdjeliPoznati('odjel').map(d => '<option value="' + _escHtml(d) + '">').join('') + '</datalist>' +
         '<datalist id="fop-gjs">' + _fotoOdjeliPoznati('gj').map(d => '<option value="' + _escHtml(d) + '">').join('') + '</datalist></div>' : '') +
       '<div class="fop-lbl">Kolega će uz sliku vidjeti:</div><div class="fop-pre" id="fop-pre"></div>' +
-      '<button type="button" class="fop-pos">📤 Sačuvaj i pošalji kolegi</button>' +
-      '<div class="fop-akc"><button type="button" class="fop-odu">Odustani</button><button type="button" class="fop-sac pri">Sačuvaj</button></div></div>';
+      '<div class="fop-dno"><button type="button" class="fop-sac pri">Sačuvaj</button><div class="fop-akc"><button type="button" class="fop-pos">📤 Pošalji kolegi</button>' +
+      (fk && !staro ? '<button type="button" class="fop-jos">📷 Još jedna slika</button>' : '') + '<button type="button" class="fop-odu">' + (staro ? 'Odustani' : 'Bez opisa') + '</button></div></div></div>';
     document.body.appendChild(bg);
     const ta = bg.querySelector('#fop-tekst'), pre = bg.querySelector('#fop-pre');
     const osvj = () => {
@@ -8517,6 +8539,8 @@ function _fotoOpisPitaj(ts, staro) {
     });
     ta.addEventListener('input', osvj);
     bg.querySelector('.fop-odu').addEventListener('click', () => kraj(null));
+    bg.querySelector('.fop-x').addEventListener('click', () => kraj(null));
+    const jos = bg.querySelector('.fop-jos'); if (jos) jos.addEventListener('click', () => kraj({ opis: _fotoOpisSastavi([...izabrani], ta.value), jos: true }));
     bg.querySelector('.fop-sac').addEventListener('click', () => kraj({ opis: _fotoOpisSastavi([...izabrani], ta.value) }));
     bg.querySelector('.fop-pos').addEventListener('click', () => kraj({ opis: _fotoOpisSastavi([...izabrani], ta.value), posalji: true }));
     bg.addEventListener('click', e => { if (e.target === bg) kraj(null); });
@@ -8527,6 +8551,7 @@ function _fotoOpisPitaj(ts, staro) {
     _fotoOdjelPostavi(ts, r.odjel, r.gj);
     // Slanje ide poslije čuvanja opisa, pa kolega dobija sliku sa opisom (v5.2.0).
     if (r.posalji) { _fotoPosalji(ts).catch(() => {}); return; }
+    if (r.jos) { startLocPhoto(); return; }
     if (_fotoOpisNormalizuj(r.opis)) showToast('📝 Opis sačuvan');
   });
 }
@@ -9057,8 +9082,8 @@ function _saveFotos() {
   // Puna slika je u IndexedDB; server je rezerva za podijeljene fotografije.
   try {
     (typeof _lsUpisi === 'function' ? _lsUpisi : (k, v) => localStorage.setItem(k, v))(_FOTO_KEY, JSON.stringify(
-      _locFotos.map(({la,lo,ts,thumb,shared,sharedWith,sbId,odjel,gj,opis}) =>
-        ({la,lo,ts,thumb,shared:!!shared,sharedWith:sharedWith||null,sbId:sbId||null,odjel:odjel||'',gj:gj||'',...(opis?{opis}:{})}))
+      _locFotos.map(({la,lo,ts,thumb,shared,sharedWith,sbId,odjel,gj,opis,ac,rucno}) =>
+        ({la,lo,ts,thumb,shared:!!shared,sharedWith:sharedWith||null,sbId:sbId||null,odjel:odjel||'',gj:gj||'',...(opis?{opis}:{}),...(ac?{ac}:{}),...(rucno?{rucno}:{})}))
     ));
   } catch(e) { showToast('⚠ Premalo prostora za čuvanje fotosa'); }
 }
@@ -9066,10 +9091,10 @@ function _saveFotos() {
 function _restoreFotos() {
   try {
     const d = JSON.parse(localStorage.getItem(_FOTO_KEY) || '[]'),owner=sbUser?.id;
-    d.forEach(({la,lo,ts,thumb,shared,sharedWith,sbId,odjel,gj,opis}, i) => {
+    d.forEach(({la,lo,ts,thumb,shared,sharedWith,sbId,odjel,gj,opis,ac,rucno}, i) => {
       // Puna slika stiže iz IDB bez blokiranja pokretanja i bez mreže.
       const m = _buildFotoMarker(la, lo, thumb, thumb, i, ts, true, !!shared);
-      const foto={la,lo,ts,thumb,full:null,marker:m,shared:!!shared,sharedWith:sharedWith||null,sbId:sbId||null,odjel:odjel||'',gj:gj||'',opis:opis||''};
+      const foto={la,lo,ts,thumb,full:null,marker:m,shared:!!shared,sharedWith:sharedWith||null,sbId:sbId||null,odjel:odjel||'',gj:gj||'',opis:opis||'',ac:ac||null,rucno:!!rucno};
       _locFotos.push(foto);
       _kmlcGet('fotofull:'+ts).then(full=>{if(full&&sbUser?.id===owner&&_locFotos.includes(foto)&&!foto.full)foto.full=full;}).catch(()=>{});
     });
@@ -14574,6 +14599,7 @@ function toggleMjtrgDropdown(e) {
     : 'Nema aktivnog projekta';
   document.getElementById('mjtrg-msr-count').textContent = typeof _msrRegistry !== 'undefined' ? _msrRegistry.length : 0;
   document.getElementById('mjtrg-trg-count').textContent = typeof _tragRegistry !== 'undefined' ? _tragRegistry.length : 0;
+  const nFoto = document.getElementById('mjtrg-foto-count'); if (nFoto) nFoto.textContent = typeof _locFotos !== 'undefined' ? _locFotos.length : 0;
   const status = document.getElementById('mjtrg-rec-status');
   status.hidden = !(typeof _tragOn !== 'undefined' && _tragOn);
   status.textContent = typeof _tragPaused !== 'undefined' && _tragPaused ? 'Snimanje traga pauzirano' : 'Snimanje traga u toku';
@@ -19740,9 +19766,9 @@ function _tragoviUpdBtn() {
 // Koji tab (Tragovi/Mjerenja) je otvoren — pamti se po uređaju.
 var _TV_TAB_KEY = 'tvlake_tragovi_tab';
 var _tragoviTab = 'trg';
-try { if (localStorage.getItem(_TV_TAB_KEY) === 'msr') _tragoviTab = 'msr'; } catch(e) {}
+try { const t0 = localStorage.getItem(_TV_TAB_KEY); if (t0 === 'msr' || t0 === 'foto') _tragoviTab = t0; } catch(e) {}
 function _tragoviSetTab(t) {
-  _tragoviTab = t === 'msr' ? 'msr' : 'trg';
+  _tragoviTab = t === 'msr' || t === 'foto' ? t : 'trg';
   try { localStorage.setItem(_TV_TAB_KEY, _tragoviTab); } catch(e) {}
   _tragoviRender();
 }
@@ -19784,19 +19810,81 @@ function _tragoviMsrRowHtml(m) {
   const val = _tvMsrVrijednost(m);
   const meta = [fmtDateShort(m.date), val.sub, m.odjel ? 'Odj. ' + _escHtml(m.odjel) : ''].filter(Boolean).join(' · ');
   return `<div class="tv-card" style="--tv-c:${m.color || '#fbbf24'};">
-    <div class="tv-card-top" onclick="_msrRegZoom('${m.id}')">
-      <span class="tv-mod ${mod.cls}"><svg class="ic"><use href="#${mod.ico}"/></svg></span>
+    <div class="tv-card-top" onclick="_msrRegZoom('${m.id}')" title="Prikaži i uredi na karti">
+      <span class="tv-mod ${mod.cls}">${m.mode === 'area' ? _tvSkica(m.pts, '#fff', true) : `<svg class="ic"><use href="#${mod.ico}"/></svg>`}</span>
       <div class="tv-card-info">
         <div class="tv-card-name">${_escHtml(m.name)}</div>
         <div class="tv-card-meta">${mod.lbl} · ${meta}</div>
       </div>
       <div class="tv-card-val">${val.v}</div>
-    </div>
-    <div class="tv-card-btns">
-      <button onclick="_msrRegZoom('${m.id}')"><svg class="ic"><use href="#ic-crtaj"/></svg> Prikaži i uredi</button>
-      <button class="del" onclick="_msrAskDelete('${m.id}')" aria-label="Obriši"><svg class="ic"><use href="#ic-obrisi"/></svg></button>
+      <button class="tv-oko del" onclick="event.stopPropagation();_msrAskDelete('${m.id}')" aria-label="Obriši mjerenje"><svg class="ic"><use href="#ic-obrisi"/></svg></button>
     </div>
   </div>`;
+}
+// Mjerenja po vrsti: čip nosi broj i zbir (površine u ha, dužine u m), a dodir filtrira spisak.
+var _tvMsrFilt = '';
+function _tvMsrLista() {
+  const el = document.getElementById('tragovi-msr-sum'), po = { area: [], dist: [], nagib: [] };
+  _msrRegistry.forEach(m => (po[m.mode] || po.dist).push(m));
+  if (!po[_tvMsrFilt]?.length) _tvMsrFilt = '';
+  const vrste = Object.keys(po).filter(k => po[k].length);
+  if (el) {
+    const zbir = { area: () => fmtHa(po.area.reduce((s, m) => s + (m.pts.length > 2 ? _msrPoligonPovrsina(m.pts) : 0), 0) / 10000), dist: () => _msrFmt(po.dist.reduce((s, m) => s + _msrPts2Len(m.pts), 0)), nagib: () => '' };
+    const cip = (k, l, z) => `<button type="button" aria-pressed="${_tvMsrFilt === k}" onclick="_tvMsrFilt='${k}';_tragoviRender()"><b>${l}</b>${z ? `<small>${z}</small>` : ''}</button>`;
+    el.innerHTML = vrste.length > 1 ? cip('', 'Sve', String(_msrRegistry.length)) + vrste.map(k => cip(k, { area: 'Površine', dist: 'Dužine', nagib: 'Nagibi' }[k], zbir[k]() || String(po[k].length))).join('') : '';
+  }
+  return _tvMsrFilt ? po[_tvMsrFilt] : _msrRegistry;
+}
+// Sitan obris traga/poligona u kartici — po obliku se prepozna o kojem se obilasku radi. Memo po broju tačaka.
+var _tvSkMemo = {};
+function _tvSkica(pts, boja, zatvori, kljuc) {
+  const n = (pts || []).length;
+  if (n < 2) return '';
+  const k = kljuc && kljuc + ':' + n + ':' + boja;
+  if (k && _tvSkMemo[k]) return _tvSkMemo[k];
+  const kor = Math.max(1, Math.ceil(n / 48)), p = [];
+  for (let i = 0; i < n; i += kor) p.push(pts[i]);
+  if ((n - 1) % kor) p.push(pts[n - 1]);
+  const la = p.map(q => Array.isArray(q) ? q[0] : q.lat), lo = p.map(q => Array.isArray(q) ? q[1] : q.lng);
+  const a = Math.min(...la), b = Math.max(...la), c = Math.min(...lo), d = Math.max(...lo), kx = Math.cos((a + b) / 2 * Math.PI / 180);
+  const m = 30 / Math.max((d - c) * kx, b - a, 1e-7);
+  const x = v => (20 + (v - (c + d) / 2) * kx * m).toFixed(1), y = v => (20 - (v - (a + b) / 2) * m).toFixed(1);
+  const h = `<svg class="tv-sk" viewBox="0 0 40 40" aria-hidden="true"><path d="M${la.map((v, i) => x(lo[i]) + ' ' + y(v)).join('L')}${zatvori ? 'Z' : ''}" fill="${zatvori ? boja : 'none'}" fill-opacity=".3" stroke="${boja}" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>${zatvori ? '' : `<circle cx="${x(lo[0])}" cy="${y(la[0])}" r="3" fill="#22c55e"/>`}</svg>`;
+  if (k) _tvSkMemo[k] = h;
+  return h;
+}
+// Slike sa terena: spisak vlastitih fotografija po datumu (ranije su se vidjele samo kao oznake na karti).
+var _tvFotoTrazi = '';
+function _tvFotoRender() {
+  const svi = typeof _locFotos !== 'undefined' ? _locFotos : [], isF = _tragoviTab === 'foto';
+  const cnt = document.getElementById('tragovi-foto-count'); if (cnt) cnt.textContent = svi.length || '';
+  const seg = document.getElementById('tv-seg-foto'); if (seg) seg.classList.toggle('on', isF);
+  const pane = document.getElementById('tv-pane-foto'); if (pane) pane.style.display = isF ? '' : 'none';
+  const el = document.getElementById('tragovi-foto-list'); if (!el || !isF) return;
+  if (!svi.length) {
+    el.innerHTML = '<div class="tv-empty"><svg class="ic"><use href="#ic-kamera"/></svg><div>Još nema slika sa terena.</div><button class="tv-chip" onclick="switchTab(\'karta\');setTimeout(()=>startLocPhoto(),50);">Uslikaj lokaciju</button></div>';
+    return;
+  }
+  const wrap = document.getElementById('tv-foto-trazi-wrap'); if (wrap) wrap.style.display = svi.length > 5 || _tvFotoTrazi ? '' : 'none';
+  const q = _tvFotoTrazi.trim().toLowerCase();
+  const l = svi.filter(f => !q || [f.opis, f.odjel, f.gj].some(x => String(x || '').toLowerCase().includes(q))).sort((a, b) => b.ts - a.ts);
+  if (!l.length) { el.innerHTML = '<div class="tv-empty"><div>Nijedna slika ne odgovara pretrazi.</div></div>'; return; }
+  const now = new Date(), p2 = n => String(n).padStart(2, '0'); let zad = '';
+  el.innerHTML = l.slice(0, 200).map(f => {
+    const per = _tvPeriod(f.ts, now), d = new Date(f.ts), glava = per !== zad ? `<div class="tv-grp"><span>${per}</span></div>` : ''; zad = per;
+    const meta = [f.odjel ? 'Odj. ' + _escHtml(f.odjel) : '', f.gj ? _escHtml(f.gj) : '', (per === 'Danas' || per === 'Jučer' ? '' : p2(d.getDate()) + '.' + p2(d.getMonth() + 1) + '. ') + p2(d.getHours()) + ':' + p2(d.getMinutes())].filter(Boolean).join(' · ');
+    return glava + `<div class="tv-card tv-foto"><button type="button" class="tv-card-top" onclick="openFotoFullscreen(${Number(f.ts)})">
+      ${f.thumb ? `<img alt="" src="${_escHtml(f.thumb)}">` : '<span class="tv-mod foto"><svg class="ic"><use href="#ic-kamera"/></svg></span>'}
+      <span class="tv-card-info"><span class="tv-foto-op${f.opis ? '' : ' bez-imena'}">${f.opis ? _escHtml(f.opis) : 'Bez opisa'}</span><span class="tv-card-meta">${meta}</span></span></button>
+      <button type="button" class="tv-oko" onclick="_tvFotoMeni(${Number(f.ts)})" aria-label="Radnje za sliku">⋯</button></div>`;
+  }).join('') + (l.length > 200 ? '<div class="tv-empty"><div>Prikazano zadnjih 200 slika — starije nađi pretragom.</div></div>' : '');
+}
+async function _tvFotoMeni(ts) {
+  const f = _locFotos.find(x => x.ts === ts); if (!f) return;
+  const r = [['🗺 Prikaži na karti', () => { switchTab('karta'); if (typeof _tvPhotoSet === 'function') _tvPhotoSet(f, false, true); map.setView([f.la, f.lo], Math.max(map.getZoom(), 17)); setTimeout(() => { try { f.marker.openPopup(); } catch (e) {} }, 350); }],
+    ['📤 Pošalji kolegi', () => _fotoPosalji(ts)], ['📝 Opis i odjel', () => _fotoOpisUredi(ts)], ['🗑 Obriši', () => fotoObrisiPitaj(ts, false)]];
+  const i = await _dlgActions(f.opis || 'Slika sa terena', r.map((a, n) => ({ label: a[0], danger: n === 3 })));
+  if (r[i]) { await r[i][1](); if (_activeTab === 'tragovi') _tvFotoRender(); }
 }
 
 function _tragoviRender() {
@@ -19823,11 +19911,13 @@ function _tragoviRender() {
   }
   const isMsr = _tragoviTab === 'msr';
   const segT = document.getElementById('tv-seg-trg'), segM = document.getElementById('tv-seg-msr');
-  if (segT) segT.classList.toggle('on', !isMsr);
+  const isFoto = _tragoviTab === 'foto';
+  if (segT) segT.classList.toggle('on', !isMsr && !isFoto);
   if (segM) segM.classList.toggle('on', isMsr);
   const paneT = document.getElementById('tv-pane-trg'), paneM = document.getElementById('tv-pane-msr');
-  if (paneT) paneT.style.display = isMsr ? 'none' : '';
+  if (paneT) paneT.style.display = isMsr || isFoto ? 'none' : '';
   if (paneM) paneM.style.display = isMsr ? '' : 'none';
+  if (typeof _tvFotoRender === 'function') _tvFotoRender();
   const grpBtn = document.getElementById('tv-grp-btn');
   if (grpBtn) grpBtn.textContent = _TV_GRP_LBL[_tragoviGrpBy] || 'Po datumu';
 
@@ -19836,7 +19926,7 @@ function _tragoviRender() {
   const msrEl = document.getElementById('tragovi-msr-list');
   if (msrEl) {
     msrEl.innerHTML = mn
-      ? _msrRegistry.map(_tragoviMsrRowHtml).join('')
+      ? _tvMsrLista().map(_tragoviMsrRowHtml).join('')
       : `<div class="tv-empty"><svg class="ic"><use href="#ic-uglomjer"/></svg>
            <div>Nema sačuvanih mjerenja.</div>
            <button class="tv-chip" onclick="switchTab('karta');setTimeout(()=>_izmjeriPick('dist'),50);">Počni mjerenje</button></div>`;
@@ -19939,10 +20029,10 @@ function _tragoviRowHtml(t) {
   const bezImena = !String(t.name || '').trim();
   // Datum se izostavlja samo kad ga zaglavlje grupe već jednoznačno kaže (Danas/Jučer).
   const per = _tragoviGrpBy === 'date' ? _tvPeriod(_tvTragMs(t)) : '';
-  const meta = [per === 'Danas' || per === 'Jučer' ? '' : dt, _tragVrijeme(t), t.pts.length + ' tač.', t.odjel ? 'Odj. ' + _escHtml(t.odjel) : '', t.gj && _tragoviGrpBy !== 'gj' ? 'GJ ' + _escHtml(t.gj) : ''].filter(Boolean).join(' · ');
+  const meta = [per === 'Danas' || per === 'Jučer' ? '' : dt, _tragVrijeme(t), (t.fotos || []).length ? t.fotos.length + (t.fotos.length === 1 ? ' slika' : t.fotos.length < 5 ? ' slike' : ' slika') : '', t.odjel ? 'Odj. ' + _escHtml(t.odjel) : '', t.gj && _tragoviGrpBy !== 'gj' ? 'GJ ' + _escHtml(t.gj) : ''].filter(Boolean).join(' · ');
   return `<div class="tv-card tv-trg${vis ? '' : ' skriven'}${otvoren ? ' otvoren' : ''}" style="--tv-c:${_tvBoja(t.color)};">
     <div class="tv-card-top" onclick="_tvOdaberi('${t.id}')" title="${otvoren ? 'Prikaži na karti' : 'Otvori radnje'}">
-      <span class="tv-bar"></span>
+      <span class="tv-skw">${_tvSkica(t.pts, _tvBoja(t.color), false, t.id)}</span>
       <div class="tv-card-info">
         <div class="tv-card-name${bezImena ? ' bez-imena' : ''}">${_escHtml(_tragIme(t))}</div>
         <div class="tv-card-meta">${meta}</div>
@@ -19952,10 +20042,11 @@ function _tragoviRowHtml(t) {
     </div>
     ${otvoren ? `<div class="tv-card-btns">
       <button onclick="_tragRegZoom('${t.id}')"><svg class="ic"><use href="#ic-karta"/></svg> Karta</button>
-      <button onclick="_tragKmlMeni('${t.id}')" title="Izvezi kao KML / podijeli"><svg class="ic"><use href="#ic-posalji"/></svg> KML</button>
-      <button onclick="_tragoviToggleEdit('${t.id}')" aria-label="Uredi" title="Uredi"><svg class="ic"><use href="#ic-crtaj"/></svg></button>
-      <button onclick="_tragoviUgladi('${t.id}')" aria-label="Ugladi" title="Ugladi trag"><svg class="ic"><use href="#ic-alat"/></svg></button>
-      <button class="del" onclick="_tragoviObrisi('${t.id}')" aria-label="Obriši" title="Obriši"><svg class="ic"><use href="#ic-obrisi"/></svg></button>
+      <button onclick="_tragKmlMeni('${t.id}')" title="Pošalji kolegi, podijeli ili sačuvaj KML"><svg class="ic"><use href="#ic-posalji"/></svg> Pošalji</button>
+      <button onclick="_tragRegVodi('${t.id}')" title="Vodi me do najbliže tačke traga"><svg class="ic"><use href="#ic-kompas"/></svg> Vodi me</button>
+      <button onclick="_tragoviToggleEdit('${t.id}')"><svg class="ic"><use href="#ic-crtaj"/></svg> Uredi</button>
+      <button onclick="_tragoviUgladi('${t.id}')" title="Ispravi petlje i odskoke GPS-a"><svg class="ic"><use href="#ic-alat"/></svg> Ugladi</button>
+      <button class="del" onclick="_tragoviObrisi('${t.id}')"><svg class="ic"><use href="#ic-obrisi"/></svg> Obriši</button>
     </div>
     <div id="tred-${t.id}" style="display:none;" class="tred-row"></div>` : ''}
   </div>`;
@@ -31594,6 +31685,7 @@ function showGuideChoice() {
   if (search) search.value = '';
   const status = document.getElementById('guide-location-status');
   if (status) status.textContent = lastP ? 'GPS spreman' : 'GPS se uključuje pri vođenju';
+  if (typeof VodiMe !== 'undefined' && lastP == null && typeof gpsOn !== 'undefined' && gpsOn) setTimeout(() => { if (lastP && document.getElementById('guide-choice-modal').style.display !== 'none') { status.textContent = 'GPS spreman'; VodiMe.crtaj(); } }, 4000);
   _guideRenderRoutes();
 }
 function closeGuideChoice() {
@@ -31657,7 +31749,7 @@ function _guideOnMapClick(latlng) {
   if (!_guideOn) return;
   if (_guideExplorerPick) {
     _guideCancel(true);
-    window.Explorer?.start({la:latlng.lat,lo:latlng.lng,name:'Lokacija na karti'});
+    window.Explorer?.start({la:latlng.lat,lo:latlng.lng,name:(typeof VodiMe!=='undefined'&&VodiMe.nazivNa(latlng.lat,latlng.lng))||'Lokacija na karti'});
     return;
   }
   _guideAddPoint(latlng, _guidePts.length === 0);
@@ -31792,7 +31884,7 @@ function _guideProfilRoute(id) {
   _renderElevProfile(r.name, hasElev ? r.profPts : r.pts, hasElev ? r.alts : r.pts.map(() => 0), hasElev ? 'model terena' : 'nedostupno', eta.html);
 }
 
-async function _guideFinish() {
+async function _guideFinish(naziv) {
   if (_guidePts.length < 2) { showToast('⚠ Potrebne su bar 2 tačke (start i odredište)'); return; }
   const token = _guideSession;
   const tapped = _guidePts.slice();
@@ -31824,7 +31916,7 @@ async function _guideFinish() {
   if (savedPts.length > 1500) savedPts = _guideSimplify(route.pts, 15);
   const routeObj = {
     id: 'r' + Date.now().toString(36),
-    name: 'Ruta ' + new Date().toLocaleDateString('bs-BA', { day: 'numeric', month: 'numeric' }) + ' ' + new Date().toLocaleTimeString('bs-BA', { hour: '2-digit', minute: '2-digit' }),
+    name: naziv ? String(naziv).slice(0, 80) : 'Ruta ' + new Date().toLocaleDateString('bs-BA', { day: 'numeric', month: 'numeric' }) + ' ' + new Date().toLocaleTimeString('bs-BA', { hour: '2-digit', minute: '2-digit' }),
     ts: Date.now(), pts: savedPts,
     profPts: hasElev ? profPts : null, alts: hasElev ? alts : null,
     distM: route.distM, durS: route.durS, osrm: route.osrm
@@ -31938,18 +32030,25 @@ function _guideViewRoute(id) {
 function _guideRenderRoutes() {
   const el = document.getElementById('guide-routes-list');
   if (!el) return;
+  if (typeof VodiMe !== 'undefined') VodiMe.crtaj();
   const arr = _guideRoutesLoad();
   const query = (document.getElementById('guide-routes-search')?.value || '').trim().toLocaleLowerCase('bs');
   const filtered = arr.filter(r => String(r.name || 'Ruta').toLocaleLowerCase('bs').includes(query));
   const count = document.getElementById('guide-routes-count');
   if (count) count.textContent = filtered.length + ' / ' + arr.length;
-  if (!filtered.length) { el.innerHTML = '<div class="guide-empty">' + (arr.length ? 'Nema ruta za ovu pretragu.' : 'Još nema sačuvanih ruta. Izaberi polazak i napravi prvu rutu.') + '</div>'; return; }
+  if (!filtered.length) { el.innerHTML = '<div class="guide-empty">' + (arr.length ? 'Nema ruta za ovu pretragu.' : 'Još nema sačuvanih ruta.') + '</div>'; return; }
   el.innerHTML = filtered.map(r => {
     const dur = _guideTrajanjeTxt(r.durS);
     const meta = `${fmtL(r.distM || 0)}${dur ? ' · 🚙 ' + dur : ''}${r.osrm ? '' : ' · zračna'}`;
     return `<article class="guide-route${r.id === _guideActiveRouteId ? ' is-active' : ''}"><button type="button" class="guide-route-main" data-id="${_escHtml(String(r.id))}" onclick="_guideViewRoute(this.dataset.id)"><b>${_escHtml(r.name || 'Ruta')}</b><small>${meta}</small><span>${r.id === _guideActiveRouteId ? '● Na karti' : 'Prikaži rutu →'}</span></button>
-      <div class="guide-route-actions"><button type="button" data-id="${_escHtml(String(r.id))}" onclick="_guideShareRoute(this.dataset.id)"><svg class="ic"><use href="#ic-posalji"/></svg>Podijeli</button><button type="button" data-id="${_escHtml(String(r.id))}" onclick="_guideExploreRoute(this.dataset.id)">Vodi me</button><button type="button" data-id="${_escHtml(String(r.id))}" onclick="_guideRenameRoute(this.dataset.id)" aria-label="Preimenuj rutu"><svg class="ic"><use href="#ic-crtaj"/></svg>Naziv</button><button type="button" class="guide-delete" data-id="${_escHtml(String(r.id))}" onclick="_guideAskDeleteRoute(this.dataset.id)"><svg class="ic"><use href="#ic-obrisi"/></svg>Obriši</button></div></article>`;
+      <div class="guide-route-actions"><button type="button" data-id="${_escHtml(String(r.id))}" onclick="_guideShareRoute(this.dataset.id)"><svg class="ic"><use href="#ic-posalji"/></svg>Podijeli</button><button type="button" class="pri" data-id="${_escHtml(String(r.id))}" onclick="_guideExploreRoute(this.dataset.id)">Vodi me</button><button type="button" class="guide-jos" data-id="${_escHtml(String(r.id))}" onclick="_guideMeni(this.dataset.id)" aria-label="Još radnji za rutu">⋯</button></div></article>`;
   }).join('');
+}
+
+async function _guideMeni(id) {
+  const r = _guideRoutesLoad().find(x => x.id === id); if (!r) return;
+  const i = await _dlgActions(r.name || 'Ruta', [{ label: '↕ Profil terena' }, { label: '✎ Promijeni naziv' }, { label: '🗑 Obriši rutu', danger: true }]);
+  if (i === 0) { closeGuideChoice(); _guideProfilRoute(id); } else if (i === 1) _guideRenameRoute(id); else if (i === 2) _guideAskDeleteRoute(id);
 }
 
 // Popup na klik na iscrtanu liniju rute (na karti) — isti obrazac kao trag/vlaka popup.

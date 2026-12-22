@@ -3593,3 +3593,114 @@ html[data-field-theme=day] #primljeni-panel .prm-red:not(.prm-odl):not(.azur) .p
 #primljeni-panel .prm-kol-a .opa{border-color:transparent}
 #primljeni-panel .prm-spisak,html[data-field-theme=day] #primljeni-panel .prm-spisak{margin:4px 0;border-color:transparent;font-weight:600}
 #primljeni-panel .prm-prazno{text-align:center;padding:28px 12px}
+
+/* v6.2.6 — Vodi me: pretraga cilja, pa brzi izbori, pa sačuvane rute. */
+.guide-header{padding:10px 10px 10px 16px;border-bottom:0}.guide-header h2{font-size:18px}
+.guide-header .guide-status{margin:0}
+.guide-body{padding:2px 16px 16px}
+.vm-trazi{display:flex;align-items:center;gap:8px;padding:0 12px;border:1px solid var(--field-border);border-radius:14px;background:var(--field-bg);color:var(--field-muted)}
+.vm-trazi .ic{width:20px;height:20px;flex:0 0 auto}
+html #guide-choice-modal #guide-routes-search{flex:1;min-width:0;min-height:50px;margin:0;padding:0;border:0;background:transparent;color:var(--field-ink);font:16px system-ui}
+html[data-field-theme] #guide-choice-modal #guide-routes-search{background:transparent!important}
+.vm-trazi:focus-within{border-color:#60a5fa}
+html #guide-choice-modal #guide-routes-search:focus-visible{outline:0}
+#vm-ciljevi{margin-top:8px}
+.vm-cilj{display:flex;gap:6px;align-items:stretch;border-bottom:1px solid var(--field-border)}
+.vm-cilj button{font-family:inherit;cursor:pointer;color:var(--field-ink)}
+.vm-idi{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:60px;padding:6px 0;border:0;background:transparent;text-align:left}
+.vm-ik{flex:0 0 38px;height:38px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:#14532d;color:#bbf7d0}
+.vm-cilj[data-vrsta=tacka] .vm-ik{background:#1e3a8a;color:#dbeafe}.vm-cilj[data-vrsta=vozilo] .vm-ik{background:#78350f;color:#fef3c7}
+.vm-ik .ic{width:20px;height:20px;margin:0}
+.vm-t{flex:1;min-width:0}.vm-t b{display:block;font-size:15px;line-height:1.35;overflow-wrap:anywhere}.vm-t b i{font:700 11px system-ui;color:#4ade80}
+.vm-t small{display:block;font-size:12.5px;line-height:1.4;color:var(--field-muted)}
+.vm-go{flex:0 0 42px;height:42px;display:flex;align-items:center;justify-content:center;border-radius:13px;background:#15803d;color:#fff}.vm-go .ic{width:22px;height:22px;margin:0}
+.vm-put{flex:0 0 auto;align-self:center;min-height:44px;padding:0 8px;border:0;border-radius:11px;background:transparent;font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px}
+.vm-nap{margin:10px 2px;font-size:13px;line-height:1.5;color:var(--field-muted)}
+html[data-field-theme=day] .vm-ik{background:#dcfce7;color:#14532d}html[data-field-theme=day] .vm-t b i{color:#166534}
+html[data-field-theme=day] .vm-cilj[data-vrsta=tacka] .vm-ik{background:#dbeafe;color:#1e3a8a}html[data-field-theme=day] .vm-cilj[data-vrsta=vozilo] .vm-ik{background:#fef3c7;color:#78350f}
+.guide-choices{grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.guide-choice{min-height:56px;padding:8px 10px;gap:8px}.guide-choice>span:last-child{display:none}
+.guide-choice .guide-choice-icon{width:34px;height:34px}.guide-choice b{font-size:14px;line-height:1.25}.guide-choice small{margin-top:1px;line-height:1.3}
+.guide-saved{border-top:0;margin-top:14px;padding-top:0}
+.guide-route{padding:10px 12px;border-radius:14px}
+.guide-route-main>span{display:none}
+.guide-route-actions button.pri{background:#6d28d9;border-color:#6d28d9;color:#fff}
+.guide-route-actions button.guide-jos{flex:0 0 46px;font-size:20px;padding:0}
+html[data-field-theme=day] .guide-route-actions button.pri{background:#6d28d9!important;color:#fff!important}
+/* Mjerenja i tragovi — list alata */
+.mt-head{padding:12px 12px 8px 18px;border-bottom:0}
+.mt-body{padding:0 16px 16px}
+.mt-context{padding:0 2px 10px;border:0;background:transparent}
+html #mjtrg-dropdown .mt-tools{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+html #mjtrg-dropdown .mt-tool{min-height:104px;padding:12px 4px 10px;align-items:center;justify-content:center;text-align:center;gap:4px}
+html #mjtrg-dropdown .mt-tool>em{position:static;margin:0}
+html #mjtrg-dropdown .mt-tool.mt-track{grid-column:1/-1;min-height:62px;flex-direction:row;justify-content:flex-start;gap:12px;padding:8px 14px;text-align:left}
+html #mjtrg-dropdown .mt-tool.mt-track>span{flex:1;margin:0}
+.mt-saved{gap:0;border:1px solid var(--field-border);border-radius:14px;overflow:hidden}
+html #mjtrg-dropdown .mt-saved button{min-height:56px;border:0;border-radius:0}
+html #mjtrg-dropdown .mt-saved button+button{border-top:1px solid var(--field-border)}
+.mt-note{margin:12px 2px 0}
+/* Panel Tragovi / Mjerenja / Slike */
+.tv-actions{gap:6px;margin-bottom:12px}
+.tv-skw{flex:0 0 44px;height:44px;display:flex;align-items:center;justify-content:center;border-radius:12px;background:var(--field-bg,#0b1424)}
+.tv-sk{width:40px;height:40px;display:block}
+.tv-mod .tv-sk{width:32px;height:32px}
+.tv-card{border-radius:14px}
+#tragovi-panel .tv-card-top{padding:9px 12px 9px 10px}
+#tragovi-panel .tv-card-btns{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#tragovi-panel .tv-card-btns button{min-height:44px;padding:0 4px;gap:5px;font-size:13px;white-space:nowrap}
+#tragovi-panel .tv-oko{min-width:44px;min-height:44px;display:flex;align-items:center;justify-content:center}
+#tragovi-panel .tv-oko.del{color:#f87171}
+.tv-filt{display:flex;gap:6px;overflow-x:auto;margin:0 0 10px}.tv-filt:empty{display:none}
+.tv-filt button{flex:1 0 auto;min-height:46px;padding:4px 12px;border:1px solid var(--field-border,#334155);border-radius:12px;background:transparent;color:var(--field-ink,#e2e8f0);font:600 13px system-ui;cursor:pointer}
+.tv-filt button small{display:block;font-size:12px;font-weight:500;color:var(--field-muted,#94a3b8)}
+.tv-filt button[aria-pressed=true]{border-color:#60a5fa;background:#1e3a5f;color:#fff}.tv-filt button[aria-pressed=true] small{color:#dbeafe}
+.tv-foto{display:flex;align-items:center}
+#tragovi-panel button.tv-card-top{flex:1;min-width:0;border:0;background:transparent;color:inherit;text-align:left;font:inherit}
+.tv-foto img{flex:0 0 56px;width:56px;height:56px;border-radius:12px;object-fit:cover}
+.tv-foto .tv-card-info{display:block}
+.tv-foto-op{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font-size:14.5px;font-weight:600;line-height:1.35;color:var(--field-ink,#f8fafc)}
+.tv-foto-op.bez-imena{color:var(--field-muted,#94a3b8);font-style:italic}
+.tv-foto .tv-card-meta{display:block}
+.tv-foto .tv-oko{margin:0 4px 0 0;font-size:22px}
+.tv-mod.foto{background:#0369a1}
+#tv-foto-trazi-wrap{margin-bottom:8px;border-radius:12px}
+html[data-field-theme=day] #tragovi-panel .tv-oko.del{color:#b91c1c}
+html[data-field-theme=day] .tv-filt button[aria-pressed=true]{background:#dbeafe;color:#1e3a8a;border-color:#1e40af}html[data-field-theme=day] .tv-filt button[aria-pressed=true] small{color:#1e3a8a}
+/* Opis slike: slika uz naslov, glavna radnja uvijek na dnu */
+#fop-bg .fop-sh{padding:0 14px;display:flex;flex-direction:column}
+#fop-bg .fop-h{display:flex;align-items:center;gap:12px;padding:12px 0 10px}
+#fop-bg .fop-h>div{flex:1;min-width:0}#fop-bg .fop-h b{font-size:18px;line-height:1.3}#fop-bg .fop-h small{margin:2px 0 0}
+#fop-bg .fop-th{flex:0 0 56px;width:56px;height:56px;max-height:none;margin:0;border-radius:12px}
+#fop-bg .fop-x{flex:0 0 46px;height:46px;border:0;border-radius:12px;background:rgba(248,113,113,.12);color:#f87171;font:700 18px system-ui;cursor:pointer}
+#fop-bg .fop-brzi{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#fop-bg .fop-brzi button{padding:4px 8px;font-size:14px;line-height:1.25}
+#fop-bg .fop-dno{position:sticky;bottom:0;margin:8px -14px 0;padding:10px 14px calc(12px + env(safe-area-inset-bottom,0px));background:var(--field-card,#0f172a);border-top:1px solid var(--field-border,#334155)}
+#fop-bg .fop-dno .pri{display:block;width:100%;min-height:52px;border:0;border-radius:14px;background:#15803d;color:#fff;font:700 16px system-ui;cursor:pointer}
+#fop-bg .fop-akc{display:flex;gap:6px;margin-top:8px}
+#fop-bg .fop-akc button{flex:1 1 0;min-height:46px;margin:0;padding:2px 4px;border:1px solid var(--field-border,#334155);border-radius:12px;background:transparent;color:inherit;font:600 13px/1.2 system-ui}
+#fop-bg .fop-akc .fop-pos{border-color:#2dd4bf;background:transparent;color:inherit}
+html[data-field-theme=day] #fop-bg .fop-x{color:#b91c1c;background:#fef2f2}
+html[data-field-theme=day] #fop-bg .fop-akc .fop-pos{background:transparent;border-color:#0f766e}
+#fop-bg #fop-tekst{min-height:84px;height:84px}
+html #mjtrg-dropdown .mt-tool.mt-track>small{display:none}
+/* Panel prati temu (kartice su u dnevnoj ostajale tamne) */
+#tragovi-panel{--tv-dist:#fcd34d;--tv-area:#c4b5fd;--tv-nagib:#fdba74;--tv-trg:#4ade80}
+html[data-field-theme=day] #tragovi-panel{--tv-dist:#854d0e;--tv-area:#5b21b6;--tv-nagib:#9a3412;--tv-trg:#166534}
+#tragovi-panel #tv-visibility{margin:0 0 12px}
+#tragovi-panel :is(.tv-act,.tv-card){background:var(--field-card,#0f172a);border-color:var(--field-border,#1e3a5f);color:var(--field-ink,#e2e8f0)}
+#tragovi-panel .tv-act-trag.on{background:#7f1d1d;color:#fff}
+#tragovi-panel .tv-card.otvoren{border-color:var(--tv-c)}
+#tragovi-panel .tv-seg{background:var(--field-card,#0f172a);border-color:var(--field-border,#1e3a5f)}
+#tragovi-panel .tv-seg button{color:var(--field-muted,#94a3b8)}
+#tragovi-panel .tv-seg button.on{background:#1e40af;color:#fff}
+#tragovi-panel .tv-chip{background:var(--field-card,#0f172a);border-color:var(--field-border,#334155);color:var(--field-ink,#e2e8f0)}
+#tragovi-panel .tv-trazi{background:var(--field-card,#0f172a);border-color:var(--field-border,#1e3a5f)}
+#tragovi-panel .tv-trazi input{color:var(--field-ink,#e2e8f0);background:transparent!important}
+#tragovi-panel .tv-card-name{color:var(--field-ink,#f8fafc);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;white-space:normal;line-height:1.3}
+#tragovi-panel .tv-card-meta{color:var(--field-muted,#94a3b8);font-size:12px}
+#tragovi-panel .tv-card-val{color:var(--tv-trg)}
+#tragovi-panel .tv-mod.dist~.tv-card-val{color:var(--tv-dist)}#tragovi-panel .tv-mod.area~.tv-card-val{color:var(--tv-area)}#tragovi-panel .tv-mod.nagib~.tv-card-val{color:var(--tv-nagib)}
+#tragovi-panel .tv-card-btns button{background:var(--field-bg,#0b1424);border-color:var(--field-border,#334155);color:var(--field-ink,#e2e8f0)}
+#tragovi-panel .tv-card-btns button.del{color:#f87171}html[data-field-theme=day] #tragovi-panel .tv-card-btns button.del{color:#b91c1c}
+#tragovi-panel .tv-oko{color:var(--field-muted,#94a3b8)}
