@@ -139,6 +139,7 @@
   }
   function serverPrepare(q) {
     const problem=serverCounts(q);
+    const pan=document.getElementById('syncq-panel');if(pan?.dataset)pan.dataset.tab=serverTab;
     const received = document.getElementById('data-server-received'), list = document.getElementById('syncq-list');
     if (received) received.hidden = serverTab!=='received';
     if (list) list.hidden = serverTab==='received';

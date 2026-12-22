@@ -5837,3 +5837,9 @@ Povod: snimci kolege sa terena (T4.1, T4.1.2, T5/T5.2) i zahtjev za provjeru sni
 - **Stara pozicija** (> 30 s): tačka i vozilo pitaju, slika upozori (`_gpsStaroTxt`); dugme Lokacija se osvježava i kad fiksevi ne stižu.
 - `_drainNativeGpsBuffer`: automatski krak mijenja `actI`, pa se ključ sesije tada osvježi (inače bi dopuna stala).
 - Pragovi su iz simulacije; na telefonu nije potvrđeno. Već snimljene vlake se ne mijenjaju same.
+
+### Pošalji na server i Pošta — redizajn (v6.2.5)
+- Uzrok (snimak na 360 px): bez signala su dijagnostika veze i aktivni projekat zauzimali pola ekrana, pa se nije vidjelo ŠTA čeka slanje; u Pošti je prvi fajl počinjao tek na ~535 px.
+- **Server**: jedan red stanja (`.sp-hero`), "Odbijeno na serveru … Vidi zašto" vodi na odbijeni projekat (`_serverPokaziOdbijeno`), dijagnostika veze je sklopiv `<details id="net-dijagnoza">` (otvoreno stanje se čita PRIJE prvog upisa u `#syncq-sum`), stavke Poslano/Primljeno su jedan red. "Ostalo" se vidi samo u tabu Za slanje (`#syncq-panel[data-tab]`). Dugme u panelu koje u dnevnoj temi nema sivu podlogu nosi klasu `sp-ravno`.
+- **Pošta**: ravni tabovi, dvije radnje u jednom redu, pretraga + "Odaberi", red fajla = dodir (na kartu / otvori) + "Na karti" + ⋯ (`_primMeni`: pošalji dalje, naziv, obriši). Zauzeće je ispod spiska.
+- Test: `tests/browser/server-posta-625.py`. Na telefonu nije gledano.

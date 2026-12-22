@@ -5935,7 +5935,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.2.4';
+const APP_VER = 'v6.2.5';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -8408,26 +8408,27 @@ function _loadLocalVlake() {
   <div id="syncq-sum"></div>
   <div id="data-server-tabs" class="data-controls" role="tablist" aria-label="Podaci na serveru"></div>
   <div id="server-scroll" style="overflow-y:auto;flex:1;min-height:0;">
-    <div class="sp-project-context"><span class="sp-context-label">AKTIVNI PROJEKAT</span><b id="server-project-label"></b><div id="server-identity"></div></div>
     <div id="server-exchange-status" role="status" aria-live="polite" class="sp-exchange-status"></div>
     <div id="server-send-preview"></div>
-    <section id="data-server-received" class="sp-transfer-section"><h3>Pošta</h3><p class="sp-note">Posljednja 3 projekta · spisak zadnjih 7 dana (podaci ostaju na telefonu). Dodirni projekat za stavke i projektante.</p><div class="sp-group-controls"><label for="server-group-mode">Pregled</label><select id="server-group-mode" onchange="_serverTransferGroup(this.value)"><option value="project">Po projektu</option><option value="day">Po danima</option></select></div><div id="server-received-items"></div><div id="syncq-primljeno" hidden></div></section>
-    <section id="data-server-sent" class="sp-transfer-section" hidden><h3>Poslani podaci</h3><p class="sp-note">Potvrđeno slanje s ovog telefona za posljednja 3 projekta · spisak zadnjih 7 dana (podaci ostaju na telefonu).</p><div class="sp-group-controls"><label for="server-sent-group-mode">Pregled</label><select id="server-sent-group-mode" onchange="_serverTransferGroup(this.value)"><option value="project">Po projektu</option><option value="day">Po danima</option></select></div><div id="server-sent-items"></div></section>
-    <details id="server-queue-details" class="sp-recovery"><summary>Detalji i greške slanja</summary>
-    <div id="syncq-list" style="padding:4px 0;"></div><div id="data-server-empty" class="data-context"></div><div id="data-server-pager"></div>
-    </details>
-    <details id="server-history-info" class="sp-recovery"><summary>Zadnje slanje i prijem</summary><div id="server-project-summary"></div><p id="server-doz-status" class="sp-note"></p></details>
+    <section id="data-server-received" class="sp-transfer-section"><h3>Primljeno od kolega</h3><p class="sp-note">Zadnja 3 projekta, zadnjih 7 dana. Dodirni projekat pa vlaku da je vidiš na karti.</p><div class="sp-group-controls"><label for="server-group-mode">Pregled</label><select id="server-group-mode" onchange="_serverTransferGroup(this.value)"><option value="project">Po projektu</option><option value="day">Po danima</option></select></div><div id="server-received-items"></div><div id="syncq-primljeno" hidden></div></section>
+    <section id="data-server-sent" class="sp-transfer-section" hidden><h3>Poslano s ovog telefona</h3><p class="sp-note">Server je potvrdio prijem. Zadnja 3 projekta, zadnjih 7 dana.</p><div class="sp-group-controls"><label for="server-sent-group-mode">Pregled</label><select id="server-sent-group-mode" onchange="_serverTransferGroup(this.value)"><option value="project">Po projektu</option><option value="day">Po danima</option></select></div><div id="server-sent-items"></div></section>
     <details id="server-project-view"><summary>Vlake aktivnog projekta · pregled i ispis</summary>
+      <div class="sp-project-context"><b id="server-project-label"></b><div id="server-identity"></div></div>
       <h3 class="sp-section-heading">Podaci u projektu</h3>
       <div id="server-project-authors"></div>
       <div class="sp-project-actions"><button id="server-project-map" onclick="_serverProjektMap()">Na karti</button><button id="server-project-print" onclick="_serverProjektReport()">Ispis svih vlaka</button></div>
       <input id="server-project-search" type="search" aria-label="Traži vlaku ili projektanta" placeholder="Traži vlaku ili projektanta…" oninput="_serverProjektSearch(this.value)">
       <div id="server-project-list"></div><div id="server-project-pager"></div>
     </details>
+    <h3 class="sp-ostalo">Ostalo</h3>
+    <details id="server-queue-details" class="sp-recovery"><summary>Stavka po stavka i greške</summary>
+    <div id="syncq-list"></div><div id="data-server-empty" class="data-context"></div><div id="data-server-pager"></div>
+    </details>
+    <details id="server-history-info" class="sp-recovery"><summary>Zadnje slanje i prijem</summary><div id="server-project-summary"></div><p id="server-doz-status" class="sp-note"></p></details>
     <details class="sp-recovery"><summary>Sigurnosna kopija i red slanja</summary><div class="sp-bottom-actions sp-recovery-actions"><button onclick="_exportFieldRecovery()">Sigurnosna kopija</button><button onclick="_syncQueueClearAll()">Obriši red slanja</button></div></details>
   </div>
-  <div class="sp-bottom"><p>Šalje izmjene iz svih projekata i prima podatke kolega.</p>
-    <button id="syncq-posalji" onclick="_serverRazmjena()" style="width:100%;min-height:48px;padding:10px;border-radius:10px;border:1px solid #3b82f6;background:#1d4ed8;color:#fff;font-size:15px;font-weight:700;cursor:pointer;">⇅ Pošalji i primi</button>
+  <div class="sp-bottom"><p id="server-hint">Šalje izmjene iz svih projekata i prima podatke kolega.</p>
+    <button id="syncq-posalji" onclick="_serverRazmjena()">⇅ Pošalji i primi</button>
   </div>
 </div>
 
