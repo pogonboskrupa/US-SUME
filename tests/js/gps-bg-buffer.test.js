@@ -167,6 +167,7 @@ function makeCrash({ snapV = null, snapT = null, buf = [], potvrdi = true, pauze
     _tragLiveClear: () => {},
     _tragLiveMeta: null,
     _tragLiveStil: () => ({}),
+    _zivaRenderer: () => null,
     _tragRetraceReset: () => {},
     _lineStyle: { tragW: 3 },
     _updFabVisibility: () => {},

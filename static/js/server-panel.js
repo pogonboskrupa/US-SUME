@@ -60,7 +60,9 @@
   function model(projectId) {
     const project = projectId ? allowed().find(p=>p.id===projectId) : sync(), uid = currentUid();
     if (!project) return {project:null, rows:[], authors:[], total:0, incomplete:0, downloaded:null};
-    const q = _OL.loadQueue().filter(op => !op._uid || op._uid === uid), items = new Map(), ids = new Map();
+    // Memo: red i keš su veliki JSON, a prikaz ih traži više puta zaredom (samo čitanje).
+    const memo = typeof _lsJsonMemo === 'function' ? _lsJsonMemo : null, red = memo ? memo(_OL.QUEUE) : _OL.loadQueue();
+    const q = (Array.isArray(red) ? red : []).filter(op => !op._uid || op._uid === uid), items = new Map(), ids = new Map();
     const meta = metadata(project.id), currentIds = meta ? new Set(meta.ids) : null;
     function put(row, local = false) {
       if (!row || row.projekt_id !== project.id || !row.korisnik_id) return;
@@ -69,7 +71,7 @@
       const value = {...old, ...row, id:row.id || old?.id || null, local:local || old?.local || false};
       items.set(key, value); if (value.id) ids.set(value.id,key);
     }
-    (_OL.load(_OL.VLAKE) || []).forEach(r => put(r));
+    ((memo ? memo(_OL.VLAKE)?.data : _OL.load(_OL.VLAKE)) || []).forEach(r => put(r));
     _kvcLoad(project.id).forEach(r => put({...r, projekt_id:project.id}));
     q.filter(op => op.type === 'upsert_vlaka' && op.payload?.korisnik_id === uid).forEach(op => put(op.payload,true));
     (vlake || []).forEach((v,index) => {

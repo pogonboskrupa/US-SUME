@@ -33,6 +33,36 @@ t('zamjena u redu pamti raniju verziju i to da je već bila poslana', () => {
   assert.deepEqual(q[0]._prevPayloads.map(p => p.pts), [[1]]);
   assert.equal(q[0]._pokusano, true);
 });
+t('ručni režim: autosnimak tokom snimanja ne gomila kopije iste vlake (v6.1.2)', () => {
+  const pts = Array.from({ length: 300 }, (_, i) => ({ la: 44.8500001 + i, lo: 16.1 }));
+  const nova = () => ({ type: 'upsert_vlaka', knownRev: null, payload: { nm: 'T1', korisnik_id: 'u', projekt_id: 'P', pts } });
+  _OL.enqueue(nova());
+  const jedna = _store.get ? _store.get(_OL.QUEUE).length : localStorage.getItem(_OL.QUEUE).length;
+  for (let i = 0; i < 8; i++) _OL.enqueue(nova());
+  const poslije = localStorage.getItem(_OL.QUEUE).length;
+  assert.ok(poslije < jedna * 1.1, poslije + ' naspram ' + jedna);
+  assert.equal(_OL.loadQueue()[0]._prevPayloads, undefined);
+});
+t('vlaka sa servera: neposlane verzije se ne čuvaju, poslana ostaje i poslije više izmjena', () => {
+  _OL.enqueue(vl(5, [1]));
+  _OL.oznaciPokusano(_OL.loadQueue()[0]._qid);
+  _OL.enqueue(vl(5, [1, 2])); _OL.enqueue(vl(5, [1, 2, 3])); _OL.enqueue(vl(5, [1, 2, 3, 4]));
+  assert.deepEqual(_OL.loadQueue()[0]._prevPayloads.map(p => p.pts), [[1]]);
+  _OL.oznaciPokusano(_OL.loadQueue()[0]._qid);
+  _OL.enqueue(vl(5, [9]));
+  assert.deepEqual(_OL.loadQueue()[0]._prevPayloads.map(p => p.pts), [[1], [1, 2, 3, 4]]);
+});
+t('sazmiRed: stari red gubi samo suvišne kopije, stavke i podaci ostaju', () => {
+  const k = { nm: 'T1', korisnik_id: 'u', projekt_id: 'P', pts: [1, 2, 3] };
+  localStorage.setItem(_OL.QUEUE, JSON.stringify([
+    { type: 'upsert_vlaka', _qid: 'a', knownRev: null, payload: k, _prevPayloads: [k, k, k] },
+    { ...vl(5, [7]), _qid: 'b', _prevPayloads: [vl(5, [1]).payload] }]));
+  assert.ok(_OL.sazmiRed() > 0);
+  const q = _OL.loadQueue();
+  assert.deepEqual(q[0].payload, k); assert.equal(q[0]._prevPayloads, undefined);
+  assert.equal(q[1]._prevPayloads.length, 1, 'vlaka sa servera zadržava kopiju');
+  assert.equal(_OL.sazmiRed(), 0);
+});
 t('izgubljen odgovor + nova izmjena: red na serveru = naša ranija verzija → upis preko nje, ne konflikt', async () => {
   const pozivi = [];
   const srv = { id: 'v1', nm: 'T1', korisnik_id: 'u', projekt_id: 'P', pts: [1], rev: 6 };

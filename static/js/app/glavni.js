@@ -1140,9 +1140,9 @@ async function _processOfflineQueue(sila) {
     if (!_tren) continue;
     try {
       Object.assign(op, _tren);
-      if (!op._pokusano && (op.type === 'insert_doz_marking' || op.type === 'insert_projekt' ||
-          (op.type === 'upsert_vlaka' && !op.payload?.id))) {
-        op._pokusano = true; _OL.oznaciPokusano?.(op._qid ?? op.ts);
+      if ((!op._pokusano && (op.type === 'insert_doz_marking' || op.type === 'insert_projekt')) ||
+          (op.type === 'upsert_vlaka' && (!op._pokusano || op._verPoslana === false))) {
+        op._pokusano = true; op._verPoslana = true; _OL.oznaciPokusano?.(op._qid ?? op.ts);
       }
       let err = null, vecCisto = false;
       if (op.type === 'delete_vlaka' && !op.payload?.id) {
@@ -2069,6 +2069,7 @@ function _startupRestore() {
   korak('syncBadge', () => { _redUkloni(op => _SERVER_SAMO_LOKALNO.has(op.type)); _updSyncBadge(); });
     }
     korak('ostaci',    () => { _ostaciUklonjenihFunkcija(); });
+    korak('sazmiRed',  () => { _OL.sazmiRed?.(); });
     korak('tabbar',    () => { _tbSync(); _tbInit(); });
     // _primijeniUlogeUI zna se izvršiti prije nego je markup Menija parsiran (offline-first ulaz),
     // pa se adminske stavke Menija ovdje, poslije DOM-a, usklade još jednom.
@@ -6963,7 +6964,18 @@ function _syncIbr() {
 
 function scheduleVlakaSave(i) {
   clearTimeout(_vlakaSaveTimers[i]);
-  _vlakaSaveTimers[i] = setTimeout(() => { delete _vlakaSaveTimers[i]; sbFlushVlaka(i); }, 2500);
+  // Pri hodu se tačka prihvati svake ~3 s, pa je mirovanje od 2,5 s značilo pun upis
+  // (keš projekta + cijeli red za slanje) poslije skoro svake tačke. Vlaka koja se snima
+  // zato ide najviše jednom u 30 s — do tada je štite crash snimak i native GPS bafer,
+  // a stop, povratak na matičnu i odlazak u pozadinu upisuju odmah.
+  const v = vlake[i];
+  let za = 2500;
+  if (v && typeof recOn !== 'undefined' && recOn && typeof actI !== 'undefined' && i === actI) {
+    const sad = Date.now();
+    if (!(v._upisDo > sad)) v._upisDo = sad + 30000;
+    za = v._upisDo - sad;
+  }
+  _vlakaSaveTimers[i] = setTimeout(() => { delete _vlakaSaveTimers[i]; sbFlushVlaka(i); }, za);
 }
 
 // Odmah pošalji na server sve vlake koje čekaju debounced sačuvanje (2.5s timer).
@@ -11459,6 +11471,9 @@ function _projektVlakeRows() {
 function _projektVlakeIdentity(r) { return JSON.stringify([r.korisnik_id,r.id||null,r.nm]); }
 function _projektVlakeRender() {
   const el=document.getElementById('project-vlake-list');if(!el)return;
+  // Svaki zum karte dolazi ovamo preko _vlakaStilApply, a lista je tada skrivena: ranije je
+  // svaki zum više puta parsirao cijeli red i keš vlaka. switchTab('projekat') je crta iznova.
+  if(typeof _activeTab!=='undefined'&&_activeTab!=='projekat'&&el.offsetParent===null)return;
   const scope=(sbUser?.id||'')+':'+(_aktivniProjektId||'');if(scope!==_projektVlakeScope){_projektVlakeScope=scope;_projektVlakeLimit=8;_projektVlakePreviewClose();}
   const sviRedovi=_projektVlakeRows(),count=document.getElementById('project-vlake-count');
   const jeKrak=r=>/\./.test(String(r.nm||''));
@@ -11789,7 +11804,7 @@ async function _crashCheck() {
       _tragLiveMeta = (snapT.meta && typeof snapT.meta === 'object') ? snapT.meta : {};
       if (_tragLine) { map.removeLayer(_tragLine); _tragLine = null; }
       _tragLiveClear();
-      _tragLine = L.polyline(_tragPts.map(p => [p[0], p[1]]), _tragLiveStil()).addTo(map);
+      _tragLine = L.polyline(_tragPts.map(p => [p[0], p[1]]), { ..._tragLiveStil(), renderer: _zivaRenderer('tragMsrLines') }).addTo(map);
       _tragOn = true; _tragPaused = false;
       _tragBuf = [];
       // Tačke prije prekida su već snimljene — povratak ih ne smije skidati.
@@ -17928,7 +17943,7 @@ function onP(p) {
         <circle cx="0" cy="0" r="3" fill="#fff"/>
       </svg>`});
     posMk = L.marker([la,lo], {icon:ico, zIndexOffset:999}).addTo(map);
-    posCr = L.circle([la,lo], {radius:ac, color:'#3b82f6', fillColor:'#3b82f6', fillOpacity:0.12, weight:1}).addTo(map);
+    posCr = L.circle([la,lo], {radius:ac, color:'#3b82f6', fillColor:'#3b82f6', fillOpacity:0.12, weight:1, interactive:false, renderer:_zivaRenderer('overlayPane')}).addTo(map);
     map.setView([la,lo], 17);
     if (_compassHeading !== null) _updCompassOnMarker(_compassHeading);
     _drawRadiusRings();
@@ -18597,7 +18612,7 @@ function _startRecNotification(nmOverride, distOverride) {
   } else {
     const v = actI !== null ? vlake[actI] : null;
     nm = v ? v.nm : '';
-    dist = v ? fmtL(calcL(v.pts)) : '';
+    dist = v ? fmtL(_vlDuzinaBrzo(v)) : '';
   }
   // Native Android Foreground Service notification
   if (typeof AndroidGps !== 'undefined') {
@@ -20312,7 +20327,7 @@ function _fabSnimTragBegin() {
     if (_tragLine) { map.removeLayer(_tragLine); _tragLine = null; }
     _tragLiveClear();
     _tragLiveMeta = {};
-    _tragLine = L.polyline([], _tragLiveStil()).addTo(map);
+    _tragLine = L.polyline([], { ..._tragLiveStil(), renderer: _zivaRenderer('tragMsrLines') }).addTo(map);
     const bt = document.getElementById('btrag');
     if (bt) bt.classList.add('active');
     // Ako je snimanje pokrenuto iz Tragovi panela, prebaci na kartu da se vidi trag uživo
@@ -20942,6 +20957,8 @@ function _polyVratiSve() {
 }
 function addPt(i, la, lo, al, gap) {
   const v = vlake[i];
+  // GPS daje 15+ cifara; 7 decimala (~1 cm) je daleko ispod greške GPS-a, a zapis je trećinu manji.
+  if (recOn) { la = Math.round(la * 1e7) / 1e7; lo = Math.round(lo * 1e7) / 1e7; }
   if (v.pts.length > 0) {
     const last = v.pts[v.pts.length - 1];
     // For manual drawing: reject if < 0.5m (accidental double-click)
@@ -27411,8 +27428,8 @@ function _calcTerenStats() {
 
   // Visine
   const alts = allPts.map(p => p.al).filter(a => a && a > 0);
-  const maxAlt = alts.length ? Math.round(Math.max(...alts)) : null;
-  const minAlt = alts.length ? Math.round(Math.min(...alts)) : null;
+  const maxAlt = alts.length ? Math.round(alts.reduce((a, b) => (a > b ? a : b))) : null;   // ne spread: ~125k tačaka ruši poziv
+  const minAlt = alts.length ? Math.round(alts.reduce((a, b) => (a < b ? a : b))) : null;
 
   // Ukupni uspon/pad (po svakoj vlaci zasebno, ne cross-vlaka)
   let totalUp = 0, totalDown = 0;

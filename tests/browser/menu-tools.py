@@ -31,7 +31,7 @@ let sbUser={id:'A'},sbProfile={ime:'Emina',prezime:'Projektant'},lastP={la:44.9,
 const _LOCAL_KML_KEY='fixture_local',_GUIDE_ROUTES_KEY='fixture_routes',_KML_USER_STYLES_KEY='fixture_styles';let _dozKmlSelMode=false;window._dozDrawType=null;window._dozDrawEnabled=false;
 const _KMLC_DB='fixture_cache',_KMLC_STORE='files',_KMLC_BLOB_MIN=200000,_kmlcMigrirano=new Set(),_KML_PO_DIJELOVIMA_MIN=1200000,_KML_VELIKI_PM=150000;let _kmlcDB=null,_kmlcKeys=new Set();
 let kmlLs=[],kmlCI=0;const KCOLS=['#16a34a','#2563eb'],_glCollapsed=new Set();
-const map=L.map('map').setView([44.9,16],13),_genUUID=()=>crypto.randomUUID();
+const map=L.map('map',{maxZoom:22}).setView([44.9,16],13),_genUUID=()=>crypto.randomUUID();
 let chosenStart=null,selectedRoute=null,sharedRoute=null,_guideActiveRouteId=null;
 const showToast=()=>{},rndGraniceModal=()=>{},_rndOznakePanel=()=>{},_guideClearResult=()=>{};
 const _guideStart=x=>{chosenStart=x;closeGuideChoice()},_guideViewRoute=x=>selectedRoute=x,_guideShareRoute=x=>sharedRoute=x;

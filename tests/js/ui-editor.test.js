@@ -106,4 +106,18 @@ t('registracija: index, sw.js, manifest, meni samo za admina, migracija u provje
   assert.ok(g.includes("korak('uiIzgled'"));
 });
 
+t('donja traka: pilula i kvadrati ikona se mijenjaju, Lokacija zadržava obris stanja', () => {
+  const { U } = okolina();
+  const c = U.css({ donja: { ikonaBg: '#112233', stanja: true } });
+  assert.ok(/#ab-loc\{background:rgba/.test(c), 'podloga i na Lokaciji');
+  assert.ok(c.includes('.ab-ico{background:#112233'), 'kvadrat ikone');
+  assert.ok(!/#ab-loc \.ab-ico\{/.test(c), 'stanje: kvadrat Lokacije ostaje');
+  assert.ok(/#ab-loc \.ab-ico/.test(U.css({ donja: { stanja: false } })), 'bez stanja se mijenja i on');
+});
+
+t('popup Lokacije/Izmjeri ne zavisi od backdrop-filtera', () => {
+  const css = fs.readFileSync(path.join(ROOT, 'static/css/field-design.css'), 'utf8');
+  assert.ok(css.includes('#ab-izmjeri-menu{position:absolute;bottom:calc(100% + 5px)'));
+});
+
 console.log(n + ' testova prošlo');

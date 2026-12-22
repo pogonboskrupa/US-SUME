@@ -5739,3 +5739,15 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 - Podtab **Trake i dugmad**: checkboxovi Gornja traka / Donja traka / **Dugmad na karti** (`#map-zoom-btns`, `#map-layer-btns`); izmjena ide na sve označene, samo na polja koja cilj ima.
 - Podtab **Meni**: podloge, pločice, obris, slova, naslovi sekcija, ikone, kolone, oblik, providnost; "Pogledaj Meni uživo" sakrije editor i otvori pravi Meni (`#uie-nazad` vraća).
 - Dijelovi `gornja/donja/karta/meni` su NEOBAVEZNI u `ui_izgled.postavke` — CSS ide samo za podešene. Ne vraćati automatsko popunjavanje u `normalizuj`: izmjena Menija bi prefarbala trake. Bez nove migracije. APK v6.1.0 nema tu logiku (popunio bi trake zadanim vrijednostima) — korisnike ažurirati prije čuvanja samo-Meni postavki.
+
+### Lokacija/Izmjeri iznad ekrana; EDITOR šabloni (v6.1.2)
+- **Uzrok**: `bottom:calc(100% + 5px)` uz `position:fixed` (v6.0.5) računao je da traka ima `backdrop-filter`. Na `render-lite` telefonima ga nema, pa su "Moja lokacija" i Izmjeri odlazili iznad ekrana. Sad `position:absolute` — ne vraćati `fixed`.
+- **Donja traka u editoru**: admin ima samo pilulu (`solo-loc`), pa editor pri uređivanju profila privremeno postavlja `_pregledKao` (ne pamti se, vraća se pri zatvaranju). Stilizuju se i kvadrati ikona (`ikonaBg`); uz "stanja" Lokacija zadržava obris i kvadrat stanja, a Snimi vlaku ostaje cijeli.
+- Checkbox **Sve** (zadano), **Poništi**, tab **Šabloni** (`SABLONI`: 4 ugrađena mijenjaju sve četiri cjeline; "Moji šabloni" lokalno, `tvlake_ui_moji_sabloni_v1`, do 6), sklopive cjeline, upozorenje na slab kontrast, "Vidi kartu". CSS editora koristi `--u-*` varijable (jedna definicija po temi) — ne dodavati nova `day` pravila po elementu.
+
+### Zašto je aplikacija kočila pri snimanju vlake (v6.1.2)
+- **Glavni uzrok, izmjeren** (Chromium, CPU 4×): `_OL.enqueue` je pri svakoj zamjeni `upsert_vlaka` čuvao raniju punu verziju (`_prevPayloads`, do 5). U ručnom režimu slanja to je značilo ~6 kopija svake vlake u redu: 25 vlaka × 300 tačaka = 4,96 M znakova (kvota ~5 M). Autosnimak je čekao 2,5 s mirovanja, a tačka u hodu stiže svake ~3 s, pa se cijeli red parsirao i prepisivao poslije skoro svake tačke: ø 470 ms, max 608 ms. Puna kvota gasi i crash snimak.
+- **Popravka**: kopija samo ako je verzija krenula na mrežu (`_verPoslana`) i vlaka ima ID i reviziju (procesor je inače ne čita); `_OL.sazmiRed()` jednom pri pokretanju čisti stari red; `scheduleVlakaSave` za vlaku koja se snima upisuje najviše jednom u 30 s (`v._upisDo`); GPS koordinate na 7 decimala. Rezultat: zastoji 8,3 → 1,0 s u 35 s, memorija 4,96 → 1,86 M.
+- **Svaki zum** je preko `_vlakaStilApply` sastavljao skrivenu listu projekta (red i keš parsirani 3–6 puta, ~230 ms). `_projektVlakeRender` sad izlazi kad lista nije vidljiva; `server-panel.js` čita kroz `_lsJsonMemo`.
+- Krug tačnosti i živa linija traga idu u `_zivaRenderer` (inače svaki fiks ponovo crta KML/tragove ispod).
+- **Provjereno a nije problem**: curenje memorije (1800 fiksova, 18 MB stabilno), povratak poslije 1 h u pozadini (radi u komadima), rušenje renderera i malo memorije (Java već pokriva). Nije mjereno na telefonu.
