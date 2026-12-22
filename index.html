@@ -1275,13 +1275,20 @@ html.render-lite #ab-trag-stats .ab-ts-lbl::before {animation:none!important;}
 #rec-banner.paused .rec-stanje { background:rgba(245,158,11,0.18); color:#fcd34d; }
 #rec-banner.paused .rec-stanje .st-snima { display:none; }
 #rec-banner.paused .rec-stanje .st-pauza { display:inline; }
+.rec-stanje :is(.st-gps,.st-brzo) { display:none; }
+#rec-banner:is(.ceka-gps,.prebrzo):not(.paused) { border-color:#facc15; }
+#rec-banner:is(.ceka-gps,.prebrzo):not(.paused) .rec-stanje { background:#facc15; color:#1c1400; }
+#rec-banner:is(.ceka-gps,.prebrzo):not(.paused) .rec-stanje .rdot { background:#1c1400; }
+#rec-banner:is(.ceka-gps,.prebrzo):not(.paused) .rec-stanje .st-snima { display:none; }
+#rec-banner.ceka-gps:not(.paused) .rec-stanje .st-gps, #rec-banner.prebrzo:not(.paused) .rec-stanje .st-brzo { display:inline; }
 #rec-nm-btn { min-width:0; }
 #rec-boja { width:10px; height:10px; border-radius:3px; flex-shrink:0; background:#fbbf24; }
 #rec-nm { font-size:17px; }
 #rec-time { margin-left:auto; font:700 15px/1 ui-monospace,monospace; color:#e2e8f0; font-variant-numeric:tabular-nums; }
 #rec-banner.paused #rec-time { color:#94a3b8; }
 #rec-row-stat { display:flex; align-items:center; gap:8px; padding:0 12px 9px; border-bottom:1px solid rgba(255,255,255,0.07); min-height:22px; }
-#rec-stats { margin-left:0; padding-left:0; font:600 13px/1.2 ui-monospace,monospace; color:#cbd5e1; }
+#rec-stats { margin-left:0; padding-left:0; font:800 20px/1.15 ui-monospace,monospace; color:#f1f5f9; }
+@media (max-height:480px) { #rec-stats { font:700 13px/1.2 ui-monospace,monospace; } }
 #rec-row-stat #rec-slope { margin-left:auto; }
 #rec-pause-row { display:none; align-items:center; gap:8px; padding:7px 12px; background:rgba(245,158,11,0.10);
   border-bottom:1px solid rgba(245,158,11,0.25); color:#fcd34d; font-size:12px; line-height:1.35; }
@@ -5763,7 +5770,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
       <!-- ═══ GPS SNIMANJE BANNER ═══ -->
       <div id="rec-banner">
         <div id="rec-row1">
-          <span class="rec-stanje"><span class="rdot"></span><span class="st-snima">SNIMA</span><span class="st-pauza">PAUZA</span></span>
+          <span class="rec-stanje"><span class="rdot"></span><span class="st-snima">SNIMA</span><span class="st-pauza">PAUZA</span><span class="st-gps">ČEKA GPS</span><span class="st-brzo">PREBRZO</span></span>
           <button id="rec-nm-btn" onclick="_recPromijeniVlaku()" title="Promijeni vlaku" style="background:none;border:none;cursor:pointer;padding:0;display:flex;align-items:center;gap:6px;">
             <span id="rec-boja"></span>
             <div id="rec-nm">T1</div>
@@ -5774,7 +5781,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
           <div id="wakelock-icon" title="Ekran ostaje uključen" style="display:none;font-size:13px;opacity:0.6;">🔒</div>
         </div>
         <div id="rec-row-stat">
-          <div id="rec-stats">0 m · 0 tač.</div>
+          <div id="rec-stats">0 m</div>
           <span id="rec-signal" style="display:none;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;white-space:nowrap;font-family:monospace;"></span>
           <div id="rec-slope" style="display:none;font-size:12px;font-weight:bold;font-family:monospace;"></div>
         </div>
@@ -5925,7 +5932,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.1.4';
+const APP_VER = 'v6.1.5';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima

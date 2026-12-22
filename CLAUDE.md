@@ -5763,3 +5763,10 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 - Potpun pregled uzroka, mjerenja, ograničenja i **pravila za novi kod**: `docs/STABILNOST_2026-12-22.md`.
 - `drawBuffers` je pri „Završi” uz uključen bafer blokirao 4,8 s (30 vlaka, CPU 4×). Sad: linija pojednostavljena na 0,5 m, keš po obliku (`_bufPotpis`), bbox filter, presjeci u komadima (`_bufPosao` prekida stari račun). Status i `deadLayers` su zato gotovi tek poslije nekoliko koraka.
 - `_tragRegLoad` ne odbacuje oštećen original (`tvlake_tragovi_ostecen`); native `otvoriDijeljenje`/`save` ne ruše i ne lažu.
+
+### Snimanje vlaka — ispravke i stanje upisa (v6.1.5)
+- Pregled i tabela: `docs/VLAKE_SNIMANJE_POJEDNOSTAVLJENJE.md` (dopuna). Test sa GPS šumom: `tests/browser/vlaka-snimanje-615.py`.
+- **`_applyVlakeRows` ne smije pisati u vlaku koja se snima ili čeka upis** (`_vlakaUToku`): red za slanje je tokom snimanja star do 30 s, pa je povratak signala brisao trasu.
+- Oporavak vlake ide kroz `_vlakaProcessGpsPoint` (ne sirovi upis) i nastavlja snimanje do 2 h od zadnje tačke.
+- `_vlUkloniPrazanKrak` pomjera SVE indekse snimanja (`_vlSesijaPocetak`, `_vlakaSaveTimers`, `_recParentIdx`) — novi zapis po indeksu vlake mora ući i tamo.
+- Stanje „ČEKA GPS/PREBRZO” (`_recUpisJavi`) se mijenja poslije 4 odbijena fiksa; svaki novi rani `return` u `_vlakaProcessGpsPoint` mora javiti razlog ili `''`.

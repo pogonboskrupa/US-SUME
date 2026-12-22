@@ -166,7 +166,7 @@ t('_abVisinaSync upisuje visinu trake i body.ab-on', () => {
   const body = el();
   const ab = { style: { display: 'flex' }, offsetHeight: 74 };
   const f = fnovi(['_abVisinaSync'], '', ['document'],
-    [{ getElementById: () => ab, documentElement: root, body }]);
+    [{ getElementById: id => id === 'action-bar' ? ab : null, documentElement: root, body }]);
   f._abVisinaSync();
   assert.strictEqual(root['--ab-h'], '74px');
   assert.ok(body.classList.contains('ab-on'));

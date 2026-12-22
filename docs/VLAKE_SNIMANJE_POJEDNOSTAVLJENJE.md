@@ -22,3 +22,21 @@ Automatsko prepoznavanje grananja iz GPS-a (pogađa pravu vratnju, vidi komentar
 
 ## Testovi
 `tests/js/vlaka-snimanje-jednostavno.test.js`; prilagođen `vlaka-snimanje-ui.test.js` (sandbox `_stodaljShow`).
+
+# Dopuna v6.1.5 — ispravke i jasnije stanje
+
+Provjereno simulacijom hoda sa GPS šumom nad stvarnim kodom (`tests/browser/vlaka-snimanje-615.py`). Na telefonu nije provjereno.
+
+| Bilo | Sada | Gdje |
+|---|---|---|
+| Osvježavanje sa servera/iz reda usred snimanja vraćalo stariju vlaku (nestao 51 m, ostala prava crta) | vlaka koja se snima ili čeka upis se ne dira | `_vlakaUToku`, `_applyVlakeRows` |
+| Poslije ubijenog procesa vlaka se samo vrati na spisak | snimanje se samo nastavi (do 2 h od zadnje tačke; ako je bila pauza, ostaje pauza) | `_vlakaNastaviOporavak` |
+| Tačke iz pozadine upisane sirove (479 m umjesto 150 m) | isti filteri kao uživo | `_vlakaDopuniOporavak` |
+| Prazan krak ostaje i troši broj | „Nazad” ga poništi bez pauze, „Završi” ga ukloni | `_vlUkloniPrazanKrak` |
+| „Nastavi od tačke” tiho odsiječe i dio sa krakovima | pita i imenuje krakove; „Vrati” vraća i spojeve | `_nastaviOdTacke` |
+| Završi pa odmah Snimi (prvih 9 s) ne radi ništa | snimanje krene | `_gpsStabilizeGate` |
+| „SNIMA” i kad se ništa ne upisuje | „ČEKA GPS” (tačnost lošija od 15 m ili GPS ćuti 15 s) / „PREBRZO” (preko 9 km/h), uz jednu vibraciju | `_recUpisJavi`, `_recUpisPostavi` |
+
+Izgled: traka bez broja tačaka i sa većom dužinom, mjerilo iznad trake (`--rb-h`), brojčanik u izboru vlake tek na dodir polja, poruka „✓ T4 sačuvana · 140 m”.
+
+Nije mijenjano: tok Snimi → Pauza → Završi, L/D/Nazad, filteri hoda i granica od 9 km/h.
