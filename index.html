@@ -5933,7 +5933,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.1.7';
+const APP_VER = 'v6.1.8';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -6258,15 +6258,15 @@ function _loadLocalVlake() {
 </div>
 
 <div id="department-report" class="dr-modal" hidden role="dialog" aria-modal="true" aria-labelledby="dr-title" onclick="if(event.target===this)DepartmentReport.close()">
-  <section class="dr-sheet"><header><div><small>TEREN ODJELA</small><h2 id="dr-title">Izvještaj odjela</h2></div><button type="button" aria-label="Zatvori izvještaj odjela" onclick="DepartmentReport.close()">×</button></header>
-  <div class="dr-body"><details id="dr-selection-editor" class="dr-selection-editor" open><summary><span class="dr-step-number">1</span> Odaberi granicu odjela</summary>
+  <section class="dr-sheet"><header><div><small>TEREN ODJELA</small><h2 id="dr-title">Izvještaj odjela</h2><p id="dr-title-odjel" hidden></p></div><button type="button" class="dr-x" aria-label="Zatvori izvještaj odjela" onclick="DepartmentReport.close()"><svg class="ic" aria-hidden="true"><use href="#ic-zatvori"/></svg></button></header>
+  <div class="dr-body"><details id="dr-selection-editor" class="dr-selection-editor" open><summary><span class="dr-step-number">1</span> <span id="dr-editor-title">Odaberi granicu odjela</span></summary>
   <p class="dr-step-copy">Odaberi način. Nakon potvrde granice analiza terena pokreće se automatski.</p>
   <div class="dr-methods"><button type="button" aria-label="Nacrtaj poligon" onclick="DepartmentReport.draw()"><span aria-hidden="true">✎</span><b>Nacrtaj poligon</b><small>Označi granicu tačkama na karti</small></button><button type="button" aria-label="Izaberi poligon" onclick="DepartmentReport.choose()"><span aria-hidden="true">▱</span><b>Izaberi poligon</b><small>Odaberi jedan ili više poligona iz Granica</small></button></div>
   <label class="dr-name">Naziv odjela / izvještaja<input id="dr-name" type="text" maxlength="120" placeholder="npr. Risovac Krupa · Odjel 105" onchange="DepartmentReport.change('name',this.value)"></label>
   <details class="dr-legacy"><summary>Već nacrtan poligon projekta</summary><button type="button" onclick="DepartmentReport.legacy()">Koristi poligon aktivnog projekta</button></details>
   </details>
-  <section id="dr-analysis-state" class="dr-analysis-state" aria-labelledby="dr-analysis-title"><span id="dr-analysis-icon" aria-hidden="true">1</span><div><b id="dr-analysis-title">Odaberi granicu</b><div id="dr-selection" class="dr-current" hidden></div><p id="dr-status" role="status" aria-live="polite">Nacrtaj ili izaberi poligon odjela.</p></div><button type="button" id="dr-view" onclick="DepartmentReport.view()">Na kartu ↗</button></section>
-  <button type="button" id="dr-3d" class="dr-3d" hidden onclick="Teren3D.izvjestaj()">🏔 3D prikaz terena odjela</button>
+  <section id="dr-analysis-state" class="dr-analysis-state" aria-labelledby="dr-analysis-title"><span id="dr-analysis-icon" aria-hidden="true">1</span><div><b id="dr-analysis-title">Odaberi granicu</b><div id="dr-selection" class="dr-current" hidden></div><p id="dr-status" role="status" aria-live="polite">Nacrtaj ili izaberi poligon odjela.</p></div></section>
+  <div class="dr-brzo"><button type="button" id="dr-view" onclick="DepartmentReport.view()">Na kartu ↗</button><button type="button" id="dr-3d" class="dr-3d" hidden onclick="Teren3D.izvjestaj()">🏔 3D teren</button></div>
   <div class="dr-actions"><button type="button" class="dr-primary" id="dr-calculate" hidden onclick="DepartmentReport.calculate()">Pokušaj ponovo</button></div><button type="button" id="dr-cancel-calc" hidden onclick="DepartmentReport.cancelCalculation()">Prekini izračun</button>
   <section id="dr-result" hidden>
     <nav class="dr-tabs" role="tablist" aria-label="Analiza odjela">
@@ -6277,10 +6277,11 @@ function _loadLocalVlake() {
     </nav>
     <section id="dr-panel-overview" class="dr-tab-panel" role="tabpanel" aria-labelledby="dr-tab-overview" tabindex="0">
       <div class="dr-kpis"><div class="dr-kpi-main"><small>Površina odjela</small><b id="dr-area"></b></div><div><small>Prosječan nagib</small><b id="dr-kpi-slope"></b></div><div><small>Najveći nagib</small><b id="dr-kpi-max"></b></div><div><small>Pretežna strana</small><b id="dr-kpi-aspect"></b></div></div>
+      <div id="dr-pojasi" class="dr-pojasi" role="group" aria-label="Površina po strmini"></div>
       <p id="dr-terrain-summary" class="dr-summary"></p>
       <h3>Nadmorska visina</h3><div id="dr-elevation" class="dr-metrics"></div>
       <h3>Raspodjela terena</h3><div id="dr-dist" class="dr-dist"></div>
-      <button type="button" id="dr-copy" class="dr-map-action" onclick="DepartmentReport.copySummary()">Kopiraj sažetak izvještaja</button>
+      <div class="dr-dijeli"><button type="button" id="dr-share" class="dr-primary" onclick="DepartmentReport.shareSummary()">Podijeli sažetak</button><button type="button" id="dr-copy" onclick="DepartmentReport.copySummary()">Kopiraj sažetak izvještaja</button></div>
       <details class="dr-source"><summary>O podacima i preciznosti</summary><p id="dr-coverage"></p></details>
     </section>
     <section id="dr-panel-slope" class="dr-tab-panel" role="tabpanel" aria-labelledby="dr-tab-slope" tabindex="0" hidden>

@@ -47,9 +47,20 @@ function _layerTransformGeometry(g,crs) {
   if(g.coordinates)g.coordinates=convert(g.coordinates);
   if(g.geometries)g.geometries.forEach(x=>_layerTransformGeometry(x,crs));
 }
+// ArcGIS/QGIS .prj (ESRI WKT) nikad ne nosi TOWGS84. proj4 tada preskoči prelaz sa MGI
+// (Bessel) na WGS84 i sloj padne ~384 m istočno i ~83 m sjeverno od pravog mjesta.
+// Zato se u svaki Besselov datum bez TOWGS84 upisuju parametri koje aplikacija koristi i
+// za Y/X koordinate. Naziv datuma se mijenja jer proj4 za "Hermannskogel" (i pokrajinske
+// nazive) uzima austrijske parametre, koji su ovdje pogrešni za još ~74 m.
+function _wktDatumBiH(wkt) {
+  if(typeof wkt!=='string' || /TOWGS84/i.test(wkt))return wkt;
+  return wkt.replace(/DATUM\s*\[\s*"[^"]*"\s*,\s*((?:SPHEROID|ELLIPSOID)\s*\[\s*"[^"]*"\s*,\s*6377397(?:\.\d+)?\s*,[^\[\]]*(?:\[[^\]]*\][^\[\]]*)*\])/i,
+    'DATUM["MGI_BiH",$1,TOWGS84[682,-203,480,0,0,0,0]');
+}
 function _layerCrs(prj,mode,sample) {
   if(mode && mode!=='auto') return mode==='EPSG:4326' ? null : mode;
   if(prj?.trim()) {
+    prj=_wktDatumBiH(prj);
     try { proj4(prj,'EPSG:4326',sample); return prj; } catch(e) {}
     if(/Zone_6|6500000|31276|3908/i.test(prj))return 'EPSG:31276';
     if(/Zone_5|5500000|31275/i.test(prj))return 'EPSG:31275';

@@ -257,7 +257,7 @@ function _temResolveTr(srsId, srsDefs) {
   let src = known[srsId] || null;
   if (!src && srsDefs && srsDefs[srsId]) {
     try { proj4('TEM_SRC', 'WGS84', [0, 0]); } catch(e) {}
-    try { proj4.defs('TEM_SRC', srsDefs[srsId]); src = 'TEM_SRC'; } catch(e) { src = null; }
+    try { proj4.defs('TEM_SRC', typeof _wktDatumBiH === 'function' ? _wktDatumBiH(srsDefs[srsId]) : srsDefs[srsId]); src = 'TEM_SRC'; } catch(e) { src = null; }
   }
   if (!src) return null; // nepoznat srs — pretpostavi WGS84, heuristika ispod hvata metre
   return ([x, y]) => { const [lng, lat] = proj4(src, 'WGS84', [x, y]); return [lat, lng]; };

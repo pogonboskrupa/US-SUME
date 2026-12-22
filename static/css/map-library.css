@@ -175,8 +175,13 @@ html[data-field-theme=day] #oznake-panel .ml-danger {color:#9b3030;}
 #oznake-panel .ml-assign {display:inline-block; margin-top:3px; min-height:30px!important; padding:3px 9px; border-radius:8px; font:600 11px system-ui; border:1px solid; background:var(--ml-ochre); color:var(--ml-ochre-ink); border-color:var(--ml-ochre-line);}
 
 /* Dugme preglednika na karti: istaknuto, jer je glavni put do prikaza/skrivanja fajlova. */
-html #oznake-btn {color:#5eead4; border-color:rgba(94,234,212,.55);}
-html[data-field-theme=day] #oznake-btn {color:#0f766e; border-color:#0f766e;}
+/* Boja je na samoj ikoni (ne na dugmetu), da je izgled iz EDITOR-a ili staklena traka ne prefarba. */
+html #oznake-btn {border-color:rgba(217,161,59,.6);}
+html #oznake-btn .ic {color:#f0bd5c; fill:#c98f2e;}
+html #map-fav-btn .ic {color:#ffe680; fill:#ffe680;}
+html[data-field-theme=day] #oznake-btn {border-color:#a16207;}
+html[data-field-theme=day] #oznake-btn .ic {color:#8a5a0a; fill:#e3b04b;}
+html[data-field-theme=day] #map-fav-btn .ic {color:#a16207; fill:#ffe066;}
 
 /* Stavka nosi boju svog sloja/traga sa karte (KML boja, boja traga): lijeva ivica i značka vrste */
 .ml-card.ml-own{border-left:5px solid var(--ml-own)}
