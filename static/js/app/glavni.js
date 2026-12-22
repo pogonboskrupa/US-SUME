@@ -2508,7 +2508,7 @@ async function doRegister() {
   // Zapamti korisnika kao i kod običnog logina (doLogin) — bez ovoga se registrovani
   // korisnik oslanjao SAMO na Supabase sesiju, pa se login ekran znao ponovo pojaviti
   // pri sljedećem pokretanju (nema "zapamti me" na formi registracije — uvijek pamti).
-  localStorage.setItem(_SAVED_USER_KEY, JSON.stringify({ ime, prezime, pin }));
+  try { localStorage.setItem(_SAVED_USER_KEY, JSON.stringify({ ime, prezime, pin })); } catch (e) {}
 
   sbUser = data.user;
   await sbLoadProfile();
@@ -3077,13 +3077,13 @@ async function _checkDeviceUserSwitch(uid) {
     await _archiveFieldData(last);
     const q = _OL.loadQueue(true);
     q.forEach(op => { if (!op._uid) op._uid = last; });
-    localStorage.setItem(_OL.QUEUE, JSON.stringify(q));
+    try { localStorage.setItem(_OL.QUEUE, JSON.stringify(q)); } catch (e) {}
     await _wipeAllLocalUserData();
     await _restoreFieldData(uid);
     _aktivniProjektId=localStorage.getItem('tvlake_akt_proj')||null;
     showToast('🔄 Lokalni snimci prethodnog naloga sačuvani u njegovoj arhivi');
   }
-  localStorage.setItem(_DEVICE_LAST_USER_KEY, uid);
+  try { localStorage.setItem(_DEVICE_LAST_USER_KEY, uid); } catch (e) {}
 }
 
 function _fieldArchiveKeys() {
@@ -5146,7 +5146,7 @@ async function aktivirajProjekt(id) {
   const current = () => _aktivniProjektId === id && sbUser?.id === owner && aktivirajProjekt._seq === seq;
   if (typeof _tabRemember === 'function') _tabRemember(_activeTab);
   _aktivniProjektId = id;
-  localStorage.setItem('tvlake_akt_proj', id);
+  try { localStorage.setItem('tvlake_akt_proj', id); } catch (e) {}
   _applyProjektFields(p);
   if (p.odjel) sbSaveOdjel(p.odjel);
   if (_pdProjektId === id) showProjektDetalji(id); // refresh button state ako su detalji otvoreni
@@ -5169,6 +5169,7 @@ async function aktivirajProjekt(id) {
 
 async function startManualVlakaDraw() {
   if (isReadOnly()) { showToast('Pregledni nalog — samo čitanje'); return; }
+  if (recOn) { showToast('Prvo završi snimanje vlake'); return; }
   if (!_aktivniProjektId) {
     showToast('Prvo aktiviraj projekat');
     return;
@@ -6701,20 +6702,23 @@ function _deleteVlakeByProjekt(projektId) {
 }
 
 async function _deleteAllOrphanVlake() {
-  if (!vlake.length) return;
-  const ok = await _dlgConfirm(`Obrisati svih ${vlake.length} vlaka?\nOvo je trajno.`, { danger: true });
-  if (!ok) return;
-  for (let i = vlake.length - 1; i >= 0; i--) {
-    const v = vlake[i];
-    _removeVlakaMapLayers(v);
-    sbDeleteVlaka(v);
-    clearTimeout(_vlakaSaveTimers[i]);
-  }
-  vlake = [];
+  // SAMO vlake bez projekta. Ranije je brisalo sve, a dugme se nudi i kad spisak projekata
+  // jednostavno nije učitan (bez signala) — tad sve vlake pripadaju nekom projektu.
+  if (recOn) { showToast('Prvo završi snimanje vlake'); return; }
+  const n = vlake.filter(v => !v.projektId).length;
+  if (!n) return;
+  const ok = await _dlgConfirm(`Obrisati vlake bez projekta (${n})?\nOvo je trajno.`, { danger: true });
+  if (!ok || recOn) return;
+  const cekaju = Object.keys(_vlakaSaveTimers).map(i => vlake[i]);   // tajmeri su po indeksu, a indeksi se pomjeraju
+  Object.values(_vlakaSaveTimers).forEach(clearTimeout);
+  _vlakaSaveTimers = {};
+  vlake.filter(v => !v.projektId).forEach(v => { _removeVlakaMapLayers(v); sbDeleteVlaka(v); });
+  vlake = vlake.filter(v => v.projektId);
+  cekaju.forEach(v => { const i = vlake.indexOf(v); if (i >= 0) scheduleVlakaSave(i); });
   actI = null;
   _saveLocalVlake();
   rndList();
-  showToast('Sve vlake obrisane.');
+  showToast('Vlake bez projekta su obrisane.');
 }
 
 // Ukloni vlake kolega iz lokalne memorije za projekat (za ne-vlasnike)
@@ -6802,7 +6806,7 @@ function _getHiddenProjektIds() {
 function _setProjektVlakeHidden(id, hidden) {
   const set = _getHiddenProjektIds();
   if (hidden) set.add(id); else set.delete(id);
-  localStorage.setItem(_HIDDEN_PROJ_KEY, JSON.stringify([...set]));
+  try { localStorage.setItem(_HIDDEN_PROJ_KEY, JSON.stringify([...set])); } catch (e) {}
 }
 
 function toggleProjektVlakeVisible(id) {
@@ -6867,7 +6871,7 @@ async function sbLoadVlake(osvjeziSamo) {
     if (prevUid && prevUid !== sbUser.id) {
       localStorage.removeItem(LOCAL_VLAKE_KEY);
     }
-    localStorage.setItem(_LOCAL_UID_KEY, sbUser.id);
+    try { localStorage.setItem(_LOCAL_UID_KEY, sbUser.id); } catch (e) {}
   }
 
   // 1. Lokalne vlake — uvijek učitaj iz localStorage (preživljavaju restart bez logina)
@@ -9001,7 +9005,7 @@ function _getDismissedFotos() {
 }
 function _addDismissedFoto(sbId) {
   const s = _getDismissedFotos(); s.add(sbId);
-  localStorage.setItem(_DISMISSED_FOTOS_KEY, JSON.stringify([...s]));
+  try { localStorage.setItem(_DISMISSED_FOTOS_KEY, JSON.stringify([...s])); } catch (e) {}
 }
 
 async function deleteFotoShared(tsKey) {
@@ -11504,6 +11508,7 @@ function _projektVlakeRows(pid = _aktivniProjektId) {
 }
 function _projektVlakeIdentity(r) { return JSON.stringify([r.korisnik_id,r.id||null,r.nm]); }
 function _projektVlakeRender() {
+  if(_projektVlakeRender.ceka)return;
   const el=document.getElementById('project-vlake-list');if(!el)return;
   // Svaki zum karte dolazi ovamo preko _vlakaStilApply, a lista je tada skrivena: ranije je
   // svaki zum više puta parsirao cijeli red i keš vlaka. switchTab('projekat') je crta iznova.
@@ -13799,10 +13804,10 @@ function setLayer(key) {
     }
     const btn = document.getElementById('layer-switch-btn');
     if (btn) btn.innerHTML = '<svg class="ic"><use href="#ic-slojevi"/></svg>';
-    _geojsonVisible=true;localStorage.setItem('tvlake_granice_visible','1');
+    _geojsonVisible=true;try { localStorage.setItem('tvlake_granice_visible','1'); } catch (e) {}
     _saveLastMap('tl', '_granice');
   } else {
-    _geojsonVisible=false;localStorage.setItem('tvlake_granice_visible','0');
+    _geojsonVisible=false;try { localStorage.setItem('tvlake_granice_visible','0'); } catch (e) {}
     // Sakrij granice ako su bile aktivne
     if (typeof _geojsonLayer !== 'undefined' && _geojsonLayer && map.hasLayer(_geojsonLayer)) {
       map.removeLayer(_geojsonLayer);
@@ -15393,6 +15398,7 @@ let _vpickerMode = 'rec'; // 'rec' | 'trag'
 function _openVlakaPicker(mode) {
   _vpickerMode = mode || 'rec';
   const isTrag = _vpickerMode === 'trag';
+  if (recOn && !isTrag) { showToast('Snimanje vlake već traje'); return; }
 
   const nextBr = _nextMainBr();
   document.getElementById('ibr').value = nextBr;
@@ -16097,6 +16103,9 @@ async function _lagerZauzeti() {
 
 
 function selI(i) {
+  // GPS tačke idu u vlake[actI]: dok snimanje teče, izbor druge vlake bi preusmjerio trasu. Snimanje
+  // samo mijenja actI PRIJE poziva (krak, povratak na matičnu); u pauzi se vlaka smije birati.
+  if (recOn && !recPaused && actI !== null && i !== actI) { showToast('Snima se ' + (vlake[actI]?.nm || 'vlaka') + ' — pauziraj ili završi snimanje'); return false; }
   actI = i;
   if (typeof _tabReveal === 'function') _tabReveal(i);
   // VAŽNO: red se traži po
@@ -16472,7 +16481,7 @@ function _iosBgRecWarn() {
     || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (!isIOS) return;
   if (localStorage.getItem('tvlake_ios_bg_warned')) return;
-  localStorage.setItem('tvlake_ios_bg_warned', '1');
+  try { localStorage.setItem('tvlake_ios_bg_warned', '1'); } catch (e) {}
   _dlgConfirm(
     'Na iPhone-u iOS zaustavlja snimanje kad aplikacija ode u pozadinu. Dok snimaš vlaku, '
     + 'DRŽI aplikaciju otvorenu i ekran upaljen — ne prebacuj na druge aplikacije i ne gasi '
@@ -17719,7 +17728,7 @@ let _forestMode = localStorage.getItem('tvlake_forest_mode') !== '0';
 
 function _togForestMode() {
   _forestMode = !_forestMode;
-  localStorage.setItem('tvlake_forest_mode', _forestMode ? '1' : '0');
+  try { localStorage.setItem('tvlake_forest_mode', _forestMode ? '1' : '0'); } catch (e) {}
   const sw = document.getElementById('forest-switch');
   if (sw) sw.classList.toggle('on', _forestMode);
   _kfReset();
@@ -21677,7 +21686,8 @@ function rndList() {
     nv.innerHTML = 'Odaberite projekat za prikaz vlaka.';
   } else if (noProjects && vlake.length > 0) {
     nv.style.display = 'block';
-    nv.innerHTML = `<div style="color:#f87171;margin-bottom:8px;">⚠ ${vlake.length} vlaka bez projekta</div><button onclick="_deleteAllOrphanVlake()" style="background:#7f1d1d;border:1px solid #ef4444;color:#fca5a5;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;"><svg class="ic"><use href="#ic-zatvori"/></svg> Obriši sve</button>`;
+    const bezP = vlake.filter(v => !v.projektId).length;
+    nv.innerHTML = !bezP ? `Spisak projekata još nije učitan. Tvoje vlake (${vlake.length}) su sačuvane na telefonu.` : `<div style="color:#f87171;margin-bottom:8px;">⚠ ${bezP} vlaka bez projekta</div><button onclick="_deleteAllOrphanVlake()" style="background:#7f1d1d;border:1px solid #ef4444;color:#fca5a5;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;"><svg class="ic"><use href="#ic-zatvori"/></svg> Obriši te vlake</button>`;
   } else if (rootVlake.length === 0) {
     nv.style.display = 'block';
     nv.textContent = 'U ovom odjelu još nema vlaka. Snimi prvu na terenu ili je nacrtaj olovkom.';
@@ -22031,6 +22041,7 @@ function vpEdit() {
   if (_vpIdx === null) return;
   const i = _vpIdx;
   closeVlakaPopup();
+  if (recOn) { showToast('Prvo završi snimanje vlake'); return; }
   selI(i);
   switchTab('vlake');
   togEdit();
@@ -24619,7 +24630,7 @@ function saveKmlStyles() {
       fill: k.fill || false, fillCol: k.fillCol || k.col, fillPattern: k.fillPattern || 'solid', fillOpacity: k.fillOpacity ?? 0.35,
       tag: k.tag || '', onlyPolygon: k.onlyPolygon===true, ptR: k.ptR || 3, ptRRucno: k.ptRRucno===true, poligoniVidljivi: k.poligoniVidljivi===true, klikOff: k.klikOff===true, klikRucno: k.klikRucno===true };
   });
-  localStorage.setItem(_KML_USER_STYLES_KEY, JSON.stringify(userMap));
+  try { localStorage.setItem(_KML_USER_STYLES_KEY, JSON.stringify(userMap)); } catch (e) {}
   if(_localKmlSaveAll(false)===false)throw Error('Lokalni stil nije sačuvan');
 }
 
@@ -25294,7 +25305,7 @@ function _instToggle(id, on) {
   if (on) _OVL[id].addTo(map);
   else map.removeLayer(_OVL[id]);
   _ovlState[id] = on;
-  localStorage.setItem('tvlake_ovl_state', JSON.stringify(_ovlState));
+  try { localStorage.setItem('tvlake_ovl_state', JSON.stringify(_ovlState)); } catch (e) {}
   if(id==='slope'&&!on){try{const last=JSON.parse(localStorage.getItem(_LASTMAP_KEY)||'null');if(last?.type==='tl'&&last.key==='_nagib')_saveLastMap('tl','⛰ Topo');}catch(e){}}
   _demLegendUpdate();
   if (typeof _instAktivnoSync === 'function') _instAktivnoSync();
@@ -25530,14 +25541,23 @@ function rndGraniceModal() {
 }
 
 // === EXPORT ===
+// Izvoz iz taba Projekat: samo vlake prikazanog projekta (ranije je fajl nosio i vlake drugih odjela).
+function _kmlVlake() {
+  const pid=typeof _projPid==='function'?_projPid():_aktivniProjektId;
+  return pid?vlake.filter(v=>v.projektId===pid):vlake;
+}
+function _kmlOdjel() {
+  const pid=typeof _projPid==='function'?_projPid():null;
+  return (pid&&(_projekti||[]).find(p=>p.id===pid)?.odjel)||getOdjel();
+}
 function mkKML() {
-  const pms=vlake.map(v=>{
+  const pms=_kmlVlake().map(v=>{
     if(v.pts.length<2) return '';
     const cs=v.pts.map(p=>`${p.lo},${p.la},${p.al||0}`).join('\n        ');
-    const kc='#ff'+v.color.slice(5,7)+v.color.slice(3,5)+v.color.slice(1,3);
-    return `  <Placemark>\n    <n>${v.nm}</n>\n    <Style><LineStyle><color>${kc.toLowerCase()}</color><width>4</width></LineStyle></Style>\n    <LineString><altitudeMode>clampToGround</altitudeMode><coordinates>\n        ${cs}\n    </coordinates></LineString>\n  </Placemark>`;
+    const kc='ff'+v.color.slice(5,7)+v.color.slice(3,5)+v.color.slice(1,3);
+    return `  <Placemark>\n    <name>${_escXml(v.nm)}</name>\n    <Style><LineStyle><color>${kc.toLowerCase()}</color><width>4</width></LineStyle></Style>\n    <LineString><altitudeMode>clampToGround</altitudeMode><coordinates>\n        ${cs}\n    </coordinates></LineString>\n  </Placemark>`;
   }).filter(Boolean).join('\n');
-  return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2">\n<Document>\n  <n>Traktorske Vlake</n>\n${pms}\n</Document>\n</kml>`;
+  return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2">\n<Document>\n  <name>Traktorske vlake</name>\n${pms}\n</Document>\n</kml>`;
 }
 
 function chkMob(){const el=document.getElementById('mbtn');if(el){const m=window.innerWidth<580;el.style.display=m?'block':'none';}}
@@ -25545,7 +25565,16 @@ chkMob(); window.addEventListener('resize',chkMob);
 
 // === UTILS ===
 function dst(la1,lo1,la2,lo2){const R=6371000,a=Math.sin((la2-la1)*Math.PI/360)**2+Math.cos(la1*Math.PI/180)*Math.cos(la2*Math.PI/180)*Math.sin((lo2-lo1)*Math.PI/360)**2;return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));}
-function calcL(pts){let s=0;for(let i=1;i<pts.length;i++)s+=dst(pts[i-1].la,pts[i-1].lo,pts[i].la,pts[i].lo);return s;}
+// Dužina se traži desetak puta za isti niz pri svakom prelasku na tab. Haversine je skup, a provjera
+// da se tačke nisu mijenjale (zbir koordinata sa težinom mjesta) je ~20× jeftinija i hvata i pomak jedne tačke.
+function calcL(pts){
+  const n=pts.length;if(n<2)return 0;
+  let h=n;for(let i=0;i<n;i++)h+=(pts[i].la*1.7+pts[i].lo)*(i+1);
+  const kes=calcL.kes||(calcL.kes=new WeakMap()),m=kes.get(pts);
+  if(m&&m.n===n&&m.h===h)return m.s;
+  let s=0;for(let i=1;i<n;i++)s+=dst(pts[i-1].la,pts[i-1].lo,pts[i].la,pts[i].lo);
+  kes.set(pts,{n,h,s});return s;
+}
 // Ukupna dužina MREŽE vlaka — zbir dužina POJEDINAČNIH vlaka (v3.118.0).
 //
 // Do sada se na 9 mjesta (zaglavlje liste, kartica projekta, detalji projekta,
@@ -26331,13 +26360,13 @@ function loadProj() {
 }
 
 function saveProj() {
-  localStorage.setItem('tvlake_proj', JSON.stringify({
+  try { localStorage.setItem('tvlake_proj', JSON.stringify({
     odjel:    document.getElementById('p-odjel').value,
     sumarija: document.getElementById('p-sumarija').value,
     povrsina: document.getElementById('p-povrsina').value,
     datum:    document.getElementById('p-datum').value,
     ime:      document.getElementById('p-ime').value,
-  }));
+  })); } catch (e) {}
   sbSaveProj();
   debouncedSaveOdjel();
 }
@@ -26353,7 +26382,8 @@ function getIme()   {
   return pr || 'Nepoznat';
 }
 function getOdjel() { return document.getElementById('p-odjel').value.trim() || ''; }
-function todayStr() { return new Date().toISOString().slice(0,10); }
+// Datum po satu telefona: toISOString je UTC, pa je do 1–2 h poslije ponoći upisivao jučerašnji dan.
+function todayStr() { const d = new Date(), p = x => String(x).padStart(2, '0'); return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()); }
 function fmtDate(s) {
   if (!s) return '—';
   try {
@@ -27813,8 +27843,10 @@ function logDan() {
   const timingObj = { workStart, workEnd, activeMin, projektId:p.id, korisnikId:sbUser?.id, sumarija:p.sumarija || sbProfile?.sumarija || '', gj:p.gj || '' };
   if (entry) { Object.assign(entry, { meters:totalM, odjel, vlake:vSnap, vlakeNm:vSnap.map(v=>v.nm), ...timingObj }); }
   else        { day.entries.push({ projektant:ime, meters:totalM, odjel, vlake:vSnap, vlakeNm:vSnap.map(v=>v.nm), ...timingObj }); }
-  localStorage.setItem('tvlake_log', JSON.stringify(dnevniLog));   // v1.9.6: dnevnik ostaje samo na telefonu
+  // Dnevnik ostaje samo na telefonu (v1.9.6), pa neuspio upis mora biti glasan, a "Zabilježeno" izostati.
+  const upisano = _localSetKriticno('tvlake_log', JSON.stringify(dnevniLog), 'dnevnik rada');
   rndLog(); updProjStats(); rndOdjeliRekap();
+  if (!upisano) return;
   const b=document.getElementById('proj-panel').querySelector('[onclick="logDan()"]');
   if(b){const t=b.textContent;b.textContent='✅ Zabilježeno!';setTimeout(()=>b.textContent=t,1800);}
 }
@@ -27823,7 +27855,7 @@ async function clearLog() {
   if (!p || !_projectLog(p.id).length) return;
   if (!await _dlgConfirm('Obrisati lokalni dnevnik ovog projekta?', { danger: true })) return;
   dnevniLog=dnevniLog.map(day=>({...day,entries:(day.entries||[]).filter(e=>!_logEntryMatchesProject(e,p))})).filter(day=>day.entries.length);
-  localStorage.setItem('tvlake_log',JSON.stringify(dnevniLog));
+  _localSetKriticno('tvlake_log',JSON.stringify(dnevniLog),'dnevnik rada');
   rndLog(); updProjStats(); rndOdjeliRekap();
 }
 
@@ -28173,10 +28205,10 @@ function rndOdjeliRekap() {
 
 // === KML DIJELJENJE ===
 function mkKMLNaziv() {
-  return (getOdjel()||'vlake').replace(/[^a-zA-Z0-9_\-]/g,'_')+'_'+todayStr()+'.kml';
+  return (_kmlOdjel()||'vlake').replace(/[^a-zA-Z0-9_\-]/g,'_')+'_'+todayStr()+'.kml';
 }
 function kmlPreuzmi() {
-  if (!vlake.length) { showToast('⚠ Nema vlaka!'); return; }
+  if (!_kmlVlake().length) { showToast('⚠ Nema vlaka!'); return; }
   const a=document.createElement('a');
   a.href=URL.createObjectURL(new Blob([mkKML()],{type:'application/vnd.google-earth.kml+xml'}));
   a.download=mkKMLNaziv(); a.click();
@@ -28209,27 +28241,27 @@ async function _shareKmlOrDownload(filename, kml, title, text, downloadFn) {
 }
 
 function kmlPodijeli() {
-  if (!vlake.length) { showToast('⚠ Nema vlaka!'); return; }
-  const odjel = getOdjel() || 'Vlake';
+  if (!_kmlVlake().length) { showToast('⚠ Nema vlaka!'); return; }
+  const odjel = _kmlOdjel() || 'Vlake';
   _shareKmlOrDownload(mkKMLNaziv(), mkKML(), odjel, `Traktorske vlake — ${odjel}`, kmlPreuzmi);
 }
 function kmlNaMail() {
-  if (!vlake.length) { showToast('⚠ Nema vlaka!'); return; }
-  const odjel=getOdjel()||'Odjel';
+  if (!_kmlVlake().length) { showToast('⚠ Nema vlaka!'); return; }
+  const odjel=_kmlOdjel()||'Odjel',moje=_kmlVlake();
   const sum=document.getElementById('p-sumarija').value.trim();
   const subj=encodeURIComponent('Traktorske vlake — '+odjel+(sum?' ('+sum+')':''));
-  const popis=vlake.map(v=>'  '+v.nm+': '+fmtL(Math.round(calcL(v.pts)))).join('\n');
+  const popis=moje.map(v=>'  '+v.nm+': '+fmtL(Math.round(calcL(v.pts)))).join('\n');
   const body=encodeURIComponent(
     'Projektant: '+getIme()+'\nOdjel: '+odjel+(sum?'\nŠumarija: '+sum:'')+
     '\nDatum: '+(document.getElementById('p-datum').value||todayStr())+
-    '\n\nVlake:\n'+popis+'\n\nUkupno: '+fmtL(Math.round(_ukupnoVlakeM(vlake)))+
+    '\n\nVlake:\n'+popis+'\n\nUkupno: '+fmtL(Math.round(_ukupnoVlakeM(moje)))+
     '\n\n--- KML fajl priložite ručno (preuzmite dugmetom ispod). ---'
   );
   window.location.href='mailto:?subject='+subj+'&body='+body;
   showKmlInfo('✉️ Otvoren mail klijent. Priložite KML fajl koji preuzmete dugmetom iznad.');
 }
 function kmlKopiraj() {
-  if (!vlake.length) { showToast('⚠ Nema vlaka!'); return; }
+  if (!_kmlVlake().length) { showToast('⚠ Nema vlaka!'); return; }
   const kml=mkKML();
   if (navigator.clipboard) {
     navigator.clipboard.writeText(kml).then(()=>showKmlInfo('📋 KML tekst kopiran u clipboard.'));
@@ -28605,6 +28637,9 @@ function switchTab(tab) {
     // nije uspio — pokušaj ponovo pri otvaranju taba
     if (!vlake.length) _reloadCoreData();
   } else if (tab==='projekat') {
+    // Koraci ispod svaki za sebe traže istu listu; crta se jednom, na kraju.
+    _projektVlakeRender.ceka = true;
+    try {
     // _mapFullScreen MORA pasti prije msrStop — msrStop preko
     // _mcdRestoreVisibility() vraća nišan karte na 'flex' dok je taj flag
     // true, pa je (dolazeći sa Karte) bijeli krug ostajao preko panela.
@@ -28613,6 +28648,7 @@ function switchTab(tab) {
     _setMapUIVisible(false, false);
     msrStop(true);
     if (!_projekti.length) _reloadCoreData();
+    } finally { _projektVlakeRender.ceka = false; _projektVlakeRender(); }
   } else if (tab==='doznaka') {
     _mapFullScreen = false;
     _setMapUIVisible(false, false);
@@ -33446,7 +33482,7 @@ async function _sqlCrashCheck() {
   localStorage.removeItem(_SQL_CRASH_KEY);
   const fk = _sqlFailKey(loading);
   const n = (parseInt(localStorage.getItem(fk) || '0', 10) || 0) + 1;
-  if (n < _SQL_CRASH_MAX) { localStorage.setItem(fk, String(n)); return false; }
+  if (n < _SQL_CRASH_MAX) { try { localStorage.setItem(fk, String(n)); } catch (e) {} return false; }
   // 3 prekida zaredom na istoj karti. RANIJE se karta ovdje TRAJNO BRISALA
   // (_sqlIdbDeleteDirect + _opfsDel) — ali marker "učitavam" ostaje i kad app
   // ubije OEM battery manager (Xiaomi/Samsung/Huawei ubiju cijeli proces, vidi
@@ -33631,7 +33667,7 @@ function _sqlImportSave(file,sl) {
       if(ostala)setTimeout(()=>_sqlNedovrseneCisti().catch(()=>{}),5000);
       sl.saving=false;_sqlImportRender();_sqlmapRenderLayers();_lsRenderSqlite();
       if(document.getElementById('mapmgr-modal')?.classList.contains('show'))_mapMgrRender();
-      if(document.getElementById('loadmap-screen')?.classList.contains('show'))_loadmapRenderManage();
+      if(document.getElementById('loadmap-modal')?.classList.contains('show'))_loadmapRenderManage();
     }
   })();
   return job.finished;
@@ -35422,7 +35458,7 @@ async function startOfflineDownload() {
   const fill = document.getElementById('offline-progress-fill');
   const status = document.getElementById('offline-status');
   bar.style.display = 'block';
-  localStorage.setItem(_OFFLINE_DL_INCOMPLETE_KEY, '1');
+  try { localStorage.setItem(_OFFLINE_DL_INCOMPLETE_KEY, '1'); } catch (e) {}
 
   try {
     const cache = await caches.open(TILE_CACHE_NAME);
@@ -37097,7 +37133,7 @@ function _getDozHiddenIds() {
 function _setDozHidden(id, hidden) {
   const set = _getDozHiddenIds();
   if (hidden) set.add(id); else set.delete(id);
-  localStorage.setItem(_DOZ_HIDDEN_KEY, JSON.stringify([...set]));
+  try { localStorage.setItem(_DOZ_HIDDEN_KEY, JSON.stringify([...set])); } catch (e) {}
 }
 function toggleDozOdjelVisible(id, ev) {
   if (ev) ev.stopPropagation();

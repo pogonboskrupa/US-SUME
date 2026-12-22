@@ -72,7 +72,7 @@ function makeEnv(rows, { withDataVi = true } = {}) {
   const sandbox = {
     document: doc,
     vlake: rows.map(() => ({})),
-    actI: null,
+    actI: null, recOn: false, recPaused: false, showToast: m => log.push('toast ' + m),
     _crtaj: a => { log.push('rndList'); rows.forEach(r => r.classList.toggle('act', r.vi === a)); },
     updOvl: () => log.push('updOvl'),
     _updFabVisibility: () => log.push('fab'),
@@ -80,7 +80,7 @@ function makeEnv(rows, { withDataVi = true } = {}) {
     log
   };
   const keys = Object.keys(sandbox);
-  const fn = new Function(...keys, SRC_SEL_I + '\nfunction rndList() { _crtaj(actI); }\nreturn { selI, getActI: () => actI };');
+  const fn = new Function(...keys, SRC_SEL_I + '\nfunction rndList() { _crtaj(actI); }\nreturn { selI, getActI: () => actI, snimaj: (on, p) => { recOn = on; recPaused = !!p; } };');
   const api = fn(...keys.map(k => sandbox[k]));
   return { ...api, rows, log };
 }
@@ -156,6 +156,14 @@ t('updOvl se zove u obje putanje', () => {
   const a = makeEnv([mkRow(0, 'T1')]);              a.selI(0);
   const b = makeEnv([mkRow(0, 'T1')], { withDataVi: false }); b.selI(0);
   assert.ok(a.log.includes('updOvl') && b.log.includes('updOvl'));
+});
+
+t('dok snimanje teče izbor druge vlake se odbija (GPS tačke idu u actI); u pauzi je dozvoljen', () => {
+  const env = makeEnv([mkRow(0, 'T1'), mkRow(1, 'T2')]);
+  env.selI(0); env.snimaj(true);
+  env.selI(1); assert.strictEqual(env.getActI(), 0);
+  env.selI(0); assert.strictEqual(env.getActI(), 0);
+  env.snimaj(true, true); env.selI(1); assert.strictEqual(env.getActI(), 1);
 });
 
 console.log('\n' + pass + ' prošlo, ' + fail + ' palo');

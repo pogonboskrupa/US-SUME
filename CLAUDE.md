@@ -5889,3 +5889,11 @@ Povod: snimci kolege sa terena (T4.1, T4.1.2, T5/T5.2) i zahtjev za provjeru sni
 - **Ispravljeno**: dodir na drugu vlaku u listi usred snimanja mijenjao je `actI`, pa bi nove GPS tačke ušle u nju. Sad je samo pokazuje na karti; u pauzi i dalje bira vlaku na kojoj se nastavlja. Novi kod koji zove `selI` mora paziti na `recOn`.
 - U tabu Vlake snimanje vlake nosi `#rec-status-bar` (pauza, krakovi, povratak na matičnu, završi), pa se `#rec-bar` tu ne prikazuje.
 - v6.3.0 nije izgrađen (test `navigation-design-278` je mjerio boje usred prelaza teme; sad čeka da se smire) — sadržaj je u ovom izdanju. Test: `tests/browser/vlake-631.py`. Na telefonu nije gledano.
+
+### Pregled grešaka i brzine (v6.3.2)
+- Metod (skripte nisu u repou): AST analiza (acorn) nepostojećih imena, `onclick` funkcija i ID-jeva; automat koji pritisne ~1500 dugmadi u svim ekranima za tri uloge i tokom snimanja (0 grešaka); mjerenje uz CPU 4× sa 80 vlaka × 225 tačaka.
+- **`calcL` je bio usko grlo svega** (ista dužina ~10× po prelasku). Pamti rezultat u `calcL.kes` (WeakMap po nizu), a provjera je zbir koordinata sa težinom mjesta, pa hvata i pomak jedne tačke. Uz jedno crtanje liste (`_projektVlakeRender.ceka` u `switchTab`): Projekat 423 → 122 ms, Server 223 → 93 ms.
+- **`selI` odbija drugu vlaku dok snimanje teče** (vraća `false`; u pauzi dozvoljava). Kod koji legitimno mijenja vlaku usred snimanja postavlja `actI` PRIJE poziva.
+- „Obriši vlake bez projekta" je brisalo SVE vlake, a nudilo se i kad spisak projekata samo nije učitan (bez signala). Sad broji i briše samo one bez `projektId`.
+- KML izvoz vlaka: nazivi su bili u `<n>` umjesto `<name>`, boja sa `#`, a fajl je nosio i vlake drugih odjela (`_kmlVlake`).
+- Pamćenje izbora pri punoj memoriji ne smije prekinuti radnju (`try` oko `setItem`); dnevnik ide kroz `_localSetKriticno`. `todayStr` je lokalni datum (bio UTC). Test: `tests/browser/pregled-632.py`.

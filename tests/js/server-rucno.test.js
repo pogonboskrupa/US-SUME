@@ -603,7 +603,7 @@ t('fotografija se ne šalje sama; kolegama ide samo kroz "Podijeli"', () => {
 t('dnevnik: "Zabilježi dan" ne ide na server', () => {
   const src = extractFn('logDan');
   assert.ok(!/\bsb\.|sbSaveLog|_OL\.enqueue/.test(src));
-  assert.ok(/localStorage\.setItem\('tvlake_log'/.test(src));
+  assert.ok(/_localSetKriticno\('tvlake_log'/.test(src));
 });
 
 function logEnv(lokalni) {
