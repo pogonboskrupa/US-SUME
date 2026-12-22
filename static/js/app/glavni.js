@@ -9097,7 +9097,7 @@ function _saveFotos() {
   // Ne spremat full (base64 slika) — preveliko za localStorage, može prekoračiti kvotu
   // Puna slika je u IndexedDB; server je rezerva za podijeljene fotografije.
   try {
-    localStorage.setItem(_FOTO_KEY, JSON.stringify(
+    (typeof _lsUpisi === 'function' ? _lsUpisi : (k, v) => localStorage.setItem(k, v))(_FOTO_KEY, JSON.stringify(
       _locFotos.map(({la,lo,ts,thumb,shared,sharedWith,sbId,odjel,gj,opis}) =>
         ({la,lo,ts,thumb,shared:!!shared,sharedWith:sharedWith||null,sbId:sbId||null,odjel:odjel||'',gj:gj||'',...(opis?{opis}:{})}))
     ));
@@ -15495,7 +15495,12 @@ function _closeVlakaPicker() {
 // Izbor kraka (_showKrakIzbor) ostaje kao rezerva i ne otvara se više iz picker-a.
 function _pickVlaka(i) {
   _closeVlakaPicker();
+  const v = vlake[i];
   setTimeout(() => {
+    // Između dodira i ovoga se spisak zna promijeniti (prazna vlaka se sama odbaci),
+    // pa se vlaka traži ponovo — stari redni broj bi snimao u pogrešnu.
+    i = v ? vlake.indexOf(v) : -1;
+    if (i < 0) { showToast('Ta vlaka više nije na spisku — izaberi ponovo.'); return; }
     selI(i);
     switchTab('karta');
     togRec();
@@ -15504,7 +15509,12 @@ function _pickVlaka(i) {
 
 function _pickVlakaKrak(i, strana) {
   _closeVlakaPicker();
+  const v = vlake[i];
   setTimeout(() => {
+    // Između dodira i ovoga se spisak zna promijeniti (prazna vlaka se sama odbaci),
+    // pa se vlaka traži ponovo — stari redni broj bi snimao u pogrešnu.
+    i = v ? vlake.indexOf(v) : -1;
+    if (i < 0) { showToast('Ta vlaka više nije na spisku — izaberi ponovo.'); return; }
     selI(i);
     switchTab('karta');
     togRec();
@@ -15514,7 +15524,12 @@ function _pickVlakaKrak(i, strana) {
 
 function _pickVlakaForTrag(i) {
   _closeVlakaPicker();
+  const v = vlake[i];
   setTimeout(() => {
+    // Između dodira i ovoga se spisak zna promijeniti (prazna vlaka se sama odbaci),
+    // pa se vlaka traži ponovo — stari redni broj bi snimao u pogrešnu.
+    i = v ? vlake.indexOf(v) : -1;
+    if (i < 0) { showToast('Ta vlaka više nije na spisku — izaberi ponovo.'); return; }
     selI(i);
     switchTab('karta');
     fabSnimTrag();
@@ -16467,6 +16482,7 @@ function _recTimeRender() {
 }
 
 function _togRecBegin() {
+    if (actI === null || !vlake[actI]) { actI = null; showToast('⚠ Vlaka više ne postoji — izaberi je ponovo.'); return; }
     _clearNastaviMarkers();
     recOn = true; recPaused = false; _recParentIdx = null;
     _pauziResetuj(_recPauseWin);   // zaostala pauza prethodne sesije ne smije suditi novim tačkama
@@ -18920,13 +18936,36 @@ let _tragHitLayers  = {};  // id → L.polyline (nevidljivi, širi, za klik)
 
 const _TRAG_COLORS = ['#f97316','#38bdf8','#4ade80','#a78bfa','#fb7185','#facc15','#e879f9','#34d399'];
 
+function _tragSacuvajOstecen(raw) {
+  if (!raw || localStorage.getItem('tvlake_tragovi_ostecen')) return;
+  try { localStorage.setItem('tvlake_tragovi_ostecen', raw); } catch (e) {}
+  try { showToast('⚠ Dio sačuvanih tragova je oštećen — original je zadržan na telefonu.'); } catch (e) {}
+}
 function _tragRegLoad() {
   try {
     const raw = localStorage.getItem(_TRAG_REG_KEY);
-    if (raw) _tragRegistry = JSON.parse(raw);
-  } catch(e) { _tragRegistry = []; }
-  // Re-add map layers for all saved tragovi
-  _tragRegistry.forEach(t => _tragRegAddLayer(t));
+    if (raw) {
+      const l = JSON.parse(raw);
+      if (!Array.isArray(l)) throw new Error('lista tragova nije niz');
+      _tragRegistry = l.filter(t => t && typeof t === 'object' && Array.isArray(t.pts));
+      if (_tragRegistry.length !== l.length) _tragSacuvajOstecen(raw);
+      // GPS daje 15+ cifara; 7 decimala (~1 cm) je dovoljno, a lista je za trećinu manja.
+      let sazeto = false;
+      for (const t of _tragRegistry) for (const p of t.pts) {
+        if (!Array.isArray(p) || !(p[0] > -91 && p[1] > -181)) continue;
+        const a = Math.round(p[0] * 1e7) / 1e7, b = Math.round(p[1] * 1e7) / 1e7;
+        if (a !== p[0] || b !== p[1]) { p[0] = a; p[1] = b; sazeto = true; }
+        if (typeof p[2] === 'number' && Math.round(p[2] * 10) / 10 !== p[2]) { p[2] = Math.round(p[2] * 10) / 10; sazeto = true; }
+      }
+      if (sazeto) setTimeout(() => { try { _tragRegSave(); } catch (e) {} }, 8000);
+    }
+  } catch(e) {
+    // Prvi sljedeći upis bi prepisao oštećen original praznom listom — sačuvaj ga za spašavanje.
+    try { _tragSacuvajOstecen(localStorage.getItem(_TRAG_REG_KEY)); } catch (e2) {}
+    _tragRegistry = [];
+  }
+  // Re-add map layers for all saved tragovi — jedan neispravan ne smije sakriti ostale
+  _tragRegistry.forEach(t => { try { _tragRegAddLayer(t); } catch (e) { console.warn('Trag nije iscrtan', t && t.name, e); } });
 }
 
 function _tragRegSave() {
@@ -25798,13 +25837,28 @@ function _bufOpacityChange(val) {
 function _hexToRgbCsv(hex) { return _hexToRgb(hex).join(','); }
 
 // Build offset polygon (buffer) for a single vlaka using Turf
+// Rezultat se pamti po obliku linije i širini, pa izmjena jedne vlake ne računa ponovo sve.
+// Linija se prije bafera pojednostavi na 0,5 m (bafer je 10–300 m) — 3–5× manje tjemena.
+var _bufKes = new Map(), _bufPresjekKes = new Map(), _bufPosao = 0;
+function _bufPotpis(pts) {
+  let a = 5381, b = 52711;
+  for (const p of pts) {
+    const x = Math.round(p.la * 1e7) | 0, y = Math.round(p.lo * 1e7) | 0;
+    a = (Math.imul(a, 33) ^ x) | 0; a = (Math.imul(a, 33) ^ y) | 0;
+    b = (Math.imul(b, 31) + x) | 0; b = (Math.imul(b, 31) + y) | 0;
+  }
+  return pts.length + ':' + a + ':' + b + ':' + bufRadius;
+}
+function _kesUpisi(m, k, v, max) { if (m.size >= max) m.delete(m.keys().next().value); m.set(k, v); return v; }
 function buildBufPoly(v) {
   if (v.pts.length < 2) return null;
   try {
-    const coords = v.pts.map(p => [p.lo, p.la]);
-    const line = turf.lineString(coords);
+    const k = _bufPotpis(v.pts);
+    if (_bufKes.has(k)) return _bufKes.get(k);
+    let line = turf.lineString(v.pts.map(p => [p.lo, p.la]));
+    if (v.pts.length > 20) { try { line = turf.simplify(line, { tolerance: 4.5e-6, highQuality: false }); } catch (e) {} }
     const buf = turf.buffer(line, bufRadius, { units: 'meters', steps: 8 });
-    return buf;
+    return _kesUpisi(_bufKes, k, buf, 300);
   } catch(e) { return null; }
 }
 
@@ -25845,11 +25899,28 @@ function drawBuffers(selected) {
     bufLayers.push(lyr);
   });
 
-  // 2. Find overlapping (dead) zones between all pairs
+  // 2. Preklapanja (mrtve zone) po parovima. Parovi rastu sa kvadratom broja vlaka, pa ide
+  //    u komadima: do ~40 ms odmah, ostatak uz predah da ekran i GPS ne stanu.
+  polys.forEach(p => { p.k = _bufPotpis(p.v.pts); try { p.box = turf.bbox(p.gj); } catch (e) { p.box = null; } });
+  const parovi = [];
   for (let i = 0; i < polys.length; i++) {
     for (let j = i + 1; j < polys.length; j++) {
+      const a = polys[i].box, b = polys[j].box;
+      if (a && b && (a[2] < b[0] || b[2] < a[0] || a[3] < b[1] || b[3] < a[1])) continue;   // daleko — ne može se dodirnuti
+      parovi.push([polys[i], polys[j]]);
+    }
+  }
+  const status = txt => { const el = document.getElementById('buf-status'); if (el) { el.textContent = txt; el.style.display = 'block'; } };
+  const posao = _bufPosao;
+  let n = 0;
+  const korak = () => {
+    if (posao !== _bufPosao) return;   // u međuvremenu novo crtanje ili brisanje
+    const t0 = performance.now();
+    while (n < parovi.length && performance.now() - t0 < 40) {
+      const [A, B] = parovi[n++];
       try {
-        const inter = turf.intersect(polys[i].gj, polys[j].gj);
+        const k = A.k + '|' + B.k;
+        const inter = _bufPresjekKes.has(k) ? _bufPresjekKes.get(k) : _kesUpisi(_bufPresjekKes, k, turf.intersect(A.gj, B.gj) || null, 3000);
         if (!inter) continue;
         const lyr = geoJsonToLeaflet(inter, {
           color: '#ef4444',
@@ -25861,25 +25932,23 @@ function drawBuffers(selected) {
         });
         lyr.addTo(map);
         lyr.bindTooltip(
-          _escHtml(`⚠ Mrtva zona: ${polys[i].v.nm} ∩ ${polys[j].v.nm}`),
+          _escHtml(`⚠ Mrtva zona: ${A.v.nm} ∩ ${B.v.nm}`),
           { sticky: true, opacity: 0.95 }
         );
         deadLayers.push(lyr);
       } catch(e) {}
     }
-  }
-
-  const total = bufLayers.length;
-  const dead  = deadLayers.length;
-  const msg   = dead > 0
-    ? `Prikazano ${total} buffer(a). ⚠ ${dead} mrtva zona preklapanja!`
-    : `Prikazano ${total} buffer(a). Nema preklapanja.`;
-  // show quick status in overlay
-  const el = document.getElementById('buf-status');
-  if (el) { el.textContent = msg; el.style.display = 'block'; }
+    if (n < parovi.length) { status(`Prikazano ${bufLayers.length} buffer(a). Računam preklapanja…`); setTimeout(korak, 16); return; }
+    const total = bufLayers.length, dead = deadLayers.length;
+    status(dead > 0
+      ? `Prikazano ${total} buffer(a). ⚠ ${dead} mrtva zona preklapanja!`
+      : `Prikazano ${total} buffer(a). Nema preklapanja.`);
+  };
+  korak();
 }
 
 function clearBuffers() {
+  _bufPosao++;
   bufLayers.forEach(l => map.removeLayer(l));
   deadLayers.forEach(l => map.removeLayer(l));
   bufLayers = []; deadLayers = [];

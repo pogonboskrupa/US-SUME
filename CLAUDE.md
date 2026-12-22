@@ -5758,3 +5758,8 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 - **Doznaka tokom snimanja**: puni račun svakih 15 s (izmjereno 1,2 s pri 6000 tačaka, CPU 4×; 0,55 s i bez promjene). Tragovi i potpis se u jednom osvježavanju računaju jednom (`_dozCiklus`), razmak raste sa trajanjem (`_dozRacunMs`), keš se tokom snimanja ne prepisuje. Keš tačaka je sažet (`tz`, `_dozTackeSazmi/_dozTackeRazvij`) — čitati SAMO kroz `_dozLoadCachedLayers`; ukupno do ~1,2 M znakova.
 - **Puna memorija** (granica 5,24 M znakova): `_lsUpisi` prvo oslobodi obnovljivo (sličice karata, Wayback spisak) i pokuša ponovo; `_memUpozori` javlja pri startu snimanja preko 85 %; `stopRec` više ne piše "sačuvana" kad upis padne. Nove kritične upise pisati kroz `_lsUpisi`/`_localSetKriticno`.
 - **Provjereno bez nalaza**: 9 ekrana i 45 stavki Menija bez JS greške, trag od 2700 tačaka, puna memorija tokom snimanja (snimanje se nastavlja), curenje memorije.
+
+### Stabilnost — nastavak (v6.1.4)
+- Potpun pregled uzroka, mjerenja, ograničenja i **pravila za novi kod**: `docs/STABILNOST_2026-12-22.md`.
+- `drawBuffers` je pri „Završi” uz uključen bafer blokirao 4,8 s (30 vlaka, CPU 4×). Sad: linija pojednostavljena na 0,5 m, keš po obliku (`_bufPotpis`), bbox filter, presjeci u komadima (`_bufPosao` prekida stari račun). Status i `deadLayers` su zato gotovi tek poslije nekoliko koraka.
+- `_tragRegLoad` ne odbacuje oštećen original (`tvlake_tragovi_ostecen`); native `otvoriDijeljenje`/`save` ne ruše i ne lažu.
