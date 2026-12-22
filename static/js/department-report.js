@@ -200,10 +200,10 @@
    if(!check())return;
    if(!elev){out.textContent='Nema DEM podataka. Poveži internet ili preuzmi teren za offline pa pokušaj ponovo.';return;}
    await new Promise(r=>setTimeout(r,0));
-   const r=root.SmjerVoznje.izracunaj({geometry,roads:lines,elev});
+   const blizu=root.SmjerVoznje.izrezi(lines,geometry),r=root.SmjerVoznje.izracunaj({geometry,roads:blizu.length?blizu:lines,elev});
    if(!check())return;
    if(r.error){out.textContent=r.error;return;}
-   r.linije=lines;route=r;
+   r.linije=blizu;route=r;
   }catch(e){if(check())out.textContent='Izračun nije uspio: '+(e?.message||e);}
   finally{routeBusy=false;if(check()){const poruka=route?'':out.textContent;renderRoute();if(poruka)out.textContent=poruka;if(result)renderDist(result.stats);}}
  }
@@ -217,7 +217,8 @@
   ctx.putImageData(img,0,0);
   routeLayer=L.featureGroup().addTo(map);
   L.imageOverlay(cv.toDataURL(),[[g.minLat,g.minLng],[g.maxLat,g.maxLng]],{pane:'departmentReport',interactive:false,className:'dr-route-img'}).addTo(routeLayer);
-  for(const l of route.linije||[]){L.polyline(l,{pane:'departmentReport',color:'#fff',weight:6,opacity:.9,interactive:false}).addTo(routeLayer);L.polyline(l,{pane:'departmentReport',color:'#5f3dc4',weight:3,opacity:1,interactive:false}).addTo(routeLayer);}
+  // Svi putevi u dvije linije (obrub + put), ne dvije po putu: 83 puta su bila 166 zasebnih slojeva.
+  if(route.linije?.length)for(const [color,weight,opacity] of [['#fff',6,.9],['#5f3dc4',3,1]])L.polyline(route.linije,{pane:'departmentReport',color,weight,opacity,interactive:false}).addTo(routeLayer);
  }
  function routeView(){
   if(!valid()||!state.geometry||!route)return;

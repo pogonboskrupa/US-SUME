@@ -7,7 +7,7 @@ const N=50000;
 const pt=(x,y)=>({x,y,distanceTo(o){return Math.hypot(x-o.x,y-o.y)}});
 const layers=[];for(let i=0;i<N;i++){const x=(i%250)*40,y=Math.floor(i/250)*40;layers.push({_kmlName:'St '+i,_kmlIsPoint:true,getLatLng:()=>({x,y})});}
 const ctx={kmlLs:[{grp:{eachLayer:f=>layers.forEach(f)},vis:true}],map:{latLngToLayerPoint:l=>l,latLngToContainerPoint:l=>pt(l.x,l.y),hasLayer:()=>true},console};
-vm.createContext(ctx);vm.runInContext(['_kmlHitTest','_kmlRingDistPx'].map(fn).join('\n'),ctx);
+vm.createContext(ctx);vm.runInContext(['_kmlHitTest','_kmlRingDistPx','_kmlOkvirDodira','_kmlVanOkvira'].map(fn).join('\n'),ctx);
 const target=12345,x=(target%250)*40,y=Math.floor(target/250)*40;
 const t0=Date.now();const hit=ctx._kmlHitTest({x:x+3,y:y+2});const ms=Date.now()-t0;
 assert.equal(hit&&hit._kmlName,'St '+target);assert.ok(ms<500,'hit-test na 50000 tačaka presporo: '+ms+' ms');

@@ -12036,6 +12036,14 @@ const TILE_CACHE_NAME = 'tvlake-tiles-v1';
 // {z}/{x}/{y} XYZ predložak — npr. NASA FIRMS požari, ESA WorldCover). WMS
 // klasa samo drugačije gradi URL (getTileUrl), ostatak (keš/timeout/retry/
 // parent-fallback ispod) je identičan i radi nepromijenjeno za oba slučaja.
+function _blobUData(b) {
+  return new Promise(res => {
+    const r = new FileReader();
+    r.onload = () => res(r.result);
+    r.onerror = () => res(URL.createObjectURL(b));
+    r.readAsDataURL(b);
+  });
+}
 function makeCachedTileLayer(cacheName, baseClass) {
   cacheName = cacheName || TILE_CACHE_NAME;
   return (baseClass || L.TileLayer).extend({
@@ -12238,7 +12246,12 @@ function makeCachedTileLayer(cacheName, baseClass) {
             // inače bi se slomljena slika servirala TRAJNO i offline.
             if (m && !jeSlika(m)) { try { await c.delete(url); } catch(e) {} }
             else if (m) {
-              const u = URL.createObjectURL(await m.blob());
+              const mb = await m.blob();
+              // createObjectURL čeka (sinhrono) glavni proces WebView-a, a on pri pokretanju
+              // crta prvi prozor: na telefonu je tu izmjereno 925 ms zaleđene niti. Dok
+              // pokretanje traje, pločica iz keša ide kao data URL, koji ne čeka nikoga.
+              const pocetak = typeof _startupRestore === 'function' && !_startupRestore._done && typeof FileReader === 'function';
+              const u = pocetak ? await _blobUData(mb) : URL.createObjectURL(mb);
               img.onload = () => { img._empty = false; if (!isRetry) done(null, img); };
               // Pokvaren keš zapis (odsječen download na lošoj mreži) se ne može
               // dekodirati — obriši ga pa probaj mrežu, inače bi se TRAJNO servirao.
@@ -24096,6 +24109,10 @@ function _kmlHitTest(latlng, onlyPolygons) {
   const cp  = map.latLngToContainerPoint(latlng);
   const TOL_LINE = 20, TOL_POINT = 16, TOL_RING = 12;
   let best = null;
+  // Okvir dodira u stepenima: sloj ili segment potpuno van njega ne može biti pogođen, pa
+  // se ne preračunava u piksele. Bez ovoga je svaki dodir karte projektovao SVE tačke svih
+  // linija (izmjereno na telefonu do 161 ms).
+  const okvir = _kmlOkvirDodira(cp, TOL_LINE + 2);
 
   // Unazad: kasnije uvezeni sloj je "iznad" i ima prednost, isto kao u canvasu.
   for (let i = kmlLs.length - 1; i >= 0; i--) {
@@ -24118,7 +24135,9 @@ function _kmlHitTest(latlng, onlyPolygons) {
       if (l._kmlIsPoint) {
         if (onlyPolygons) continue;
         try {
-          const d = cp.distanceTo(map.latLngToContainerPoint(l.getLatLng()));
+          const pl = l.getLatLng();
+          if (okvir && (pl.lat < okvir.j || pl.lat > okvir.s || pl.lng < okvir.z || pl.lng > okvir.i)) continue;
+          const d = cp.distanceTo(map.latLngToContainerPoint(pl));
           if (d <= TOL_POINT) return l;   // tačka je najsitniji cilj — odmah uzmi
         } catch(e) {}
         continue;
@@ -24126,6 +24145,7 @@ function _kmlHitTest(latlng, onlyPolygons) {
 
       if (l._kmlIsPolygon) {
         if ((l._kmlSakriven || l._kmlKlikOff) && !onlyPolygons) continue;
+        if (_kmlVanOkvira(l, okvir)) continue;
         let inside = false;
         try { inside = !!(l._containsPoint && l._containsPoint(lp)); } catch(e) {}
         if (!inside && typeof turf!=='undefined' && l.getBounds?.().contains(latlng)) {
@@ -24136,7 +24156,7 @@ function _kmlHitTest(latlng, onlyPolygons) {
         if (!inside) {
           try {
             if (l.getBounds().pad(0.02).contains(latlng) &&
-                _kmlRingDistPx(l.getLatLngs(), cp) <= TOL_RING) inside = true;
+                _kmlRingDistPx(l.getLatLngs(), cp, okvir) <= TOL_RING) inside = true;
           } catch(e) {}
         }
         if (inside && !best) best = l;      // poligon je "najslabiji" pogodak
@@ -24145,28 +24165,45 @@ function _kmlHitTest(latlng, onlyPolygons) {
 
       // Linija — tolerancija u pikselima (isti prag kao nevidljivi hit-sloj)
       if (l._kmlKlikOff) continue;
+      if (_kmlVanOkvira(l, okvir)) continue;
       try {
-        if (_kmlRingDistPx(l.getLatLngs(), cp) <= TOL_LINE) return l;
+        if (_kmlRingDistPx(l.getLatLngs(), cp, okvir) <= TOL_LINE) return l;
       } catch(e) {}
     }
   }
   return best;
 }
 
+// Okvir oko dodira (stepeni): j/s = jug/sjever, z/i = zapad/istok.
+function _kmlOkvirDodira(cp, px) {
+  try {
+    const a = map.containerPointToLatLng([cp.x - px, cp.y - px]), b = map.containerPointToLatLng([cp.x + px, cp.y + px]);
+    const o = { j: Math.min(a.lat, b.lat), s: Math.max(a.lat, b.lat), z: Math.min(a.lng, b.lng), i: Math.max(a.lng, b.lng) };
+    return isFinite(o.j + o.s + o.z + o.i) ? o : null;
+  } catch (e) { return null; }
+}
+function _kmlVanOkvira(l, o) {
+  if (!o) return false;
+  try {
+    const b = l.getBounds();
+    return b.getNorth() < o.j || b.getSouth() > o.s || b.getEast() < o.z || b.getWest() > o.i;
+  } catch (e) { return false; }
+}
 // Najmanja udaljenost (px) od tačke do bilo kojeg segmenta (ugniježđeni nizovi
 // latlng-ova: linija, prsten poligona, multi-geometrija).
-function _kmlRingDistPx(latlngs, cp) {
+function _kmlRingDistPx(latlngs, cp, o) {
   if (!latlngs || !latlngs.length) return Infinity;
   if (Array.isArray(latlngs[0])) {
     let m = Infinity;
-    for (const sub of latlngs) m = Math.min(m, _kmlRingDistPx(sub, cp));
+    for (const sub of latlngs) m = Math.min(m, _kmlRingDistPx(sub, cp, o));
     return m;
   }
-  let m = Infinity, prev = null;
-  for (const ll of latlngs) {
-    const p = map.latLngToContainerPoint(ll);
-    if (prev) m = Math.min(m, _distToSegPx(cp, prev, p));
-    prev = p;
+  let m = Infinity;
+  for (let i = 1; i < latlngs.length; i++) {
+    const a = latlngs[i - 1], b = latlngs[i];
+    // Oba kraja s iste strane okvira dodira = segment je dalje od tolerancije.
+    if (o && ((a.lat < o.j && b.lat < o.j) || (a.lat > o.s && b.lat > o.s) || (a.lng < o.z && b.lng < o.z) || (a.lng > o.i && b.lng > o.i))) continue;
+    m = Math.min(m, _distToSegPx(cp, map.latLngToContainerPoint(a), map.latLngToContainerPoint(b)));
   }
   return m;
 }
@@ -40815,6 +40852,11 @@ function _perfSnimak() {
   if (nav) { o.domInteractive = Math.round(nav.domInteractive); o.dcl = Math.round(nav.domContentLoadedEventEnd); o.load = Math.round(nav.loadEventEnd); }
   try { const fcp = performance.getEntriesByName('first-contentful-paint')[0]; if (fcp) o.fcp = Math.round(fcp.startTime); } catch (e) {}
   o.dom = document.getElementsByTagName('*').length;
+  try {
+    const dj = [...(document.body?.children || []), ...(document.getElementById('main')?.children || [])];
+    o.domPo = dj.map(e => [e.id || e.tagName, e.getElementsByTagName('*').length]).filter(e => !['wrapper', 'main'].includes(e[0]))
+      .sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, n]) => k + ': ' + n);
+  } catch (e) {}
   try { const m = navigator.userAgent.match(/\(([^)]*)\)/); o.uredjaj = m ? m[1].replace(/; wv/, '') : '?'; o.ekran = screen.width + 'x' + screen.height + '@' + (window.devicePixelRatio || 1); } catch (e) {}
   // Offline karte: format i ukupno čitanje pločica (ms po pločici) - za poređenje MBTiles / SQLiteDB na istom uređaju.
   try {
@@ -40855,7 +40897,7 @@ function _perfSnimak() {
 // Pravila: šta je izmjereno → šta bi se moglo popraviti.
 function _perfPreporuke(o) {
   const r = [];
-  if (o.dom > 9000) r.push(['#f59e0b', 'DOM ima ' + o.dom + ' elemenata — svaki prelaz taba i stil prolaz košta više. Kandidat: odgoditi izgradnju rijetkih panela (Pomoć, modali) do prvog otvaranja.']);
+  if (o.dom > 9000) r.push(['#f59e0b', 'DOM ima ' + o.dom + ' elemenata' + (o.domPo?.length ? ' — najviše: ' + o.domPo.slice(0, 3).join(', ') : '') + '. Skriveni paneli jedva usporavaju; bitno je samo ako raste iz sesije u sesiju.']);
   if (o.slojeva > 4000) r.push(['#f59e0b', 'Na karti je ' + o.slojeva + ' slojeva — zum/pomak projektuje sve. Kandidat: isključiti nepotrebne KML/vlake slojeve ili ih pojednostaviti.']);
   if (o.plocica > 160) r.push(['#f59e0b', o.plocica + ' pločica u DOM-u — previše za slab GPU. Kandidat: manji keepBuffer.']);
   if (o.heapMB && o.heapLimMB && o.heapMB / o.heapLimMB > 0.6) r.push(['#ef4444', 'JS memorija ' + o.heapMB + ' od ' + o.heapLimMB + ' MB — blizu granice, rizik od rušenja WebView-a. Kandidat: zatvoriti velike KML/GeoJSON slojeve.']);
