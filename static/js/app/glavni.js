@@ -9540,6 +9540,11 @@ function _onShareLive(p) {
   const info = kolegeMap[p.uid];
   if (!info) return;
   _shareDolazna(p, info, 'kolege');
+  _sharePratimOsvjezi();
+}
+// Lista praćenja se crta samo dok je otvorena — pozicija stiže svakih 5 s
+function _sharePratimOsvjezi() {
+  if (_shareTab === 'pratim' && document.getElementById('share-sheet')?.style?.display === 'block') _shareSheetRender();
 }
 
 // Zajednički prijem žive pozicije (kolege i kod). Obavijest se prikaže JEDNOM po
@@ -9763,6 +9768,7 @@ async function sharePratiSkeniraj() {
 // --- Prozor "Dijeljenje kretanja" ---
 
 function shareSheetOpen() {
+  _shareTab = !_shareLiveOn && _shareUzivo().length ? 'pratim' : 'dijelim'; _shareTrazi = '';
   _rsList('share-sheet', true);
   _shareSheetRender();
 }
@@ -9820,89 +9826,92 @@ async function _shareQrNacrtaj() {
   }
 }
 
+let _shareTab = 'dijelim', _shareTrazi = '';
+function shareTabSet(t) { _shareTab = t; _shareSheetRender(); }
+function shareTraziSet(v) {
+  _shareTrazi = v;
+  const q = _shareNorm(v);
+  document.querySelectorAll('#share-sheet .shr-kol').forEach(e => { e.hidden = !!q && !_shareNorm(e.dataset.ime).includes(q); });
+}
+const _shareNorm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/đ/g, 'd');
+// Koga upravo vidim uživo: kolege koje dijele sa mnom i osobe preko šifre
+function _shareUzivo() {
+  return Object.entries(_sharedLocMarkers).filter(([, e]) => e.live).map(([uid, e]) => {
+    const p = e.mk.getLatLng();
+    return { uid, ime: e.ime, boja: e.boja, m: lastP ? dst(lastP.la, lastP.lo, p.lat, p.lng) : null };
+  }).sort((a, b) => (a.m ?? Infinity) - (b.m ?? Infinity));
+}
+function sharePokazi(uid) { shareSheetClose(); _sharePrikaziNaKarti(uid, lastP?.la || 0, lastP?.lo || 0); }
+function _shareDaljina(m) { return m == null ? '' : m < 1000 ? Math.round(m) + ' m od tebe' : (m / 1000).toFixed(1).replace('.', ',') + ' km od tebe'; }
+
 function _shareSheetRender() {
   const body = document.getElementById('share-sheet-body');
   if (!body) return;
   const sub = document.getElementById('share-sheet-sub');
+  const ik = n => '<svg class="ic" aria-hidden="true"><use href="#ic-' + n + '"/></svg>';
   const ime = (id) => _escHtml((kolegeMap[id]?.ime || 'Kolega'));
-  let h = '';
-  // Status na vrhu: da li se dijeli, ko vidi, GPS — odgovor na "šta se sad dešava" bez skrolanja.
-  const _vide = Object.values(_shareViewers || {}).map(v => _escHtml(v.ime || 'Kolega'));
-  const _gpsTxt = lastP ? 'GPS: ±' + Math.round(lastP.ac || 0) + ' m' : 'GPS još nema poziciju';
-  h += '<section class="shr-status ' + (_shareLiveOn ? 'on' : 'off') + '"><span class="shr-status-dot" aria-hidden="true"></span><div><b>' + (_shareLiveOn ? 'Dijeliš kretanje uživo' : 'Dijeljenje je isključeno') + '</b>'
-    + '<small>' + (_shareLiveOn ? _escHtml(_shareOpisPrimalaca()) + (_vide.length ? ' · 👁 vide te: ' + _vide.join(', ') : ' · još te niko ne gleda') : 'Izaberi kolege ili napravi link / QR kod') + '</small>'
-    + '<small class="shr-gps">' + _gpsTxt + '</small></div></section>';
+  const skrol = body.querySelector?.('.shr-lista')?.scrollTop || 0;
+  const pr = _followLista(), uzivo = _shareUzivo(), poKodu = new Set(pr.map(e => _follow[e.kod]?.uid).filter(Boolean));
+  const vide = Object.values(_shareViewers || {}).map(v => _escHtml(v.ime || 'Kolega'));
+  const gps = lastP ? 'GPS ±' + Math.round(lastP.ac || 0) + ' m' : 'GPS još nema poziciju';
+  let h = '<section class="shr-status ' + (_shareLiveOn ? 'on' : 'off') + '"><span class="shr-status-dot" aria-hidden="true"></span><div><b>' + (_shareLiveOn ? 'Dijeliš kretanje uživo' : 'Ne dijeliš kretanje') + '</b>'
+    + '<small>' + (_shareLiveOn ? _escHtml(_shareOpisPrimalaca()) + (vide.length ? ' · vide te: ' + vide.join(', ') : ' · još te niko ne gleda') + ' · ' : '') + '<span class="' + (lastP ? '' : 'shr-upoz') + '">' + gps + '</span></small></div>'
+    + (_shareLiveOn ? '<button type="button" class="shr-stop" onclick="_stopShareLive();showToast(\'Dijeljenje je zaustavljeno\')">Zaustavi</button>' : '') + '</section>';
+  const n = uzivo.length || pr.length;
+  const tab = (k, t) => '<button type="button" role="tab" aria-selected="' + (_shareTab === k) + '" onclick="shareTabSet(\'' + k + '\')">' + t + '</button>';
+  h += '<div class="shr-tabs" role="tablist" aria-label="Dijeljenje kretanja">' + tab('dijelim', 'Dijelim svoje') + tab('pratim', 'Pratim druge' + (n ? ' <i>' + n + '</i>' : '')) + '</div>';
 
-  // 1) Kolege iz iste šumarije
-  if (_shareImaKolege()) {
-    h += '<section class="shr-card">';
-    const kol = _shareKolege();
-    const ci = _shareCiljevi();
-    h += '<div class="rs-sec">Kolege iz šumarije' + (sbProfile?.sumarija ? ' · ' + _escHtml(sbProfile.sumarija) : '') + '</div>';
-    if (!kol.length) {
-      h += '<div class="shr-muted">Nema kolega u tvojoj šumariji (provjeri vezu). Možeš dijeliti preko linka / QR koda.</div>';
+  if (_shareTab !== 'pratim') {
+    if (_shareImaKolege()) {
+      const kol = _shareKolege(), ci = _shareCiljevi();
+      h += '<section class="shr-card"><h4>Kolege iz šumarije' + (sbProfile?.sumarija ? ' <small>' + _escHtml(sbProfile.sumarija) + '</small>' : '') + '</h4>';
+      if (!kol.length) h += '<p class="shr-muted">Nema kolega u tvojoj šumariji (provjeri vezu). Možeš dijeliti preko linka / QR koda.</p>';
+      else {
+        h += '<label class="shr-row shr-svi"><input type="checkbox" ' + (_shareSvi ? 'checked' : '') + ' onchange="shareToggleSvi()"><span class="shr-name"><b>Svi iz šumarije</b></span><span class="shr-muted">' + kol.length + '</span></label>';
+        if (kol.length > 8) h += '<input type="search" class="shr-trazi" placeholder="Traži kolegu…" aria-label="Traži kolegu" value="' + _escHtml(_shareTrazi) + '" oninput="shareTraziSet(this.value)">';
+        h += '<div class="shr-lista">' + kol.map(k => {
+          const on = _shareSvi || _shareIds.includes(k.id);
+          return '<label class="shr-row shr-kol" data-ime="' + _escHtml(k.ime) + '"><input type="checkbox" ' + (on ? 'checked' : '') + ' onchange="shareToggleKolega(\'' + _jsAttr(k.id) + '\')">'
+            + '<span class="shr-dot" style="background:' + _escHtml(k.color || '#3b82f6') + '"></span><span class="shr-name">' + _escHtml(k.ime) + '</span>'
+            + (_shareViewers[k.id] ? '<span class="shr-ok" title="Potvrđeno da vidi tvoje kretanje">✓ vidi te</span>' : '') + '</label>';
+        }).join('') + '</div>';
+        h += '<p class="shr-sum">' + (!ci.length ? 'Izaberi s kim dijeliš kretanje.' : ci.length === 1 ? '<b>' + ime(ci[0]) + '</b> dobija obavijest da dijeliš samo s tom osobom.' : _shareSvi ? 'Vide te svi kolege iz šumarije (' + ci.length + ').' : 'Vidi te ' + ci.length + ' izabranih kolega.') + '</p>'
+          + '<button type="button" class="shr-glavno' + (_shareKolegeOn ? ' stop' : '') + '" onclick="shareKolegeStartStop()"' + (!ci.length && !_shareKolegeOn ? ' disabled' : '') + '>' + (_shareKolegeOn ? 'Zaustavi dijeljenje sa kolegama' : 'Počni dijeliti' + (ci.length ? ' (' + ci.length + ')' : '')) + '</button>';
+      }
+      h += '</section>';
+    }
+    h += '<section class="shr-card"><h4>Link ili QR kod' + (isSpdField() ? '' : ' <small>za nekoga van šumarije</small>') + '</h4>';
+    if (_shareKodOn && _shareKod) {
+      const stranci = Object.entries(_shareViewers).filter(([id]) => !_shareKolege().some(k => k.id === id)).map(([, v]) => _escHtml(v.ime));
+      h += '<div class="shr-kod"><div id="share-qr" class="shr-qr"></div><div class="shr-kod-sifra">' + _escHtml(_shareKod) + '</div>'
+        + '<div class="shr-viewers">' + (stranci.length ? 'Prate te: ' + stranci.join(', ') : 'Još niko ne prati') + '</div></div>'
+        + '<div class="shr-red"><button type="button" class="shr-glavno" onclick="shareKodPodijeli()">' + ik('posalji') + ' Pošalji link</button><button type="button" onclick="shareKodKopiraj()">' + ik('kopiraj') + ' Kopiraj</button></div>'
+        + '<button type="button" class="shr-tekst" onclick="shareKodStartStop()">Poništi link i šifru</button>';
     } else {
-      h += '<label class="shr-row"><input type="checkbox" ' + (_shareSvi ? 'checked' : '') + ' onchange="shareToggleSvi()"><span class="shr-name"><b>Svi iz šumarije</b> <span class="shr-muted">(' + kol.length + ')</span></span></label>';
-      h += kol.map(k => {
-        const on = _shareSvi || _shareIds.includes(k.id);
-        const vidi = _shareViewers[k.id] ? '<span class="shr-ok" title="Potvrdio/la da vidi tvoje kretanje">✓ vidi te</span>' : '';
-        return '<label class="shr-row"><input type="checkbox" ' + (on ? 'checked' : '') + ' onchange="shareToggleKolega(\'' + _jsAttr(k.id) + '\')">'
-          + '<span class="shr-dot" style="background:' + _escHtml(k.color || '#3b82f6') + '"></span>'
-          + '<span class="shr-name">' + _escHtml(k.ime) + '</span>' + vidi + '</label>';
-      }).join('');
-      let sazetak;
-      if (!ci.length) sazetak = 'Izaberi s kim dijeliš kretanje.';
-      else if (ci.length === 1) sazetak = '<b>' + ime(ci[0]) + '</b> dobija obavijest da dijeliš kretanje samo s njim/njom.';
-      else if (_shareSvi) sazetak = 'Kretanje vide svi kolege iz šumarije (' + ci.length + ').';
-      else sazetak = 'Kretanje vidi ' + ci.length + ' izabranih kolega.';
-      h += '<div class="shr-sum">' + sazetak + '</div>';
-      h += '<button type="button" class="rs-opt ' + (_shareKolegeOn ? 'rs-opt--stop' : 'rs-opt--go') + '" onclick="shareKolegeStartStop()"' + (!ci.length && !_shareKolegeOn ? ' disabled' : '') + '>'
-        + '<span class="rs-opt-txt"><b>' + (_shareKolegeOn ? '⏹ Zaustavi dijeljenje sa kolegama' : '🔴 Dijeli kretanje sa izabranima') + '</b>'
-        + '<span>' + (_shareKolegeOn ? 'Dijeli se uživo, svakih 5 s' : 'Vide te na karti dok ne zaustaviš') + '</span></span></button>';
+      h += '<p class="shr-muted">Pokaži QR kod ili pošalji link. Ko ima šifru, vidi te uživo dok ne zaustaviš.</p>'
+        + '<button type="button" class="' + (_shareImaKolege() ? '' : 'shr-glavno') + '" onclick="shareKodStartStop()">' + ik('dodaj') + ' Napravi link i QR kod</button>';
     }
     h += '</section>';
-  }
-
-  // 2) Link / QR
-  h += '<section class="shr-card">';
-  h += '<div class="rs-sec">Link / QR kod' + (isSpdField() ? '' : ' · za nekoga van aplikacije') + '</div>';
-  if (isSpdField()) h += '<div class="shr-muted">Kretanje dijeliš tako što kolegi pokažeš QR kod ili pošalješ link. Ko ima šifru, vidi te uživo dok ne zaustaviš.</div>';
-  if (_shareKodOn && _shareKod) {
-    const stranci = Object.entries(_shareViewers).filter(([id]) => !_shareKolege().some(k => k.id === id)).map(([, v]) => _escHtml(v.ime));
-    h += '<div class="shr-kod"><div id="share-qr" class="shr-qr"></div>'
-      + '<div class="shr-kod-sifra">' + _escHtml(_shareKod) + '</div>'
-      + '<div class="shr-muted shr-link">' + _escHtml(_shareLink(_shareKod)) + '</div>'
-      + '<div class="shr-viewers">' + (stranci.length ? '👁 Prate te: ' + stranci.join(', ') : 'Još niko ne prati') + '</div></div>'
-      + '<div class="rs-row2"><button type="button" class="rs-opt" onclick="shareKodPodijeli()"><span class="rs-opt-txt"><b>Podijeli link</b></span></button>'
-      + '<button type="button" class="rs-opt" onclick="shareKodKopiraj()"><span class="rs-opt-txt"><b>Kopiraj</b></span></button></div>'
-      + '<button type="button" class="rs-opt rs-opt--stop" onclick="shareKodStartStop()"><span class="rs-opt-txt"><b>⏹ Zaustavi i poništi link</b><span>Šifra prestaje važiti</span></span></button>';
   } else {
-    h += '<button type="button" class="rs-opt rs-opt--go" onclick="shareKodStartStop()"><span class="rs-opt-txt"><b>🔗 Napravi link i QR kod</b><span>Kolega skenira QR ili otvori link i vidi te uživo</span></span></button>';
-  }
-  h += '</section>';
-
-  // 3) Pratim
-  h += '<section class="shr-card">';
-  h += '<div class="rs-sec">Pratim kretanje</div>';
-  const pr = _followLista();
-  if (pr.length) {
-    h += pr.map(e => {
-      const st = _follow[e.kod];
-      const uzivo = st && st.zadnje && Date.now() - st.zadnje < 30000;
-      const prije = st && st.zadnje ? Math.round((Date.now() - st.zadnje) / 1000) : null;
-      const kad = uzivo ? 'uživo' : prije != null ? 'zadnje prije ' + (prije < 120 ? prije + ' s' : Math.round(prije / 60) + ' min') : 'čeka dijeljenje';
-      return '<div class="shr-row"><span class="shr-dot" style="background:' + (uzivo ? '#22c55e' : '#64748b') + '"></span>'
-        + '<span class="shr-name">' + _escHtml(e.ime || ('Šifra ' + e.kod)) + ' <span class="shr-muted">' + kad + '</span></span>'
-        + '<button type="button" class="shr-x" aria-label="Prestani pratiti" onclick="_followPrekini(\'' + _jsAttr(e.kod) + '\')">✕</button></div>';
+    const red = (boja, naziv, opis, uid, dodatno) => '<div class="shr-row"><span class="shr-dot" style="background:' + _escHtml(boja) + '"></span><span class="shr-name"><b>' + _escHtml(naziv) + '</b><small>' + opis + '</small></span>'
+      + (uid ? '<button type="button" class="shr-kk" onclick="sharePokazi(\'' + _jsAttr(uid) + '\')">Na karti</button>' : '') + (dodatno || '') + '</div>';
+    let lista = uzivo.filter(u => !poKodu.has(u.uid)).map(u => red(u.boja || '#22c55e', u.ime, 'uživo' + (u.m == null ? '' : ' · ' + _shareDaljina(u.m)), u.uid)).join('');
+    lista += pr.map(e => {
+      const st = _follow[e.kod], u = st?.uid && uzivo.find(x => x.uid === st.uid);
+      const s0 = st?.zadnje ? Math.round((Date.now() - st.zadnje) / 1000) : null;
+      const opis = u ? 'uživo' + (u.m == null ? '' : ' · ' + _shareDaljina(u.m)) : s0 != null ? 'zadnje prije ' + (s0 < 120 ? s0 + ' s' : Math.round(s0 / 60) + ' min') : 'čeka da počne dijeliti';
+      return red(u ? '#22c55e' : '#64748b', e.ime || 'Šifra ' + e.kod, opis, u ? u.uid : '', '<button type="button" class="shr-x" aria-label="Prestani pratiti ' + _escHtml(e.ime || e.kod) + '" onclick="_followPrekini(\'' + _jsAttr(e.kod) + '\')">✕</button>');
     }).join('');
-  } else h += '<div class="shr-muted">Ne pratiš nikoga.</div>';
-  h += '<div class="rs-row2"><button type="button" class="rs-opt" onclick="sharePratiSkeniraj()"><span class="rs-opt-txt"><b>📷 Skeniraj QR</b></span></button>'
-    + '<button type="button" class="rs-opt" onclick="sharePratiUkucaj()"><span class="rs-opt-txt"><b>⌨ Ukucaj šifru</b></span></button></div>';
-  h += '</section>';
+    h += '<section class="shr-card"><h4>Vidiš uživo</h4>' + (lista || '<p class="shr-muted">Trenutno niko ne dijeli kretanje s tobom. Kad kolega počne, pojavi se ovdje i na karti.</p>') + '</section>'
+      + '<section class="shr-card"><h4>Prati preko šifre</h4><p class="shr-muted">Skeniraj QR sa kolegovog telefona ili ukucaj šifru iz poruke.</p>'
+      + '<div class="shr-red"><button type="button" class="shr-glavno" onclick="sharePratiSkeniraj()">' + ik('kamera') + ' Skeniraj QR</button><button type="button" onclick="sharePratiUkucaj()">' + ik('crtaj') + ' Ukucaj šifru</button></div></section>';
+  }
 
   body.innerHTML = h;
-  if (sub) sub.textContent = _shareLiveOn ? '🔴 ' + _shareOpisPrimalaca() : 'Isključeno';
-  if (_shareKodOn && _shareKod) _shareQrNacrtaj();
+  if (sub) sub.textContent = _shareLiveOn ? 'Uživo · ' + _shareOpisPrimalaca() : 'Vide te na karti dok ne zaustaviš';
+  if (skrol) { const l = body.querySelector?.('.shr-lista'); if (l) l.scrollTop = skrol; }
+  if (_shareTrazi && typeof document.querySelectorAll === 'function') shareTraziSet(_shareTrazi);
+  if (_shareKodOn && _shareKod && _shareTab !== 'pratim') _shareQrNacrtaj();
 }
 
 function _showSharedLocMarker(uid, la, lo, info, isLive, al) {
@@ -9929,7 +9938,8 @@ function _showSharedLocMarker(uid, la, lo, info, isLive, al) {
   }
   // Auto-remove after 2 min for point shares, 30s stale for live
   const timeout = isLive ? 30000 : 120000;
-  _sharedLocMarkers[uid].timer = setTimeout(() => _removeSharedLocMarker(uid), timeout);
+  Object.assign(_sharedLocMarkers[uid], { live: !!isLive, ime: info.ime, boja: info.color });
+  _sharedLocMarkers[uid].timer = setTimeout(() => { _removeSharedLocMarker(uid); _sharePratimOsvjezi(); }, timeout);
 }
 
 function _sharedLocPopup(info, la, lo, al, isLive) {
@@ -22723,7 +22733,7 @@ let _refCalibLayer = null; // L.layerGroup s markerima kontrolnih tačaka
 
 function refKartaLoad(e) {
   const file=e.target.files[0];if(!file)return;const token=++_refLoadSeq,url=URL.createObjectURL(file),img=new Image();
-  img.onload=()=>{if(token!==_refLoadSeq){URL.revokeObjectURL(url);return;}const previous=_refImg?.src;ReferenceVlake.invalidate(true);_refImg=img;_refVisible=true;_refCPs=[];if(_refCalibOn)_refCalibStop();if(_refCalibLayer)_refCalibLayer.clearLayers();document.getElementById('refkarta-ctrl').style.display='';ReferenceVlake.showQuick();refKartaFitView();if(previous?.startsWith('blob:'))URL.revokeObjectURL(previous);showToast('Karta učitana. Poravnaj je pa detektuj vlake uz oznake T + broj.');};
+  img.onload=()=>{if(token!==_refLoadSeq){URL.revokeObjectURL(url);return;}const previous=_refImg?.src;ReferenceVlake.invalidate(true);_refImg=img;_refVisible=true;_refCPs=[];if(_refCalibOn)_refCalibStop();if(_refCalibLayer)_refCalibLayer.clearLayers();document.getElementById('refkarta-ctrl').style.display='';ReferenceVlake.showQuick();refKartaFitView();if(previous?.startsWith('blob:'))URL.revokeObjectURL(previous);showToast('Karta učitana. Poravnaj je pa detektuj vlake uz oznake T + broj.');if(typeof _refKartaPanelSync==='function')_refKartaPanelSync();};
   img.onerror=()=>{URL.revokeObjectURL(url);if(token===_refLoadSeq)showToast('Greška pri učitavanju slike.');};img.src=url;
 }
 
@@ -22886,15 +22896,13 @@ function _refToggleManualFit() {
   else _refHideFitHandles();
   const btn = document.getElementById('refkarta-manfit-btn');
   if (btn) {
-    btn.style.background = _refManualFitOn ? '#14532d' : '#1e293b';
-    btn.style.color = _refManualFitOn ? '#4ade80' : '#94a3b8';
-    btn.style.borderColor = _refManualFitOn ? '#166534' : '#334155';
+    btn.classList.toggle('on', _refManualFitOn); btn.setAttribute('aria-pressed', String(_refManualFitOn));
   }
 }
 
 function _refShowFitHandles() {
   _refHideFitHandles();
-  if (!_refBounds) { showToast('⚠ Prvo postavi sliku (Fituj)'); _refManualFitOn = false; return; }
+  if (!_refBounds) { showToast('⚠ Prvo postavi sliku na kartu'); _refManualFitOn = false; return; }
   const [[s,w],[n,e]] = _refBounds;
   const defs = [
     { pos:[n,w], t:'nw' }, { pos:[n,e], t:'ne' },
@@ -23026,7 +23034,7 @@ function _refCalibToggle() {
 }
 function _refCalibStart() {
   if (!_refImg) { showToast('⚠ Prvo učitaj sliku'); return; }
-  if (!_refOverlay) { showToast('⚠ Prvo postavi sliku (Fituj u prikaz)'); return; }
+  if (!_refOverlay) { showToast('⚠ Prvo postavi sliku na kartu'); return; }
   refKartaSetVisible(true);
   _refCalibOn = true;
   _refCalibStage = 'img';
@@ -23183,9 +23191,8 @@ function _refCalibUpdateUI() {
   const btn = document.getElementById('refkarta-calib-btn');
   const hint = document.getElementById('refkarta-calib-hint');
   if (btn) {
-    btn.textContent = _refCalibOn ? '✓ Završi kalibraciju' : '🎯 Kalibriraj (kontrolne tačke)';
-    btn.style.background = _refCalibOn ? '#14532d' : '';
-    btn.style.color = _refCalibOn ? '#4ade80' : '';
+    btn.textContent = _refCalibOn ? '✓ Završi postavljanje tačaka' : 'Tačka po tačka (najtačnije)';
+    btn.classList.toggle('on', _refCalibOn);
   }
   if (hint) {
     if (!_refCalibOn) { hint.style.display = 'none'; return; }
@@ -23219,7 +23226,7 @@ async function refKartaImportDetected() { await ReferenceVlake.importSelected();
 async function _refRepoLoad() {
   const el = document.getElementById('refkarta-repo-list');
   if (!el) return;
-  el.innerHTML = '<div style="font-size:11px;color:#475569;padding:6px 0;">Učitavam...</div>';
+  el.innerHTML = '<p class="ref-note">Učitavam…</p>';
   try {
     const { data, error } = await sb.from('ref_karte')
       .select('*').order('uploaded_at', { ascending: false });
@@ -23227,7 +23234,7 @@ async function _refRepoLoad() {
     _refRepoData = data || [];
     _refRepoRender();
   } catch(e) {
-    el.innerHTML = `<div style="font-size:11px;color:#f87171;padding:6px 0;">⚠ Greška: ${e.message}</div>`;
+    el.innerHTML = `<p class="ref-note">${typeof _isNetworkErr === 'function' && _isNetworkErr(e) ? 'Nema veze sa serverom. Slike sa servera će biti dostupne kad dobiješ signal.' : 'Slike se ne mogu učitati: ' + _escHtml(e.message || '?')}</p>`;
   }
 }
 
@@ -23236,31 +23243,16 @@ function _refRepoRender() {
   const el = document.getElementById('refkarta-repo-list');
   if (!el) return;
   if (!_refRepoData.length) {
-    el.innerHTML = '<div style="font-size:11px;color:#475569;padding:6px 0;">Nema sačuvanih slika.</div>';
+    el.innerHTML = '<p class="ref-note">Na serveru nema sačuvanih slika.</p>';
     return;
   }
   el.innerHTML = _refRepoData.map(r => {
     const isOwner = sbUser && sbUser.id === r.user_id;
     const active  = !!_refRepoOverlays[r.id];
     const opa     = Math.round((r.opacity || 0.55) * 100);
-    return `<div style="background:#0f172a;border:1px solid ${active?'#38bdf8':'#1e3a5f'};border-radius:8px;padding:8px 10px;margin-bottom:6px;">
-      <div style="display:flex;align-items:center;gap:8px;margin-bottom:6px;">
-        <label style="display:flex;align-items:center;gap:6px;flex:1;cursor:pointer;min-width:0;">
-          <input type="checkbox" ${active?'checked':''} onchange="_refRepoToggle('${r.id}',this.checked)"
-            style="width:14px;height:14px;accent-color:#38bdf8;flex-shrink:0;">
-          <span style="font-size:12px;font-weight:600;color:#e2e8f0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${_escHtml(r.name)}</span>
-        </label>
-        ${isOwner ? `<button onclick="_refRepoDelete('${r.id}')" title="Obriši"
-          style="padding:3px 7px;background:#7f1d1d;color:#f87171;border:none;border-radius:5px;font-size:12px;cursor:pointer;flex-shrink:0;"><svg class="ic"><use href="#ic-obrisi"/></svg></button>` : ''}
-      </div>
-      ${active ? `<div style="display:flex;align-items:center;gap:6px;">
-        <span style="font-size:10px;color:#64748b;white-space:nowrap;">Providnost:</span>
-        <input type="range" min="5" max="95" value="${opa}"
-          style="flex:1;accent-color:#38bdf8;"
-          oninput="_refRepoOpacity('${r.id}',this.value)">
-        <span style="font-size:10px;color:#38bdf8;min-width:28px;text-align:right;" id="rrop-lbl-${r.id}">${opa}%</span>
-      </div>` : ''}
-    </div>`;
+    return `<div class="rk-rep${active ? ' on' : ''}"><label><input type="checkbox" ${active ? 'checked' : ''} onchange="_refRepoToggle('${r.id}',this.checked)"><span>${_escHtml(r.name)}</span></label>
+      ${isOwner ? `<button type="button" onclick="_refRepoDelete('${r.id}')" aria-label="Obriši ${_escHtml(r.name)} sa servera"><svg class="ic"><use href="#ic-obrisi"/></svg></button>` : ''}
+      ${active ? `<div class="rk-kl"><span>Providnost</span><input type="range" min="5" max="95" value="${opa}" aria-label="Providnost slike ${_escHtml(r.name)}" oninput="_refRepoOpacity('${r.id}',this.value)"><b id="rrop-lbl-${r.id}">${opa}%</b></div>` : ''}</div>`;
   }).join('');
 }
 
@@ -23796,11 +23788,11 @@ function _dpSimplify2D(pts, eps) {
 
 // ═══════════════════════════════════════════════════════════════════════════
 // === KML ===
-function dropK(e) { e.preventDefault(); document.getElementById('kml-drop').classList.remove('over'); [...e.dataTransfer.files].filter(f=>f.name.endsWith('.kml')).forEach(ldK); }
+function dropK(e) { e.preventDefault(); document.getElementById('kml-drop').classList.remove('over'); [...e.dataTransfer.files].filter(f=>/\.km[lz]$/i.test(f.name)).forEach(ldK); }
 function fileK(e) { [...e.target.files].forEach(ldK); e.target.value=''; }
 function ldK(file) {
   const owner=sbUser?.id;
-  return file.text().then(content=>_localLayerKml(file.name,content,owner)).catch(e=>showToast('⚠ Greška KML: '+e.message));
+  return _layerFajlKml(file).then(f=>_localLayerKml(f.name,f.content,owner)).catch(e=>showToast('⚠ Greška KML: '+e.message));
 }
 // ─── Veliki KML sloj: na kartu ide samo ono što je u prikazu ────────────────
 // Sloj sa hiljadama objekata (npr. taksacija od 13 MB, ~20 000 poligona) je na sporijem telefonu
@@ -25482,7 +25474,7 @@ function rndGraniceModal() {
   rndGraniceModal._prljav = false;
   const isAdmin = sbProfile?.is_admin === true;
   if (kmlLs.length === 0) {
-    el.innerHTML = '<div style="color:#475569;font-size:12px;text-align:center;padding:20px;">Nema učitanih slojeva.<br>Slojevi se učitavaju automatski pri prijavi.</div>';
+    el.innerHTML = '<p class="gp-prazno">Na telefonu još nema slojeva. Preuzmi granice iznad ili dodaj svoj fajl.</p>';
     return;
   }
 
@@ -25491,7 +25483,7 @@ function rndGraniceModal() {
     const role=window.GithubLayers?.role(k);
     if(role==='boundaries')return 'Granice odjela';
     if(role==='roads')return 'Kamionski putevi';
-    return (k._bucket||'Lokalni')+' / '+(k.name.includes('/')?k.name.split('/')[0]:'Ostali fajlovi');
+    return k.name.includes('/')?k.name.split('/')[0]:k._bucket||'Vlastiti fajlovi';
   };
   // Admin global-save banner
   let html = isAdmin
@@ -25510,7 +25502,7 @@ function rndGraniceModal() {
     groups[key].push({ k, i });
   });
 
-  html+='<div class="le-library-heading"><h3>Učitani fajlovi</h3><span>'+Object.values(groups).flat().length+' fajlova · '+kmlLs.filter(k=>k.grp&&k.vis).length+' prikazano</span></div>';
+  html+='<div class="le-library-heading"><h3>Na telefonu</h3><span>'+Object.values(groups).flat().length+' · prikazano '+kmlLs.filter(k=>k.grp&&k.vis).length+'</span></div>';
 
   Object.entries(groups).forEach(([groupName, items]) => {
     const collapsed = _glCollapsed.has(groupName);
@@ -30855,12 +30847,21 @@ function _rkMinimiziraj(on) {
   try { localStorage.setItem(_RK_MIN_KEY, v ? '1' : '0'); } catch (e) {}
   _rkPrimijeniPoziciju();
 }
+// Koraci su kartice: slika → poravnanje → vlake. Bez slike je dostupan samo prvi.
+function _rkKorak(n) {
+  const m = document.getElementById('refkarta-modal'); if (!m) return;
+  if (!_refImg) n = 1;
+  m.dataset.korak = n;
+  m.querySelectorAll('.rk-steps button').forEach((b, i) => { b.setAttribute('aria-selected', String(i + 1 === n)); b.disabled = i > 0 && !_refImg; });
+  const t = m.querySelector('.rk-body'); if (t) t.scrollTop = 0;
+}
 function openRefKartaPanel() {
   const m = document.getElementById('refkarta-modal'); if (!m) return;
   if (typeof switchTab === 'function' && typeof _activeTab !== 'undefined' && _activeTab !== 'karta') switchTab('karta');
   m.classList.add('show');
   _rkMinimiziraj(false); // otvaranje uvijek pokaže cijeli prozor
-  _rkPrimijeniPoziciju(); _refKartaPanelSync();
+  _rkPrimijeniPoziciju(); _rkKorak(+m.dataset.korak || (_refImg ? 2 : 1)); _refKartaPanelSync();
+  if (!openRefKartaPanel._rep && navigator.onLine !== false) { openRefKartaPanel._rep = true; _refRepoLoad(); }
 }
 function closeRefKartaPanel() {
   const m = document.getElementById('refkarta-modal'); if (m) m.classList.remove('show');
@@ -30869,7 +30870,10 @@ function _refKartaPanelSync() {
   const m = document.getElementById('refkarta-modal'); if (!m) return;
   const ima = !!(typeof _refImg !== 'undefined' && _refImg);
   m.classList.toggle('rk-ima', ima);
-  m.querySelectorAll('.rk-steps li').forEach((e, i) => e.classList.toggle('done', ima && i === 0));
+  // Nova slika vodi na poravnanje; uklonjena vraća na prvi korak
+  if (ima !== _refKartaPanelSync._ima) { _refKartaPanelSync._ima = ima; _rkKorak(ima ? 2 : 1); }
+  const cp = typeof _refCPs !== 'undefined' ? _refCPs.length : 0;
+  m.querySelectorAll('.rk-steps button').forEach((e, i) => e.classList.toggle('done', ima && (i === 0 || (i === 1 && cp >= 2))));
 }
 (function _rkDrag() {
   let d = null;

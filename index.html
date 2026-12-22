@@ -5942,7 +5942,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.2.7';
+const APP_VER = 'v6.2.8';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -7189,137 +7189,136 @@ function _loadLocalVlake() {
 
 <!-- ═══ REFERENTNA KARTA (Meni → ispod Print) ═══ -->
 <div id="refkarta-modal" role="dialog" aria-modal="true" aria-labelledby="refkarta-title">
-  <header class="rk-hdr"><div><small>PAPIRNA KARTA 1:10.000</small><h2 id="refkarta-title">Referentna karta</h2></div><div class="rk-acts"><button type="button" id="rk-min-btn" class="rk-close" onclick="_rkMinimiziraj()" aria-label="Sakrij referentnu kartu" aria-pressed="false">—</button><button type="button" class="rk-close" onclick="closeRefKartaPanel()" aria-label="Zatvori referentnu kartu"><svg class="ic"><use href="#ic-zatvori"/></svg></button></div></header>
-  <ol class="rk-steps" aria-label="Koraci"><li><b>1</b> Učitaj sliku</li><li><b>2</b> Poravnaj</li><li><b>3</b> Prepoznaj vlake</li></ol>
+  <header class="rk-hdr"><div><h2 id="refkarta-title">Referentna karta</h2></div><div class="rk-acts"><button type="button" id="rk-min-btn" class="rk-close" onclick="_rkMinimiziraj()" aria-label="Sakrij referentnu kartu" aria-pressed="false">—</button><button type="button" class="rk-close" onclick="closeRefKartaPanel()" aria-label="Zatvori referentnu kartu"><svg class="ic"><use href="#ic-zatvori"/></svg></button></div></header>
+  <div class="rk-steps" role="tablist" aria-label="Koraci"><button type="button" role="tab" onclick="_rkKorak(1)"><b>1</b>Slika</button><button type="button" role="tab" onclick="_rkKorak(2)"><b>2</b>Poravnaj</button><button type="button" role="tab" onclick="_rkKorak(3)"><b>3</b>Vlake</button></div>
   <div class="rk-body">
       <div class="sec reference-card" id="reference-card">
         <input type="file" id="refkarta-file" accept="image/*" style="display:none" onchange="refKartaLoad(event)">
-        <button class="btn g" style="width:100%;margin-bottom:6px;" onclick="document.getElementById('refkarta-file').click()">
+        <p class="ref-note" data-rk="1">Slikaj ili skeniraj papirnu kartu 1:10 000 pa je postavi preko terena.</p>
+        <button class="btn g rk-puno" data-rk="1" onclick="document.getElementById('refkarta-file').click()">
           <svg class="ic"><use href="#ic-kamera"/></svg> Učitaj sliku karte
         </button>
         <!-- Kontrole (vidljive tek nakon učitavanja) -->
         <div id="refkarta-ctrl" style="display:none;">
-          <div style="display:flex;gap:6px;margin-bottom:6px;">
-            <button class="btn" style="flex:1;font-size:11px;" onclick="refKartaFitView()" title="Postavi sliku na trenutni prikaz mape"><svg class="ic"><use href="#ic-uglomjer"/></svg> Fituj u prikaz</button>
-            <button class="btn" style="flex:1;font-size:11px;" onclick="refKartaFitOdjel()" title="Postavi sliku na učitani KML odjel"><svg class="ic"><use href="#ic-uglomjer"/></svg> Fituj u odjel</button>
+          <div data-rk="2"><p class="ref-note">Prvo postavi sliku grubo, pa je precizno poravnaj.</p><div class="rk-red">
+            <button class="btn" onclick="refKartaFitView()" title="Postavi sliku na trenutni prikaz mape"><svg class="ic"><use href="#ic-uglomjer"/></svg> Na prikaz karte</button>
+            <button class="btn" onclick="refKartaFitOdjel()" title="Postavi sliku na učitani KML odjel"><svg class="ic"><use href="#ic-uglomjer"/></svg> Na odjel</button>
           </div>
-          <div style="display:flex;gap:6px;margin-bottom:6px;">
-            <label style="display:flex;align-items:center;gap:5px;font-size:11px;color:#cbd5e1;cursor:pointer;flex:1;">
-              <input type="checkbox" id="refkarta-clip" onchange="_refToggleClip(this.checked)" style="width:14px;height:14px;accent-color:#38bdf8;">
-              ✂ Isijeci po odjelu
+          <div class="rk-red">
+            <label class="rk-cek">
+              <input type="checkbox" id="refkarta-clip" onchange="_refToggleClip(this.checked)">
+              Isijeci po odjelu
             </label>
-            <button class="btn" id="refkarta-manfit-btn" style="flex:1;font-size:11px;background:#1e293b;color:#94a3b8;border:1px solid #334155;"
-                    onclick="_refToggleManualFit()" title="Ručno razvuci sliku po uglovima i stranama"><svg class="ic"><use href="#ic-rucno"/></svg> Ručno fitovanje</button>
+            <button class="btn" id="refkarta-manfit-btn"
+                    onclick="_refToggleManualFit()" title="Ručno razvuci sliku po uglovima i stranama"><svg class="ic"><use href="#ic-rucno"/></svg> Razvuci ručno</button>
           </div>
-          <button class="btn g" id="refkarta-align-btn" style="width:100%;margin-bottom:6px;font-size:12px;"
+          <button class="btn g" id="refkarta-align-btn"
                   onclick="refKartaAlign()" title="Pronađi granicu odjela u slici i precizno poravnaj na KML poligon">
-            <svg class="ic"><use href="#ic-meta"/></svg> Precizno poravnaj na granicu odjela
+            <svg class="ic"><use href="#ic-meta"/></svg> Poravnaj na granicu odjela
           </button>
-          <button class="btn" id="refkarta-calib-btn" style="width:100%;margin-bottom:6px;font-size:12px;background:#1e3a5f;color:#38bdf8;"
+          <button class="btn" id="refkarta-calib-btn"
                   onclick="_refCalibToggle()" title="Postavi kontrolne tačke (klik na slici → klik gdje treba)">
-            <svg class="ic"><use href="#ic-meta"/></svg> Kalibriraj (kontrolne tačke)
+            <svg class="ic"><use href="#ic-meta"/></svg> Tačka po tačka (najtačnije)
           </button>
-          <div id="refkarta-calib-hint" style="display:none;font-size:11px;color:#94a3b8;line-height:1.5;background:#0f172a;border:1px solid #1e3a5f;border-radius:6px;padding:6px 8px;margin-bottom:6px;"></div>
-          <label style="display:flex;align-items:center;gap:8px;font-size:11px;color:#cbd5e1;margin-bottom:6px;cursor:pointer;">
-            <input type="checkbox" id="refkarta-calib-snap" checked onchange="_refCalibSnapChanged(this.checked)" style="width:14px;height:14px;accent-color:#22c55e;">
-            <span>📍 Veži na <b>broj odjela</b> (snap na centar)</span>
+          <div id="refkarta-calib-hint" style="display:none;"></div>
+          <label class="rk-cek">
+            <input type="checkbox" id="refkarta-calib-snap" checked onchange="_refCalibSnapChanged(this.checked)">
+            <span>Tačku veži na <b>broj odjela</b></span>
           </label>
-          <div style="font-size:11px;color:#64748b;margin-bottom:3px;">Providnost slike:</div>
-          <input type="range" id="refkarta-opa" min="5" max="95" value="55" style="width:100%;margin-bottom:6px;accent-color:#38bdf8;"
-                 oninput="refKartaSetOpacity(this.value)">
-          <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#cbd5e1;margin-bottom:8px;cursor:pointer;">
-            <input type="checkbox" id="refkarta-vis" checked onchange="refKartaSetVisible(this.checked)" style="width:15px;height:15px;accent-color:#38bdf8;">
-            Prikaži sliku karte
+          <button type="button" class="btn rk-dalje" onclick="_rkKorak(3)">Dalje: vlake ›</button></div>
+          <div class="rk-kl"><span>Providnost</span><input type="range" id="refkarta-opa" min="5" max="95" value="55" aria-label="Providnost slike"
+                 oninput="refKartaSetOpacity(this.value)"></div>
+          <label class="rk-cek">
+            <input type="checkbox" id="refkarta-vis" checked onchange="refKartaSetVisible(this.checked)">
+            Prikaži sliku na karti
           </label>
           <!-- Detekcija linija -->
-          <div style="border-top:1px solid #1e293b;padding-top:8px;margin-top:4px;">
+          <div data-rk="3">
             <h4 class="ref-heading">Vlake označene na papiru</h4><p class="ref-note">U obzir ulaze samo linije uz oznaku <b>T + broj</b>, npr. T12. Granice i izohipse bez takve oznake se odbacuju. Nejasnu vezu oznake i linije provjeri prije uvoza.</p><div class="ref-presets"><button type="button" onclick="ReferenceVlakePreset('dark')">Crne vlake</button><button type="button" onclick="ReferenceVlakePreset('blue')">Plave vlake</button></div>
-            <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
-              <span style="font-size:11px;color:#64748b;white-space:nowrap;">Detektuj po:</span>
-              <select id="refkarta-detect-mode" style="flex:1;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:4px;padding:2px 4px;font-size:11px;"
+            <details class="rk-napredno"><summary>Podešavanje prepoznavanja</summary>
+            <div class="rk-kl">
+              <span>Traži po</span>
+              <select id="refkarta-detect-mode" aria-label="Traži po"
                       onchange="_refDetModeChanged()">
                 <option value="dark">Tama (tamni pikseli)</option>
                 <option value="color">Boja (izoliraj boju vlake)</option>
               </select>
             </div>
             <div id="refkarta-dark-opts">
-              <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
-                <span style="font-size:11px;color:#64748b;white-space:nowrap;">Prag tame:</span>
-                <input type="range" id="refkarta-thr" min="30" max="220" value="110" style="flex:1;accent-color:#f97316;"
+              <div class="rk-kl">
+                <span>Prag tame:</span>
+                <input type="range" id="refkarta-thr" min="30" max="220" value="110"
                        oninput="document.getElementById('refkarta-thr-val').textContent=this.value">
-                <span id="refkarta-thr-val" style="font-size:11px;color:#f97316;min-width:24px;text-align:right;">110</span>
+                <span id="refkarta-thr-val">110</span>
               </div>
             </div>
             <div id="refkarta-color-opts" style="display:none;">
-              <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
-                <span style="font-size:11px;color:#64748b;white-space:nowrap;">Boja vlake:</span>
+              <div class="rk-kl">
+                <span>Boja vlake:</span>
                 <input type="color" id="refkarta-detect-color" value="#1e40af" style="width:32px;height:22px;border:1px solid #334155;border-radius:3px;cursor:pointer;padding:0;">
                 <button onclick="_refPickColorFromMap()" style="padding:2px 6px;background:#1e3a5f;color:#38bdf8;border:none;border-radius:4px;font-size:10px;cursor:pointer;" title="Uzmi boju sa slike"><svg class="ic"><use href="#ic-pipeta"/></svg> Uzmi</button>
               </div>
-              <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
-                <span style="font-size:11px;color:#64748b;white-space:nowrap;">Tolerancija:</span>
-                <input type="range" id="refkarta-color-tol" min="20" max="140" value="70" style="flex:1;accent-color:#a855f7;"
+              <div class="rk-kl">
+                <span>Tolerancija:</span>
+                <input type="range" id="refkarta-color-tol" min="20" max="140" value="70"
                        oninput="document.getElementById('refkarta-color-tol-val').textContent=this.value">
-                <span id="refkarta-color-tol-val" style="font-size:11px;color:#a855f7;min-width:24px;text-align:right;">70</span>
+                <span id="refkarta-color-tol-val">70</span>
               </div>
             </div>
-            <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
-              <span style="font-size:11px;color:#64748b;white-space:nowrap;">Min. dužina:</span>
-              <input type="range" id="refkarta-minlen" min="8" max="120" value="25" style="flex:1;accent-color:#f97316;"
+            <div class="rk-kl">
+              <span>Min. dužina:</span>
+              <input type="range" id="refkarta-minlen" min="8" max="120" value="25"
                      oninput="document.getElementById('refkarta-minlen-val').textContent=this.value+'px'">
-              <span id="refkarta-minlen-val" style="font-size:11px;color:#f97316;min-width:28px;text-align:right;">25px</span>
+              <span id="refkarta-minlen-val">25px</span>
             </div>
-            <div style="display:flex;align-items:center;gap:6px;margin-bottom:4px;">
-              <span style="font-size:11px;color:#64748b;white-space:nowrap;" title="Zadrži samo deblje (olovkom) crtane linije — izbaci tanke štampane izohipse i tekst.">Debljina olovke:</span>
-              <input type="range" id="refkarta-bold" min="0" max="3" value="0" style="flex:1;accent-color:#22c55e;"
+            <div class="rk-kl">
+              <span title="Zadrži samo deblje (olovkom) crtane linije — izbaci tanke štampane izohipse i tekst.">Debljina olovke:</span>
+              <input type="range" id="refkarta-bold" min="0" max="3" value="0"
                      oninput="document.getElementById('refkarta-bold-val').textContent=this.value==0?'sve':this.value">
-              <span id="refkarta-bold-val" style="font-size:11px;color:#22c55e;min-width:24px;text-align:right;">sve</span>
+              <span id="refkarta-bold-val">sve</span>
             </div>
-            <div style="display:flex;align-items:center;gap:6px;margin-bottom:6px;">
-              <span style="font-size:11px;color:#64748b;white-space:nowrap;" title="Spoji krajeve linija koji su blizu i približno u istom smjeru — vlaka prekinuta na presjeku postaje jedna.">Spoji prekide:</span>
-              <input type="range" id="refkarta-join" min="0" max="40" value="14" style="flex:1;accent-color:#38bdf8;"
+            <div class="rk-kl">
+              <span title="Spoji krajeve linija koji su blizu i približno u istom smjeru — vlaka prekinuta na presjeku postaje jedna.">Spoji prekide:</span>
+              <input type="range" id="refkarta-join" min="0" max="40" value="14"
                      oninput="document.getElementById('refkarta-join-val').textContent=this.value==0?'ne':this.value+'px'">
-              <span id="refkarta-join-val" style="font-size:11px;color:#38bdf8;min-width:28px;text-align:right;">14px</span>
+              <span id="refkarta-join-val">14px</span>
             </div>
-            <button class="btn g" style="width:100%;font-size:12px;" id="refkarta-detect-btn"
-                    onclick="refKartaRunDetect()"><svg class="ic"><use href="#ic-trazi"/></svg> Detektuj vlake uz T + broj</button>
-            <button class="btn ref-manual-label" type="button" onclick="ReferenceVlake.addLabel()">Označi natpis T + broj ručno</button>
+            </details>
+            <button class="btn g" id="refkarta-detect-btn"
+                    onclick="refKartaRunDetect()"><svg class="ic"><use href="#ic-trazi"/></svg> Pronađi vlake (T + broj)</button>
+            <button class="btn ref-manual-label" type="button" onclick="ReferenceVlake.addLabel()">Označi natpis ručno</button>
             <p id="refkarta-detect-status" class="ref-note" role="status" aria-live="polite">Prepoznavanje radi uz internet, na uređaju bez slanja fotografije. Za nečitljiv rukopis označi natpis ručno.</p>
-            <div style="border-top:1px dashed #1e293b;margin:8px 0 6px;padding-top:8px;">
-              <label style="display:flex;align-items:center;gap:8px;font-size:11px;color:#cbd5e1;margin-bottom:6px;cursor:pointer;">
-                <input type="checkbox" id="refkarta-chain" checked style="width:14px;height:14px;accent-color:#c084fc;">
-                <span>🔗 Lančano trasiranje (auto sljedeća vlaka)</span>
+            <div class="rk-dio"><h4 class="ref-heading">Ili ih precrtaj prstom</h4>
+              <label class="rk-cek">
+                <input type="checkbox" id="refkarta-chain" checked>
+                <span>Poslije jedne odmah počni sljedeću</span>
               </label>
-              <button class="btn" style="width:100%;font-size:12px;background:#1e293b;color:#c084fc;border:1px solid #6b21a8;"
-                      onclick="_refStartTrace()" title="Tapaj tačke duž vlake preko slike; dupli tap = kraj i (ako je lančano) odmah počni sljedeću."><svg class="ic"><use href="#ic-crtaj"/></svg> Trasiraj vlake preko slike</button>
+              <button class="btn"
+                      onclick="_refStartTrace()" title="Tapaj tačke duž vlake preko slike; dupli tap = kraj i (ako je lančano) odmah počni sljedeću."><svg class="ic"><use href="#ic-crtaj"/></svg> Crtaj vlake preko slike</button>
             </div>
           </div>
-          <button id="refkarta-save-btn" class="btn" style="display:none;width:100%;margin-top:6px;background:#164e63;color:#38bdf8;border:1px solid #0e7490;font-size:12px;"
+          <button type="button" class="btn g rk-dalje" data-rk="1" onclick="_rkKorak(2)">Dalje: poravnaj ›</button>
+          <button id="refkarta-save-btn" class="btn" data-rk="1" style="display:none;"
                   onclick="refKartaSaveToServer()"><svg class="ic"><use href="#ic-server"/></svg> Sačuvaj na server</button>
-          <button class="btn" style="width:100%;margin-top:6px;background:#2d0a0a;color:#f87171;border:1px solid #7f1d1d;font-size:12px;"
-                  onclick="refKartaRemove()"><svg class="ic"><use href="#ic-obrisi"/></svg> Ukloni kartu</button>
+          <button class="btn rk-del" data-rk="1"
+                  onclick="refKartaRemove()"><svg class="ic"><use href="#ic-obrisi"/></svg> Ukloni sliku</button>
         </div>
         <!-- Detektovane vlake toggle -->
-        <div id="refkarta-imp-ctrl" style="display:none;margin-top:6px;border-top:1px solid #1e293b;padding-top:8px;">
-          <label style="display:flex;align-items:center;gap:8px;font-size:12px;color:#cbd5e1;cursor:pointer;">
-            <input type="checkbox" id="refkarta-imp-vis" checked onchange="refKartaImportedVisible(this.checked)" style="width:15px;height:15px;accent-color:#f97316;">
-            <span>Prikaži detektovane vlake <b id="refkarta-imp-count" style="color:#f97316;"></b></span>
+        <div id="refkarta-imp-ctrl" class="rk-dio" data-rk="3" style="display:none;">
+          <label class="rk-cek">
+            <input type="checkbox" id="refkarta-imp-vis" checked onchange="refKartaImportedVisible(this.checked)">
+            <span>Prikaži pronađene vlake <b id="refkarta-imp-count"></b></span>
           </label>
           <div id="refkarta-results" class="ref-results"></div>
-          <button class="btn" style="width:100%;margin-top:5px;font-size:12px;background:#14532d;color:#4ade80;border:1px solid #166534;"
-                  id="refkarta-import-btn" onclick="refKartaImportDetected()"><svg class="ic"><use href="#ic-dodaj"/></svg> Pretvori u vlake</button>
-          <button class="btn" style="width:100%;margin-top:5px;font-size:11px;background:#1c0c02;color:#fb923c;border:1px solid #7c2d12;"
-                  onclick="refKartaClearImported()"><svg class="ic"><use href="#ic-obrisi"/></svg> Briši detektovane</button>
+          <button class="btn g"
+                  id="refkarta-import-btn" onclick="refKartaImportDetected()"><svg class="ic"><use href="#ic-dodaj"/></svg> Dodaj u projekat kao vlake</button>
+          <button class="btn rk-del"
+                  onclick="refKartaClearImported()"><svg class="ic"><use href="#ic-obrisi"/></svg> Obriši prijedloge</button>
         </div>
         <!-- Repozitorij -->
-        <div style="margin-top:10px;border-top:1px solid #1e293b;padding-top:10px;">
-          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px;">
-            <span style="font-size:12px;font-weight:700;color:#94a3b8;">☁ Repozitorij slika</span>
-            <button onclick="_refRepoLoad()" style="padding:2px 8px;background:#1e3a5f;color:#38bdf8;border:none;border-radius:5px;font-size:11px;cursor:pointer;"><svg class="ic"><use href="#ic-osvjezi"/></svg> Osvježi</button>
-          </div>
-          <div id="refkarta-repo-list" style="max-height:220px;overflow-y:auto;">
-            <div style="font-size:11px;color:#475569;">Klikni ↺ Osvježi za prikaz.</div>
-          </div>
+        <div class="rk-dio" data-rk="1">
+          <div class="rk-rep-h"><h4 class="ref-heading">Slike sa servera</h4><button type="button" onclick="_refRepoLoad()" aria-label="Osvježi slike sa servera"><svg class="ic"><use href="#ic-osvjezi"/></svg></button></div>
+          <div id="refkarta-repo-list"><p class="ref-note">Dodirni osvježi za prikaz.</p></div>
         </div>
       </div>
   </div>
@@ -8316,7 +8315,7 @@ function _loadLocalVlake() {
   <!-- Tab: Granice -->
   <div id="ls-pane-granice" style="display:none;">
     <header class="gp-head">
-      <div><h3>Granice i putevi</h3><small>Odjeli, kamionski putevi i vlastiti slojevi · rade bez interneta</small></div>
+      <div><h3>Granice i putevi</h3><small>Sve što je na telefonu radi bez interneta</small></div>
       <button class="gp-btn" onclick="reloadGraniceSlojevi()" title="Ponovo učitaj slojeve" aria-label="Ponovo učitaj slojeve"><svg class="ic"><use href="#ic-osvjezi"/></svg></button>
     </header>
     <div id="granice-status" style="display:none;font-size:12px;font-weight:bold;padding:6px 10px;border-radius:6px;text-align:center;background:rgba(0,0,0,0.3);margin-bottom:8px;"></div>
@@ -8341,7 +8340,7 @@ function _loadLocalVlake() {
         <span class="gp-row-txt"><b>Granice odjela</b><small id="github-boundaries-status"></small></span>
       </label>
       <div class="gp-sub">
-        <label class="boundary-only-option"><input type="checkbox" id="granice-only-polygon" onchange="GithubLayers.onlyPolygon(this.checked)"><span><b>Samo za poligon</b><small>Granice se prikazuju tokom izbora odjela za Doznaku ili Izvještaj.</small></span></label>
+        <label class="boundary-only-option"><input type="checkbox" id="granice-only-polygon" onchange="GithubLayers.onlyPolygon(this.checked)"><span><b>Samo pri izboru odjela</b><small>Na karti se vide tek kad biraš odjel za Doznaku ili Izvještaj.</small></span></label>
         <label class="gp-range"><span>Vidljivost obruba</span>
           <input type="range" aria-label="Vidljivost obruba granica" id="ls-granice-opacity" min="0" max="1" step="0.05" value="1" style="accent-color:#38bdf8;" oninput="GithubLayers.opacity(this.value)">
         </label>
@@ -8355,10 +8354,10 @@ function _loadLocalVlake() {
       </label>
     </section>
 
-    <section class="kml-drive"><header><div><small>GITHUB · KARTE</small><h3>Preuzmi granice i puteve</h3></div><button type="button" id="kml-github-refresh" onclick="KmlDownloads.refreshGithub()">↻ Osvježi</button></header><p>Objavljeni KML slojevi iz repozitorija KARTE. Preuzmi i dodaj na kartu za offline rad.</p><div id="kml-github-message" role="status" aria-live="polite"></div><div id="kml-github-list"></div></section>
+    <section class="kml-drive"><header><div><h3>Preuzmi granice i puteve</h3></div><button type="button" id="kml-github-refresh" onclick="KmlDownloads.refreshGithub()">↻ Osvježi</button></header><p>Preuzmi jednom, poslije radi bez interneta.</p><div id="kml-github-message" role="status" aria-live="polite"></div><div id="kml-github-list"></div></section>
 
     <section class="gp-card">
-      <h4 class="gp-label">Vlastiti fajlovi</h4>
+      <h4 class="gp-label">Dodaj svoj fajl</h4>
       <div class="gp-own">
         <div id="kml-drop" role="button" tabindex="0"
              onclick="document.getElementById('kf').click()"
@@ -8366,14 +8365,14 @@ function _loadLocalVlake() {
              ondragover="event.preventDefault();this.classList.add('over')"
              ondragleave="this.classList.remove('over')"
              ondrop="dropK(event)">
-          <svg class="ic" aria-hidden="true"><use href="#ic-uvezi"/></svg><span><b>Dodaj KML</b><small>Dodirni ili prevuci .kml</small></span>
+          <svg class="ic" aria-hidden="true"><use href="#ic-uvezi"/></svg><span><b>KML / KMZ</b><small>Dodirni ili prevuci</small></span>
         </div>
         <button type="button" class="gp-own-btn" onclick="document.getElementById('geojson-odjeli-input').click()">
           <svg class="ic" aria-hidden="true"><use href="#ic-folder"/></svg><span><b>GeoJSON odjeli</b><small>Učitaj .geojson</small></span>
         </button>
       </div>
-      <div id="geojson-odjeli-info" class="gp-own-info">Nije učitan GeoJSON fajl.</div>
-      <input type="file" id="kf" accept=".kml" multiple style="display:none" onchange="fileK(event)">
+      <div id="geojson-odjeli-info" class="gp-own-info"></div>
+      <input type="file" id="kf" accept=".kml,.kmz,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz" multiple style="display:none" onchange="fileK(event)">
       <input type="file" id="geojson-odjeli-input" accept=".geojson,.json" style="display:none" onchange="loadGeoJSONOdjeli(this.files[0]);this.value=''">
       <button type="button" class="gp-link" onclick="closeLayerSheet();openLayerImport()">Shapefile (SHP) ili više fajlova odjednom →</button>
       <div id="kl"></div>
@@ -8389,9 +8388,9 @@ function _loadLocalVlake() {
   <div class="layer-sheet">
     <header class="guide-header"><div><span class="guide-eyebrow">Karte i slojevi</span><h2 id="layer-import-title">Dodaj fajl na kartu</h2></div><button type="button" onclick="closeLayerImport()" aria-label="Zatvori uvoz"><svg class="ic"><use href="#ic-zatvori"/></svg></button></header>
     <div class="layer-body">
-      <div class="layer-tabs" role="tablist" aria-label="Format fajla"><button type="button" id="layer-tab-kml" role="tab" aria-selected="true" aria-controls="layer-import-kml" onclick="layerImportTab('kml')"><span class="layer-tab-ico" aria-hidden="true">KML</span><span><b>KML</b><small>Google Earth, GPS</small></span></button><button type="button" id="layer-tab-shp" role="tab" aria-selected="false" aria-controls="layer-import-shp" onclick="layerImportTab('shp')"><span class="layer-tab-ico shp" aria-hidden="true">SHP</span><span><b>Shapefile</b><small>QGIS, ArcGIS</small></span></button><button type="button" id="layer-tab-server" role="tab" aria-selected="false" aria-controls="layer-import-server" onclick="layerImportTab('server')"><span class="layer-tab-ico srv" aria-hidden="true">SRV</span><span><b>KML sa servera</b><small>Granice, putevi…</small></span></button></div>
-      <section id="layer-import-kml" role="tabpanel" aria-labelledby="layer-tab-kml"><button type="button" class="layer-pick layer-drop" onclick="document.getElementById('layer-file-kml').click()"><svg class="ic" aria-hidden="true"><use href="#ic-uvezi"/></svg><span><b>Izaberi KML fajlove</b><small>Tačke, linije i granice · može više odjednom · radi offline</small></span><span class="layer-ext"><i>.kml</i></span></button><input id="layer-file-kml" type="file" accept=".kml" multiple hidden onchange="layerImportFiles(this,'kml')"></section>
-      <section id="layer-import-server" role="tabpanel" aria-labelledby="layer-tab-server" hidden><div class="kml-drive"><header><div><small>ZAJEDNIČKI FOLDER</small><h3>KML iz KARTA APP</h3></div><button type="button" id="kml-drive-refresh" onclick="KmlDownloads.refresh()" aria-label="Osvježi KML fajlove">↻ Osvježi</button></header><p>Preuzmi sloj i odmah ga prikaži na karti. Nakon dodavanja radi bez interneta.</p><input id="kml-drive-search" type="search" placeholder="Traži KML fajl…" aria-label="Pretraži KML fajlove iz foldera" oninput="KmlDownloads.render()"><div id="kml-drive-message" role="status" aria-live="polite"></div><div id="kml-drive-list"></div></div></section>
+      <div class="layer-tabs" role="tablist" aria-label="Format fajla"><button type="button" id="layer-tab-kml" role="tab" aria-selected="true" aria-controls="layer-import-kml" onclick="layerImportTab('kml')"><span class="layer-tab-ico" aria-hidden="true">KML</span><span><b>KML / KMZ</b><small>Google Earth, trag</small></span></button><button type="button" id="layer-tab-shp" role="tab" aria-selected="false" aria-controls="layer-import-shp" onclick="layerImportTab('shp')"><span class="layer-tab-ico shp" aria-hidden="true">SHP</span><span><b>Shapefile</b><small>QGIS, ArcGIS</small></span></button><button type="button" id="layer-tab-server" role="tab" aria-selected="false" aria-controls="layer-import-server" onclick="layerImportTab('server')"><span class="layer-tab-ico srv" aria-hidden="true">SRV</span><span><b>Sa servera</b><small>Granice, putevi…</small></span></button></div>
+      <section id="layer-import-kml" role="tabpanel" aria-labelledby="layer-tab-kml"><button type="button" class="layer-pick layer-drop" onclick="document.getElementById('layer-file-kml').click()"><svg class="ic" aria-hidden="true"><use href="#ic-uvezi"/></svg><span><b>Izaberi KML ili KMZ</b><small>Može više fajlova odjednom. KMZ donosi i slike.</small></span></button><input id="layer-file-kml" type="file" accept=".kml,.kmz,application/vnd.google-earth.kml+xml,application/vnd.google-earth.kmz" multiple hidden onchange="layerImportFiles(this,'kml')"></section>
+      <section id="layer-import-server" role="tabpanel" aria-labelledby="layer-tab-server" hidden><div class="kml-drive"><header><div><h3>Zajednički folder firme</h3></div><button type="button" id="kml-drive-refresh" onclick="KmlDownloads.refresh()" aria-label="Osvježi KML fajlove">↻ Osvježi</button></header><p>Preuzmi sloj i odmah ga prikaži na karti. Nakon dodavanja radi bez interneta.</p><input id="kml-drive-search" type="search" placeholder="Traži KML fajl…" aria-label="Pretraži KML fajlove iz foldera" oninput="KmlDownloads.render()"><div id="kml-drive-message" role="status" aria-live="polite"></div><div id="kml-drive-list"></div></div></section>
       <section id="layer-import-shp" role="tabpanel" aria-labelledby="layer-tab-shp" hidden><div class="layer-file-hint"><b>Primjer: odjeli.shp + odjeli.dbf + odjeli.prj</b><span>DBF čuva nazive i atribute, PRJ položaj na karti, CPG naša slova. Možeš dodati i SHX, SBN, SBX ili QIX.</span></div><label class="layer-crs-label" for="layer-shp-crs">Projekcija koordinata</label><select id="layer-shp-crs"><option value="auto">Automatski iz PRJ fajla</option><option value="EPSG:4326">WGS84 — GPS koordinate</option><option value="EPSG:31276">MGI zona 6 — BiH</option><option value="EPSG:31275">MGI zona 5</option></select><p class="guide-note">Ako nema PRJ-a, GPS koordinate se prepoznaju automatski. Za koordinate u metrima izaberi odgovarajuću projekciju.</p><button type="button" class="layer-pick layer-drop" onclick="document.getElementById('layer-file-shp').click()"><svg class="ic" aria-hidden="true"><use href="#ic-uvezi"/></svg><span><b>Izaberi SHP i prateće fajlove</b><small>Označi sve fajlove istog naziva zajedno</small></span><span class="layer-ext"><i>.shp</i><i>.dbf</i><i>.prj</i><i>.cpg</i></span></button><input id="layer-file-shp" type="file" multiple hidden onchange="layerImportFiles(this,'shp')"></section>
       <div id="layer-import-status" class="layer-status" role="status" aria-live="polite" hidden></div>
       <section class="layer-loaded" aria-labelledby="layer-loaded-title"><header><h3 id="layer-loaded-title">Na ovom uređaju <span id="layer-loaded-count"></span></h3><small>Uvezeni KML/SHP slojevi · rade bez interneta</small></header><div id="layer-loaded-list"></div></section>

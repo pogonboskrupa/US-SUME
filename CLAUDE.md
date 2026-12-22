@@ -5857,3 +5857,11 @@ Povod: snimci kolege sa terena (T4.1, T4.1.2, T5/T5.2) i zahtjev za provjeru sni
 - **Štampa**: ± mjerilo i izbor, „Sve vlake" (zadano kad nema granice odjela), upozorenje kad odjel/vlake ne staju, i mjesto za naslov (`_stpNaslovMm`) — okvir naslova je prekrivao vrh vlake. Uokvirivanje samo kroz `_stpUkadriraj`.
 - **Projekti**: kartica nosi dužinu, površinu, gustoću i zadnji rad; brojke su u jednoj kartici, da spisak počne na prvom ekranu.
 - Test: `tests/browser/stampa-projekti-izvjestaji-627.py`. Štampa izvještaja na telefonu nije probana.
+
+### Dijeljenje kretanja, Dodaj fajl, Tematska, Referentna karta, Granice (v6.2.8)
+- **KMZ uvoz** (`_layerKmzKml`, `local-layer-import.js`): aplikacija je trag sa slikama slala kao `.kmz`, a nije ga mogla otvoriti. Slike se ugrađuju u opis tačke (data URI); kompresovan KMZ traži `DecompressionStream`. Svaki put uvoza ide kroz `_layerFajlKml`. Vrsta (SHP/KML) se određuje iz fajlova, ne iz taba.
+- **Dijeljenje kretanja**: podtabovi Dijelim svoje / Pratim druge (`_shareTab`); „Pratim" pokazuje i kolege koje dijele sa mnom (`_sharedLocMarkers[uid].live`) sa udaljenošću. Boje SAMO preko `--field-*` — u dnevnom modu su imena bila nevidljiva.
+- **Granice**: `GithubLayers.layers()` uključuje i granice/puteve iz VLASTITOG fajla (po nazivu), pa ih vode isti prekidači; `role()` ostaje samo za fajlove sa servera. U tekstu nema „GitHub"/„repozitorij".
+- **Referentna karta**: koraci su kartice (`_rkKorak`, `data-rk` na dijelovima, `data-korak` na prozoru); nova slika vodi na Poravnaj. Novi dio prozora mora nositi `data-rk`.
+- **Tematska**: jedan fajl otvara odmah temu; nazivi atributa u `_TEM_NAZIVI`.
+- Test: `tests/browser/pet-sekcija-628.py`. Na telefonu nije gledano (izbornik fajlova za .kmz, dva telefona za dijeljenje).

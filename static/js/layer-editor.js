@@ -30,7 +30,7 @@ function _layerCardHtml(i) {
   const meta=[poly?poly+' poligona':'',lines?lines+' linija':'',points?points+' tačaka':''].filter(Boolean).join(' · ');
   const fill=poly?' · '+(k.fill&&(k.fillOpacity??.35)>0?Math.round((k.fillOpacity??.35)*100)+'% ispuna':'bez ispune'):'';
   const canReset=!!(k._key&&_globalKmlStyles[k._key]);
-  const role=window.GithubLayers?.role(k),source=role?'GITHUB · '+(role==='boundaries'?'GRANICE':'PUTEVI'):k._key?'SERVER':'LOKALNI FAJL';
+  const role=window.GithubLayers?.role(k),source=role?'SA SERVERA':k._key?'SERVER':'VLASTITI FAJL';
   return '<article class="le-layer-card'+(k.vis?'':' hidden-layer')+'" data-layer="'+i+'"><div class="le-card-main">'+_layerPreview(i,true)+'<div class="le-card-info"><small>'+source+'</small><b>'+_escHtml(k.name)+'</b><span>'+meta+(k.onlyPolygon?' · samo za poligon':'')+'</span><span>'+Number(k.weight??2)+' px · '+Math.round((k.opacity??.9)*100)+'% linija'+fill+'</span></div></div><div class="le-card-actions"><button type="button" onclick="_glKmlToggleEdit('+i+')" aria-expanded="'+(_kmlEditIdx===i)+'">'+(_kmlEditIdx===i?'Zatvori stil':'Uredi stil')+'</button><button type="button" onclick="_ozZoomKml('+i+')">Na kartu</button><button type="button" class="oz-vis-btn'+(k.vis?' on':'')+'" '+(k.onlyPolygon?'disabled ':'')+'onclick="togK('+i+')" aria-label="'+(k.vis?'Sakrij':'Prikaži')+' '+_escHtml(k.name)+'" title="'+(k.vis?'Sakrij':'Prikaži')+'"><svg class="ic"><use href="#ic-'+(k.vis?'prikazi':'sakrij')+'"/></svg></button>'+(canReset?'<button type="button" onclick="resetLayerToGlobal('+i+')" aria-label="Vrati zadani stil" title="Vrati zadani stil">↻</button>':'')+'</div></article>';
 }
 function _layerStyleControls(i) {

@@ -10,6 +10,8 @@ function openLayerImport() {
 }
 function closeLayerImport() { document.getElementById('layer-import-modal').style.display = 'none'; }
 function layerImportTab(tab) {
+  // Poruka prethodnog uvoza se ne vuče na drugi tab i sljedeće otvaranje
+  const st=document.getElementById('layer-import-status');if(st&&!_layerImportBusy)st.hidden=true;
   for (const type of ['kml','shp','server']) {
     document.getElementById('layer-import-'+type).hidden = type !== tab;
     document.getElementById('layer-tab-'+type).setAttribute('aria-selected',String(type===tab));
@@ -144,14 +146,48 @@ async function _localLayerKmlImpl(name,content,owner,driveSource,fmt='') {
   try{const bounds=grp.getBounds();if(bounds.isValid())map.fitBounds(bounds,{padding:[20,20]});}catch(e){}
   return unique;
 }
+// KMZ = ZIP sa KML-om i slikama. Slike se ugrađuju u opis tačke, pa sloj ostaje jedan zapis i radi offline.
+const _KMZ_MAX=96*1048576;
+async function _layerKmzKml(buf){
+  const d=new DataView(buf),u=new Uint8Array(buf),dec=new TextDecoder(),z=[];let e=-1,uk=0;
+  for(let i=u.length-22;i>=0&&i>=u.length-65557;i--)if(d.getUint32(i,true)===0x06054b50){e=i;break;}
+  if(e<0)throw Error('KMZ fajl nije ispravan ili nije do kraja preuzet');
+  for(let k=0,n=d.getUint16(e+10,true),o=d.getUint32(e+16,true);k<n;k++){
+    if(o+46>u.length||d.getUint32(o,true)!==0x02014b50)throw Error('KMZ fajl je oštećen');
+    const nl=d.getUint16(o+28,true);
+    z.push({ime:dec.decode(u.subarray(o+46,o+46+nl)).replace(/\\/g,'/'),m:d.getUint16(o+10,true),vel:d.getUint32(o+20,true),puno:d.getUint32(o+24,true),poc:d.getUint32(o+42,true)});
+    uk+=z[k].puno;o+=46+nl+d.getUint16(o+30,true)+d.getUint16(o+32,true);
+  }
+  if(uk>_KMZ_MAX)throw Error('KMZ je prevelik za telefon');
+  const citaj=async f=>{
+    const p=f.poc+30+d.getUint16(f.poc+26,true)+d.getUint16(f.poc+28,true),b=u.subarray(p,p+f.vel);
+    if(f.m===0)return b;
+    if(f.m!==8||typeof DecompressionStream!=='function')throw Error('Ovaj KMZ se ne može raspakovati na telefonu — pošalji ga kao KML');
+    return new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  };
+  const glavni=z.find(f=>/^doc\.kml$/i.test(f.ime))||z.find(f=>/\.kml$/i.test(f.ime));
+  if(!glavni)throw Error('U KMZ fajlu nema KML-a');
+  let kml=dec.decode(await citaj(glavni));
+  for(const f of z){
+    const t=/\.(jpe?g|png|gif|webp)$/i.exec(f.ime);if(!t||!kml.includes(f.ime))continue;
+    const b=await citaj(f);let bin='';for(let i=0;i<b.length;i+=8192)bin+=String.fromCharCode.apply(null,b.subarray(i,i+8192));
+    kml=kml.split(f.ime).join('data:image/'+(/^jpe?g$/i.test(t[1])?'jpeg':t[1].toLowerCase())+';base64,'+btoa(bin));
+  }
+  return kml;
+}
+async function _layerFajlKml(f){
+  return /\.kmz$/i.test(f.name)?{name:f.name.replace(/\.kmz$/i,'.kml'),content:await _layerKmzKml(await f.arrayBuffer())}:{name:f.name,content:await f.text()};
+}
 async function layerImportFiles(input,type) {
   if(_layerImportBusy)return;
   const files=Array.from(input.files || []);input.value='';if(!files.length)return;
+  // Pogrešan tab ne smije biti greška: vrsta se vidi iz fajlova
+  if(files.some(f=>/\.shp$/i.test(f.name)))type='shp';else if(files.every(f=>/\.km[lz]$/i.test(f.name)))type='kml';
   const owner=sbUser?.id,status=document.getElementById('layer-import-status');
   _layerImportBusy=true;status.hidden=false;status.dataset.ton='rad';status.textContent='Učitavam i pripremam sloj…';
   document.querySelectorAll('#layer-import-modal .layer-pick').forEach(b=>b.disabled=true);
   try {
-    const rows=type==='shp'?await _layerReadShp(files,document.getElementById('layer-shp-crs').value):await Promise.all(files.map(async f=>({name:f.name,content:await f.text()})));
+    const rows=type==='shp'?await _layerReadShp(files,document.getElementById('layer-shp-crs').value):await Promise.all(files.map(_layerFajlKml));
     if(sbUser?.id!==owner)throw Error('Nalog je promijenjen; uvoz je prekinut');
     for(const row of rows)await _localLayerKml(row.name,row.content,owner,null,type==='shp'?'shp':'');
     status.dataset.ton='ok';
@@ -191,25 +227,28 @@ function layerImportStil(i){
 function layerImportRenderList(){
   const list=document.getElementById('layer-loaded-list'),cnt=document.getElementById('layer-loaded-count');
   if(!list)return;
-  const rows=_layerLokalni(),esc=typeof _escHtml==='function'?_escHtml:(v=>String(v));
+  const rows=_layerLokalni(),esc=typeof _escHtml==='function'?_escHtml:(v=>String(v)),ik=n=>'<svg class="ic" aria-hidden="true"><use href="#ic-'+n+'"/></svg>';
   if(cnt)cnt.textContent=rows.length?'('+rows.length+')':'';
   if(!rows.length){list.innerHTML='<p class="layer-empty">Još nema uvezenih slojeva. Izaberi fajl iznad — pojavit će se ovdje i na karti.</p>';return;}
-  const MAX=6,vidljivi=_layerListSve?rows:rows.slice(0,MAX);
+  const MAX=8,vidljivi=_layerListSve?rows:rows.slice(0,MAX);
   list.innerHTML=vidljivi.map(({k,i})=>{
     const n=typeof _kmlFeatureCount==='function'?_kmlFeatureCount(k.grp):0,izv=_layerIzvor(k);
     const stil=_layerImportStil.has(k)&&typeof _layerStyleControls==='function';
     return '<div class="layer-row'+(k.vis?'':' is-hidden')+(stil?' is-editing':'')+'" data-layer="'+i+'">'
       +'<span class="layer-swatch" style="background:'+esc(k.col||'#64748b')+'" aria-hidden="true"></span>'
-      +'<span class="layer-row-copy"><b>'+esc(k.name)+'</b><small><i class="layer-src">'+izv+'</i>'+_layerBrojRijec(n,'objekat','objekta','objekata')
-      +(k._loadedAt?' · '+_layerVrijeme(k._loadedAt):'')+(k.vis?'':' · sakriven')+'</small></span>'
-      +'<span class="layer-row-actions">'
-      +'<button type="button" onclick="layerImportStil('+i+')" aria-expanded="'+stil+'" aria-label="Linija i ispuna sloja '+esc(k.name)+'">'+(stil?'Zatvori stil':'Linija i ispuna')+'</button>'
-      +'<button type="button" onclick="layerImportToggle('+i+')" aria-label="'+(k.vis?'Sakrij':'Prikaži')+' sloj '+esc(k.name)+'">'+(k.vis?'Sakrij':'Prikaži')+'</button>'
-      +'<button type="button" onclick="layerImportZoom('+i+')" aria-label="Prikaži sloj '+esc(k.name)+' na karti">Na karti</button>'
-      +'<button type="button" onclick="_layerPosalji('+i+')" aria-label="Pošalji sloj '+esc(k.name)+' kolegi">Pošalji</button>'
-      +'<button type="button" class="layer-del" onclick="layerImportDelete('+i+')" aria-label="Ukloni sloj '+esc(k.name)+'">Ukloni</button>'
-      +'</span>'+(stil?'<div class="layer-row-style">'+_layerStyleControls(i)+'</div>':'')+'</div>';
+      +'<button type="button" class="layer-row-copy" onclick="layerImportZoom('+i+')" aria-label="Prikaži sloj '+esc(k.name)+' na karti"><b>'+esc(k.name)+'</b><small><i class="layer-src">'+izv+'</i>'+(k._lijeno?'učitava se po potrebi':_layerBrojRijec(n,'objekat','objekta','objekata'))
+      +(k._loadedAt?' · '+_layerVrijeme(k._loadedAt):'')+(k.vis?'':' · sakriven')+'</small></button>'
+      +'<button type="button" class="layer-ib'+(k.vis?' on':'')+'" onclick="layerImportToggle('+i+')" aria-label="'+(k.vis?'Sakrij':'Prikaži')+' sloj '+esc(k.name)+'">'+ik(k.vis?'prikazi':'sakrij')+'</button>'
+      +'<button type="button" class="layer-ib" onclick="'+(stil?'layerImportStil('+i+')':'layerImportMeni('+i+')')+'" aria-label="'+(stil?'Zatvori stil sloja ':'Više radnji za sloj ')+esc(k.name)+'">'+(stil?ik('potvrdi'):'⋯')+'</button>'
+      +(stil?'<div class="layer-row-style">'+_layerStyleControls(i)+'</div>':'')+'</div>';
   }).join('')+(rows.length>MAX?'<button type="button" class="layer-more" onclick="_layerListSve=!_layerListSve;layerImportRenderList()">'+(_layerListSve?'Prikaži manje':'Prikaži sve ('+rows.length+')')+'</button>':'');
+}
+// Rjeđe radnje; sloj se poslije izbora traži ponovo jer se lista mogla promijeniti dok je list otvoren
+async function layerImportMeni(i){
+  const k=kmlLs[i];if(!k)return;
+  const r=await _dlgActions(k.name,[{label:'Boja, linija i ispuna'},{label:'Pošalji kolegi'},{label:'Ukloni sa telefona',danger:true}]),j=kmlLs.indexOf(k);
+  if(j<0)return;
+  if(r===0)layerImportStil(j);else if(r===1)_layerPosalji(j);else if(r===2)layerImportDelete(j);
 }
 function layerImportToggle(i){if(typeof togK==='function'&&kmlLs[i])togK(i);layerImportRenderList();}
 function layerImportZoom(i){
@@ -303,7 +342,7 @@ function _localLayerPatchFeature(k,pmIndex,name,description,owner=sbUser?.id) {
       const saved=local(s.id),older=!saved&&localByName(s),state=messages.get(s.id),row=document.createElement('article');row.className='kml-drive-row';
       const icon=document.createElement('span');icon.className='kml-drive-icon';icon.textContent='KML';icon.setAttribute('aria-hidden','true');
       const copy=document.createElement('div');copy.className='kml-drive-copy';const name=document.createElement('b');name.textContent=s.name;
-      const meta=document.createElement('small');meta.textContent=sizeText(s.size)+' · '+(saved?'Sačuvano na telefonu':older?'Na telefonu je starija verzija':github?'Server · '+(s.release||'KARTE'):'KARTA APP');
+      const meta=document.createElement('small');meta.textContent=sizeText(s.size)+' · '+(saved?'Sačuvano na telefonu':older?'Na telefonu je starija verzija':github?'Server · '+(s.release||'karte'):'KARTA APP');
       const status=document.createElement('span');status.className='kml-drive-status';status.setAttribute('role','status');status.textContent=state?.message||(saved?'✓ Preuzeto · dostupno bez interneta':older?'Objavljena je nova verzija'+(s.release?' ('+s.release+')':''):s.tooLarge?'Veće od 32 MB — podijeli sloj':'');
       copy.append(name,meta,status);const button=document.createElement('button');button.type='button';button.dataset.sourceId=s.id;
       button.textContent=state?.busy?(state.phase||'Preuzimam…'):saved?'Prikaži':older?'Ažuriraj':'Preuzmi i dodaj';if(saved)button.classList.add('kml-drive-saved');button.disabled=_layerImportBusy||!!state?.busy||!!s.tooLarge||!available();button.onclick=()=>start(s.id);
@@ -380,12 +419,12 @@ function _localLayerPatchFeature(k,pmIndex,name,description,owner=sbUser?.id) {
   }
   async function refreshGithub(){
     if(githubRefreshing)return;githubRefreshing=true;render();const note=el('kml-github-message');
-    if(note)note.textContent=available()?'Provjeravam slojeve na serveru…':'Preuzimanje slojeva dostupno je u Android aplikaciji.';
+    if(note)note.textContent=available()?'Provjeravam slojeve na serveru…':'Preuzimanje radi u Android aplikaciji. Ovdje dodaj vlastiti fajl.';
     try{
       const cached=await request({type:'list',provider:'github',refresh:false});if(cached.ok){githubFiles=(cached.files||[]).filter(valid);render();}
       const offline=navigator.onLine===false,r=offline?cached:await request({type:'list',provider:'github',refresh:true});
       if(r.ok)githubFiles=(r.files||[]).filter(valid);
-      if(note)note.textContent=!r.ok?r.error:r.stale?r.error:offline?'Sačuvan popis · za nove fajlove uključi internet.':!githubFiles.length?'Još nema KML slojeva. Objavi ih u KARTE → Releases i osvježi.':'';
+      if(note)note.textContent=!r.ok?r.error:r.stale?r.error:offline?'Sačuvan popis · za nove fajlove uključi internet.':!githubFiles.length?'Na serveru još nema slojeva.':'';
     }finally{githubRefreshing=false;render();}
   }
   root.KmlDownloads={request,reply,refresh,refreshGithub,render,start,newestOnly};
@@ -401,7 +440,8 @@ function _localLayerPatchFeature(k,pmIndex,name,description,owner=sbUser?.id) {
   }
   // Klik na kamionske puteve je zadano isključen — i za fajl sa servera i za ručno uvezen (po nazivu).
   function klikOffZadano(k){return role(k)==='roads'||/kamionsk/.test(normal([k?._origName,k?.name].join(' ')));}
-  function layers(type){return typeof kmlLs==='undefined'?[]:kmlLs.filter(k=>k.grp&&role(k)===type);}
+  // Granice i putevi iz VLASTITOG fajla (po nazivu) slušaju iste prekidače kao preuzeti sa servera.
+  function layers(type){return typeof kmlLs==='undefined'?[]:kmlLs.filter(k=>k.grp&&(role(k)||(isBoundary(k)?'boundaries':/kamionsk|sumski putevi/.test(normal([k._origName,k.name].join(' ')))?'roads':''))===type);}
   function isBoundary(k){if(!k?.grp||!(role(k)==='boundaries'||/granic|boundary/.test(normal([k._origName,k.name].join(' ')))))return false;if(k._lijeno)return true;/* još neučitane granice (_kmlLijenoUcitaj) */let found=false;const walk=g=>g.eachLayer?.(l=>{if(l._kmlIsPolygon)found=true;else if(l.eachLayer)walk(l);});walk(k.grp);return found;}
   // Preuzete granice počinju u režimu izbora poligona pri svakom učitavanju aplikacije.
   // Promjena tokom iste sesije ostaje na snazi; ostali slojevi pamte svoj izbor.
@@ -430,7 +470,7 @@ function _localLayerPatchFeature(k,pmIndex,name,description,owner=sbUser?.id) {
     for(const [type,id] of [['roads','putevi-toggle'],['boundaries','granice-toggle']]){
       const all=layers(type),visible=all.filter(k=>k.vis!==false&&map.hasLayer(k.grp)),cb=document.getElementById(id);
       if(cb){cb.disabled=!all.length||(type==='boundaries'&&all.every(k=>k.onlyPolygon));cb.checked=!!all.length&&visible.length===all.length;cb.indeterminate=visible.length>0&&visible.length<all.length;}
-      const status=document.getElementById('github-'+type+'-status');if(status)status.textContent=all.length?(type==='boundaries'&&all.every(k=>k.onlyPolygon)?'Samo za poligon':`${visible.length}/${all.length} prikazano`):'Preuzmi sloj iznad';
+      const status=document.getElementById('github-'+type+'-status');if(status)status.textContent=all.length?(type==='boundaries'&&all.every(k=>k.onlyPolygon)?'Vidi se samo pri izboru odjela':visible.length===all.length?'Prikazano na karti':visible.length?`${visible.length} od ${all.length} prikazano`:'Sakriveno'):'Nije na telefonu — preuzmi ispod';
       // Preuzeti sloj zamjenjuje stari ugrađeni prikaz, bez dvostrukih linija.
       const old=type==='roads'?[typeof _puteviLayerBg!=='undefined'&&_puteviLayerBg,typeof _puteviLayerFg!=='undefined'&&_puteviLayerFg]:[typeof _geojsonLayer!=='undefined'&&_geojsonLayer];
       if(all.length)old.filter(Boolean).forEach(l=>{if(map.hasLayer(l))map.removeLayer(l);});
