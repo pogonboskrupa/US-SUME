@@ -2090,19 +2090,13 @@ html #vlaka-popup .vp-row b{color:var(--field-ink,#eef4ff);text-align:right;over
 #vlaka-popup .vp-naputu small{display:block;color:var(--field-muted,#94a3b8);font-size:10.5px}
 html #vlaka-popup .vp-view-actions{margin-top:8px}
 html #vlaka-popup .vp-view-actions button{display:flex;align-items:center;justify-content:center;gap:6px;font:700 13px system-ui}
-#vlaka-popup .vp-lbl-btn{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin-top:8px;padding:6px 12px;text-align:left;border:1.5px solid #fbbf24;border-radius:10px;background:rgba(251,191,36,.12);color:var(--field-ink,#eef4ff);cursor:pointer;font:700 14px system-ui}
-#vlaka-popup .vp-lbl-btn svg{width:22px;height:22px;flex:0 0 auto;color:#fbbf24}
-#vlaka-popup .vp-lbl-btn span{display:flex;flex-direction:column;gap:1px}
-#vlaka-popup .vp-lbl-btn small{font:500 10.5px/1.3 system-ui;color:var(--field-muted,#94a3b8)}
 html #vlaka-popup .vp-btns{display:flex;gap:8px;margin-top:8px}
 html #vlaka-popup .vp-btns button{flex:1;min-height:46px;border:0;border-radius:10px;font:800 14px system-ui;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer}
 html #vlaka-popup .vp-b-edit{background:#1d4ed8;color:#fff}
 html #vlaka-popup .vp-b-lager{background:#92400e;color:#fbbf24}
-html #vlaka-popup .vp-b-del{flex:0 0 52px!important;background:rgba(239,68,68,.16);color:#f87171;border:1px solid #f87171!important}
+html #vlaka-popup .vp-b-del{background:rgba(239,68,68,.16);color:#f87171;border:1px solid #f87171!important}
 html[data-field-theme=day] #vlaka-popup .vp-b-lager{background:#fef3c7!important;color:#713f12!important}
 html[data-field-theme=day] #vlaka-popup .vp-b-del{background:#fee2e2;color:#b91c1c}
-html[data-field-theme=day] #vlaka-popup .vp-lbl-btn{background:#fef3c7;border-color:#b45309}
-html[data-field-theme=day] #vlaka-popup .vp-lbl-btn svg{color:#92400e}
 html[data-field-theme=day] #vlaka-popup #vp-nm,html[data-field-theme=day] #vlaka-popup .vp-tile b{color:#102033!important}
 html[data-field-theme=day] #vlaka-popup .vp-row b.vp-lager{color:#92400e}
 
@@ -3293,8 +3287,10 @@ html #doz-type-picker{z-index:1700}
 #fop-bg .fop-odj input{width:100%;box-sizing:border-box}
 .vpick-search-row input{min-width:0}
 .vpick-search-row button{flex-shrink:0}
-/* Crveni X (nazad na kartu) stoji preko prvog reda panela otvorenog iz Menija. */
-html body.tb-skrivena:not(.tb-karta)   :is(.data-context,.tv-actions){padding-right:58px!important}
+/* Crveni X (nazad na kartu) ima SVOJ red iznad panela, pa ne može prekriti nijedno dugme (v6.2.1). */
+html body.tb-skrivena:not(.tb-karta) #main{margin-top:46px}
+html body.tb-skrivena:not(.tb-karta)::before{content:attr(data-naslov);position:fixed;z-index:3;top:0;left:0;right:0;height:46px;box-sizing:border-box;padding:0 60px 0 16px;display:flex;align-items:center;background:var(--field-bg,#18283e);color:var(--field-muted,#94a3b8);border-bottom:1px solid var(--field-border,#334155);font:700 14px system-ui}
+html body.tb-skrivena:not(.tb-karta) #tb-x{top:3px}
 
 /* Izvještaj odjela: svaki podtab ima svoju boju, a sadržaj ispod nosi istu (v6.1.8). */
 #department-report{--dr-a:#1d4ed8;--dr-a-line:#60a5fa}
@@ -3430,3 +3426,29 @@ html #proj-panel #proj-akcije #pd-studio-btn{background:var(--field-card)!import
 html #proj-panel .pv-ctl select{min-height:44px}
 .pk-sk:empty{background:none;border:1.5px dashed var(--field-border);box-sizing:border-box}
 @media (max-width:350px){html .proj-rad .workflow-nav.proj-akcije .pa-glavna{flex:2.2 1 0;font-size:14px;white-space:nowrap}html .proj-rad .workflow-nav.proj-akcije .pa-glavna .ic{display:none}html .proj-rad .workflow-nav.proj-akcije button{font-size:13px}}
+
+/* Popup vlake: na telefonu donji list, tri podatka, jednostavan smjer izvlačenja (v6.2.1). */
+html #vlaka-popup{width:min(340px,calc(100vw - 16px));max-width:none;box-sizing:border-box}
+#vlaka-popup .vp-tile.vp-strmo b{color:#fbbf24}
+html[data-field-theme=day] #vlaka-popup .vp-tile.vp-strmo b{color:#92400e!important}
+#vlaka-popup .vp-meta{font:500 12px/1.4 system-ui;color:var(--field-muted,#94a3b8);overflow-wrap:anywhere}
+#vlaka-popup .vp-meta .vp-lager{color:#fbbf24}
+html[data-field-theme=day] #vlaka-popup .vp-meta .vp-lager{color:#92400e}
+html #vlaka-popup .vp-view-actions{gap:6px;margin-top:10px}
+html #vlaka-popup .vp-view-actions button{flex:1 1 0;min-width:0;padding:0 4px;font-size:12.5px}
+.vp-dir-h{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.vp-dir-h b{font:700 13px system-ui;color:var(--field-ink)}
+.vp-direction .vp-dir-h label{display:flex;align-items:center;gap:8px;min-height:40px;font:600 12.5px system-ui;cursor:pointer}
+.vp-dir-h input{width:20px;height:20px;margin:0}
+.vp-dir-seg{display:flex;border:1px solid var(--field-border);border-radius:10px;overflow:hidden}
+.vp-dir-seg button{margin:0!important;border-radius:0!important;flex:1 1 0;min-width:0;min-height:44px;padding:0 4px;border:0;border-left:1px solid var(--field-border);background:var(--field-bg);color:var(--field-ink);font:600 13px system-ui;cursor:pointer}
+.vp-dir-seg button:first-child{border-left:0}
+html .vp-dir-seg button[aria-pressed=true]{background:#1d4ed8!important;color:#fff!important;font-weight:700}
+.vp-dir-txt{margin-top:8px;font:500 12.5px/1.4 system-ui;color:var(--field-ink);font-variant-numeric:tabular-nums}
+.vp-dir-range{display:block;width:100%;height:32px;margin:0;accent-color:#3b82f6}
+.vp-dir-b{display:flex;gap:6px;margin-top:4px}
+html #vlaka-popup .vp-dir-b button{flex:1 1 0;width:auto;min-height:44px;margin:0;padding:0 6px;border:1px solid var(--field-border);border-radius:9px;background:var(--field-bg)!important;color:var(--field-ink)!important;font:600 12.5px system-ui;cursor:pointer}
+@media (max-width:640px){
+ html #vlaka-popup{left:8px!important;right:8px!important;top:auto!important;bottom:calc(var(--ab-h,60px) + 10px);width:auto;max-height:62dvh}
+}
+#vsd-panel .vsd-ds{width:100%;min-height:44px}

@@ -48,6 +48,8 @@ async def main():
             await st('popup-zatvoren', "map.closePopup()", ['#map-ctrl-bar'])
             ost = await pg.evaluate("document.querySelectorAll('.pod-popupom').length")
             if ost: greske.append(f'{w}: kontrole ostale skrivene poslije popupa')
+            # Aktivan projekat: zaglavlje ima dugme desno gore (tu ga je X prekrivao, v6.2.1).
+            await pg.evaluate("()=>{_projekti=[{id:'PX',gj:'Risovac Krupa',odjel:'78',povrsina_ha:69,korisnik_id:sbUser.id,clanovi:[]}];_aktivniProjektId='PX'}")
             for t in ('projekat', 'vlake', 'doznaka', 'tragovi', 'teren'):
                 await pg.evaluate('()=>{' + MENI % t + '}'); await pg.wait_for_timeout(420)
                 x = await pg.evaluate("""()=>{const x=document.getElementById('tb-x').getBoundingClientRect();if(!x.width)return ['X se ne vidi'];

@@ -5938,7 +5938,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.2.0';
+const APP_VER = 'v6.2.1';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -7454,12 +7454,11 @@ function _loadLocalVlake() {
     <button class="vp-x" onclick="closeVlakaPopup()" aria-label="Zatvori"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
   </div>
   <div id="vp-info"></div>
-  <div class="vp-view-actions"><button id="vp-buffer" onclick="vpBuffer()">Prikaži bafer</button><button onclick="vpZoom()"><svg class="ic"><use href="#ic-meta"/></svg> Približi</button></div>
-  <button class="vp-lbl-btn" onclick="vpLabele()" title="Pomjeri oznaku duž vlake, zaokreni je ili dodaj novu"><svg class="ic"><use href="#ic-oznaka"/></svg><span>Oznake vlake<small>pomjeri duž vlake · zaokreni · dodaj novu</small></span></button>
+  <div class="vp-view-actions"><button onclick="vpZoom()">Približi</button><button id="vp-buffer" onclick="vpBuffer()">Prikaži bafer</button><button class="vp-lbl-btn" onclick="vpLabele()" title="Pomjeri oznaku duž vlake, zaokreni je ili dodaj novu">Oznake</button></div>
   <div class="vp-btns" id="vlaka-popup-btns">
     <button class="vp-b-edit" onclick="vpEdit()"><svg class="ic"><use href="#ic-alat"/></svg> Edituj</button>
     <button class="vp-b-lager" onclick="vpLager()"><svg class="ic"><use href="#ic-oznaka"/></svg> Lager</button>
-    <button class="vp-b-del" onclick="vpDelete()" aria-label="Obriši vlaku"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
+    <button class="vp-b-del" onclick="vpDelete()" aria-label="Obriši vlaku">Obriši</button>
   </div>
 </div>
         <!-- IZMJERI PANEL -->

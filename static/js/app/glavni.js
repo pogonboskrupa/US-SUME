@@ -6381,6 +6381,7 @@ function _vsdRender() {
       ${nadIzabranom}
     </div>
     <div class="vsd-row vsd-main">${glavni}</div>
+    ${_vsdPen && v && typeof VlakaDirection !== 'undefined' ? VlakaDirection.studioPenHtml(v) : ''}
     ${!_vsdPen && pg.bezLagera ? `<button type="button" class="vsd-b vsd-lgbtn" onclick="_vsdLagerOtvori()">🏷 Popiši lagere — ${pg.bezLagera} bez broja</button>` : ''}
     <div class="vsd-extra vsd-tab vsd-tl">${_vsdPregledHtml(pg)}
     <div class="vsd-sec"><span>Vlake u odjelu</span><small>${red.length ? red.length + ' · dvoklik zumira' : ''}</small></div>
@@ -12917,7 +12918,7 @@ function _vlNagib(v, d) {
     const ap = v._apiProfile;
     pts = (ap && ap.pts && ap.alts && ap.pts.length === ap.alts.length)
       ? ap.pts.map((p, i) => ({ la: p.la, lo: p.lo, al: ap.alts[i] }))
-      : null;
+      : pts;   // visine terena (DEM) daje _vlNagibStat; bez njih vraća null
   }
   const st = pts ? _vlNagibStat(pts, lim) : null;
   v._ngC = { sig, st };
@@ -21942,6 +21943,22 @@ function attachPolyClick(poly, colleagueKey) {
   hit.on('click',  _onClick);
 }
 
+function _vpPlocice(v, len) {
+  let st = null;
+  try { st = _vlNagib(v, len); } catch (e) {}
+  // Visine terena stižu asinhrono: dok ih red dohvata, pločice se dopune kad stignu.
+  if (typeof _vlDemRadi !== 'undefined' && _vlDemRadi) _vpNagibKasnije(v, len, 20);
+  const p = x => x == null ? '—' : String(Math.round(x)) + ' %';
+  return `<div class="vp-tiles"><div class="vp-tile"><small>Dužina</small><b>${fmtL(len)}</b></div><div class="vp-tile"><small>Nagib</small><b>${p(st && st.avg)}</b></div><div class="vp-tile${st && st.prekoM > 0 ? ' vp-strmo' : ''}"><small>Najveći</small><b>${p(st && st.max)}</b></div></div>`;
+}
+function _vpNagibKasnije(v, len, puta) {
+  setTimeout(() => {
+    if ((_vpSharedKey ? kolegeVlakeMap[_vpSharedKey] : vlake[_vpIdx]) !== v) return;
+    if (_vlDemRadi && puta > 0) { _vpNagibKasnije(v, len, puta - 1); return; }
+    const el = document.querySelector('#vp-info .vp-tiles');
+    if (el) el.outerHTML = _vpPlocice(v, len);
+  }, 300);
+}
 function showVlakaPopup(i, latlng) {
   closeVlakaPopup();
   const v = vlake[i];
@@ -21959,14 +21976,8 @@ function showVlakaPopup(i, latlng) {
   if (sub) sub.textContent = [v.kr > 0 ? 'krak' : 'vlaka', proj ? [proj.odjel, proj.gj].filter(Boolean).join(' · ') : ''].filter(Boolean).join(' · ');
   const lbl = document.querySelector('#vlaka-popup .vp-lbl-btn'); if (lbl) lbl.style.display = '';
   document.getElementById('vp-info').innerHTML = `
-    <div class="vp-tiles">
-      <div class="vp-tile"><small>Dužina</small><b>${fmtL(len)}</b></div>
-      <div class="vp-tile"><small>GPS tačaka</small><b>${v.pts.length}</b></div>
-      <div class="vp-tile"><small>Broj</small><b>${v.br ?? '—'}</b></div>
-    </div>
-    <div class="vp-row"><span>Projektant</span><b>${_escHtml(ime)}</b></div>
-    <div class="vp-row"><span>Ažurirano</span><b>${dat}</b></div>
-    ${v.lager ? `<div class="vp-row"><span>Lager</span><b class="vp-lager">${_escHtml(v.lager)}</b></div>` : ''}
+    ${_vpPlocice(v, len)}
+    <div class="vp-meta">${_escHtml(ime)} · ${dat}${v.lager ? ` · <b class="vp-lager">Lager ${_escHtml(v.lager)}</b>` : ''}</div>
     ${v.kr > 0 && !isReadOnly() ? `<label class="vp-naputu">
       <input type="checkbox" onchange="vpToggleNaPutu(this.checked)" ${v.naPutu?'checked':''}>
       <span>Završava na putu <small>mjeri samo dužinu kraka</small></span>
@@ -21993,6 +22004,11 @@ function _positionPopup(latlng) {
   if (left < 6) left = 6;
   popup.style.left = left + 'px';
   popup.style.top  = top  + 'px';
+  // Na telefonu je popup donji list (CSS); dodirnuto mjesto vlake ostaje vidljivo iznad njega.
+  if (window.innerWidth <= 640 && !(typeof recOn !== 'undefined' && recOn)) {
+    const vrh = popup.getBoundingClientRect().top, y = mr.top + cp.y;
+    if (y > vrh - 40) map.panBy([0, Math.round(y - Math.max(120, mr.top + (vrh - mr.top) * .55))], { animate: true });
+  }
 }
 
 function showKolegeVlakaInfo(key, latlng) {
@@ -22009,12 +22025,8 @@ function showKolegeVlakaInfo(key, latlng) {
   const sub = document.getElementById('vp-sub'); if (sub) sub.textContent = 'vlaka kolege · pregled';
   const lbl = document.querySelector('#vlaka-popup .vp-lbl-btn'); if (lbl) lbl.style.display = 'none';
   document.getElementById('vp-info').innerHTML = `
-    <div class="vp-tiles">
-      <div class="vp-tile"><small>Dužina</small><b>${fmtL(calcL(kv.pts))}</b></div>
-      <div class="vp-tile"><small>Tačaka</small><b>${kv.pts.length}</b></div>
-    </div>
-    <div class="vp-row"><span>Projekat</span><b>${_escHtml([project?.gj,project?.odjel].filter(Boolean).join(' · ') || '—')}</b></div>
-    <div class="vp-row"><span>Projektant</span><b>${_escHtml(kv.ime || 'Kolega')}</b></div>`;
+    ${_vpPlocice(kv, calcL(kv.pts))}
+    <div class="vp-meta">${_escHtml([kv.ime || 'Kolega', project?.gj, project?.odjel].filter(Boolean).join(' · '))}</div>`;
   if(typeof VlakaDirection!=='undefined')document.getElementById('vp-info').insertAdjacentHTML('beforeend',VlakaDirection.popup(kv));
   document.getElementById('vlaka-popup-btns').style.display = 'none';
   _vpBufferLabel();
@@ -28810,6 +28822,7 @@ function _tbSync() {
   const naKarti = (typeof _activeTab === 'undefined' ? 'karta' : _activeTab) === 'karta';
   const prije = b.classList.contains('tb-skrivena');
   b.classList.toggle('tb-karta', naKarti);
+  if (b.dataset) b.dataset.naslov = ({ projekat: 'Projekat', vlake: 'Vlake', doznaka: 'Doznaka', tragovi: 'Tragovi', teren: 'Teren', admin: 'Korisnici', debug: 'Debug', postavke: 'Obavještenja' })[_activeTab] || '';
   b.classList.toggle('tb-skrivena', naKarti ? _tbSkrivenaPostavka() : _tbMenuSkr);
   const sad = b.classList.contains('tb-skrivena');
   try {

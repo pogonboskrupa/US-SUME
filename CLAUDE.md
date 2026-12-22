@@ -5801,3 +5801,11 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 - **Izmjena podataka odjela** (`_projUredi`, samo vlasnik): lokalno odmah + stavka reda `update_projekt` (ručno slanje; bez potvrde sa servera ostaje u redu). Neposlan projekat mijenja sam `insert_projekt`. `_projektiVratiNeposlane` čuva neposlanu izmjenu od starije verzije sa servera. Bez migracije.
 - **Ispravljeno**: `server-panel.js` `model()` nije prenosio `lager` vlastitih vlaka, pa je spisak projekta tvrdio da lagera nema.
 - Test: `projekat-tab.py`, `projekat-radni-ekran.test.js`. Na telefonu nije gledano.
+
+### Popup vlake, smjer izvlačenja, crveni X u svom redu (v6.2.1)
+- **Crveni X (`#tb-x`) ima vlastiti red** (46 px, naslov taba iz `body.dataset.naslov`): `#main` dobija `margin-top`, jer su paneli `position:absolute` pa padding ne pomaže. Popravke po panelu (v6.1.7) su promašile novi Projekat tab; `raspored-617.py` nije imao aktivan projekat — sad ga ima.
+- **Popup vlake**: bez broja tačaka; pločice Dužina / Nagib / Najveći (`_vpPlocice`, dopune se kad DEM stigne), na telefonu donji list iznad donje trake, karta se pomjeri da dodirnuto mjesto ostane vidljivo.
+- **Nacrtana vlaka nije dobijala nagib**: `_vlNagib` je bez GPS visina prosljeđivao `null`, pa DEM (v5.7.5) nikad nije tražen. Sad prosljeđuje `v.pts`.
+- **Smjer izvlačenja**: tri dugmeta (Početak zadano / Dvosmjer / Kraj) + kvačica Strelice. Bez zapisa je `modeFor` i dalje `'off'` (v4.8.6), a `shownDir` = `'start'`. `off` pamti `prev` i `split`. "Automatski" se nudi u Studiju samo vlaci koja ga već ima.
+- **Mjesto promjene pravca (dvosmjer) određuje ISKLJUČIVO projektant** — računanje po nagibu je probano i izbačeno na zahtjev, ne vraćati. Označava se: tokom snimanja (postojeće dugme Dvosmjer), tokom crtanja u Studiju (`markDrawing`, "Dvosmjer ovdje", zadnja nacrtana tačka, bez prekida crtanja), ili naknadno u popupu (dodir na karti, pa klizač).
+- Test: `tests/browser/vlaka-popup.py`, `vlaka-direction.test.js`. Na telefonu nije gledano.

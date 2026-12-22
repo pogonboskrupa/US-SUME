@@ -31,8 +31,10 @@ async def main():
   shapes=await page.evaluate('JSON.stringify(vlake.map(v=>v.pts))')
   for i,vertex in [(0,1),(1,3)]:
    await page.evaluate('(i)=>{switchTab("karta");showVlakaPopup(i,vlake[i].poly.getBounds().getCenter())}',i);await page.wait_for_timeout(120)
-   assert await page.locator('#vp-direction-mode').count()==1
-   await page.get_by_role('button',name='↔ Odredi dvosmjer',exact=True).click()
+   assert await page.locator('.vp-dir-seg [data-dir=start][aria-pressed=true]').count()==1
+   await page.locator('.vp-dir-seg [data-dir=both]').click()
+   # Fixture nema visina terena: bez prijedloga se mjesto odmah bira na karti.
+   await page.wait_for_function('VlakaDirection.isPicking()')
    assert await page.evaluate('VlakaDirection.isPicking()')
    await page.wait_for_function("getComputedStyle(map.getPane('vlakeLabels')).visibility==='visible'")
    await page.wait_for_function("()=>{const m=Object.values(map._layers).find(l=>l instanceof L.CircleMarker&&l.options.fillColor==='#1d4ed8'),r=m?._renderer;if(!r?._ctx)return false;const at=m._point.subtract(r._bounds.min),p=r._ctx.getImageData(Math.round(at.x),Math.round(at.y),1,1).data;return p[3]>200&&p[2]>150&&p[0]<80}")
@@ -42,13 +44,13 @@ async def main():
    assert not await page.evaluate('VlakaDirection.isPicking()')
    assert await page.evaluate('([i,p])=>{const s=VlakaDirection.splitFor(vlake[i]);return !!s&&Math.abs(s.la-p.la)<1e-9&&Math.abs(s.lo-p.lo)<1e-9}',[i,point])
    await page.evaluate('(i)=>showVlakaPopup(i,vlake[i].poly.getBounds().getCenter())',i);await page.wait_for_timeout(120)
-   assert await page.locator('#vp-direction-mode').count()==0
-   await page.get_by_role('button',name='↔ Promijeni mjesto dvosmjera',exact=True).click()
+   assert await page.locator('.vp-dir-range').count()==1
+   await page.locator('.vp-direction-pick').click()
    await page.keyboard.press('Escape');assert not await page.evaluate('VlakaDirection.isPicking()')
   assert await page.evaluate('JSON.stringify(vlake.map(v=>v.pts))')==shapes
   # Reposition via actual touch at another point; full app works for legacy project-less route too.
   await page.evaluate('showVlakaPopup(0,vlake[0].poly.getBounds().getCenter())');await page.wait_for_timeout(120)
-  await page.get_by_role('button',name='↔ Promijeni mjesto dvosmjera',exact=True).click();point=await page.evaluate('vlake[0].pts[3]');await tap(page,point)
+  await page.locator('.vp-direction-pick').click();point=await page.evaluate('vlake[0].pts[3]');await tap(page,point)
   assert await page.evaluate('VlakaDirection.splitFor(vlake[0]).f>.7')
   await page.evaluate("()=>{closeVlakaPopup();_aktivniProjektId=null;vlake[0].projektId=null;VlakaDirection.startPick(vlake[0]);}")
   assert await page.evaluate('VlakaDirection.isPicking()');await page.keyboard.press('Escape')
@@ -75,7 +77,7 @@ async def main():
   await page.set_viewport_size({'width':390,'height':800})
   # Popup placement must leave the actual button tappable on the smallest phone.
   await page.evaluate('closeVlakaStyle()');await page.set_viewport_size({'width':320,'height':568});await page.evaluate('showVlakaPopup(1,vlake[1].poly.getBounds().getCenter())');await page.wait_for_timeout(120)
-  await page.get_by_role('button',name='↔ Promijeni mjesto dvosmjera',exact=True).click();await page.keyboard.press('Escape');await page.set_viewport_size({'width':390,'height':800})
+  await page.locator('.vp-direction-pick').click();await page.keyboard.press('Escape');await page.set_viewport_size({'width':390,'height':800})
   # Own lager: persisted through existing local route cache, queued for server; no geometry edits.
   await page.evaluate('openVlakaStyle()');row=page.locator('.lager-position-row').filter(has_text='L3 · T3');await row.get_by_role('button').click()
   assert await page.evaluate('VlakaLager.isPicking()');new={'la':44.8972,'lo':16.0004};await tap(page,new)
