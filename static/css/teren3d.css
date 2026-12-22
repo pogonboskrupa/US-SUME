@@ -147,3 +147,56 @@ body.t3-otvoren #t3-izbor, body.t3-otvoren #t3-crtaj-bar { display: none !import
 .t3-ja > b { position:absolute; left:-9px; top:-9px; width:18px; height:18px; border-radius:50%; background:#2563eb; border:3px solid #fff; box-shadow:0 0 0 2px rgba(37,99,235,.45), 0 2px 6px rgba(0,0,0,.5); }
 .t3-ja > i { position:absolute; left:-28px; top:-28px; width:56px; height:56px; border-radius:50%; background:conic-gradient(from -30deg, rgba(37,99,235,.55) 0 60deg, transparent 60deg); }
 .t3-ja.bez-smjera > i { display:none; }
+
+/* v6.2.2: teren dobija ekran — brzi red umjesto velikog panela, alati kao jedan stupac sa natpisima, očitanje na dodir */
+#t3d{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+#t3d svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#t3d .t3-hdr{padding-bottom:7px;padding-top:calc(7px + env(safe-area-inset-top,0px));background:#0d1f18}
+#t3d .t3-x{width:44px;height:44px;border-radius:12px;border-color:#7f1d1d;background:#3a1414;color:#fecaca}
+#t3d .t3-alati{position:absolute;top:8px;right:8px;z-index:4;display:flex;flex-direction:column;flex-wrap:wrap-reverse;align-content:flex-start;gap:5px;max-height:calc(100% - 16px);pointer-events:none}
+#t3d .t3-alati>button{position:relative;inset:auto;top:auto;right:auto;width:52px;height:48px;padding:4px 0 3px;border-radius:12px;border:1px solid rgba(255,255,255,.3);background:rgba(9,24,19,.8);color:#f0fdf4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 10px/1.2 system-ui,sans-serif;box-shadow:0 2px 8px rgba(0,0,0,.35);pointer-events:auto;cursor:pointer}
+#t3d .t3-alati>button svg{width:21px;height:21px}
+#t3d .t3-alati small{font:inherit}
+#t3d .t3-kompas::before{display:none}
+#t3d .t3-kompas>span{top:0;width:21px;height:21px;display:grid;place-items:center;position:relative;color:#fff;font-size:10px}
+#t3d .t3-kompas>span::before,#t3d .t3-kompas>span::after{content:"";position:absolute;left:50%;margin-left:-5px;border:5px solid transparent}
+#t3d .t3-kompas>span::before{top:-5px;border-bottom:11px solid #f87171}
+#t3d .t3-kompas>span::after{bottom:-5px;border-top:11px solid #cbd5e1}
+#t3d .t3-kompas>span b{display:none}
+#t3d .t3-gore.on{background:#14532d;border-color:#4ade80}
+#t3d .t3-profb.on{background:#9d174d;border-color:#f472b6}
+#t3d .t3-mjb.on{background:#92400e;border-color:#fbbf24}
+#t3d .t3-fpb.on{background:#075985;border-color:#38bdf8}
+#t3d .t3-info{left:10px;right:auto;max-width:calc(100% - 84px);padding:6px 11px;border-radius:999px;background:rgba(9,24,19,.78);color:#e2f5ea;font-size:12px;text-align:left;text-shadow:none}
+#t3d .t3-info:empty{display:none}
+#t3d .t3-ctl{background:#0d1f18;padding:8px 10px calc(10px + env(safe-area-inset-bottom,0px));gap:10px;max-height:50vh}
+#t3d .t3-ctl.skupljeno .t3-tabs{display:none}
+#t3d .t3-brzo{display:flex;gap:8px;position:sticky;top:-8px;z-index:2;margin:-8px -10px 0;padding:8px 10px;background:#0d1f18}
+#t3d .t3-ctl.skupljeno .t3-brzo{margin-bottom:-10px}
+#t3d .t3-nacin{flex:1;display:grid;grid-template-columns:repeat(4,1fr);gap:3px;padding:3px;border:1px solid rgba(148,163,184,.35);border-radius:13px;background:#0a1712}
+#t3d .t3-nacin button{min-height:44px;padding:0 2px;border:0;border-radius:10px;background:transparent;color:#c3d5cb;font:650 13px system-ui,sans-serif;cursor:pointer}
+#t3d .t3-nacin button.on{background:#15803d;color:#fff}
+#t3d .t3-skupi{flex:0 0 50px;border:1px solid rgba(148,163,184,.35);border-radius:13px;background:#0a1712;color:#e2f5ea;display:grid;place-items:center;cursor:pointer}
+#t3d .t3-skupi svg{width:22px;height:22px}
+#t3d .t3-skupi.on{background:#14532d;border-color:#4ade80}
+#t3d .t3-tabs{position:static;background:none;padding:0}
+#t3d .t3-tabs button,#t3d .t3-red button:not(.t3-sw){min-height:44px}
+#t3d .t3-red select{min-height:44px}
+#t3d .t3-red label{min-height:36px;display:inline-flex;align-items:center;gap:7px}
+#t3d input[type=checkbox]{width:20px;height:20px;accent-color:#22c55e}
+#t3d input[type=range]{height:30px;accent-color:#22c55e}
+#t3d .t3-tacka{position:absolute;left:10px;bottom:46px;z-index:3;display:flex;align-items:center;gap:14px;max-width:calc(100% - 82px);padding:7px 6px 7px 13px;border-radius:13px;background:rgba(9,24,19,.92);border:1px solid rgba(255,255,255,.28);color:#fff;box-shadow:0 5px 16px rgba(0,0,0,.4)}
+#t3d .t3-tacka span{display:flex;flex-direction:column;gap:1px;white-space:nowrap}
+#t3d .t3-tacka small{font-size:10px;color:#a7c4b5}
+#t3d .t3-tacka b{font-size:15px;font-variant-numeric:tabular-nums}
+#t3d .t3-tacka button{flex:0 0 40px;height:40px;border:0;border-radius:10px;background:transparent;color:#fca5a5;font-size:15px}
+#t3d .t3-nisan{position:absolute;left:-9px;top:-9px;width:18px;height:18px;border:3px solid #fff;border-radius:50%;background:#f97316;box-shadow:0 0 0 2px #0008,0 2px 6px #000a;pointer-events:none;z-index:2;box-sizing:border-box}
+@media(max-width:400px){#t3d .t3-tacka{gap:10px;padding-left:10px}#t3d .t3-tacka b{font-size:13.5px}#t3d .t3-tacka button{flex-basis:32px}}
+#t3d .t3-profil{right:68px}
+#t3d.t3-desk .t3-skupi{display:none}
+#t3d.t3-desk .t3-brzo{top:-14px;margin:-14px -16px 0;padding:14px 16px 10px}
+@media(max-height:480px) and (orientation:landscape){#t3d .t3-ctl:not(.skupljeno){max-height:60vh}}
+#t3d .t3-info,#t3d .t3-tacka{box-sizing:border-box}
+#t3d .t3-info{max-width:calc(100% - 78px);border-radius:14px}
+#t3d .t3-tacka{bottom:66px}
+#t3d .t3-pod #t3-podloga{flex:1 1 100%}

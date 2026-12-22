@@ -35258,12 +35258,10 @@ async function _mapMgrClearAll() {
 //  podržani formati: .mbtiles, .sqlitedb, .gpkg, .db (svi SQLite-bazirani).
 // ═══════════════════════════════════════════════════════════════════════════════
 let _loadmapPending = [];          // odabrane datoteke koje čekaju potvrdu (bottom sheet)
-let _loadmapRecentShown = [];      // top 10 nedavnih (index-bazirani handleri)
 let _loadmapManageShown = [];      // filtrirane karte u upravljanju
 let _loadmapManageQ = '';
 let _loadmapPickToken = 0;
 let _loadmapManageToken = 0;
-let _loadmapRecentToken = 0;
 let _loadmapOpening = false;
 
 function openLoadMapScreen() {
@@ -35274,7 +35272,7 @@ function openLoadMapScreen() {
   _loadmapRenderStartupDiag();
   const s = document.getElementById('loadmap-search'); if (s) s.value = '';
   _loadmapManageQ = '';
-  _loadmapRenderRecent();
+ 
   _loadmapRenderManage();
 }
 function closeLoadMapScreen() {
@@ -35296,7 +35294,7 @@ function _loadmapStatus(t) {
 }
 function _loadmapBadges(m) {
   const saving=_sqlImports.has(m.name);
-  return '<div class="lm-badges"><span class="'+(m.visible?'lm-badge-visible':'lm-badge-hidden')+'">'+(m.visible?'● Trenutno prikazana':'Nije prikazana')+'</span><span class="'+(m.saved&&!saving?'lm-badge-saved':'lm-badge-session')+'">'+(saving?'Čuvanje u toku…':m.meta?._nativeId?'✓ Povezana s fajlom':m.saved?'✓ Sačuvana na telefonu':'Samo ova sesija')+'</span></div>';
+  return '<div class="lm-badges">'+(m.visible?'<span class="lm-badge-visible">● Trenutno prikazana</span>':'')+'<span class="'+(m.saved&&!saving?'lm-badge-saved':'lm-badge-session')+'">'+(saving?'Čuvanje u toku…':m.meta?._nativeId?'✓ Povezana s fajlom':m.saved?'✓ Sačuvana na telefonu':'Samo ova sesija')+'</span></div>';
 }
 function _loadmapRenderStartupDiag() {
   const el = document.getElementById('loadmap-startup-debug');
@@ -35391,7 +35389,7 @@ async function loadmapConfirmLoad() {
   }
   _loadmapStatus((ok ? '✅ Učitano ' + ok : '❌ Nijedna karta nije učitana') + (fail ? (' · ' + fail + ' neuspjelo') : ''));
   if(ok)_loadmapTab('maps');
-  _loadmapRenderRecent();
+ 
   _loadmapRenderManage();
 }
 
@@ -35492,13 +35490,6 @@ function _loadmapThumbHtml(name,large=false){
   const data=_loadmapThumbData(name),img='<img class="lm-thumb" data-map-preview="'+_escHtml(name)+'" loading="lazy" decoding="async" src="'+_escHtml(data||'static/img/map-previews/local.svg')+'" alt="'+_escHtml(data?'Isječak karte '+name:'Ilustracija lokalne karte')+'">';
   return large?'<div class="lm-map-preview">'+img+'<span class="lm-preview-caption">'+(data?'Isječak karte':'Ilustracija · otvori za pregled')+'</span></div>':img;
 }
-async function _loadmapRenderRecent() {
-  const el=document.getElementById('loadmap-recent');if(!el)return;
-  const token=++_loadmapRecentToken,maps=(await _mapMgrCollect()).slice(0,10);if(token!==_loadmapRecentToken)return;
-  _loadmapRecentShown=maps;const count=document.getElementById('loadmap-recent-count');if(count)count.textContent=maps.length?maps.length+' '+(maps.length===1?'karta':maps.length<5?'karte':'karata'):'';
-  const sec=document.getElementById('loadmap-recent-sec');if(sec)sec.hidden=!maps.length;
-  el.innerHTML=maps.length?maps.map((m,i)=>'<button type="button" class="lm-recent-card'+(m.visible?' active':'')+'" onclick="_loadmapRecentTap('+i+')" aria-label="'+_escHtml('Prikaži kartu '+m.name)+'">'+_loadmapThumbHtml(m.name)+'<span class="lm-recent-copy"><b>'+_escHtml(m.name)+'</b><small>'+_escHtml(_mapMgrFmtLabel(m.fmt))+(m.visible?' · trenutno prikazana':'')+'</small></span></button>').join(''):'<div class="lm-empty">Karte koje dodaš bit će ovdje za brzi pristup.</div>';
-}
 async function _loadmapShow(name) {
   if(_loadmapOpening)return false;_loadmapOpening=true;
   try{
@@ -35508,7 +35499,6 @@ async function _loadmapShow(name) {
     setLayerSqlite(idx);closeLoadMapScreen();return true;
   }catch(e){_loadmapStatus('❌ Karta se nije otvorila. Pokušaj ponovo.');return false;}finally{_loadmapOpening=false;}
 }
-async function _loadmapRecentTap(i) { const m=_loadmapRecentShown[i];if(m)await _loadmapShow(m.name); }
 
 // ── UPRAVLJANJE (sve karte: aktiviraj/deaktiviraj/info/obriši + prozirnost + z-index) ──
 // Redoslijed liste "Moje karte": prikazane prve su uvijek na vrhu (da se vidi šta je sada na karti), pa izabrani sort.
@@ -35522,12 +35512,13 @@ function _loadmapSortiraj(maps,nacin){
 }
 function _loadmapSortSet(nacin){try{localStorage.setItem(_LOADMAP_SORT_KEY,nacin);}catch(e){}_loadmapRenderManage();}
 // Jedan red sažetka: koliko karata, koliko prostora, šta je prikazano — i izbor sorta (samo kad ima šta sortirati).
+const _loadmapBrojTxt=n=>n+' '+(n%10===1&&n%100!==11?'karta':n%10>=2&&n%10<=4&&(n%100<12||n%100>14)?'karte':'karata');
 function _loadmapSazetakRender(maps){
   const el=document.getElementById('loadmap-summary');if(!el)return;
   if(!maps.length){el.hidden=true;el.innerHTML='';return;}
   const vis=maps.filter(m=>m.visible).length,ukupno=maps.reduce((n,m)=>n+(m.size||0),0),sort=_loadmapSortGet();
   el.hidden=false;
-  el.innerHTML='<div class="lm-sum-txt"><b>'+maps.length+' '+(maps.length===1?'karta':maps.length<5?'karte':'karata')+'</b> · '+_escHtml(_mapMgrFmtSize(ukupno))+(vis?' · '+vis+' prikazana':' · nijedna nije prikazana')+'</div>'
+  el.innerHTML='<div class="lm-sum-txt"><b>'+_loadmapBrojTxt(maps.length)+'</b>'+(ukupno?' · '+_escHtml(_mapMgrFmtSize(ukupno)):'')+(vis?' · '+vis+' prikazana':' · nijedna nije prikazana')+'</div>'
     +(maps.length>1?'<div class="lm-sort" role="group" aria-label="Redoslijed karata">'+_LOADMAP_SORTOVI.map(x=>'<button type="button" aria-pressed="'+(x[0]===sort)+'" onclick="_loadmapSortSet(\''+x[0]+'\')">'+x[1]+'</button>').join('')+'</div>':'');
 }
 function _loadmapManageSearch(q) { _loadmapManageQ = q || ''; _loadmapRenderManage(); }
@@ -35537,11 +35528,12 @@ async function _loadmapRenderManage() {
   const szEl=document.getElementById('loadmap-size');if(szEl)szEl.textContent=_mapMgrFmtSize(maps.reduce((n,m)=>n+(m.size||0),0));
   const count=document.getElementById('loadmap-count');if(count)count.textContent=maps.length;
   const jos=document.getElementById('loadmap-add-more');if(jos)jos.hidden=!maps.length;
+  const alat=document.querySelector('#loadmap-pane-maps .lm-library-tools');if(alat)alat.hidden=maps.length<4&&!_loadmapManageQ;
   const q=_loadmapManageQ.trim().toLocaleLowerCase('bs');_loadmapManageShown=_loadmapSortiraj(q?maps.filter(m=>m.name.toLocaleLowerCase('bs').includes(q)):maps,_loadmapSortGet());
   _loadmapSazetakRender(maps);
   list.innerHTML=_loadmapManageShown.length?_loadmapManageShown.map((m,i)=>{
     const sl=_sqlLayers.find(l=>l.name===m.name),op=sl?Math.round((sl.layer.options.opacity??1)*100):100;
-    return '<article class="lm-card'+(m.visible?' active':'')+'">'+_loadmapThumbHtml(m.name,true)+'<div class="lm-card-top"><div class="lm-card-info"><div class="lm-card-nm">'+_escHtml(m.name)+'</div><div class="lm-card-meta">'+_escHtml(_mapMgrFmtLabel(m.fmt))+(m.size?' · '+_mapMgrFmtSize(m.size):'')+'</div>'+_loadmapBadges(m)+'</div><button type="button" class="lm-fav" aria-label="'+_escHtml('Omiljena karta '+m.name)+'" aria-pressed="'+_mapMgrIsFav(m.name)+'" onclick="_loadmapToggleFav('+i+')"><svg class="ic"><use href="#ic-zvijezda"/></svg></button></div><div class="lm-card-btns"><button class="lm-primary" onclick="_loadmapActivate('+i+')"><svg class="ic"><use href="#ic-prikazi"/></svg> Prikaži na karti</button>'+(m.visible?'<button class="lm-secondary" onclick="_loadmapDeactivate('+i+')"><svg class="ic"><use href="#ic-sakrij"/></svg> Sakrij</button>':'')+'</div><details class="lm-card-details"><summary>Detalji i podešavanja</summary>'+(m.savedAt?'<p>Dodana: '+_escHtml(_mapMgrFmtDate(m.savedAt))+'</p>':'')+(m.meta?.minzoom!=null?'<p>Uvećanje: '+_escHtml(String(m.meta.minzoom))+'–'+_escHtml(String(m.meta.maxzoom))+'</p>':'')+(sl?'<label class="lm-opacity"><span>Jačina prikaza <b id="lm-op-'+i+'">'+op+'%</b></span><input aria-label="'+_escHtml('Jačina prikaza '+m.name)+'" type="range" min="0" max="100" value="'+op+'" oninput="_loadmapSetOpacity('+i+',this.value)"></label><div class="lm-layer-order"><span>Redoslijed sloja</span><button onclick="_loadmapZ('+i+',-1)" aria-label="Pomjeri sloj ispod">↓ Ispod</button><button onclick="_loadmapZ('+i+',1)" aria-label="Pomjeri sloj iznad">↑ Iznad</button></div>':'<p>Karta je sačuvana. Prikaži je da otvoriš podešavanja.</p>')+'<div class="lm-details-actions"><button onclick="_loadmapInfo('+i+')">Informacije o karti</button><button class="lm-delete" onclick="_loadmapDelete('+i+')"><svg class="ic"><use href="#ic-obrisi"/></svg> Obriši</button></div></details></article>';
+    return '<article class="lm-card'+(m.visible?' active':'')+'">'+_loadmapThumbHtml(m.name,true)+'<div class="lm-card-top"><div class="lm-card-info"><div class="lm-card-nm">'+_escHtml(m.name)+'</div><div class="lm-card-meta">'+_escHtml(_mapMgrFmtLabel(m.fmt))+(m.size?' · '+_mapMgrFmtSize(m.size):'')+(m.savedAt?' · '+_escHtml(_mapMgrFmtDate(m.savedAt)):'')+'</div>'+_loadmapBadges(m)+'</div><button type="button" class="lm-fav" aria-label="'+_escHtml('Omiljena karta '+m.name)+'" aria-pressed="'+_mapMgrIsFav(m.name)+'" onclick="_loadmapToggleFav('+i+')"><svg class="ic"><use href="#ic-zvijezda"/></svg></button></div><div class="lm-card-btns"><button class="lm-primary" onclick="_loadmapActivate('+i+')"><svg class="ic"><use href="#ic-prikazi"/></svg> '+(m.visible?'Otvori kartu':'Prikaži na karti')+'</button>'+(m.visible?'<button class="lm-secondary" onclick="_loadmapDeactivate('+i+')"><svg class="ic"><use href="#ic-sakrij"/></svg> Sakrij</button>':'')+'</div><details class="lm-card-details"><summary aria-label="'+_escHtml('Detalji i podešavanja: '+m.name)+'"><svg class="ic" aria-hidden="true"><use href="#ic-postavke"/></svg></summary>'+(m.meta?.minzoom!=null?'<p>Uvećanje: '+_escHtml(String(m.meta.minzoom))+'–'+_escHtml(String(m.meta.maxzoom))+'</p>':'')+(sl?'<label class="lm-opacity"><span>Jačina prikaza <b id="lm-op-'+i+'">'+op+'%</b></span><input aria-label="'+_escHtml('Jačina prikaza '+m.name)+'" type="range" min="0" max="100" value="'+op+'" oninput="_loadmapSetOpacity('+i+',this.value)"></label><div class="lm-layer-order"><span>Redoslijed sloja</span><button onclick="_loadmapZ('+i+',-1)" aria-label="Pomjeri sloj ispod">↓ Ispod</button><button onclick="_loadmapZ('+i+',1)" aria-label="Pomjeri sloj iznad">↑ Iznad</button></div>':'<p>Karta je sačuvana. Prikaži je da otvoriš podešavanja.</p>')+'<div class="lm-details-actions"><button onclick="_loadmapInfo('+i+')">Informacije o karti</button><button class="lm-delete" onclick="_loadmapDelete('+i+')"><svg class="ic"><use href="#ic-obrisi"/></svg> Obriši</button></div></details></article>';
   }).join(''):'<div class="lm-empty"><svg class="ic"><use href="#ic-karta"/></svg><b>'+ (maps.length?'Nema karata s tim nazivom':'Tvoje karte na jednom mjestu')+'</b><p>'+(maps.length?'Promijeni ili obriši pretragu.':'Dodaj prvu kartu za korištenje njenog područja bez interneta.')+'</p>'+(maps.length?'':'<button class="lm-primary" onclick="_loadmapTab(\'add\')">Dodaj kartu</button>')+'</div>';
   for(const m of _loadmapManageShown)if(m.loaded)_loadmapThumb(m.name);
   try{if(navigator.storage?.estimate){const est=await navigator.storage.estimate();if(token!==_loadmapManageToken)return;const used=est.usage||0,quota=est.quota||0,bar=document.getElementById('loadmap-bar'),qt=document.getElementById('loadmap-quota');if(bar)bar.style.width=(quota?Math.min(100,used/quota*100):0)+'%';if(qt)qt.textContent=quota?_mapMgrFmtSize(used)+' / '+_mapMgrFmtSize(quota):_mapMgrFmtSize(used);}}catch(e){}
@@ -35551,7 +35543,7 @@ function _loadmapDeactivate(i) {
   const m = _loadmapManageShown[i]; if (!m) return;
   const sl = _sqlLayers.find(l => l.name === m.name);
   if (sl) { sl.visible = false; if (map.hasLayer(sl.layer)) map.removeLayer(sl.layer); _sqlMapRememberHidden(sl); _sqlmapRenderLayers(); _lsRenderSqlite(); }
-  _loadmapRenderManage(); _loadmapRenderRecent();
+  _loadmapRenderManage();
 }
 function _loadmapSetOpacity(i, val) {
   const m = _loadmapManageShown[i]; if (!m) return;
@@ -35579,7 +35571,7 @@ async function _loadmapDelete(i) {
   const fi = _mapFavs.findIndex(f => f.type === 'sqlite' && f.sqliteId === m.name);
   if (fi >= 0) { _mapFavs.splice(fi, 1); _mapFavSave(); }
   showToast('🗑 Obrisano: ' + m.name);
-  _loadmapRenderManage(); _loadmapRenderRecent();
+  _loadmapRenderManage();
 }
 async function _loadmapInfo(i) {
   const m = _loadmapManageShown[i]; if (!m) return;

@@ -96,6 +96,39 @@ async def main():
             await page.screenshot(path=os.path.join(SNIMI, 'ui-editor-vise.png'))
         # Podtab Meni: pregled na pravom Meniju i povratak
         await page.click("#uie-bg button[data-a=tab][data-v=meni]")
+        # v6.2.2: 6 šablona Menija — svaki provjeren na PRAVOM Meniju: raspored, čitljivost, ništa odsječeno, Ažuriraj zlatan
+        sab = await page.evaluate("[...document.querySelectorAll('#uie-bg button[data-a=mstil]')].map(b=>b.dataset.v)")
+        assert len(sab) == 6, sab
+        if SNIMI:
+            await page.screenshot(path=os.path.join(SNIMI, 'mstil-izbor.png'))
+        trake_prije, rasporedi = await page.evaluate(TAB), set()
+        for sirina in (360, 390):
+            await page.set_viewport_size({'width': sirina, 'height': 800})
+            for k in sab:
+                await page.click(f"#uie-bg button[data-a=mstil][data-v={k}]")
+                assert await page.get_attribute(f"#uie-bg button[data-a=mstil][data-v={k}]", 'aria-pressed') == 'true', k
+                await page.click("#uie-bg button[data-a=pogled]")
+                await page.locator('#menu-dropdown').wait_for(state='visible')
+                await page.evaluate("document.querySelectorAll('#menu-dropdown .mdrop-section').forEach(e=>e.classList.remove('sklop'));document.getElementById('menu-racun').open=true")
+                await page.wait_for_timeout(350)
+                r = await page.evaluate("""(()=>{const M=document.getElementById('menu-dropdown'),B=M.getBoundingClientRect(),o=[];
+                  const rgb=c=>c.match(/[\\d.]+/g).map(Number),l=c=>{const f=c.slice(0,3).map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*f[0]+.7152*f[1]+.0722*f[2]};
+                  const pod=e=>{for(;e;e=e.parentElement){const c=rgb(getComputedStyle(e).backgroundColor);if(c.length<4||c[3]>.95)return c}return [0,0,0]};
+                  const k=e=>{const a=l(rgb(getComputedStyle(e).color)),b=l(pod(e));return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
+                  let n=0;M.querySelectorAll('.mdrop-item,.mdrop-hdr,.mdrop-tema,#menu-user-btn,.mdrop-odjava').forEach(b=>{const r=b.getBoundingClientRect();if(!r.width)return;n++;const t=b.querySelector('.mdrop-lbl')||b;
+                    if(b.matches('.mdrop-item')&&r.height<44||r.left<B.left-1||r.right>B.right+1||b.scrollWidth>b.clientWidth+1||k(t)<4.5)o.push([b.id||b.textContent.trim().slice(0,22),Math.round(r.height),b.scrollWidth-b.clientWidth,+k(t).toFixed(1)])});
+                  const s=M.querySelector('.mdrop-sek-karte'),i=s.querySelector('.mdrop-item'),c=getComputedStyle(i);
+                  return {o,n,az:getComputedStyle(document.getElementById('menu-azuriraj')).backgroundColor,ras:[getComputedStyle(s).gridTemplateColumns.split(' ').length,c.flexDirection,getComputedStyle(i.querySelector('.mdrop-ico')).borderRadius,c.backgroundColor==='rgba(0, 0, 0, 0)'].join()}})()""")
+                assert not r['o'] and r['n'] > 25, (sirina, k, r['o'], r['n'])
+                assert r['az'] == 'rgb(224, 172, 43)', (k, r['az'])
+                rasporedi.add(r['ras'])
+                if SNIMI and sirina == 390:
+                    await page.screenshot(path=os.path.join(SNIMI, f'mstil-{k}.png'))
+                await page.click('#uie-nazad')
+        assert sum(x.endswith('true') for x in rasporedi) == 2, ('lista i krugovi su bez okvira pločice', rasporedi)
+        assert len(rasporedi) >= 4, ('šabloni moraju imati različit raspored', rasporedi)
+        assert await page.evaluate(TAB) == trake_prije, 'šablon Menija ne smije dirati trake'
+        await page.click("#uie-bg button[data-a=izgled][data-v=plocice]")
         await page.click("#uie-bg button[data-a=paleta][data-v='#b08d57']")
         await page.click("#uie-bg button[data-a=kolone][data-v='2']")
         if SNIMI:

@@ -17,8 +17,10 @@
     gornja: { dizajn: 'staklo', bg: '#2b3139', alfa: 11, blur: 2, btnBg: '#f1f5f9', btnAlfa: 10, radius: 12, rub: '#e8e2d0', rubPx: 1.5, slova: '#d8c07a', aktivna: '#5f7f63', obris: true, fs: 0 },
     donja: { ikonaBg: '#525b67', dizajn: 'staklo', bg: '#2b3139', alfa: 11, blur: 2, btnBg: '#f1f5f9', btnAlfa: 10, radius: 14, rub: '#e8e2d0', rubPx: 1.5, slova: '#e8e2d0', obris: true, fs: 0, stanja: true },
     karta: { dizajn: 'staklo', blur: 2, btnBg: '#2b3139', btnAlfa: 30, radius: 12, rub: '#e8e2d0', rubPx: 1, slova: '#e8e2d0', obris: true },
-    meni: { bg: '#2b3139', alfa: 100, sekBg: '#323942', btnBg: '#3f4650', btnAlfa: 100, radius: 12, rub: '#5d6672', rubPx: 1, slova: '#e8e2d0', naglasak: '#d8c07a', ikonaBg: '#525b67', fs: 0, kolone: 0, stanja: false },
+    meni: { bg: '#2b3139', alfa: 100, sekBg: '#323942', btnBg: '#3f4650', btnAlfa: 100, radius: 12, rub: '#5d6672', rubPx: 1, slova: '#e8e2d0', naglasak: '#d8c07a', ikonaBg: '#525b67', fs: 0, kolone: 0, stanja: false, izgled: 'plocice', bojeSek: false },
   };
+  // Raspored stavki u Meniju (v6.2.2)
+  const IZGLEDI = { plocice: 'Pločice', krugovi: 'Krugovi', kartice: 'Kartice', lista: 'Lista' };
   const DIZAJNI = {
     staklo: { naziv: 'Staklo', v: { alfa: 11, blur: 2, btnAlfa: 10, rubPx: 1.5, obris: true } },
     puna: { naziv: 'Puna traka', v: { alfa: 100, blur: 0, btnAlfa: 0, rubPx: 0, obris: false } },
@@ -50,11 +52,23 @@
     suma: sablon('Šumska zelena', { bg: '#26342a', alfa: 80, dugme: '#34463a', dugmeAlfa: 80, dugme2: '#34463a', sek: '#2e3d32', ikona: '#4f6b52', rub: '#7f9a7f', rubPx: 1.5, slova: '#e8e2d0', naglasak: '#a9c4a0', aktivna: '#5f7f63', radius: 6, obris: true }),
   };
 
+  // Šabloni samo za Meni (v6.2.2): svaki ima svoj raspored, ne samo boje. bojeSek = ikona nosi boju svoje sekcije.
+  const mstil = (naziv, opis, c) => ({ naziv, opis, v: Object.assign({ alfa: 100, btnAlfa: 100, rubPx: 1, fs: 0, kolone: 0, stanja: false, bojeSek: true }, c) });
+  const MENI_SABLONI = {
+    noc: mstil('Ponoć', 'okrugle ikone', { izgled: 'krugovi', bg: '#0b1120', sekBg: '#121a2c', btnBg: '#121a2c', rub: '#243049', radius: 18, slova: '#e8eefb', naglasak: '#8fb4ff', ikonaBg: '#2b4a86' }),
+    lista: mstil('Grafit', 'pregledna lista', { izgled: 'lista', bg: '#16181d', sekBg: '#22252c', btnBg: '#22252c', rub: '#363b45', radius: 14, slova: '#f3f4f6', naglasak: '#a9b1bf', ikonaBg: '#4b5563' }),
+    bijela: mstil('Svijetla', 'bijele pločice', { izgled: 'plocice', bg: '#eef1f5', sekBg: '#ffffff', btnBg: '#f5f7fa', rub: '#d5dce5', radius: 16, slova: '#17212e', naglasak: '#475569', ikonaBg: '#0f766e' }),
+    more: mstil('Tirkizna', 'široke kartice', { izgled: 'kartice', bg: '#07252b', sekBg: '#0c323a', btnBg: '#124650', rub: '#1f6673', radius: 14, slova: '#e6fbfd', naglasak: '#5eead4', ikonaBg: '#0f766e', bojeSek: false }),
+    suma: mstil('Krošnja', 'zelene pločice', { izgled: 'plocice', bg: '#14231a', sekBg: '#1b3024', btnBg: '#26422f', rub: '#3d6249', radius: 22, slova: '#f2f0e2', naglasak: '#bfe08a', ikonaBg: '#4d7a3a', bojeSek: false }),
+    zlatni: mstil('Crno zlato', 'tanki zlatni obris', { izgled: 'plocice', bg: '#0d0d0f', sekBg: '#131316', btnBg: '#0d0d0f', rub: '#8a7038', radius: 6, slova: '#f3e7c4', naglasak: '#e0b84f', ikonaBg: '#2a2312', bojeSek: false }),
+  };
+  const SEK_BOJE = { teren: '#15803d', karte: '#0369a1', proj: '#b45309', izg: '#7c3aed', rac: '#526077' };
+
   const broj = (v, min, max, d) => { const n = Number(v); return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : d; };
   const boja = (v, d) => (typeof v === 'string' && HEX.test(v) ? v.toLowerCase() : d);
   // Zadani dio određuje koja polja postoje; tip zadane vrijednosti određuje provjeru.
   const PROVJERE = {
-    dizajn: (v, d) => (DIZAJNI[v] ? v : d),
+    dizajn: (v, d) => (DIZAJNI[v] ? v : d), izgled: (v, d) => (IZGLEDI[v] ? v : d),
     radius: (v, d) => (v >= 999 ? 999 : broj(v, 0, 30, d)),
     alfa: (v, d) => broj(v, 0, 100, d), btnAlfa: (v, d) => broj(v, 0, 100, d),
     blur: (v, d) => broj(v, 0, 20, d), rubPx: (v, d) => broj(v, 0, 4, d),
@@ -139,8 +153,9 @@
   function cssMeni(T, M) {
     const B = T + ' #menu-dropdown' + X;
     // Red Server nosi boje stanja (čeka slanje, nova verzija) — po izboru ostaju.
-    const plocica = '.mdrop-item' + (M.stanja ? ':not(#mdrop-server):not(#mdrop-primljeni):not(#menu-azuriraj)' : '');
-    const boje = '--sek:' + M.naglasak + ';--sek-i:' + M.ikonaBg + ';--sek-ink:' + M.slova + ';';
+    // "Ažuriraj" je uvijek zlatan, bez obzira na šablon.
+    const plocica = '.mdrop-item:not(#menu-azuriraj)' + (M.stanja ? ':not(#mdrop-server):not(#mdrop-primljeni)' : '');
+    const boje = '--sek:' + M.naglasak + ';--sek-i:' + M.ikonaBg + ';--sek-ink:' + M.slova + ';--field-ink:' + M.slova + ';--field-muted:' + mijesaj(M.slova, M.sekBg, 72) + ';--field-border:' + M.rub + ';--field-bg:' + M.btnBg + ';--field-card:' + M.sekBg + ';';
     const r = [
       B + '{background:' + rgba(M.bg, M.alfa) + '!important;border-color:' + M.rub + '!important;color:' + M.slova + '!important;' + boje + '}',
       B + ' .mdrop-top,' + B + ' .mdrop-scroll,' + B + ' .mdrop-footer{background:transparent!important;color:' + M.slova + '!important}',
@@ -153,8 +168,27 @@
       B + ' ' + plocica + ' small{color:inherit!important;opacity:.75}',
       B + ' ' + plocica + ' .mdrop-ico:not(.dm-map-art){background:' + M.ikonaBg + '!important;color:' + M.slova + '!important;--dm-accent:' + M.slova + '}',
     ];
+    r.push(B + ' #menu-azuriraj{border-radius:' + M.radius + 'px!important}');
+    if (M.bojeSek) {
+      const ik = (sel, h) => r.push(sel + ' .mdrop-ico:not(.dm-map-art){background:' + h + '!important;color:#fff!important;--dm-accent:#fff}');
+      Object.keys(SEK_BOJE).forEach(k => ik(B + ' .mdrop-sek-' + k + ' ' + plocica, SEK_BOJE[k]));
+      if (!M.stanja) { ik(B + ' #mdrop-server' + X, SEK_BOJE.karte); ik(B + ' #mdrop-primljeni' + X, SEK_BOJE.teren); }
+    }
+    if (svj(M.bg) > .4) r.push(B + ' .mdrop-x{color:#b91c1c!important;--x-crvena:#b91c1c}');
+    const G = B + ' .mdrop-section:not(details):not(.mdrop-hitno),' + B + ' .mdrop-rac-g', I = B + ' :is(.mdrop-section:not(.mdrop-hitno),.mdrop-rac-g) .mdrop-item' + X, U = I + ':not(.mdrop-siroka)';
+    if (M.izgled === 'krugovi') r.push(
+      U + '{background:transparent!important;border-color:transparent!important;min-height:90px!important;gap:7px!important;padding:6px 2px!important}',
+      U + ' .mdrop-ico{width:52px!important;height:52px!important;border-radius:50%!important}',
+      U + ' .mdrop-ico .dm-menu-svg{width:29px!important;height:29px!important}', U + ' .mdrop-ico.dm-map-art .dm-menu-svg{width:52px!important;height:52px!important}');
+    if (M.izgled === 'kartice') r.push(
+      G + '{grid-template-columns:repeat(2,minmax(0,1fr))!important}',
+      U + '{flex-direction:row!important;justify-content:flex-start!important;text-align:left!important;gap:9px!important;min-height:58px!important;padding:7px 9px!important}', U + ' .mdrop-lbl{min-width:0}');
+    if (M.izgled === 'lista') r.push(
+      G + '{grid-template-columns:minmax(0,1fr)!important;gap:0!important}',
+      I + '{flex-direction:row!important;justify-content:flex-start!important;text-align:left!important;gap:13px!important;min-height:52px!important;padding:6px 8px!important;background:transparent!important;border:0!important;border-top:1px solid ' + M.rub + '!important;border-radius:0!important;font-size:15px!important}',
+      I + ' .mdrop-lbl{flex:1;min-width:0}', U + '::after{content:"›";font:600 20px/1 system-ui;opacity:.55}');
     if (M.fs) r.push(B + ' .mdrop-lbl{' + fs(M) + '}');
-    if (M.kolone) r.push(B + ' .mdrop-section:not(details):not(.mdrop-hitno),' + B + ' .mdrop-rac-g{grid-template-columns:repeat(' + M.kolone + ',minmax(0,1fr))!important}');
+    if (M.kolone && M.izgled !== 'lista') r.push(B + ' .mdrop-section:not(details):not(.mdrop-hitno),' + B + ' .mdrop-rac-g{grid-template-columns:repeat(' + M.kolone + ',minmax(0,1fr))!important}');
     return r;
   }
   const GRADI = { gornja: cssGornja, donja: cssDonja, karta: cssKarta, meni: cssMeni };
@@ -280,6 +314,10 @@
     promijenjeno(true);
   }
 
+  function primijeniMeniSablon(id) {
+    const m = MENI_SABLONI[id]; if (!m) return;
+    zapamti(); nacrt().meni = normDio(m.v, ZADANO.meni); promijenjeno(true);
+  }
   function nacrt() {
     if (!_ed.nacrti[_ed.profil]) _ed.nacrti[_ed.profil] = normalizuj({});
     return _ed.nacrti[_ed.profil];
@@ -337,6 +375,8 @@
     const a = b.dataset.a, v = b.dataset.v;
     if (a === 'profil') { _ed.profil = v; render(); prikaziProfil(v); return; }
     if (a === 'sablon') { primijeniSablon(v); return; }
+    if (a === 'mstil') { primijeniMeniSablon(v); return; }
+    if (a === 'izgled') { upisi({ izgled: v }); promijenjeno(true); return; }
     if (a === 'ponisti') { ponisti(); return; }
     if (a === 'tab') { _ed.tab = v; _ed.boja = 'slova'; render(); return; }
     if (a === 'boja') { _ed.boja = v; render(); return; }
@@ -456,18 +496,28 @@
         kv('obris', 'Tamni obris oko slova (čitljivost na karti)', t.obris) +
         ('stanja' in t ? kv('stanja', 'Zadrži boje stanja (Lokacija, Snimi vlaku)', t.stanja) : ''));
   }
+  // Umanjeni Meni u bojama i rasporedu šablona.
+  function meniMini(v) {
+    const m = normDio(v, ZADANO.meni), s = Object.values(SEK_BOJE), ik = i => 'background:' + (m.bojeSek ? s[i] : m.ikonaBg);
+    const st = 'background:' + m.btnBg + ';border-color:' + m.rub + ';border-radius:' + Math.min(m.radius, 12) / 2 + 'px', linija = '<u style="background:' + m.slova + '"></u>';
+    const red = (i, n) => '<span class="uie-ms" style="background:' + m.sekBg + ';border-color:' + m.rub + ';border-radius:' + Math.min(m.radius, 16) / 2 + 'px"><q style="background:' + m.naglasak + '"></q>' + Array.from({ length: n }, () => '<i style="' + st + '"><b style="' + ik(i) + '"></b>' + linija + '</i>').join('') + '</span>';
+    const n = { plocice: 3, krugovi: 3, kartice: 4, lista: 2 }[m.izgled];
+    return '<span class="uie-mm" data-izgled="' + m.izgled + '" style="background:' + m.bg + ';border-color:' + m.rub + '"><span class="uie-mh"><i style="' + st + '"></i><i style="' + st + '"></i><i class="zlato" style="border-radius:' + Math.min(m.radius, 12) / 2 + 'px"></i></span>' + red(0, n) + red(1, n) + '</span>';
+  }
+  const istiMeni = v => { const p = _ed.nacrti[_ed.profil]; return !!(p && p.meni) && JSON.stringify(normDio(p.meni, ZADANO.meni)) === JSON.stringify(normDio(v, ZADANO.meni)); };
   function meniHtml() {
     const t = prikaz();
-    return '<button type="button" class="uie-pogled" data-a="pogled">Pogledaj Meni uživo</button>' + upozorenje(t) +
-      kartica('dizajn', 'Raspored i oblik', (t.kolone ? t.kolone + ' kolone' : 'zadane kolone') + ' · ' + oblikIme(t.radius),
-        '<p class="uie-korak">Kolone pločica</p>' + chips('kolone', [[0, 'Zadano'], [2, '2'], [3, '3'], [4, '4']], t.kolone) + '<p class="uie-korak">Oblik pločica</p>' + oblikHtml(t)) +
-      kartica('boje', 'Boje', 'slova ' + imeBoje(t.slova), bojeHtml(t, BOJE_MENI)) +
+    return '<div class="uie-msab">' + Object.keys(MENI_SABLONI).map(k => { const m = MENI_SABLONI[k]; return '<button type="button" data-a="mstil" data-v="' + k + '" aria-pressed="' + istiMeni(m.v) + '">' + meniMini(m.v) + '<span>' + m.naziv + '<small>' + m.opis + '</small></span></button>'; }).join('') + '</div>' +
+      '<button type="button" class="uie-pogled" data-a="pogled">Pogledaj Meni uživo</button>' + upozorenje(t) +
+      kartica('dizajn', 'Raspored i oblik', IZGLEDI[t.izgled] + ' · ' + oblikIme(t.radius),
+        '<p class="uie-korak">Raspored stavki</p>' + chips('izgled', Object.keys(IZGLEDI).map(k => [k, IZGLEDI[k]]), t.izgled) + '<p class="uie-korak">Kolone pločica</p>' + chips('kolone', [[0, 'Zadano'], [2, '2'], [3, '3'], [4, '4']], t.kolone) + '<p class="uie-korak">Oblik pločica</p>' + oblikHtml(t)) +
+      kartica('boje', 'Boje', 'slova ' + imeBoje(t.slova), bojeHtml(t, BOJE_MENI) + kv('bojeSek', 'Ikone u boji svoje sekcije', t.bojeSek)) +
       kartica('prov', 'Providnost i obris', 'Meni ' + (100 - t.alfa) + ' % · pločica ' + (100 - t.btnAlfa) + ' %',
         klizac('providnost', 'Providnost Menija', 100 - t.alfa, 0, 100) +
         klizac('btnProv', 'Providnost pločice', 100 - t.btnAlfa, 0, 100) +
         klizac('rubPx', 'Debljina obrisa', t.rubPx, 0, 4, 0.5)) +
       kartica('slova', 'Slova i stanja', t.fs ? t.fs + ' px' : 'zadana veličina',
-        klizac('fs', 'Veličina slova', t.fs, 0, 16) + kv('stanja', 'Zadrži boje reda Server (Pošalji, Pošta, Ažuriraj)', t.stanja));
+        klizac('fs', 'Veličina slova', t.fs, 0, 16) + kv('stanja', 'Zadrži boje reda Server (Pošalji, Pošta)', t.stanja));
   }
 
   // Umanjeni telefon: gornja traka, dugmad na karti i donja traka u bojama šablona.

@@ -62,7 +62,9 @@ t('CSS ide samo za podešene dijelove (Meni i karta ne farbaju trake)', () => {
   assert.strictEqual(U.css({ dan: true }), '');
   const m = U.css({ meni: { naglasak: '#b08d57', kolone: 2, stanja: true } });
   assert.ok(m.includes('#menu-dropdown') && m.includes('repeat(2,'), 'meni');
-  assert.ok(m.includes(':not(#menu-azuriraj)'), 'red Server zadržava boje');
+  assert.ok(m.includes(':not(#mdrop-server)'), 'red Server zadržava boje');
+  assert.ok(U.css({ meni: { stanja: false } }).includes('.mdrop-item:not(#menu-azuriraj)'), 'Ažuriraj je zlatan u svakom izgledu');
+  assert.strictEqual(U.normalizuj({ meni: { izgled: 'x}{' } }).meni.izgled, 'plocice', 'nepoznat raspored → pločice');
   assert.ok(!/#tab-bar|#action-bar|#map-ctrl-bar/.test(m), 'meni ne dira trake');
   const k = U.css({ karta: { slova: '#d8c07a' } });
   assert.ok(k.includes('#map-ctrl-bar') && !/#tab-bar|#action-bar|#menu-dropdown/.test(k), 'karta');

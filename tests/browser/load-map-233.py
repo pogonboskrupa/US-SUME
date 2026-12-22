@@ -188,6 +188,9 @@ async def main():
         await page.locator('.lm-card-btns .lm-secondary').click()
         await page.wait_for_function('!document.querySelector(".lm-card.active")')
         assert await page.evaluate('!map.hasLayer(_sqlLayers[0].layer)')
+        # v6.2.2: pretraga se pokazuje tek od 4 karte; sa jednom kartom nema šta tražiti
+        assert not await page.locator('#loadmap-search').is_visible()
+        await page.evaluate("document.querySelector('#loadmap-pane-maps .lm-library-tools').hidden=false")
         await page.fill('#loadmap-search', 'ne postoji')
         await page.wait_for_function('document.querySelectorAll(".lm-card").length===0')
         assert await page.evaluate('(async()=> (await _mapMgrCollect()).length)()') == 1

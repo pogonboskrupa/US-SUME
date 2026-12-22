@@ -14,9 +14,10 @@ assert.ok(sqlite[1].indexOf('TL[restoredKey].addTo(map)') < sqlite[1].indexOf('r
   'osnovna karta mora biti vidljiva prije izlaza iz startup grane');
 assert.ok(restore.includes('_mapRestoreIndicatorShow(saved.sqlId)'),
   'učitavanje mora biti označeno i debug mora dobiti naziv aktivne karte');
-const recentPos = html.indexOf('id="loadmap-recent"');
+const recentPos = html.indexOf('id="loadmap-manage"');
 const debugPos = html.indexOf('id="loadmap-startup-debug"');
 assert.ok(recentPos >= 0 && debugPos > recentPos,
-  'startup debug mora biti unutar Učitaj kartu, ispod Nedavne karte');
+  'startup debug mora biti unutar Učitaj kartu, ispod liste Moje karte');
+assert.ok(!html.includes('id="loadmap-recent"'), 'Moje karte su jedna lista, bez dvostrukog Brzog pristupa');
 
-console.log('5 prošlo, 0 palo — karta je vidljiva, debug je ispod Nedavne karte');
+console.log('5 prošlo, 0 palo — karta je vidljiva, debug je ispod Moje karte');
