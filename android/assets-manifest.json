@@ -64,6 +64,7 @@
     "static/js/teren3d.js",
     "static/js/teren3d-adapter.js",
     "static/js/vodi-me.js",
+    "static/js/desktop.js",
     "static/js/izvjestaji.js",
     "static/css/teren3d.css",
     "static/js/department-report-worker.js",

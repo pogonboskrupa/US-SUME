@@ -63,7 +63,7 @@ async def main():
     assert colors['head']==rgb(colors['card']) and colors['kpi']==rgb(colors['bg']),colors
     assert await page.locator('#doz-detail-name').evaluate('(e)=>getComputedStyle(e).color')==rgb(colors['ink'])
     await page.screenshot(path=str(b.OUT/f'doznaka-{theme}-{w}-{h}.png'))
-    await page.get_by_role('button',name='Zone',exact=True).click();await page.wait_for_timeout(450);await page.screenshot(path=str(b.OUT/f'doznaka-zones-{theme}-{w}-{h}.png'))
+    await page.get_by_role('tab',name='Zone',exact=True).click();await page.wait_for_timeout(450);await page.screenshot(path=str(b.OUT/f'doznaka-zones-{theme}-{w}-{h}.png'))
   assert not errors,errors;await browser.close()
  print('OK: slow selection, correct GPX + XML/gaps, local zone removal button, reload visibility, Doznaka day/dark 16 PNG')
 if __name__=='__main__':asyncio.run(main())

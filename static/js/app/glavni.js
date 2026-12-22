@@ -24480,6 +24480,7 @@ function _kmlKlikUTacki(latlng) {
 }
 map.on('contextmenu', e => {
   try {
+    if (window.Desktop?.aktivan()) return;   // na desktopu je ovo stavka menija desnog klika
     if (typeof _vsdOn !== 'undefined' && _vsdOn) return;
     const lista = _kmlKlikUTacki(e.latlng);
     if (!lista.length) return;

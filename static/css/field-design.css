@@ -2394,12 +2394,6 @@ html .project-vl-row{min-height:46px;padding:6px 10px;margin:4px 0}
 .pv-ctl select{flex:1;min-height:38px;border-radius:10px;border:1px solid var(--field-border);background:var(--field-bg);color:var(--field-ink);font:600 13px system-ui,sans-serif;padding:0 8px}
 .pv-chk{display:flex;align-items:center;gap:6px;font:600 12.5px system-ui,sans-serif;color:var(--field-muted);white-space:nowrap;cursor:pointer}
 .pv-chk input{width:18px;height:18px;accent-color:#22c55e}
-@media (min-width:1000px) and (hover:hover){
-  html #proj-panel{width:min(900px,64vw)}
-  html #proj-panel[style*="flex"]{display:grid!important;grid-template-columns:minmax(310px,370px) minmax(0,1fr);grid-template-rows:repeat(14,max-content) 1fr;align-content:start}
-  html #proj-panel[style*="flex"]>*{grid-column:1}
-  html #proj-panel[style*="flex"]>#project-routes{grid-column:2;grid-row:1/16;border-left:1px solid var(--field-border)}
-}
 
 /* Vlake tab: kompaktan raspored (v5.3.3) */
 
@@ -3291,9 +3285,6 @@ html[data-field-theme=day] .pr-ured-gr{color:#991b1b}
 .pr-ured .btn{width:100%;min-height:50px}
 @media (min-width:1000px) and (hover:hover){
   #pr-uredi-bg{align-items:center}.pr-ured{border-radius:18px}
-  html #proj-panel[data-v=rad][style*="flex"]>:is(#project-routes,#proj-tim,#project-log,#project-reports,#project-export,#proj-vise){grid-column:2;grid-row:auto;position:static;border-left:1px solid var(--field-border)}
-  html #proj-panel[data-v=rad][style*="flex"]>#proj-detalji-sec{grid-column:1;grid-row:1/16}
-  html #proj-panel:is([data-v=svi],[data-v=novi])[style*="flex"]>*{grid-column:1/-1}
 }
 html #proj-panel #pd-info{background:none!important;padding:0;border:0}
 html #proj-panel #proj-vise .pr-red{background:none!important;color:var(--field-ink)!important;border-color:var(--field-border)!important}
