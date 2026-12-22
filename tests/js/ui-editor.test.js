@@ -34,7 +34,7 @@ const t = (ime, fn) => { fn(); n++; console.log('ok -', ime); };
 t('normalizuj odbacuje neispravne boje i ograničava brojeve', () => {
   const { U } = okolina();
   const p = U.normalizuj({ gornja: { bg: 'red;}body{display:none', alfa: 500, radius: -3, slova: '#ABCDEF' }, donja: { blur: 99, rubPx: 'x' } });
-  assert.strictEqual(p.gornja.bg, '#0a121e');
+  assert.strictEqual(p.gornja.bg, '#2b3139');
   assert.strictEqual(p.gornja.alfa, 100);
   assert.strictEqual(p.gornja.radius, 0);
   assert.strictEqual(p.gornja.slova, '#abcdef');
@@ -53,8 +53,23 @@ t('CSS nosi boje, providnost, oblik i ne dira popup lokacije', () => {
   assert.ok(c.includes(':not(#brec)'), 'boje stanja zadržane');
   assert.ok(!/ab-loc-popup|ab-izmjeri-menu/.test(c), 'popup se ne dira');
   assert.ok(c.startsWith('html:not([data-field-theme=day])'), 'zadano samo noćna tema');
-  assert.ok(U.css({ dan: true }).startsWith('html body'), 'dnevni mod kad je izabran');
+  assert.ok(U.css({ dan: true, gornja: {} }).startsWith('html body'), 'dnevni mod kad je izabran');
   assert.ok(!/[{}]\s*[{}]/.test(c.replace(/\}\n/g, '}')), 'nema praznih/razbijenih blokova');
+});
+
+t('CSS ide samo za podešene dijelove (Meni i karta ne farbaju trake)', () => {
+  const { U } = okolina();
+  assert.strictEqual(U.css({ dan: true }), '');
+  const m = U.css({ meni: { naglasak: '#b08d57', kolone: 2, stanja: true } });
+  assert.ok(m.includes('#menu-dropdown') && m.includes('repeat(2,'), 'meni');
+  assert.ok(m.includes(':not(#menu-azuriraj)'), 'red Server zadržava boje');
+  assert.ok(!/#tab-bar|#action-bar|#map-ctrl-bar/.test(m), 'meni ne dira trake');
+  const k = U.css({ karta: { slova: '#d8c07a' } });
+  assert.ok(k.includes('#map-ctrl-bar') && !/#tab-bar|#action-bar|#menu-dropdown/.test(k), 'karta');
+  const p = U.normalizuj({ meni: { kolone: 9, bg: 'url(x)' } });
+  assert.strictEqual(p.meni.kolone, 4);
+  assert.strictEqual(p.meni.bg, '#2b3139');
+  assert.ok(!('gornja' in p) && !('karta' in p));
 });
 
 t('profil korisnika: terenski, admin, projektant', () => {

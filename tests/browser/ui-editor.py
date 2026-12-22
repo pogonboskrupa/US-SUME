@@ -68,6 +68,31 @@ async def main():
         assert 'Nesačuvano' in status, status
         if SNIMI:
             await page.screenshot(path=os.path.join(SNIMI, 'ui-editor-admin.png'))
+        # Više ciljeva odjednom: ista boja ide na donju traku i dugmad na karti
+        await page.check('#uie-bg input[data-c=donja]')
+        await page.check('#uie-bg input[data-c=karta]')
+        await page.click("#uie-bg button[data-a=boja][data-v=slova]")
+        await page.click("#uie-bg button[data-a=paleta][data-v='#9cc4dc']")
+        await page.wait_for_timeout(600)
+        boje = await page.evaluate("['#tab-bar .tab-btn:not(.active)','#action-bar > button, #action-bar #ab-loc','#layer-switch-btn'].map(s=>getComputedStyle(document.querySelector(s)).color)")
+        assert boje == ['rgb(156, 196, 220)'] * 3, boje
+        if SNIMI:
+            await page.screenshot(path=os.path.join(SNIMI, 'ui-editor-vise.png'))
+        # Podtab Meni: pregled na pravom Meniju i povratak
+        await page.click("#uie-bg button[data-a=tab][data-v=meni]")
+        await page.click("#uie-bg button[data-a=paleta][data-v='#b08d57']")
+        await page.click("#uie-bg button[data-a=kolone][data-v='2']")
+        if SNIMI:
+            await page.screenshot(path=os.path.join(SNIMI, 'ui-editor-meni-tab.png'))
+        await page.click("#uie-bg button[data-a=pogled]")
+        await page.locator('#menu-dropdown').wait_for(state='visible')
+        await page.wait_for_timeout(600)
+        m = await page.evaluate("(()=>{const q=s=>getComputedStyle(document.querySelector('#menu-dropdown '+s));return {c:q('#menu-editor-item').color,k:q('.mdrop-sek-karte').gridTemplateColumns.split(' ').length}})()")
+        assert m == {'c': 'rgb(176, 141, 87)', 'k': 2}, m
+        if SNIMI:
+            await page.screenshot(path=os.path.join(SNIMI, 'ui-editor-meni.png'))
+        await page.click('#uie-nazad')
+        assert await page.evaluate("getComputedStyle(document.getElementById('menu-dropdown')).display==='none'&&getComputedStyle(document.getElementById('uie-bg')).display!=='none'")
         # Sačuvaj offline: izmjena ostaje u editoru, poruka kaže zašto
         await page.click("#uie-bg button[data-a=sacuvaj]")
         assert 'internet' in await page.text_content('#uie-status')

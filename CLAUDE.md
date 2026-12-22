@@ -5733,3 +5733,9 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 - CSS se generiše u `<style id="ui-izgled-css">` sa tri `:not(#uieN)` da pobijedi postojeća `!important` pravila traka; popup lokacije i meni Izmjeri se NE diraju. Vrijednosti sa servera prolaze `normalizuj` (samo `#rrggbb` boje, ograničeni brojevi) prije nego uđu u CSS.
 - **Zamka (nađena testom)**: offline-first ulaz zove `_primijeniUlogeUI` prije nego je markup Menija parsiran, pa su adminske stavke Menija (i "Pregled kao") ostajale skrivene dok ih nešto ne osvježi; `korak('uiIzgled')` sad ponovo zove `_pregledMeniSync()` poslije DOM-a. `.tab-btn` ima transition na boji — test čeka 600 ms prije čitanja stila.
 - Testovi: `tests/js/ui-editor.test.js`, `tests/browser/ui-editor.py` (admin mijenja izgled uživo, offline čuvanje kaže zašto ne ide, zatvaranje vraća izgled; terenski korisnik dobija sačuvan izgled iz keša i ne vidi EDITOR). Na telefonu nije gledano.
+
+### EDITOR izgleda — mirna paleta, više ciljeva, podtab Meni (v6.1.1)
+- Paleta `PALETA` (oker, zlatna, siva, miš boja, antracit, antracit tamna, zelena, nebo plava, krem, bijela) + "Druga boja"; bira se polje (slova/podloga/obris…) pa boja. Zadane vrijednosti `ZADANO` su iz te palete.
+- Podtab **Trake i dugmad**: checkboxovi Gornja traka / Donja traka / **Dugmad na karti** (`#map-zoom-btns`, `#map-layer-btns`); izmjena ide na sve označene, samo na polja koja cilj ima.
+- Podtab **Meni**: podloge, pločice, obris, slova, naslovi sekcija, ikone, kolone, oblik, providnost; "Pogledaj Meni uživo" sakrije editor i otvori pravi Meni (`#uie-nazad` vraća).
+- Dijelovi `gornja/donja/karta/meni` su NEOBAVEZNI u `ui_izgled.postavke` — CSS ide samo za podešene. Ne vraćati automatsko popunjavanje u `normalizuj`: izmjena Menija bi prefarbala trake. Bez nove migracije. APK v6.1.0 nema tu logiku (popunio bi trake zadanim vrijednostima) — korisnike ažurirati prije čuvanja samo-Meni postavki.
