@@ -63,8 +63,7 @@ t('modal opisa: sličica, nacrt za istu sliku, pregled "kolega će vidjeti"', ()
   m._fotoOpisNacrtSpremi(5, ''); assert.strictEqual(m._fotoOpisNacrt(5), '');
 });
 t('popup fotografije na karti: opis je naslov iznad slike', () => {
-  const i = src.indexOf('foto-opis foto-opis-naslov'), j = src.indexOf('openFotoFullscreen(${fkey}', i);
+  const i = src.indexOf('class="foto-opis-naslov'), j = src.indexOf('class="fpk-img"', i);
   assert(i > 0 && j > i, 'opis ide prije slike');
-  assert(/\.foto-opis\.foto-opis-naslov/.test(css));
 });
 console.log(n + ' testova');

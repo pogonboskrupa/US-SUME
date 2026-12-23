@@ -8041,9 +8041,7 @@ function _tackaPopupHtml(idx, la, lo, ts, nm) {
 }
 function _tackaKopiraj(idx) {
   const t = _tacke[idx]; if (!t) return;
-  const txt = _tackaKoordTxt(t.la, t.lo).txt;
-  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => showToast('📋 Koordinate kopirane'), () => showToast(txt));
-  else showToast(txt);
+  _koordKopiraj(t.la, t.lo);
 }
 async function _tackaObrisiPitaj(idx) {
   const t = _tacke[idx]; if (!t) return;
@@ -8733,32 +8731,46 @@ function _buildFotoMarker(la, lo, thumb, full, idx, ts, isOwn, shared) {
 
 // ─ Popup ─
 function _setupFotoPopup(m, idx, la, lo, ts, full, isOwn, shared) {
-  const dt   = new Date(ts).toLocaleString('hr', {day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
-  const meta = `${la.toFixed(5)}, ${lo.toFixed(5)}`;
-  const fkey = ts;
-  const expandBtn = `<button class="foto-popup-btn fpp-info" onclick="openFotoFullscreen(${fkey},${!isOwn})"><svg class="ic"><use href="#ic-trazi"/></svg> Proširi</button>`;
-  let actionBtns = '';
-  if (isOwn) {
-    actionBtns = `<button class="foto-popup-btn" onclick="_fotoOpisUredi(${fkey})">📝 Opis</button> `;
-    actionBtns += `<button class="foto-popup-btn fpp-share" onclick="_fotoPosalji(${fkey})">📤 Pošalji</button>`;
-    actionBtns += ` <button class="foto-popup-btn" onclick="fotoObrisiPitaj(${fkey},false)"><svg class="ic"><use href="#ic-obrisi"/></svg> Obriši</button>`;
-  } else {
-    actionBtns = `<button class="foto-popup-btn" onclick="fotoObrisiPitaj(${fkey},true)"><svg class="ic"><use href="#ic-obrisi"/></svg> Obriši</button>`;
-  }
-  // Sadržaj se gradi pri otvaranju, da opis promijenjen poslije snimanja odmah bude vidljiv.
-  const opisSad = () => { const f = (isOwn ? _locFotos : (typeof _sharedFotos !== 'undefined' ? _sharedFotos : [])).find(x => x.ts === fkey); return f && f.opis ? f.opis : ''; };
-  m.bindPopup(() => {
-    const op = opisSad();
-    return `<div style="min-width:200px;max-width:256px;color:#1e293b;">
-      ${op ? `<div class="foto-opis foto-opis-naslov">${_escHtml(op)}</div>` : ''}
-      <img src="${full}" style="width:100%;border-radius:6px;margin-bottom:5px;display:block;cursor:zoom-in;"
-        onclick="openFotoFullscreen(${fkey},${!isOwn})">
-      <div style="font-size:10px;color:#64748b;margin-bottom:5px;">${dt} · ${meta}</div>
-      <div style="display:flex;gap:4px;flex-wrap:wrap;">${expandBtn}${actionBtns}</div>
-    </div>`;
-  },
-    {maxWidth:280, className:'tvlake-popup'}
-  );
+  // Sadržaj se gradi pri otvaranju: opis, odjel i udaljenost moraju biti trenutni.
+  m.bindPopup(() => _fotoPopupHtml({ la, lo, ts, full }, isOwn), _popupKarta());
+}
+function _fotoDatum(ts) {
+  const d = new Date(ts), p = n => String(n).padStart(2, '0');
+  return p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear() + '. ' + p(d.getHours()) + ':' + p(d.getMinutes());
+}
+// Kartica fotografije na karti: slika je izrezana na nisku visinu (cijela je na dodir), opis preko nje.
+function _fotoPopupHtml(o, isOwn) {
+  const fkey = Number(o.ts), f = (isOwn ? _locFotos : (typeof _sharedFotos !== 'undefined' ? _sharedFotos : [])).find(x => x.ts === fkey) || o;
+  const ico = n => '<svg class="ic" aria-hidden="true"><use href="#' + n + '"/></svg>';
+  const cijela = 'openFotoFullscreen(' + fkey + ',' + !isOwn + ')';
+  const dalj = typeof lastP !== 'undefined' && lastP ? _fmtDist(_haversine(lastP.la, lastP.lo, o.la, o.lo)) + ' ' + _tackaStrana(_bearing(lastP.la, lastP.lo, o.la, o.lo)) + ' od tebe' : '';
+  const red = [f.odjel ? 'Odj. ' + f.odjel : '', f.gj, isOwn ? '' : (typeof kolegeMap !== 'undefined' && kolegeMap[f.korisnik_id]?.ime) || 'Slika kolege'].filter(Boolean).join(' · ');
+  const btn = (sta, ik, tx, kl) => '<button type="button"' + (kl ? ' class="' + kl + '"' : '') + ' onclick="' + sta + '">' + ico(ik) + '<span>' + tx + '</span></button>';
+  return '<div class="trp fpk">' +
+    '<div class="trp-h"><div class="trp-t"><b class="foto-opis-naslov' + (f.opis ? '' : ' bez') + '">' + _escHtml(f.opis || 'Fotografija') + '</b></div>' +
+      '<button type="button" class="trp-x" aria-label="Zatvori popup" onclick="map.closePopup()">✕</button></div>' +
+    '<button type="button" class="fpk-img" onclick="' + cijela + '" aria-label="Otvori cijelu sliku"><img src="' + _escHtml(o.full || f.thumb || '') + '" alt=""></button>' +
+    '<div class="fpk-m">' + (red ? '<b>' + _escHtml(red) + '</b>' : '') + '<small>' + [_fotoDatum(o.ts), f.ac > 0 ? '±' + Math.round(f.ac) + ' m' : '', dalj].filter(Boolean).join(' · ') + '</small></div>' +
+    '<div class="trp-glavno' + (isOwn ? '' : ' jedno') + '">' +
+      (isOwn ? '<button type="button" class="trp-posalji" onclick="_fotoPosalji(' + fkey + ')">' + ico('ic-posalji') + 'Pošalji</button>' : '') +
+      '<button type="button" class="trp-vodi" onclick="_vodiDo(' + Number(o.la) + ',' + Number(o.lo) + ',\'Fotografija\')">' + ico('ic-kompas') + 'Vodi me</button></div>' +
+    '<div class="trp-sporedno' + (isOwn ? '' : ' tri') + '">' + btn(cijela, 'ic-trazi', 'Cijela') +
+      (isOwn ? btn('_fotoOpisUredi(' + fkey + ')', 'ic-crtaj', f.opis ? 'Opis' : 'Dodaj opis') : '') +
+      btn('_koordKopiraj(' + Number(o.la) + ',' + Number(o.lo) + ')', 'ic-kopiraj', 'Koord.') +
+      btn('fotoObrisiPitaj(' + fkey + ',' + !isOwn + ')', 'ic-obrisi', 'Obriši', 'trp-del') + '</div></div>';
+}
+function _kopirajTekst(txt, poruka) {
+  if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(txt).then(() => showToast(poruka), () => showToast(txt));
+  else showToast(txt);
+}
+function _koordKopiraj(la, lo) { _kopirajTekst(_tackaKoordTxt(la, lo).txt, '📋 Koordinate kopirane'); }
+// Navođenje do jednog mjesta (slika, mjerenje, trag)
+function _vodiDo(la, lo, naziv) {
+  if (_guideOn) _guideCancel(true); _guideSession++;
+  stopTackaNav(); switchTab('karta'); map.closePopup();
+  if (!gpsOn) startGPS();
+  window.Explorer?.start({ la, lo, name: naziv });
+  window.Explorer?.requestCompass();
 }
 
 // ─ Fullscreen ─
@@ -8773,8 +8785,8 @@ async function openFotoFullscreen(tsKey, isShared, zadrzi) {
   const epoch=++_fotoFullscreenEpoch,owner=sbUser?.id;
   const current=()=>epoch===_fotoFullscreenEpoch&&sbUser?.id===owner&&(isShared?_sharedFotos:_locFotos).includes(f);
   map.closePopup();
-  const dt=new Date(f.ts).toLocaleString('hr',{day:'2-digit',month:'2-digit',year:'2-digit',hour:'2-digit',minute:'2-digit'});
-  document.getElementById('foto-fullscreen-meta').textContent=`${dt} · ${f.la.toFixed(5)}, ${f.lo.toFixed(5)}`+(f.odjel?` · odjel ${f.odjel}`:'')+(f.gj?` · ${f.gj}`:'');
+  const dt=_fotoDatum(f.ts);
+  document.getElementById('foto-fullscreen-meta').textContent=[f.odjel&&'odjel '+f.odjel,f.gj,dt,_tackaKoordTxt(f.la,f.lo).txt.replace(/ +/g,'\u00a0')].filter(Boolean).join(' · ');
   _fotoOdjelUI(); _fotoFullOpis(f.opis);
   document.getElementById('foto-fullscreen').style.display='flex';
   const img=document.getElementById('foto-fullscreen-img');img.src=f.full||f.thumb;
@@ -8806,8 +8818,8 @@ function _fotoOdjelUI() {
   const k = _fotoOdjelKljuc(f);
   if (!f || !k || !t.list) { b.hidden = true; return; }
   const n = t.list.filter(x => _fotoOdjelKljuc(x) === k).length;
-  b.hidden = false; b.setAttribute('aria-pressed', String(_fotoOdjelFilter));
-  b.textContent = _fotoOdjelFilter ? '✓ Samo odjel ' + f.odjel + ' (' + n + ') — prikaži sve' : 'Odjel ' + f.odjel + ': ' + n + (n === 1 ? ' slika' : ' slika') + ' — samo ove';
+  b.hidden = n < 2 && !_fotoOdjelFilter; b.setAttribute('aria-pressed', String(_fotoOdjelFilter));
+  b.textContent = _fotoOdjelFilter ? '✓ Samo odjel ' + f.odjel + ' (' + n + ') — prikaži sve' : 'Odjel ' + f.odjel + ': ' + n + (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? ' slike' : ' slika') + ' — samo ove';
 }
 function _fotoOdjelToggle() {
   const t = _fotoTren; if (!t) return;
@@ -8911,7 +8923,7 @@ async function sbLoadSharedFotos() {
       if (!row.thumb || !row.la || !row.lo) return;
       if (dismissed.has(row.id)) return;
       const m = _buildFotoMarker(row.la, row.lo, row.thumb, row.full_img || row.thumb, i, row.ts, false, true);
-      _sharedFotos.push({la: row.la, lo: row.lo, ts: Number(row.ts), thumb: row.thumb, full: row.full_img || row.thumb, marker: m, sbId: row.id});
+      _sharedFotos.push({la: row.la, lo: row.lo, ts: Number(row.ts), thumb: row.thumb, full: row.full_img || row.thumb, marker: m, sbId: row.id, korisnik_id: row.korisnik_id});
     });
   } catch(e) {}
 }
@@ -19092,7 +19104,8 @@ function _tragRegAddLayer(t) {
   });
   const hit = L.polyline(lls, { weight: 24, opacity: 0.001, color: '#000', interactive: true, pane: 'tragMsrLines' });
   const lenM = _tragCalcLen(t.pts);
-  line.bindPopup(() => _tragPopupHtml(t, lenM), { className: 'trp-popup', minWidth: 244, maxWidth: 300, autoPanPaddingTopLeft: [58, 84], autoPanPaddingBottomRight: [58, 96] });
+  const raz = Math.max(4, Math.min(58, Math.floor((window.innerWidth - 270) / 2)));   // na 320 px bi 58 gurnulo karticu van ekrana
+  line.bindPopup(() => _tragPopupHtml(t, lenM), { className: 'trp-popup', minWidth: 244, maxWidth: 300, autoPanPaddingTopLeft: [raz, 84], autoPanPaddingBottomRight: [raz, 96] });
   hit.on('click', e => {
     L.DomEvent.stopPropagation(e);
     // Bez ovoga map-level click handler (zatvaranje popupa + proximity-fallback na
@@ -24688,9 +24701,12 @@ function _fotoFullAkcije() {
   const ov = document.getElementById('foto-fullscreen'); if (!ov) return;
   let bar = document.getElementById('foto-fullscreen-akcije');
   if (!bar) { bar = document.createElement('div'); bar.id = 'foto-fullscreen-akcije'; ov.appendChild(bar); }
-  bar.innerHTML = '<button type="button" onclick="_fotoFullSacuvaj()">💾 Sačuvaj</button><button type="button" onclick="_fotoFullPodijeli()">📤 Podijeli</button>'
-    + (_fotoFullObrisi ? '<button type="button" class="fz-obrisi" onclick="_fotoFullObrisiKlik()">🗑 Obriši</button>' : '')
-    + '<div class="fz-savjet">Prstima uvećaj · dvostruki dodir = zum</div>';
+  const ico = n => '<svg class="ic" aria-hidden="true"><use href="#' + n + '"/></svg>', moja = _fotoTren && !_fotoTren.isShared && _fotoTren.f;
+  let savjet = false; try { savjet = !localStorage.getItem('tvlake_foto_savjet'); if (savjet) localStorage.setItem('tvlake_foto_savjet', '1'); } catch (e) {}
+  bar.innerHTML = '<button type="button" onclick="_fotoFullPodijeli()">' + ico('ic-posalji') + '<span>Podijeli</span></button><button type="button" onclick="_fotoFullSacuvaj()">' + ico('ic-uvezi') + '<span>Sačuvaj</span></button>'
+    + (moja ? '<button type="button" onclick="const t=' + Number(moja.ts) + ';closeFotoFullscreen();_fotoOpisUredi(t)">' + ico('ic-crtaj') + '<span>Opis</span></button>' : '')
+    + (_fotoFullObrisi ? '<button type="button" class="fz-obrisi" onclick="_fotoFullObrisiKlik()">' + ico('ic-obrisi') + '<span>Obriši</span></button>' : '')
+    + (savjet ? '<div class="fz-savjet">Prstima uvećaj · dvostruki dodir = zum</div>' : '');
 }
 async function _fotoFullObrisiKlik() { const f = _fotoFullObrisi; if (f) await f(); }
 // Zum i pomjeranje slike: dva prsta (pinch), dvostruki dodir (1× ↔ 2,5×), točkić miša, jedan prst pomjera uvećanu sliku.
@@ -28469,6 +28485,16 @@ function _msrDesktopIskljuci() {
   _msrGumUkloni();
 }
 
+// Obilazak pješice: ugao parcele se uzima sa mjesta na kojem stojiš
+function msrAddGps() {
+  if (!_msrOn) return;
+  if (!gpsOn) { startGPS(); showToast('Uključujem GPS — pritisni ponovo kad uhvati poziciju'); return; }
+  const staro = _gpsStaroTxt();
+  if (!lastP || staro) { showToast(staro ? 'Pozicija je stara ' + staro + ' — sačekaj svjež signal' : 'Tražim GPS poziciju…'); return; }
+  if (lastP.ac > 15) showToast('⚠ Slab GPS (±' + Math.round(lastP.ac) + ' m) — tačka je dodana, mjera je približna');
+  _msrAddPoint(L.latLng(lastP.la, lastP.lo), true);
+  map.panTo([lastP.la, lastP.lo], { animate: false });
+}
 function msrAddCenter() {
   if (!_msrOn) return;
   _msrAddPoint(map.getCenter());
@@ -28878,6 +28904,7 @@ function _msrStat() {
     }
   }
   const add = document.getElementById('btn-msr-add'); if (add) add.hidden = _msrMode === 'nagib' && n >= 2;
+  const gps = document.getElementById('btn-msr-gps'); if (gps) gps.hidden = !!(add && add.hidden);
 }
 // Crveni X: izlaz bez čuvanja. Kod više tačaka se pita, jer se nacrtano ne može vratiti.
 async function _msrIzlaz() {
@@ -29018,10 +29045,11 @@ function _msrVeziTrag(q) {
   } catch (e) {}
 }
 
-async function _msrAddPoint(latlng) {
+async function _msrAddPoint(latlng, bezVeze) {   // bezVeze: GPS pozicija se ne lijepi na liniju karte
   // Nagib ima dvije tačke: sljedeći dodir premješta drugu umjesto da mjerenje završi samo.
   if (_msrMode === 'nagib' && _msrPts.length >= 2) _msrPts.length = 1;
-  if (_msrVeziOn()) {
+  if (bezVeze) _msrVeziSidro = null;
+  else if (_msrVeziOn()) {
     const q = _msrVeziNadji(latlng, _msrVeziSidro && _msrVeziSidro.niz);
     const z = _msrPts[_msrPts.length - 1];
     if (q) {
@@ -29334,7 +29362,7 @@ function _mqmClose() {
 function _mqmDelete() {
   if (!_mqmId) return;
   _mqmPrikazi(false);
-  _msrAskDelete(_mqmId);  // _msrConfirmDelete → _msrRegDelete već čisti _mqmId/_msrPts/msrStop preko msrClear()
+  _msrAskDelete(_mqmId);  // _msrRegDelete već čisti _mqmId/_msrPts/msrStop preko msrClear()
 }
 
 // =====================================================================
@@ -29371,92 +29399,60 @@ function _msrRegDelete(id) {
   map.closePopup();
 }
 
-let _msrDelPending = null;
-function _msrAskDelete(id) {
-  _msrDelPending = id;
-  map.closePopup();
-  const el = document.getElementById('msr-del-confirm');
-  if (el) el.style.display = 'flex';
-}
-function _msrConfirmDelete() {
-  const id = _msrDelPending;
-  _msrDelPending = null;
-  const el = document.getElementById('msr-del-confirm');
-  if (el) el.style.display = 'none';
-  if (id) _msrRegDelete(id);
-}
-function _msrCancelDelete() {
-  _msrDelPending = null;
-  const el = document.getElementById('msr-del-confirm');
-  if (el) el.style.display = 'none';
+async function _msrAskDelete(id) {
+  const m = _msrRegistry.find(x => x.id === id); map.closePopup(); if (!m) return;
+  if (await _dlgConfirm('Obrisati mjerenje „' + (m.name || 'bez naziva') + '”? Ovo se ne može vratiti.', { title: 'Obriši mjerenje', danger: true, okLabel: 'Obriši' })) _msrRegDelete(id);
 }
 
-function _msrSetFillOpacity(id, val) {
-  const m = _msrRegistry.find(x => x.id === id);
-  if (!m) return;
-  m.fillOpacity = parseFloat(val);
-  _msrRegSave();
-  _msrDrawAllSaved();
-  // Ažuriraj prikaz vrijednosti u popupu
-  const lbl = document.getElementById('mfop-lbl-' + id);
-  if (lbl) lbl.textContent = Math.round(m.fillOpacity * 100) + '%';
-}
 
 // Sadržaj popupa sačuvanog mjerenja. IZVUČEN iz _msrDrawAllSaved-a (gdje je
 // bio zatvoren u forEach closure-u) da ga može otvoriti i proximity fallback
 // iz map.on('click') — isti obrazac kao _kmlOpenPopup (v3.101.0). Dok je bio
 // zatvoren, "izvana" se popup uopšte nije mogao sastaviti.
 function _msrPopupHtml(m) {
-    {
-      const mode = m.mode || 'dist';
-      let totalDist = 0, totalUp = 0, totalDn = 0;
-      for (let i = 0; i < m.pts.length - 1; i++) {
-        const a = m.pts[i], b = m.pts[i+1];
-        totalDist += _msrHaversine(a.lat, a.lng, b.lat, b.lng);
-        if (a.elev != null && b.elev != null) {
-          const dh = b.elev - a.elev;
-          if (dh > 0) totalUp += dh; else totalDn -= dh;
-        }
-      }
-      const dateStr = m.date ? fmtDateShort(m.date) : '';
-      let html = `<div style="min-width:180px;font-family:sans-serif;">
-        <div style="font-weight:700;font-size:14px;color:#1e293b;margin-bottom:4px;">${_escHtml(m.name)}</div>`;
-      if (m.gj || m.odjel) html += `<div style="font-size:11px;color:#64748b;margin-bottom:6px;">${_escHtml([m.gj, m.odjel].filter(Boolean).join(' · '))}</div>`;
-      if (dateStr)          html += `<div style="font-size:11px;color:#94a3b8;margin-bottom:8px;">${dateStr}</div>`;
-
-      if (mode === 'nagib' && m.pts.length >= 2) {
-        const a = m.pts[0], b = m.pts[m.pts.length-1];
-        const d = _msrHaversine(a.lat,a.lng,b.lat,b.lng);
-        const dh = (a.elev!=null&&b.elev!=null) ? b.elev-a.elev : null;
-        const pct = (dh!=null&&d>0) ? (dh/d*100).toFixed(1) : null;
-        html += `<div style="font-size:13px;color:#374151;">📏 ${_msrFmt(d)}</div>`;
-        if (pct!=null) html += `<div style="font-size:13px;color:#374151;">📐 Nagib: ${pct>0?'+':''}${pct}%</div>`;
-        if (dh!=null) html += `<div style="font-size:13px;color:#374151;">⛰ Visinska razlika: ${dh>0?'+':''}${Math.round(dh)} m</div>`;
-      } else if (mode === 'area' && m.pts.length >= 3) {
-        const aM2 = m.rupe?.length ? _msrNeto(m.pts, m.rupe) : _msrPoligonPovrsina(m.pts);
-        html += `<div style="font-size:13px;color:#374151;">📏 Obim: ${_msrFmt(totalDist)}</div>`;
-        html += `<div style="font-size:13px;color:#374151;">◻ ${Math.round(aM2).toLocaleString('bs')} m²  (${fmtHa(aM2/10000)})</div>`;
-        if (m.rupe?.length) { const c = _msrPoligonPovrsina(m.pts); html += `<div style="font-size:12px;color:#64748b;">Cijela ${_msrHaTxt(c)} − rupa ${_msrHaTxt(c - aM2)}</div>`; }
-        const fop = Math.round((m.fillOpacity||0.18)*100);
-        html += `<div style="margin-top:8px;font-size:12px;color:#64748b;">Transparentnost ispune:
-          <span id="mfop-lbl-${m.id}" style="font-weight:700;color:#374151;">${fop}%</span><br>
-          <input type="range" min="0" max="100" value="${fop}"
-            style="width:100%;margin-top:4px;"
-            oninput="_msrSetFillOpacity('${m.id}', this.value/100)">
-        </div>`;
-      } else {
-        html += `<div style="font-size:13px;color:#374151;">📏 ${_msrFmt(totalDist)}</div>`;
-        if (totalUp > 0 || totalDn > 0)
-          html += `<div style="font-size:12px;color:#64748b;">⬆ ${Math.round(totalUp)} m &nbsp; ⬇ ${Math.round(totalDn)} m</div>`;
-      }
-      if (mode !== 'area') html += `<button onclick="_msrRegProfil('${m.id}')" style="margin-top:8px;width:100%;padding:6px 8px;background:#0f3460;color:#fff;border:none;border-radius:6px;font-size:12px;cursor:pointer;">📈 Profil terena</button>`;
-      html += `<div style="margin-top:10px;display:flex;gap:6px;">
-        <button onclick="_msrPosalji('${m.id}')" title="Pošalji kolegu iz šumarije" style="padding:5px 8px;background:#0f766e;color:#fff;border:none;border-radius:6px;font-size:12px;cursor:pointer;"><svg class="ic"><use href="#ic-posalji"/></svg></button>
-        <button onclick="_msrRegZoom('${m.id}')" style="flex:1;padding:5px 8px;background:#1d4ed8;color:#fff;border:none;border-radius:6px;font-size:12px;cursor:pointer;"><svg class="ic"><use href="#ic-crtaj"/></svg>️ Edituj</button>
-        <button onclick="_msrAskDelete('${m.id}')" style="padding:5px 8px;background:#dc2626;color:#fff;border:none;border-radius:6px;font-size:12px;cursor:pointer;"><svg class="ic"><use href="#ic-obrisi"/></svg></button>
-      </div></div>`;
-      return html;
-    }
+  const mode = m.mode || 'dist', p = m.pts, n = p.length, id = _jsAttr(m.id);
+  let duz = 0, up = 0, dn = 0, vis = false;
+  for (let i = 1; i < n; i++) {
+    duz += _msrHaversine(p[i - 1].lat, p[i - 1].lng, p[i].lat, p[i].lng);
+    if (p[i].elev != null && p[i - 1].elev != null) { vis = true; const h = p[i].elev - p[i - 1].elev; if (h > 0) up += h; else dn -= h; }
+  }
+  const ico = x => '<svg class="ic" aria-hidden="true"><use href="#' + x + '"/></svg>', nema = '—';
+  let vrsta = 'Dužina', c = [['Dužina', _msrFmt(duz)], ['Uspon', vis ? '↑ ' + Math.round(up) + ' m' : nema], ['Pad', vis ? '↓ ' + Math.round(dn) + ' m' : nema]], napomena = '';
+  if (mode === 'nagib' && n >= 2) {
+    const d = _msrHaversine(p[0].lat, p[0].lng, p[n - 1].lat, p[n - 1].lng), dh = p[0].elev != null && p[n - 1].elev != null ? p[n - 1].elev - p[0].elev : null, zn = x => (x > 0 ? '+' : '') + x;
+    vrsta = 'Nagib';
+    c = [['Nagib', dh != null && d > 0 ? zn((dh / d * 100).toFixed(1)) + ' %' : nema], ['Dužina', _msrFmt(d)], ['Visina', dh != null ? zn(Math.round(dh)) + ' m' : nema]];
+  } else if (mode === 'area' && n >= 3) {
+    const cijela = _msrPoligonPovrsina(p), a = m.rupe?.length ? _msrNeto(p, m.rupe) : cijela;
+    vrsta = 'Površina';
+    // Obim zatvara poligon: bez zadnje stranice bio je kraći nego u kartici mjerenja
+    c = [['Površina', _msrHaTxt(a)], ['Obim', _msrFmt(duz + _msrHaversine(p[n - 1].lat, p[n - 1].lng, p[0].lat, p[0].lng))], ['Tačaka', n]];
+    if (m.rupe?.length) napomena = 'Cijela ' + _msrHaTxt(cijela) + ' − rupa ' + _msrHaTxt(cijela - a);
+  }
+  const pod = [vrsta, m.odjel ? 'Odj. ' + m.odjel : '', m.gj, m.date ? fmtDateShort(m.date) : ''].filter(Boolean).join(' · ');
+  const btn = (sta, ik, tx, kl) => '<button type="button"' + (kl ? ' class="' + kl + '"' : '') + ' onclick="' + sta + '">' + ico(ik) + '<span>' + tx + '</span></button>';
+  return '<div class="trp msrk"><div class="trp-h"><span class="trp-boja" style="background:' + _tvBoja(m.color) + '"></span>' +
+      '<div class="trp-t"><b>' + _escHtml(m.name || vrsta) + '</b><small>' + _escHtml(pod) + '</small></div>' +
+      '<button type="button" class="trp-x" aria-label="Zatvori popup" onclick="map.closePopup()">✕</button></div>' +
+    '<div class="trp-red">' + c.map(([k, v]) => '<div class="trp-c"><small>' + k + '</small><b>' + v + '</b></div>').join('') + '</div>' +
+    (napomena ? '<div class="trp-nap">' + napomena + '</div>' : '') +
+    '<div class="trp-glavno"><button type="button" class="trp-posalji" onclick="_msrPosalji(\'' + id + '\')">' + ico('ic-posalji') + 'Pošalji</button>' +
+      '<button type="button" class="trp-vodi" onclick="_msrVodi(\'' + id + '\')">' + ico('ic-kompas') + 'Vodi me</button></div>' +
+    '<div class="trp-sporedno' + (mode === 'area' ? ' tri' : '') + '">' + btn("_msrRegZoom('" + id + "')", 'ic-crtaj', 'Uredi') +
+      (mode === 'area' ? '' : btn("_msrRegProfil('" + id + "')", 'ic-visina', 'Profil')) +
+      btn("_msrKopiraj('" + id + "')", 'ic-kopiraj', 'Kopiraj') + btn("_msrAskDelete('" + id + "')", 'ic-obrisi', 'Obriši', 'trp-del') + '</div></div>';
+}
+function _msrVodi(id) {
+  const m = _msrRegistry.find(x => x.id === id); if (!m?.pts?.length) return;
+  let c = m.pts[0];
+  if (lastP) { const d = q => _haversine(lastP.la, lastP.lo, q.lat, q.lng); c = m.pts.reduce((a, b) => d(b) < d(a) ? b : a); }
+  _vodiDo(c.lat, c.lng, m.name || 'Mjerenje');
+}
+function _msrKopiraj(id) {
+  const m = _msrRegistry.find(x => x.id === id); if (!m) return;
+  const el = document.createElement('div'); el.innerHTML = _msrPopupHtml(m);
+  const tx = q => el.querySelector(q)?.textContent || '';
+  _kopirajTekst(tx('.trp-t b') + ' (' + tx('.trp-t small') + '): ' + [...el.querySelectorAll('.trp-c')].map(x => x.querySelector('small').textContent.toLowerCase() + ' ' + x.querySelector('b').textContent).join(', '), '📋 Mjerenje kopirano');
 }
 
 // ── Zašto sačuvana mjerenja trebaju fallback preko map.on('click') ──────────
@@ -29523,10 +29519,15 @@ function _msrTackaUPoligonu(latlng, pts) {
 // Otvara ISTI popup koji nosi i sam sloj (površina/dužina + Edituj + Obriši) —
 // bez ovoga bi fallback morao imati svoju, drugu verziju popupa koja bi se
 // vremenom razišla sa onom na sloju.
+// Kartica od 266 px između dugmadi na karti; na uskom telefonu razmak se smanji da ne ode van ekrana
+function _popupKarta() {
+  const r = Math.max(4, Math.min(58, Math.floor((window.innerWidth - 270) / 2)));
+  return { maxWidth: 292, minWidth: 0, className: 'trp-popup', autoPanPaddingTopLeft: [r, 84], autoPanPaddingBottomRight: [r, 96] };
+}
 function _msrOpenPopupNa(m, latlng) {
   if (!m || !window.map) return;
   try {
-    L.popup({ maxWidth: 260 }).setLatLng(latlng).setContent(_msrPopupHtml(m)).openOn(map);
+    L.popup(_popupKarta()).setLatLng(latlng).setContent(_msrPopupHtml(m)).openOn(map);
   } catch(e) {}
 }
 
@@ -29724,7 +29725,7 @@ function _msrDrawAllSaved() {
         fillColor: color, fillOpacity: m.fillOpacity ?? ((_lineStyle.msrFillOp ?? 18) / 100),
         opacity: 0.9, interactive: true, pane: 'tragMsrLines'
       });
-      poly.bindPopup(buildPopup, {maxWidth: 260});
+      poly.bindPopup(buildPopup, _popupKarta());
       poly.on('click', _msrOpenPopup(poly));
       _msrSavedLayer.addLayer(poly);
       _msrOznake(m.pts, 'area', color, m.rupe).forEach(mk => _msrSavedLayer.addLayer(mk));
@@ -29733,7 +29734,7 @@ function _msrDrawAllSaved() {
       const hit = L.polyline(drawLL, {color:'#000', weight:28, opacity:0.001, lineCap:'round', lineJoin:'round', interactive:true, pane:'tragMsrLines'});
       const bg  = L.polyline(drawLL, {color:'#fff', weight:gw+3, opacity:0.7, lineCap:'round', lineJoin:'round', interactive:false, pane:'tragMsrLines'});
       const fg  = L.polyline(drawLL, {color, weight:gw, dashArray:gd, opacity:1.0, lineCap:'round', lineJoin:'round', interactive:false, pane:'tragMsrLines'});
-      hit.bindPopup(buildPopup, {maxWidth: 260});
+      hit.bindPopup(buildPopup, _popupKarta());
       hit.on('click', _msrOpenPopup(hit));
       _msrSavedLayer.addLayer(hit);
       _msrSavedLayer.addLayer(bg);

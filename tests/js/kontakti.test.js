@@ -50,7 +50,7 @@ const mk=(ls,rpc)=>{const store=Object.assign({},ls),toasts=[];
   const kml=new Function('S','with(S){'+src.slice(a,b)+';return _fotoToKml;}')({_escXml:x=>String(x).replace(/&/g,'&amp;').replace(/</g,'&lt;')})({ts:1762900000000,la:44.9,lo:16.1,odjel:'50',gj:'Risovac Krupa'},'data:image/jpeg;base64,AAAA');
   assert(/<kml[\s>]/.test(kml)&&/<\/kml>\s*$/.test(kml),'ispravan KML okvir (prolazi server provjeru)');
   assert(/<img src="data:image\/jpeg;base64,AAAA"/.test(kml)&&/<coordinates>16\.1,44\.9,0<\/coordinates>/.test(kml)&&/Odjel 50/.test(kml));
-  assert(/_fotoPosalji\(\$\{fkey\}\)/.test(src)&&!/openShareFotoDlg\(\$\{fkey\}\)/.test(src),'popup fotografije šalje kao KML');
+  assert(src.includes("_fotoPosalji(' + fkey + ')")&&!/openShareFotoDlg\(\$\{fkey\}\)/.test(src),'popup fotografije šalje kao KML');
   const lib=fs.readFileSync(__dirname+'/../../static/js/map-library.js','utf8');assert(/_fotoPosalji\(r\.ref\.ts\)/.test(lib));
   const le=fs.readFileSync(__dirname+'/../../static/js/layer-editor.js','utf8');
   const info=new Function('DOMParser',le.slice(le.indexOf('function _layerInfo'),le.indexOf('// Mjere objekta'))+';return _layerInfo;')(class{parseFromString(h){const d={body:{textContent:'x'},querySelectorAll:()=>[]};return d;}});

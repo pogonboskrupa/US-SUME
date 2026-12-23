@@ -6011,3 +6011,10 @@ Podjela je za PREGLED, fajlovi nisu cijepani: **1** = snimanje, GPS, spremanje, 
 - Uvoz: KML u windows-1250/UTF-16 (`_layerKmlTekst`) i `gx:Track` iz GPS aplikacija (`_layerGxTrack`).
 - „Obriši i dodaj novu" odbija vlaku sa krakovima. Nazivi iz podataka u HTML idu kroz `_escHtml`.
 - Metod: nasumični dodiri po svim ekranima (~13 000 koraka, telefon/desktop, dvije uloge) uz traženje NaN/undefined u tekstu. Test: `tests/browser/izvjestaji-odjel-655.py`. Na telefonu i štampaču nije gledano; migracija nije probana na pravoj bazi.
+
+### Izmjeri i fotografija — kartice na karti (v6.5.6)
+- Kartice samog mjerenja (v6.3.0) nisu mijenjane, visine su iste. Staro je bilo ono što se otvara dodirom na SAČUVANO: bijeli prozor sa dugmadima od 20 px. Sačuvano mjerenje (`_msrPopupHtml`, `.msrk`) i fotografija (`_fotoPopupHtml`, `.fpk`) sada imaju isti izgled kao popup traga (`.trp`): Pošalji, Vodi me, sporedne radnje. Popup mjerenja uvijek ide kroz `_popupKarta()`, inače ostaje bijel.
+- Obim u popupu površine je bio kraći za zadnju stranicu (poligon nije bio zatvoren). Ispuna se mijenja u Uredi → ⋯, klizač iz popupa je uklonjen. Brisanje mjerenja pita kroz `_dlgConfirm`; `#msr-del-confirm` je obrisan.
+- **Tačka gdje stojiš** (`msrAddGps`, `#btn-msr-gps`): za obilazak pješice; ne lijepi se na KML, poziciju stariju od 30 s odbija.
+- Opis fotografije ostaje naslov IZNAD slike (dogovor iz v5.5.9), slika u kartici je izrezana na 136 px. Preko ekrana: podaci i radnje su u toku ispod slike, brojač gore lijevo. Navođenje do slike/mjerenja ide kroz `_vodiDo`.
+- Test: `tests/browser/kartice-karta-656.py`. Na telefonu nije gledano.

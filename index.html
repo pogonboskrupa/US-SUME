@@ -3734,11 +3734,6 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 .ttm-foot { display:flex;align-items:center;gap:6px;flex-wrap:wrap; }
 .ttm-foot b { color:#cbd5e1; }
 .ttm-foot .leg { margin-left:auto;color:#475569; }
-.foto-popup-btn {
-  background:#7f1d1d;border:none;color:#fca5a5;border-radius:4px;
-  padding:3px 10px;cursor:pointer;font-size:11px;margin-top:6px;
-}
-.foto-popup-btn:active { opacity:0.7; }
 /* ── Tačka nav panel ── */
 #tacka-nav-panel {
   display:none;position:fixed;left:0;right:0;bottom:0;z-index:1700;
@@ -3797,8 +3792,6 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
   white-space:nowrap;pointer-events:none;
 }
 
-.fpp-info { background:#1e3a5f; color:#93c5fd; }
-.fpp-share { background:#1e3a5f; color:#93c5fd; }
 
 #foto-fullscreen {
   display:none; position:fixed; inset:0; z-index:99500;
@@ -5651,7 +5644,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.5.5';
+const APP_VER = 'v6.5.6';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -7155,6 +7148,7 @@ function _loadLocalVlake() {
         <div class="msr-btns">
           <button id="btn-msr-undo" class="msr-b msr-b-ik" onclick="msrUndo()" title="Poništi zadnju tačku" aria-label="Poništi zadnju tačku" disabled><svg class="ic" aria-hidden="true"><use href="#ic-vrati"/></svg></button>
           <button id="btn-msr-add" class="msr-b msr-b-add" onclick="msrAddCenter()" title="Dodaj tačku u centru karte (nišan)"><svg class="ic" aria-hidden="true"><use href="#ic-dodaj"/></svg> Dodaj</button>
+          <button id="btn-msr-gps" class="msr-b msr-b-ik" onclick="msrAddGps()" title="Dodaj tačku gdje stojiš (GPS)" aria-label="Dodaj tačku gdje stojiš"><svg class="ic" aria-hidden="true"><use href="#ic-gps"/></svg></button>
           <div id="msr-skala" class="msr-skala" hidden><i><u id="msr-skala-m"></u></i><span id="msr-skala-t"></span></div>
           <button id="btn-msr-start" class="msr-b msr-b-go" onclick="msrToggle()"><svg class="ic" aria-hidden="true"><use href="#ic-pocni"/></svg> Počni</button>
           <label id="msr-draw-row" class="msr-draw" title="Crtaj: tačke se dodaju same dok pomjeraš kartu">
@@ -7476,19 +7470,6 @@ function _loadLocalVlake() {
     <button id="mqm-delete-btn" type="button" onclick="_mqmDelete()" style="display:none;" aria-label="Obriši mjerenje"><svg class="ic" aria-hidden="true"><use href="#ic-obrisi"/></svg></button>
     <button type="button" class="mqm-pre" onclick="_mqmClose()">Preskoči</button>
     <button type="button" class="mqm-ok" onclick="_mqmSave()"><svg class="ic" aria-hidden="true"><use href="#ic-potvrdi"/></svg> Sačuvaj</button>
-  </div>
-</div>
-
-<!-- === Confirm delete mjerenja === -->
-<div id="msr-del-confirm" onclick="if(event.target===this)_msrCancelDelete()"
-  style="display:none;position:fixed;inset:0;z-index:9900;background:rgba(0,0,0,0.35);backdrop-filter:blur(4px);align-items:center;justify-content:center;">
-  <div style="background:#fff;border-radius:18px;padding:26px 22px;width:min(320px,88vw);box-shadow:0 12px 48px rgba(0,0,0,0.18),0 0 0 1px rgba(0,0,0,0.04);">
-    <div style="font-size:16px;font-weight:800;color:#1e293b;margin-bottom:6px;">Obriši mjerenje?</div>
-    <div style="font-size:13px;color:#64748b;margin-bottom:20px;line-height:1.5;">Ova akcija se ne može poništiti.</div>
-    <div style="display:flex;gap:10px;">
-      <button onclick="_msrConfirmDelete()" style="flex:1;background:linear-gradient(135deg,#b91c1c,#ef4444);color:#fff;border:none;border-radius:12px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(239,68,68,0.3);">Obriši</button>
-      <button onclick="_msrCancelDelete()" style="flex:1;background:#f1f5f9;color:#475569;border:1.5px solid #e2e8f0;border-radius:12px;padding:12px;font-size:14px;cursor:pointer;">Odustani</button>
-    </div>
   </div>
 </div>
 
@@ -8039,7 +8020,7 @@ function _loadLocalVlake() {
 
 <!-- Fullscreen foto preglednik -->
 <div id="foto-fullscreen" onclick="if(event.target===this)closeFotoFullscreen()">
-  <button id="foto-fullscreen-close" onclick="closeFotoFullscreen()"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
+  <button id="foto-fullscreen-close" type="button" aria-label="Zatvori sliku" onclick="closeFotoFullscreen()"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
   <button id="foto-fullscreen-prev" type="button" class="fz-nav fz-prev" aria-label="Prethodna slika" onclick="_fotoAlbumIdi(-1)" hidden>‹</button>
   <button id="foto-fullscreen-next" type="button" class="fz-nav fz-next" aria-label="Sljedeća slika" onclick="_fotoAlbumIdi(1)" hidden>›</button>
   <img id="foto-fullscreen-img" src="" alt="">
