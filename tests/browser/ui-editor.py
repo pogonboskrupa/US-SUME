@@ -63,6 +63,7 @@ async def main():
         b, page, err = await pokreni(p, {'is_admin': True, 'sumarija': 'Krupa'})
         assert await page.evaluate("getComputedStyle(document.getElementById('menu-editor-item')).display!=='none'"), 'admin ne vidi EDITOR'
         prije = await page.evaluate(TAB)
+        assert await page.evaluate("['vlaka-picker','dlg-sheet'].every(i=>getComputedStyle(document.getElementById(i)).boxShadow==='none')"), 'sjena zatvorenog lista tamni donju traku'
         await page.evaluate("UiEditor.otvori()")
         await page.locator('#uie-bg .uie-sh').wait_for(state='visible')
         await page.click("#uie-bg button[data-a=profil][data-v=admin]")
@@ -206,6 +207,40 @@ async def main():
                 await page.screenshot(path=os.path.join(SNIMI, f'traka-{k}.png'))
                 await page.evaluate("document.querySelector('#uie-bg').style.display=''")
         assert meni_prije == await page.evaluate("JSON.stringify(UiEditor._stanje().ed.nacrti.projektant.meni)")
+        # v6.6.2: šabloni donje trake — samo ona, isti dodir i visina, bez odsječenog teksta, čitko u svakom stanju GPS-a i sa i bez projekta
+        ostalo = "JSON.stringify((({gornja,karta,meni})=>[gornja,karta,meni])(UiEditor._stanje().ed.nacrti.projektant))"
+        ost, izgledi = await page.evaluate(ostalo), set()
+        visina = await page.evaluate("document.getElementById('action-bar').getBoundingClientRect().height")   # traka ne smije porasti
+        ds = await page.evaluate("[...document.querySelectorAll('#uie-bg button[data-a=dstil]')].map(b=>b.dataset.v)")
+        assert len(ds) == 8, ds
+        for sir in (320, 360, 412):
+            await page.set_viewport_size({'width': sir, 'height': 800})
+            for k in ds:
+                await page.click(f"#uie-bg button[data-a=dstil][data-v={k}]")
+                assert await page.get_attribute(f"#uie-bg button[data-a=dstil][data-v={k}]", 'aria-pressed') == 'true', k
+                for proj in (True, False):
+                    for gps in ('', 'gps-trazi', 'gps-ok'):
+                        x = await page.evaluate("""([proj,gps])=>{const B=document.getElementById('action-bar'),R=document.getElementById('brec'),L=document.getElementById('ab-loc');
+                          R.style.display=proj?'flex':'none';document.getElementById('btragovi').style.display='flex';B.classList.toggle('proj-mode',proj);L.classList.remove('gps-ok','gps-trazi');if(gps)L.classList.add(gps);
+                          const rgb=c=>c.match(/[\\d.]+/g).map(Number),l=c=>{const f=c.slice(0,3).map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*f[0]+.7152*f[1]+.0722*f[2]};
+                          const pod=e=>{const s=[];for(;e;e=e.parentElement){const c=rgb(getComputedStyle(e).backgroundColor);if(c.length<4)c.push(1);s.push(c);if(c[3]>.99||e===B)break}let o=[185,192,172];s.reverse().forEach(c=>{o=o.map((x,i)=>x*(1-c[3])+c[i]*c[3])});return o};
+                          const kon=(a,b)=>{a=l(a);b=l(b);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)},los=[],br=B.getBoundingClientRect();let zadnji=0;
+                          for(const id of ['brec','btragovi','ab-izmjeri','ab-loc']){const e=document.getElementById(id);if(id==='brec'&&!proj)continue;const r=e.getBoundingClientRect(),n=[...e.children].find(c=>c.tagName==='SPAN'&&!c.classList.contains('ab-ico')&&!/^brec-/.test(c.id)),nr=n.getBoundingClientRect(),i=e.querySelector('.ab-ico'),ir=i.getBoundingClientRect(),t=document.createRange();t.selectNodeContents(n);const tr=t.getBoundingClientRect();
+                            if(r.height<42||r.height>44||r.left<br.left-1||r.right>br.right+1||r.left<zadnji-1)los.push([id,'mjere',r.left,r.right,r.height]);zadnji=r.right;
+                            if(tr.left<r.left-.5||tr.right>r.right+.5||tr.bottom>r.bottom+.5||ir.top<r.top-.5)los.push([id,'odsječeno',tr.left-r.left,r.right-tr.right,r.bottom-tr.bottom,ir.top-r.top]);
+                            if(id==='brec'){const z=document.getElementById('brec-izbor').getBoundingClientRect();if(z.left<tr.right&&z.bottom>tr.top+2)los.push([id,'⋯ preko natpisa',z.left,tr.right])}
+                            const a=kon(rgb(getComputedStyle(n).color),pod(e)),b=kon(rgb(getComputedStyle(i.querySelector('svg')).color),pod(i));if(a<4.5||b<3)los.push([id,'kontrast',+a.toFixed(1),+b.toFixed(1)])}
+                          const c=getComputedStyle(document.getElementById('btragovi'));return {los,v:br.height,izg:[c.flexDirection,c.borderLeftWidth,c.borderRadius,c.backgroundColor,c.boxShadow!=='none',getComputedStyle(document.querySelector('#btragovi .ab-ico')).width].join()}}""", [proj, gps])
+                        assert not x['los'] and x['v'] <= visina + .5, (visina, sir, k, proj, gps, x)
+                    if proj: izgledi.add(x['izg'])
+                if SNIMI and sir == 360:
+                    await page.evaluate("(()=>{document.getElementById('brec').style.display='flex';document.getElementById('action-bar').classList.add('proj-mode');document.querySelector('#uie-bg').style.display='none'})()")
+                    await page.screenshot(path=os.path.join(SNIMI, f'donja-{k}.png'), clip={'x': 0, 'y': 730, 'width': 360, 'height': 70})
+                    await page.evaluate("document.querySelector('#uie-bg').style.display=''")
+        assert len(izgledi) >= 8, izgledi
+        assert ost == await page.evaluate(ostalo), 'šablon donje trake ne smije dirati ostalo'
+        await page.set_viewport_size({'width': 390, 'height': 800})
+        if SNIMI: await page.screenshot(path=os.path.join(SNIMI, 'donja-izbor.png'))
         # Nečitka slova: upozorenje i popravka jednim dodirom
         await page.click("#uie-bg button[data-a=tstil][data-v=papir]")
         await page.click("#uie-bg button[data-a=boja][data-v=slova]")

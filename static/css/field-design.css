@@ -4194,3 +4194,15 @@ html body.stampa-on #stampa-kontrole .stk-papir:has(#stk-odjel) .stk-chip span{p
 #stampa-kontrole #stk-odjel{min-width:0;width:100%;height:44px;padding:0 11px;border-radius:10px;border:1.5px solid var(--field-border);background:var(--field-card);color:var(--field-ink);font:600 15px system-ui}
 #stampa-kontrole #stk-odjel::placeholder{color:var(--field-muted);font-weight:500}#stampa-kontrole #stk-odjel.fali{border-color:#ef4444;box-shadow:0 0 0 2px #ef444455}
 @media(min-width:900px){#stampa-kontrole #stk-odjel{width:150px;height:32px}}
+/* EDITOR: šabloni donje trake (v6.6.2) */
+#uie-bg .uie-dsab{grid-template-columns:repeat(2,minmax(0,1fr))}
+#uie-bg .uie-dm{min-height:52px;justify-content:flex-end}#uie-bg .uie-dm em{gap:2px;padding:3px}
+#uie-bg .uie-dm i{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;height:30px;padding:1px 0}
+#uie-bg .uie-dm i.gl{flex:1.8;flex-direction:row;gap:2px}
+#uie-bg .uie-dm b{display:grid;place-items:center;width:15px;height:15px;border-radius:5px;flex:none}
+#uie-bg .uie-dm svg{width:11px;height:11px;fill:none;stroke:currentColor;stroke-width:2}#uie-bg .uie-dm u{font-size:7.5px;line-height:1;text-decoration:none}
+#uie-bg .uie-dm[data-r=krugovi] b{border-radius:50%;width:18px;height:18px}#uie-bg .uie-dm[data-r=velike] svg{width:16px;height:16px}
+#uie-bg .uie-dm[data-r=red] i{flex-direction:row;height:22px}#uie-bg .uie-dm[data-r=red] b{width:10px}#uie-bg .uie-dm[data-r=red] svg{width:9px;height:9px}#uie-bg .uie-dm[data-r=red] u{font-size:6.5px}
+#uie-bg .uie-dm[data-r=spojeno] em{gap:0}#uie-bg .uie-dm[data-r=spojeno] i{border-width:0!important}#uie-bg .uie-dm[data-r=spojeno] i+i{border-left-width:1px!important}
+html #action-bar.teren-traka.proj-mode #brec{margin:0}   /* stari razmak je dizao traku za 4 px i kvario poravnanje dugmadi */
+html body #vlaka-picker:not(.open),html body #dlg-sheet:not(.show){box-shadow:none}   /* zatvoren list čeka ispod ekrana, a sjena mu je tamnila donju traku */
