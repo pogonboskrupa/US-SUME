@@ -63,7 +63,7 @@ function env() {
     DW_LINIJA[0] + '\n' +
     'let recOn = true, recPaused = false, actI = 0, _lastFixRaw = null, _pendingJumpFix = null, ' +
     '_lastRecTime = 0, _lastPtAcceptedAt = 0, _parentReturnIdx = null, _parentReturnTrimToIdx = -1, ' +
-    '_vlRetrace = null, _vlSesijaPocetak = {}, _vlNastavakJavljen = {}, _vlDw = null, _recNastavakGap = false, aktivirano = 0;\n' +
+    '_vlRetrace = null, _vlSesijaPocetak = {}, _vlDw = null, _recNastavakGap = false, aktivirano = 0;\n' +
     'const _forestMode = true; function _gpsDistMul() { return 0.5; }\n' +
     'function addPt(i, la, lo, al, gap) { const w = vlake[i]; if (w.pts.length) { const l = w.pts[w.pts.length-1]; if (dst(l.la,l.lo,la,lo) < 0.1) return; } w.pts.push({ la, lo, al, ...(gap ? { gap: true } : {}) }); }\n' +
     imena.map(extractFn).join('\n') +

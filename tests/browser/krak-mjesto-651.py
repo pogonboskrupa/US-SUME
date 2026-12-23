@@ -34,9 +34,9 @@ async def main():
         # na mjestu si: krak kreće odmah tačno odatle, T1 ostaje cijela
         r = await ev("_vlMjPostavi(LL(0,50).lat,LL(0,50).lng);gps(2,50);_vlMjPocni();await W(450);const k=vlake[actI],v=vlake[0];const a=[k.nm,recPaused,Math.round((k.pts[0].la-44.9)/st),Math.round(calcL(v.pts)),Math.round((v.pts[k.junctionOnParent].la-44.9)/st),document.getElementById('vl-mj').style.display];stopRec();return a")
         assert r == ['T1.1', False, 50, 100, 50, 'none'], r
-        # daleko si: čeka u pauzi; pritisak prerano pita, na mjestu kreće sa izabranog mjesta
-        r = await ev(T1 + "gps(75,20);const D=_dlgConfirm;let pit='';_dlgConfirm=async m=>{pit=m;return false};showVlakaPopup(0,LL(0,20));vpNastavi('D');await W(80);_vlMjPocni();await W(450);const a=[recPaused,vlake.length];toggleRecPause();await W(60);a.push(recPaused,vlake.length,pit);gps(3,20);toggleRecPause();await W(80);const k=vlake[actI];a.push(k.nm,recPaused,naY(k.pts[0]));_dlgConfirm=D;stopRec();return a")
-        assert r[:4] == [True, 1, True, 1] and '75 m' in r[4] and r[5:] == ['T1.2', False, 20], r
+        # daleko si: čeka u pauzi; 75 m od vlake se krak ne može početi (v6.5.3), 25 m pita, na mjestu kreće sa izabranog mjesta
+        r = await ev(T1 + "gps(75,20);const D=_dlgConfirm;let pit='';_dlgConfirm=async m=>{pit=m;return false};showVlakaPopup(0,LL(0,20));vpNastavi('D');await W(80);_vlMjPocni();await W(450);const a=[recPaused,vlake.length];toggleRecPause();await W(60);a.push(pit);gps(25,20);toggleRecPause();await W(60);a.push(recPaused,vlake.length,pit);gps(3,20);toggleRecPause();await W(80);const k=vlake[actI];a.push(k.nm,recPaused,naY(k.pts[0]));_dlgConfirm=D;stopRec();return a")
+        assert r[:5] == [True, 1, '', True, 1] and '25 m' in r[5] and r[6:] == ['T1.2', False, 20], r
         # bez GPS-a: krak ne skače na kraj, sam kreće sa izabranog mjesta kad GPS stigne
         r = await ev(T1 + "lastP=null;_lastGpsFixTime=0;showVlakaPopup(0,LL(0,40));vpNastavi('L');await W(80);const g=document.querySelector('.vl-mj-ja').disabled;_vlMjPocni();await W(450);const a=[g,recOn,recPaused,vlake.length];gps(2,41);await W(1000);const k=vlake[actI];a.push(k.nm,recPaused,naY(k.pts[0]));stopRec();return a")
         assert r == [True, True, True, 1, 'T1.1', False, 40], r

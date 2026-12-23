@@ -5985,3 +5985,10 @@ Odgovori na postavljena pitanja, dakle izričite odluke — ne mijenjati bez nov
 - **Preuzeta tuđa vlaka** ostaje isto ime i zaseban zapis, ali se u spisku projekta, desktop tabeli i izvještajima prikazuje kao jedna (`_vlSpoji`: isto ime, drugi projektant, početak do 15 m od tuđeg kraja; oba imena, zbir dužine). „Rekap po projektantu" i dalje broji svakom njegov dio. Dvije vlake istog imena koje se ne nastavljaju ostaju dvije. Broj vlaka na karticama u Upravljanju projektima dolazi sa servera i broji zapise.
 - `_recUpisJavi('')` se zove na svaki prihvaćen fiks, pa novo stanje koje nastaje kasnije u `_vlakaProcessGpsPoint` mora spriječiti to brisanje.
 - Na telefonu nije gledano.
+
+### Nema ravne linije pri nastavku i novom kraku (v6.5.3)
+- Teren: T5 je dobila ~440 m prave linije. Uzrok (ponovljen na v6.5.2): „Nazad na T5" sa kraja kraka T5.4 pa „Nastavi", a da se korisnik nije vratio do T5. `vratiSeNaRoditelja` nije pamtila mjesto, pa pitanje o udaljenosti nije ni iskočilo; čuvar iz v5.4.2 je liniju samo označio kao prekid i svejedno je upisao.
+- **Pravilo: spoj duži od 30 m (`_VL_NASTAVAK_MAX_M`) se ne upisuje.** Čuvar je u `_vlakaProcessGpsPoint` (2a', prva tačka poslije pauze) i vodi u `_vlOdlazakKorak` („NE SNIMA") dok korisnik ne dođe do vlake. Mora ostati PRIJE zadržavanja, jer ono upisuje svoje težište mimo filtera. Izuzetak je oporavak poslije ugašenog procesa (`_recNastavakGap`, do 150 m) i prekid GPS-a usred hoda.
+- Pitanje nudi samo ono što ne pravi ravnu liniju; poslije „Nazad" nudi i „Nastavi T5.4" (`_recPauzaMjesto.krak`).
+- ⊕ L/D: poslije silaska sa vlake krak nosi stvarni hod od silaska (`_vlOdlazakKorak.s.put`), uz drugu liniju iste vlake pripada njoj, a dalje od 30 m od svih se ne pravi.
+- Stare vlake se ne popravljaju (izričito: „samo ubuduće"). Snimanje dok telefon miruje je riješeno u v6.4.9. Test: `tests/browser/nastavak-ravna-653.py`. Na telefonu nije gledano.

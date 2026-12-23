@@ -64,7 +64,7 @@ function env(opts) {
     ', _VL_RETRACE_MIN_W = 6, _VL_RETRACE_MAX_W = 9;\n' +
     'let recOn = true, recPaused = false, actI = 0, _lastFixRaw = null, _pendingJumpFix = null, ' +
     '_lastRecTime = 0, _lastPtAcceptedAt = 0, _parentReturnIdx = null, _parentReturnTrimToIdx = -1, ' +
-    '_vlRetrace = null, _vlSesijaPocetak = {}, _vlNastavakJavljen = {}, _vlDw = null, _recNastavakGap = false;\n' + HTML.match(/const _VL_DW_MIN_N[^;]+;/)[0] + '\nconst _VL_NASTAVAK_MAX_M = ' + konst('_VL_NASTAVAK_MAX_M') + ';\n' +
+    '_vlRetrace = null, _vlSesijaPocetak = {}, _vlDw = null, _recNastavakGap = false;\n' + HTML.match(/const _VL_DW_MIN_N[^;]+;/)[0] + '\nconst _VL_NASTAVAK_MAX_M = ' + konst('_VL_NASTAVAK_MAX_M') + ';\n' +
     'const GPS_SLAB_ACC = 35, GPS_SLAB_CEKA_MS = 12000; function _vlStranaOdLinije() { return "L"; }\n' +
     'function noviKrakStrana(s, n, q) { vlake.push({ nm: vlake[actI].nm + ".1", br: vlake[actI].br, kr: 1, junctionOnParent: 0, pts: [{ ...q }], poly: { setLatLngs() {}, addLatLng() {} } }); actI = vlake.length - 1; }\n' +
     'const _forestMode = false; function _gpsDistMul() { return 0.35; }\n' +
@@ -280,14 +280,16 @@ t('kratak rep (≤30 m) se i dalje odsijeca i nastavlja od spoja', () => {
   assert.ok(m.xy[m.xy.length - 1].y > 25, 'nastavak sa spoja nije snimljen');
 });
 
-t('nastavak postojeće vlake 60 m od kraja: spoj označen kao prekid, uz poruku (jednom)', () => {
+t('nastavak 60 m od kraja: ne upisuje se ravna linija, a snima se čim korisnik dođe do kraja (v6.5.3)', () => {
   const r = rnd(35);
   const e = env({ pocetne: ravna(40) });
   e.pusti(hod(40, 60, 70, 60, 1, 0.5, r));
-  const prva = e.v.pts[41];
-  assert.ok(prva && prva.gap, 'prva tačka nastavka nije označena kao prekid');
-  assert.strictEqual(e.toasts.filter(x => /od kraja vlake/.test(x)).length, 1, e.toasts.join(' | '));
-  assert.ok(!e.v.pts.slice(42).some(p => p.gap), 'ostale tačke ne smiju biti prekid');
+  assert.strictEqual(e.v.pts.length, 41, 'upisano daleko od kraja vlake');
+  assert.strictEqual(e.toasts.filter(x => /kraj vlake je/.test(x)).length, 1, e.toasts.join(' | '));
+  e.pusti(hod(70, 60, 40, 0, 1, 0.5, r).concat(hod(40, 0, 90, 0, 1, 0.5, r)));
+  const m = mjere(e.v);
+  assert.ok(m.xy[m.xy.length - 1].x > 80, 'od kraja vlake se ne snima dalje');
+  assert.ok(!m.xy.some((q, i) => i && Math.hypot(q.x - m.xy[i - 1].x, q.y - m.xy[i - 1].y) > 15), 'ravna linija do kraja vlake');
 });
 
 t('nastavak blizu kraja (5 m): bez oznake i bez poruke', () => {
@@ -295,7 +297,7 @@ t('nastavak blizu kraja (5 m): bez oznake i bez poruke', () => {
   const e = env({ pocetne: ravna(40) });
   e.pusti(hod(45, 0, 70, 0, 1, 0.5, r));
   assert.ok(!e.v.pts.some(p => p.gap), 'lažna oznaka prekida');
-  assert.ok(!e.toasts.some(x => /od kraja vlake/.test(x)), e.toasts.join(' | '));
+  assert.ok(!e.toasts.some(x => /kraj vlake je/.test(x)), e.toasts.join(' | '));
 });
 
 t('pojednostavljenje na kraju: samo dio iz sesije, spoj kraka ostaje na istoj tački', () => {
