@@ -167,7 +167,7 @@ async function _layerKmzKml(buf){
   };
   const glavni=z.find(f=>/^doc\.kml$/i.test(f.ime))||z.find(f=>/\.kml$/i.test(f.ime));
   if(!glavni)throw Error('U KMZ fajlu nema KML-a');
-  let kml=dec.decode(await citaj(glavni));
+  let kml=_layerKmlTekst(await citaj(glavni));
   for(const f of z){
     const t=/\.(jpe?g|png|gif|webp)$/i.exec(f.ime);if(!t||!kml.includes(f.ime))continue;
     const b=await citaj(f);let bin='';for(let i=0;i<b.length;i+=8192)bin+=String.fromCharCode.apply(null,b.subarray(i,i+8192));
@@ -175,8 +175,23 @@ async function _layerKmzKml(buf){
   }
   return kml;
 }
+// Stariji programi pišu KML u windows-1250 ili UTF-16; čitanje kao UTF-8 kvari č, ć, š, ž u nazivima.
+function _layerKmlTekst(buf){
+  const u=new Uint8Array(buf);let enc=u[0]===255&&u[1]===254?'utf-16le':u[0]===254&&u[1]===255?'utf-16be':'';
+  if(!enc)enc=/^[^>]*encoding\s*=\s*["']([\w-]+)["']/i.exec(String.fromCharCode.apply(null,u.subarray(0,200)))?.[1]||'utf-8';
+  let t;try{t=new TextDecoder(enc).decode(u);}catch(e){t=new TextDecoder().decode(u);}
+  return t.replace(/^(\s*<\?xml[^>]*?)\s+encoding\s*=\s*["'][\w-]+["']/i,'$1 encoding="UTF-8"');
+}
+// gx:Track (snimljen trag iz GPS aplikacija) nema LineString, pa bi se fajl odbio kao prazan
+function _layerGxTrack(kml){
+  return kml.replace(/<gx:Track\b[^>]*>([\s\S]*?)<\/gx:Track>/gi,(m,b)=>{
+    const c=[...b.matchAll(/<gx:coord>\s*([^<]*?)\s*<\/gx:coord>/gi)].map(x=>x[1].split(/\s+/).slice(0,3).join(','));
+    return c.length>1?'<LineString><coordinates>'+c.join(' ')+'</coordinates></LineString>':'';
+  }).replace(/<(\/?)gx:MultiTrack\b[^>]*>/gi,'<$1MultiGeometry>');
+}
 async function _layerFajlKml(f){
-  return /\.kmz$/i.test(f.name)?{name:f.name.replace(/\.kmz$/i,'.kml'),content:await _layerKmzKml(await f.arrayBuffer())}:{name:f.name,content:await f.text()};
+  const kmz=/\.kmz$/i.test(f.name),b=await f.arrayBuffer();
+  return {name:kmz?f.name.replace(/\.kmz$/i,'.kml'):f.name,content:_layerGxTrack(kmz?await _layerKmzKml(b):_layerKmlTekst(b))};
 }
 async function layerImportFiles(input,type) {
   if(_layerImportBusy)return;

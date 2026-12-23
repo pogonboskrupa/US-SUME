@@ -4436,11 +4436,7 @@ function _projSkicaSvg(rows, ring, W, H, natpisi) {
 // Granica: nacrtani poligon odjela, pa učitane granice (tačan naziv; "10" ne smije uzeti "105").
 function _projGranica(p) {
   try { const r = typeof ProjectTerrain !== 'undefined' ? ProjectTerrain.dataFor(p.id)?.ring : null; if (r?.length > 2) return r; } catch (e) {}
-  try {
-    const nm = String(p.odjel || '').trim().toLowerCase(); if (!nm || !p.gj) return null;
-    if (!_getGJGroups()[p.gj]) return null;   // isti broj odjela postoji u svakoj GJ
-    return _odjeliForGj(p.gj).find(o => String(o.name).trim().toLowerCase() === nm)?.ring || null;
-  } catch (e) { return null; }
+  return p.gj && _odjelGranica(p.odjel, p.gj)?.ring || null;   // isti broj odjela postoji u svakoj GJ
 }
 function _projPregledRender() {
   const box = document.getElementById('proj-pregled'); if (!box) return;
@@ -4873,18 +4869,8 @@ function _odjeliForGj(gj) {
   return graniceOdjeli.filter(o => { try { return gjBounds.contains(o.bounds.getCenter()); } catch { return false; } });
 }
 
-function _findOdjelInList(list, odjel) {
-  if (!odjel || !list.length) return null;
-  return list.find(o => o.name === odjel)
-      || list.find(o => o.name.toLowerCase() === odjel.toLowerCase())
-      || list.find(o => odjel.toLowerCase().includes(o.name.toLowerCase()) || o.name.toLowerCase().includes(odjel.toLowerCase()))
-      || null;
-}
-
 function _findOdjelBounds(odjel, gj) {
-  const list = _odjeliForGj(gj);
-  const match = _findOdjelInList(list, odjel);
-  return match?.bounds || null;
+  return _odjelGranica(odjel, gj)?.bounds || null;
 }
 
 function _projVlakePts(projektId) {
@@ -4959,7 +4945,7 @@ function openDodajClanPanel() {
     `<label class="add-clan-row">
       <input type="checkbox" value="${kid}">
       <div class="clan-dot" style="background:${info.color || '#94a3b8'}"></div>
-      <span class="acr-name">${info.ime}</span>
+      <span class="acr-name">${_escHtml(info.ime)}</span>
     </label>`
   ).join('');
   panel.style.display = '';
@@ -6993,11 +6979,11 @@ async function sbLoadVlake(osvjeziSamo) {
   let serverRows = null;
   if (sbUser && sbProfile) {
     try {
-      const { data, error } = await sb.from('vlake')
+      const data = await _vlakePreuzmiStranice(() => sb.from('vlake')
         .select('*')
         .eq('korisnik_id', sbUser.id)
-        .eq('sumarija', sbProfile.sumarija || '');
-      if (!error && data) { serverRows = data; _OL.save(_OL.VLAKE, data); }
+        .eq('sumarija', sbProfile.sumarija || ''), sbUser.id);
+      serverRows = data; _OL.save(_OL.VLAKE, data);
     } catch(e) { if (osvjeziSamo) return; }
     if (!serverRows && !osvjeziSamo) serverRows = _OL.load(_OL.VLAKE);
   }
@@ -11139,7 +11125,7 @@ function _nvDemPodrucja() {
   } catch (e) {}
   try {
     const od = typeof getOdjel === 'function' ? getOdjel() : '';
-    const g = od && typeof findGraniceOdjel === 'function' ? findGraniceOdjel(od) : null;
+    const g = od ? _odjelGranica(od, _projekti.find(p => p.id === _aktivniProjektId)?.gj) : null;
     if (g && g.bounds) opc.push({ ime: 'Odjel projekta: ' + g.name, b: g.bounds.pad(0.2) });
   } catch (e) {}
   try {
@@ -13534,7 +13520,7 @@ async function _cacheMgrRender(rescan) {
     return `<div style="display:flex;align-items:center;gap:10px;background:${empty ? '#0d1526' : '#16213e'};border:1px solid ${empty ? '#152036' : '#1e3a5f'};border-radius:11px;padding:10px 12px;margin-bottom:7px;${empty ? 'opacity:0.55;' : ''}">
       <div style="font-size:20px;flex-shrink:0;width:26px;text-align:center;">${row.ico}</div>
       <div style="flex:1;min-width:0;">
-        <div style="font-size:13px;font-weight:600;color:#e2e8f0;">${row.name}</div>
+        <div style="font-size:13px;font-weight:600;color:#e2e8f0;">${_escHtml(row.name)}</div>
         <div style="font-size:10.5px;color:#64748b;">${row.sub} · ${e.count.toLocaleString('bs')} pločica</div>
       </div>
       <div style="flex-shrink:0;font-size:13px;font-weight:700;color:${empty ? '#475569' : '#4ade80'};font-variant-numeric:tabular-nums;">${_cmgrFmtMb(e.bytes)}</div>
@@ -15588,6 +15574,8 @@ function vcDelete() {
   document.getElementById('vlaka-conflict').style.display = 'none';
   if (_vcIdx >= 0 && _vcIdx < vlake.length) {
     const v = vlake[_vcIdx];
+    // Krakovi bi ostali bez vlake na kojoj počinju — isto pravilo kao u Studiju
+    if (vlake.some(k => k !== v && k.projektId === v.projektId && String(k.nm).startsWith(v.nm + '.'))) { _addVBusy = false; showToast('⚠ ' + v.nm + ' ima krakove — prvo obriši njih'); return; }
     map.removeLayer(v.poly);
     if (v._steepPolys) v._steepPolys.forEach(p => { try { map.removeLayer(p); } catch(e){} });
     v.wpts.forEach(m=>map.removeLayer(m));
@@ -15732,8 +15720,8 @@ async function _lagerZauzeti() {
   if (sbProfile?.sumarija && _mrezaProbaj()) {
     try {
       const timeout = new Promise((_, rej) => setTimeout(() => rej(new Error('timeout')), 3000));
-      const query = sb.from('vlake').select('lager').eq('sumarija', sbProfile.sumarija).not('lager', 'is', null);
-      const { data } = await Promise.race([query, timeout]);
+      const query = _vlakePreuzmiStranice(() => sb.from('vlake').select('id,lager').eq('sumarija', sbProfile.sumarija).not('lager', 'is', null), sbUser?.id);
+      const data = await Promise.race([query, timeout]);
       if (data) data.forEach(r => { if (r.lager) used.add(r.lager); });
     } catch {
       offline = true;
@@ -22003,7 +21991,7 @@ function vpLager() {
   const ban = document.createElement('div');
   ban.id = 'lager-place-banner';
   ban.style.cssText = 'position:fixed;top:90px;left:50%;transform:translateX(-50%);z-index:9500;background:#92400eee;color:#fbbf24;padding:10px 18px;border-radius:10px;font-size:13px;font-weight:600;text-align:center;box-shadow:0 4px 16px rgba(0,0,0,0.6);pointer-events:auto;';
-  ban.innerHTML = `🏷 Klikni na mapu za poziciju lagera vlake <b>${v.nm}</b><br><button onclick="_lagerPlaceCancel()" style="margin-top:6px;background:#7f1d1d;color:#fca5a5;border:none;border-radius:6px;padding:5px 14px;font-size:12px;cursor:pointer;"><svg class="ic"><use href="#ic-zatvori"/></svg> Otkaži</button>`;
+  ban.innerHTML = `🏷 Klikni na mapu za poziciju lagera vlake <b>${_escHtml(v.nm)}</b><br><button onclick="_lagerPlaceCancel()" style="margin-top:6px;background:#7f1d1d;color:#fca5a5;border:none;border-radius:6px;padding:5px 14px;font-size:12px;cursor:pointer;"><svg class="ic"><use href="#ic-zatvori"/></svg> Otkaži</button>`;
   document.body.appendChild(ban);
   _lagerPlaceBanner = ban;
   map.once('click', _onLagerPlaceClick);
@@ -25471,13 +25459,35 @@ function _ukupnoVlakeM(arr) {
   if (!arr || !arr.length) return 0;
   return arr.reduce((s, v) => s + calcL((v && v.pts) || []), 0);
 }
+// Uspon i pad iz izglađenog profila (isti izvor kao nagib): sirova GPS visina skače po metar-dva od tačke do
+// tačke, pa je zbir tih skokova davao i nekoliko puta veći uspon. Tačka bez visine nije visina 0.
 function calcElev(pts){
+  const pr=typeof _vlProfilZa==='function'?_vlProfilZa(pts):null;
+  const h=pr&&pr.h?pr.h:(pts||[]).map(p=>p.al).filter(a=>Number.isFinite(a)&&a!==0);
   let up=0,down=0;
-  for(let i=1;i<pts.length;i++){
-    const dh=(pts[i].al||0)-(pts[i-1].al||0);
-    if(dh>0.3)up+=dh; else if(dh<-0.3)down-=dh;
-  }
+  for(let i=1;i<h.length;i++){const d=h[i]-h[i-1];if(d>0)up+=d;else down-=d;}
   return {up:Math.round(up),down:Math.round(down)};
+}
+// Rad po danima iz samih vlaka: tačka snimljena GPS-om nosi vrijeme (t). Dnevnik je ručan i ostaje na telefonu
+// onoga ko ga vodi, a u njemu piše UKUPNA dužina projekta tog dana, pa se iz njega ne može čitati učinak.
+function _radPoDanima(rows, log) {
+  const m = new Map(), kljuc = (d, p) => d + '|' + String(p || '').trim().toLocaleLowerCase('bs');
+  (rows || []).forEach(r => {
+    const p = r.pts || [], ime = r.projektant_ime || r.ime || (r.korisnik_id ? _pmUserName(r.korisnik_id) : '') || 'Nepoznat';
+    for (let i = 1; i < p.length; i++) {
+      const t = p[i].t;
+      if (!(t > 1.5e9 && t < 4e9)) continue;
+      const d = new Date(t * 1000), dan = d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+      const k = kljuc(dan, ime), e = m.get(k) || { datum: dan, projektant: ime, meters: 0 };
+      e.meters += dst(p[i - 1].la, p[i - 1].lo, p[i].la, p[i].lo);
+      m.set(k, e);
+    }
+  });
+  (log || []).forEach(e => {
+    const k = kljuc(e.datum, e.projektant), x = m.get(k);
+    m.set(k, x ? { ...e, meters: x.meters } : { ...e, ukupno: true });
+  });
+  return [...m.values()];
 }
 function _elevHtml(pts){
   if(!pts||pts.length<2)return '';
@@ -25592,7 +25602,10 @@ function calcSTD(vlakeList) {
   let totalDist = 0, count = 0;
 
   // Rekurzivno renderuj u hijerarhijskom redoslijedu (kao rndList)
+  const obradjene = new Set();   // dvije vlake istog imena (moja i kolegina) ne smiju dvaput brojati iste krakove
   function addRows(parentNm, depth) {
+    if (obradjene.has(parentNm)) return;
+    obradjene.add(parentNm);
     vlakeList.forEach(v => {
       const vParentNm = v.nm.split('.').slice(0, -1).join('.');
       if (vParentNm !== parentNm || v.pts.length < 2) return;
@@ -26712,6 +26725,7 @@ async function _pmOpenDetail(id) {
 
   await _enrichVlakeElevation(vlakeRows);
   if (_pmDetailId !== id) return;
+  logRows = _radPoDanima(vlakeRows, logRows);
 
   _pmLastData = { p, vlakeRows, logRows };
   d.innerHTML = _pmBuildDetail(p, vlakeRows, logRows);
@@ -26817,7 +26831,7 @@ async function _pmNagibAnaliza() {
     }
     const pct = totalLen > 0 ? (steepLen / totalLen * 100) : 0;
     const avgGrade = avgGradeN > 0 ? avgGradeSum / avgGradeN : 0;
-    stats.push({ nm: r.nm || '?', kr: r.kr || 0, totalLen, steepLen, maxGrade: Math.round(maxGrade), avgGrade: Math.round(avgGrade * 10) / 10, pct, steepSegs, manual: !!r._enriched });
+    stats.push({ nm: r.nm || '?', kr: r.kr || 0, totalLen, steepLen, maxGrade: Math.round(maxGrade), avgGrade: Math.round(avgGrade * 10) / 10, pct, steepSegs, manual: !!r._enriched, korisnik_id: r.korisnik_id, projektant_ime: r.projektant_ime });
   });
 
   const totLen = stats.reduce((s, r) => s + r.totalLen, 0);
@@ -26864,8 +26878,6 @@ async function _pmNagibAnaliza() {
     <th>Vlaka</th><th class="r">Dužina</th><th class="r">Prosj.</th><th class="r">&gt;20%</th><th class="r">Max</th>
   </tr></thead><tbody>`;
 
-  const mains = stats.filter(r => r.kr === 0).sort((a, b) => a.nm.localeCompare(b.nm, 'hr'));
-  const kraks = stats.filter(r => r.kr > 0);
   const emit = r => {
     const cls = r.maxGrade >= 30 ? ' class="d"' : (r.maxGrade >= 20 ? ' class="w"' : '');
     const indent = r.kr > 0 ? ' style="padding-left:14px;color:#94a3b8;"' : '';
@@ -26880,13 +26892,7 @@ async function _pmNagibAnaliza() {
       <td class="r"${cls}>${r.maxGrade > 0 ? r.maxGrade + '%' : '—'}</td>
     </tr>`;
   };
-  mains.forEach(r => {
-    emit(r);
-    kraks.filter(k => {
-      const base = k.nm.replace(/\s*-\s*krak.*$/i, '').replace(/\.\d+$/, '').trim();
-      return base === r.nm.trim() || k.nm.startsWith(r.nm);
-    }).sort((a, b) => a.kr - b.kr).forEach(k => emit(k));
-  });
+  _vlakeStablo(stats).forEach(x => emit(x.r));   // krak pod svojom vlakom; poređenje početka naziva je T10.1 stavljalo i pod T1
 
   html += `<tr class="tot">
     <td>Ukupno (${nSteep}/${stats.length})</td>
@@ -26945,9 +26951,10 @@ function _nagibAnalysisStop() {
   if (_nagibPrevLayer) { setLayer(_nagibPrevLayer); _nagibPrevLayer = null; }
 }
 
-function _pmExportReport() {
-  if (!_pmLastData) { showToast('Nema podataka za izvještaj'); return; }
-  const { p, vlakeRows, logRows } = _pmLastData;
+function _pmExportReport(podaci) {
+  const izvor = podaci?.p ? podaci : _pmLastData;
+  if (!izvor) { showToast('Nema podataka za izvještaj'); return; }
+  const { p, vlakeRows, logRows } = izvor;
   const fmtM = m => { const v = Math.round(m); return v >= 1000 ? (v / 1000).toFixed(3).replace('.', ',') + ' km' : v + ' m'; };
   const fmtD = s => fmtDateShort(s);
 
@@ -26973,7 +26980,7 @@ function _pmExportReport() {
   logRows.forEach(r => { if (!r.datum) return; (byDay[r.datum] = byDay[r.datum] || []).push(r); });
   const dayKeys = Object.keys(byDay).sort((a, b) => b.localeCompare(a));
   const dayRows = dayKeys.map(dt => byDay[dt].map((e, i) =>
-    `<tr>${i === 0 ? `<td rowspan="${byDay[dt].length}">${fmtD(dt)}</td>` : ''}<td>${_esc(e.projektant || '?')}</td><td class="r">${fmtM(e.meters || 0)}</td><td class="c">${_pmTime(e.work_start) || '—'}</td><td class="c">${_pmTime(e.work_end) || '—'}</td><td class="c">${e.active_min ? Math.round(e.active_min) + ' min' : '—'}</td></tr>`
+    `<tr>${i === 0 ? `<td rowspan="${byDay[dt].length}">${fmtD(dt)}</td>` : ''}<td>${_esc(e.projektant || '?')}</td><td class="r">${fmtM(e.meters || 0)}${e.ukupno ? ' ukupno' : ''}</td><td class="c">${_pmTime(e.work_start) || '—'}</td><td class="c">${_pmTime(e.work_end) || '—'}</td><td class="c">${e.active_min ? Math.round(e.active_min) + ' min' : '—'}</td></tr>`
   ).join('')).join('');
 
   const logDates = [...new Set(logRows.map(r => r.datum).filter(Boolean))].sort();
@@ -27019,7 +27026,7 @@ tbody tr:nth-child(even) td{background:#f9fafb}
 <p style="font-size:9pt;color:#374151;margin:4px 0 10px">Glavnih vlaka: <b>${nV}</b> &nbsp;·&nbsp; Krakova: <b>${nK}</b> &nbsp;·&nbsp; Ukupna dužina: <b>${fmtM(totalLen)}</b> &nbsp;·&nbsp; Uspon: <b>↑ ${up} m</b> &nbsp;·&nbsp; Pad: <b>↓ ${down} m</b></p>
 ${(() => {
     if (!valid.length) return '';
-    const vRow = (r, indent) => { const len = calcL(r.pts); const el = calcElev(r.pts); const proj = r.projektant_ime || _pmUserName(r.korisnik_id); const tag = r._enriched ? ' <span style="font-size:7.5pt;color:#7c3aed;">(ručno)</span>' : ''; return '<tr><td' + (indent ? ' style="padding-left:18px;color:#555"' : '') + '>' + (indent ? '└ ' : '') + _esc(r.nm || '?') + tag + '</td><td class="r">' + fmtM(len) + '</td><td class="r">↑ ' + el.up + ' m</td><td class="r">↓ ' + el.down + ' m</td><td>' + _esc(proj) + '</td></tr>'; };
+    const vRow = (r, indent) => { const len = calcL(r.pts); const el = calcElev(r.pts); const proj = r.projektant_ime || _pmUserName(r.korisnik_id); const tag = r._enriched ? ' <span style="font-size:7.5pt;color:#7c3aed;">(ručno)</span>' : ''; return '<tr><td' + (indent ? ' style="padding-left:18px;color:#555"' : '') + '>' + (indent ? '└ ' : '') + _esc(r.nm || '?') + (r.lager ? ' · lager ' + _esc(r.lager) : '') + tag + '</td><td class="r">' + fmtM(len) + '</td><td class="r">↑ ' + el.up + ' m</td><td class="r">↓ ' + el.down + ' m</td><td>' + _esc(proj) + '</td></tr>'; };
     let rows = '';
     _vlakeStablo(spojene).forEach(x => { rows += vRow(x.r, x.d > 0); });
     rows += '<tr class="tot"><td>Ukupno</td><td class="r">' + fmtM(totalLen) + '</td><td class="r">↑ ' + up + ' m</td><td class="r">↓ ' + down + ' m</td><td></td></tr>';
@@ -27155,9 +27162,9 @@ function _pmBuildDetail(p, vlakeRows, logRows) {
     const lines = byDay[dt].map(e => {
       const hrs = e.active_min ? ' · ' + (e.active_min / 60).toFixed(1) + ' h' : '';
       const tm = (e.work_start && e.work_end) ? ' · ' + _pmTime(e.work_start) + '–' + _pmTime(e.work_end) : '';
-      return `<div class="pm-day-line"><b>${_esc(e.projektant || '?')}</b>: ${fmtL(e.meters || 0)}${hrs}${tm}</div>`;
+      return `<div class="pm-day-line"><b>${_esc(e.projektant || '?')}</b>: ${fmtL(e.meters || 0)}${e.ukupno ? ' ukupno do tada' : ''}${hrs}${tm}</div>`;
     }).join('');
-    return `<div class="pm-day"><div class="pm-day-hdr"><span class="pm-day-date">${fmtDateShort(dt)}</span><span class="pm-day-tot">${fmtL(byDay[dt].reduce((n, e) => n + (e.meters || 0), 0))}</span></div>${lines}</div>`;
+    return `<div class="pm-day"><div class="pm-day-hdr"><span class="pm-day-date">${fmtDateShort(dt)}</span><span class="pm-day-tot">${fmtL(byDay[dt].reduce((n, e) => n + (e.ukupno ? 0 : e.meters || 0), 0) || 0)}</span></div>${lines}</div>`;
   };
   html += `<div class="pm-sec"><div class="pm-sec-t">Dani rada <small>${dayKeys.length}</small></div>`;
   html += dayKeys.length ? dayKeys.slice(0, 5).map(dan).join('') + (dayKeys.length > 5 ? `<details class="pm-stariji"><summary>Stariji dani (${dayKeys.length - 5})</summary>${dayKeys.slice(5).map(dan).join('')}</details>` : '')
@@ -27251,7 +27258,7 @@ function updProjStats() {
       const rowsHtml = std.rows.map(r => `
         <div class="std-row" style="${r.depth>0?`padding-left:${r.depth*10}px`:``}">
           <div class="std-dot" style="background:${r.color};${r.type==='krak'?'opacity:0.6':''}"></div>
-          <div class="std-nm ${r.type==='krak'?'krak':''}">${stranaBadge(r.strana)}${r.nm}</div>
+          <div class="std-nm ${r.type==='krak'?'krak':''}">${stranaBadge(r.strana)}${_escHtml(r.nm)}</div>
           <div class="std-formula">${r.type==='krak'
             ? (r.naPutu
                 ? `<span style="color:#38bdf8">🛣 izlaz na put</span>`
@@ -27289,7 +27296,7 @@ function updProjStats() {
 // ── Terenske statistike ───────────────────────────────────────────────────────
 
 function _calcTerenStats() {
-  const pVlake = _aktivniProjektId ? vlake.filter(v => v.projektId === _aktivniProjektId) : vlake;
+  const pVlake = _projSveVlake();   // i vlake kolega: gustoća je dužina CIJELE mreže po hektaru
   const allPts = pVlake.flatMap(v => v.pts);
   const hasPts = allPts.length >= 2;
 
@@ -27299,9 +27306,16 @@ function _calcTerenStats() {
   const totalLen = _ukupnoVlakeM(pVlake);
 
   // Visine
-  const alts = allPts.map(p => p.al).filter(a => a && a > 0);
-  const maxAlt = alts.length ? Math.round(alts.reduce((a, b) => (a > b ? a : b))) : null;   // ne spread: ~125k tačaka ruši poziv
-  const minAlt = alts.length ? Math.round(alts.reduce((a, b) => (a < b ? a : b))) : null;
+  let maxAlt = null, minAlt = null;
+  pVlake.forEach(v => {
+    const pr = _vlProfilZa(v.pts);
+    (pr && pr.h ? pr.h : v.pts.map(p => p.al)).forEach(a => {
+      if (!(a > 0)) return;
+      if (maxAlt === null || a > maxAlt) maxAlt = a;
+      if (minAlt === null || a < minAlt) minAlt = a;
+    });
+  });
+  if (maxAlt !== null) { maxAlt = Math.round(maxAlt); minAlt = Math.round(minAlt); }
 
   // Ukupni uspon/pad (po svakoj vlaci zasebno, ne cross-vlaka)
   let totalUp = 0, totalDown = 0;
@@ -27311,20 +27325,10 @@ function _calcTerenStats() {
     totalDown += e.down;
   });
 
-  // Prosječan nagib — ponderirani prosjek nagiba po dužini segmenta
-  let sumSlopeDist = 0, sumDist = 0;
-  pVlake.forEach(v => {
-    for (let i = 1; i < v.pts.length; i++) {
-      const a = v.pts[i-1], b = v.pts[i];
-      if (!a.al || !b.al || a.al <= 0 || b.al <= 0) continue;
-      const d = dst(a.la, a.lo, b.la, b.lo);
-      if (d < 0.5) continue;
-      const slope = Math.abs(b.al - a.al) / d * 100;
-      sumSlopeDist += slope * d;
-      sumDist += d;
-    }
-  });
-  const avgSlope = sumDist > 1 ? (sumSlopeDist / sumDist).toFixed(1) : null;
+  // Prosječan nagib iz istog računa kao u listi vlaka (sirova GPS visina na 3–5 m daje lažnih 30–60 %)
+  let sumG = 0, sumDist = 0;
+  pVlake.forEach(v => { const n = _vlNagibStat(v.pts); if (n) { sumG += n.avg * n.ukupnoM; sumDist += n.ukupnoM; } });
+  const avgSlope = sumDist > 1 ? (sumG / sumDist).toFixed(1) : null;
 
   // Prosječna dužina vlake (samo glavne)
   const mainVlake = pVlake.filter(v => v.kr === 0 && v.pts.length >= 2);
@@ -27337,20 +27341,17 @@ function _calcTerenStats() {
   const pov = _projPovrsinaHa().ha || 0;
   const gustoca = pov > 0 ? Math.round(totalLen / pov) : null;
 
-  // Stats po projektantu (kombinirano iz dnevnog loga + aktivni projektant)
-  const myIme = getIme();
-  const allP  = {};
-  _projectLog().forEach(day => {
-    day.entries.forEach(e => {
-      if (!allP[e.projektant]) allP[e.projektant] = { meters: 0, days: new Set(), activeMin: 0, workDates: [] };
-      if (e.meters > allP[e.projektant].meters) allP[e.projektant].meters = e.meters;
-      allP[e.projektant].days.add(day.date);
-      allP[e.projektant].workDates.push(day.date);
-      if (e.activeMin != null) allP[e.projektant].activeMin += e.activeMin;
-    });
+  // Po projektantu: dužina iz vlaka, dani iz vremena snimanja + dnevnika, sati iz dnevnika
+  const myIme = getIme(), allP = {};
+  const osoba = ime => allP[ime] || (allP[ime] = { meters: 0, days: new Set(), activeMin: 0 });
+  osoba(myIme);
+  pVlake.forEach(v => { osoba(v._kolega || myIme).meters += calcL(v.pts); });
+  const log = _projectLog().flatMap(day => (day.entries || []).map(e => ({ datum: day.date, projektant: e.projektant, meters: e.meters, activeMin: e.activeMin })));
+  _radPoDanima(pVlake.map(v => ({ pts: v.pts, ime: v._kolega || myIme })), log).forEach(e => {
+    const o = osoba(e.projektant || myIme);
+    o.days.add(e.datum); o.activeMin += e.activeMin || 0;
   });
-  if (!allP[myIme]) allP[myIme] = { meters: 0, days: new Set(), activeMin: 0, workDates: [] };
-  allP[myIme].meters = Math.round(_ukupnoVlakeM(pVlake));
+  Object.values(allP).forEach(o => { o.meters = Math.round(o.meters); });
 
   return { nVlaka, nKrakovi, totalLen, maxAlt, minAlt, totalUp, totalDown, avgSlope,
            avgVlakaLen, pov, gustoca, allP, myIme, hasPts };
@@ -27372,7 +27373,7 @@ function updTerenStats() {
        <span class="stat-val ${cls}">${val}</span>
      </div>`;
 
-  const fAlt = a => a != null ? `${a.toLocaleString()} m n.m.` : '<span style="color:#334155;">—</span>';
+  const fAlt = a => a != null ? `${a} m n.m.` : '<span style="color:#334155;">—</span>';
   const fSlope = s => s != null ? `${s} %` : '<span style="color:#334155;">—</span>';
   const fM = m => m != null ? fmtL(m) : '<span style="color:#334155;">—</span>';
 
@@ -27384,7 +27385,7 @@ function updTerenStats() {
     const days = d.days.size;
     const hrs  = d.activeMin ? (d.activeMin / 60).toFixed(1) + ' h' : '—';
     const mDay = days ? fmtL(Math.round(d.meters / days)) + '/d' : '—';
-    return `<div class="proj-stat-cell nm${isMe ? ' me' : ''}">${ime}${isMe ? ' <span style="font-size:9px;opacity:0.5;">(ti)</span>' : ''}</div>
+    return `<div class="proj-stat-cell nm${isMe ? ' me' : ''}">${_escHtml(ime)}${isMe ? ' <span style="font-size:9px;opacity:0.5;">(ti)</span>' : ''}</div>
       <div class="proj-stat-cell rt${isMe ? ' me' : ''}">${fmtL(d.meters)}</div>
       <div class="proj-stat-cell rt" style="color:#60a5fa;">${days}d · ${hrs}</div>
       <div class="proj-stat-cell rt" style="color:#94a3b8;">${mDay}</div>`;
@@ -27401,9 +27402,9 @@ function updTerenStats() {
       <div class="stat-section">Reljef</div>
       ${row('Najveća tačka', fAlt(s.maxAlt), 'orange', 'Maksimalna nadmorska visina na svim vlakama')}
       ${row('Najniža tačka', fAlt(s.minAlt), 'blue', 'Minimalna nadmorska visina na svim vlakama')}
-      ${s.maxAlt != null && s.minAlt != null ? row('Visinska razlika', `${(s.maxAlt - s.minAlt).toLocaleString()} m`) : ''}
-      ${row('Ukupni uspon', s.totalUp ? `↑ ${s.totalUp.toLocaleString()} m` : '—', 'green')}
-      ${row('Ukupni pad', s.totalDown ? `↓ ${s.totalDown.toLocaleString()} m` : '—', 'red')}
+      ${s.maxAlt != null && s.minAlt != null ? row('Visinska razlika', `${s.maxAlt - s.minAlt} m`) : ''}
+      ${row('Ukupni uspon', s.totalUp ? `↑ ${s.totalUp} m` : '—', 'green')}
+      ${row('Ukupni pad', s.totalDown ? `↓ ${s.totalDown} m` : '—', 'red')}
       ${row('Prosječan nagib', fSlope(s.avgSlope), s.avgSlope > 25 ? 'red' : s.avgSlope > 15 ? 'orange' : '', 'Ponderirani prosj. nagib po dužini segmenta')}
 
       <div class="stat-section">Mreža</div>
@@ -27547,7 +27548,7 @@ function rndKolege() {
   Object.entries(kolegeMap).forEach(([, k]) => {
     rows.push(`<div class="col-vrow">
       <div class="col-vdot" style="background:${k.color}"></div>
-      <div style="flex:1;"><b style="color:#e2e8f0">${k.ime}</b></div>
+      <div style="flex:1;"><b style="color:#e2e8f0">${_escHtml(k.ime)}</b></div>
       <div style="font-size:11px;color:#94a3b8;font-family:monospace;">na karti</div>
     </div>`);
   });
@@ -27723,175 +27724,13 @@ function rndLog() {
 }
 
 // === PDF IZVOZ PROJEKTA ===
+// Isti izvještaj kao u Upravljanju projektima. Zasebna verzija je izostavljala krakove na krakovima i vlake kolega.
 function exportProjektPDF() {
-  if (!_aktivniProjektId) { showToast('Nema aktivnog projekta'); return; }
-  const proj = _projekti.find(p => p.id === _aktivniProjektId);
-  if (!proj) return;
-
-  // ── helpers (inline, jer idu u novi prozor) ──
-  const fmtM = m => {
-    const v = Math.round(m);
-    return v >= 1000 ? (v / 1000).toFixed(3).replace('.', ',') + ' km' : v + ' m';
-  };
-  const fmtD = s => {
-    if (!s) return '—';
-    try { return fmtDateShort(s); }
-    catch { return s; }
-  };
-  const calcVLen = pts => {
-    let d = 0;
-    for (let i = 1; i < pts.length; i++) {
-      const dx = (pts[i].lo - pts[i-1].lo) * 111320 * Math.cos((pts[i].la + pts[i-1].la) / 2 * Math.PI / 180);
-      const dy = (pts[i].la - pts[i-1].la) * 111320;
-      d += Math.sqrt(dx * dx + dy * dy);
-    }
-    return Math.round(d);
-  };
-
-  // ── projekat info ──
-  const pov       = parseFloat(proj.povrsina) || 0;
-  const myIme     = getIme();
-  const pdfVlake  = vlake.filter(v => v.projektId === _aktivniProjektId);
-  const myTotalM  = Math.round(_ukupnoVlakeM(pdfVlake));
-
-  // ── rekap po projektantu (iz loga + live) ──
-  const byProj = {};
-  _projectLog().forEach(day => {
-    day.entries.forEach(e => {
-      if (!byProj[e.projektant]) byProj[e.projektant] = { meters: 0, days: new Set() };
-      if (e.meters > byProj[e.projektant].meters) byProj[e.projektant].meters = e.meters;
-      byProj[e.projektant].days.add(day.date);
-    });
-  });
-  if (!byProj[myIme]) byProj[myIme] = { meters: 0, days: new Set() };
-  byProj[myIme].meters = myTotalM;
-  const totalAllM  = Object.values(byProj).reduce((s, v) => s + v.meters, 0);
-  const gustoca    = pov > 0 ? Math.round(totalAllM / pov) + ' m/ha' : '—';
-
-  // ── vlake hijerarhija ──
-  const sortedMain = pdfVlake.filter(v => v.kr === 0).sort((a, b) => a.br - b.br);
-  let totalGlavnihM = 0, totalKrakovaM = 0, brGlavnih = 0, brKrakova = 0;
-  const vlakeRows = sortedMain.map(v => {
-    const vLen = calcVLen(v.pts);
-    totalGlavnihM += vLen; brGlavnih++;
-    const djeca = pdfVlake.filter(k => {
-      const par = k.nm.split('.').slice(0, -1).join('.');
-      return par === v.nm;
-    }).sort((a, b) => a.br - b.br || a.kr - b.kr);
-    const kRows = djeca.map(k => {
-      const kLen = calcVLen(k.pts);
-      totalKrakovaM += kLen; brKrakova++;
-      return `<tr class="krow">
-        <td style="padding-left:22px;">↳ ${k.nm}</td>
-        <td>Krak</td>
-        <td style="text-align:right;">${k.pts.length}</td>
-        <td style="text-align:right;">${fmtM(kLen)}</td>
-        <td>${k.lager || '—'}</td>
-      </tr>`;
-    }).join('');
-    return `<tr class="mrow">
-      <td><b>${v.nm}</b></td>
-      <td>Matična vlaka</td>
-      <td style="text-align:right;">${v.pts.length}</td>
-      <td style="text-align:right;">${fmtM(vLen)}</td>
-      <td>${v.lager || '—'}</td>
-    </tr>${kRows}`;
-  }).join('');
-
-  // ── dnevni log ──
-  const logRows = [..._projectLog()]
-    .sort((a, b) => a.date.localeCompare(b.date))
-    .flatMap(day => day.entries.map(e => `
-      <tr>
-        <td>${fmtD(day.date)}</td>
-        <td>${e.projektant}</td>
-        <td>${e.odjel || proj.odjel || '—'}</td>
-        <td style="text-align:right;">${fmtM(e.meters)}</td>
-        <td style="text-align:center;">${e.workStart || '—'}</td>
-        <td style="text-align:center;">${e.workEnd || '—'}</td>
-        <td style="text-align:center;">${e.activeMin != null ? Math.round(e.activeMin) + ' min' : '—'}</td>
-      </tr>`)).join('');
-
-  const now = new Date().toLocaleString('hr', {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
-  const sumarija = proj.sumarija || sbProfile?.sumarija || '—';
-
-  const html = `<!DOCTYPE html>
-<html lang="bs">
-<head>
-<meta charset="UTF-8">
-<title>Izvještaj — ${proj.odjel}</title>
-<style>
-*{margin:0;padding:0;box-sizing:border-box}
-body{font-family:Arial,Helvetica,sans-serif;font-size:10.5pt;color:#111;background:#fff;padding:14mm 16mm}
-h1{font-size:15pt;margin-bottom:2px}
-.sub{font-size:9.5pt;color:#555;margin-bottom:14px}
-h2{font-size:11.5pt;margin:18px 0 6px;padding-bottom:3px;border-bottom:2px solid #1e3a5f;color:#1e3a5f}
-.info{display:grid;grid-template-columns:1fr 1fr 1fr;gap:5px 24px;margin-bottom:16px;background:#f5f7fa;border-radius:6px;padding:10px 14px}
-.il{font-size:9pt;color:#555}
-.iv{font-weight:bold;font-size:10.5pt}
-table{width:100%;border-collapse:collapse;font-size:9.5pt;margin-bottom:8px}
-thead th{background:#1e3a5f;color:#fff;padding:5px 8px;text-align:left;font-weight:600}
-thead th.r{text-align:right}
-tbody td{padding:4px 8px;border-bottom:1px solid #e5e7eb}
-tbody tr:nth-child(even) td{background:#f9fafb}
-.mrow td{font-weight:600}
-.krow td{color:#374151;font-size:9pt}
-.tot td{font-weight:bold;border-top:2px solid #1e3a5f;background:#eef2ff!important}
-.note{font-size:9pt;color:#374151;margin:4px 0 16px}
-.footer{margin-top:22px;font-size:8.5pt;color:#888;border-top:1px solid #d1d5db;padding-top:7px;display:flex;justify-content:space-between}
-@media print{body{padding:8mm 10mm}@page{margin:8mm}}
-</style>
-</head>
-<body>
-<h1>ŠPD Unsko-sanske šume — Izvještaj projektovanja traktorskih vlaka</h1>
-<div class="sub">Generiran: ${now}</div>
-
-<div class="info">
-  <div><div class="il">Šumarija</div><div class="iv">${sumarija}</div></div>
-  <div><div class="il">Odjel</div><div class="iv">${proj.odjel || '—'}</div></div>
-  <div><div class="il">G.J.</div><div class="iv">${proj.gj || '—'}</div></div>
-  <div><div class="il">Datum početka</div><div class="iv">${fmtD(proj.datum)}</div></div>
-  <div><div class="il">Površina odjela</div><div class="iv">${pov ? fmtHa(pov) : '—'}</div></div>
-  <div><div class="il">Gustoća mreže</div><div class="iv">${gustoca}</div></div>
-</div>
-
-<h2>Ukupni rekap po projektantu</h2>
-<table>
-  <thead><tr><th>Projektant</th><th class="r">Dužina vlaka</th><th class="r">Dana rada</th></tr></thead>
-  <tbody>
-    ${Object.entries(byProj).map(([ime, d]) => `
-    <tr><td>${ime}</td><td style="text-align:right">${fmtM(d.meters)}</td><td style="text-align:right">${d.days.size}</td></tr>`).join('')}
-    <tr class="tot"><td>UKUPNO</td><td style="text-align:right">${fmtM(totalAllM)}</td><td style="text-align:right">${_projectLog().length} dana</td></tr>
-  </tbody>
-</table>
-
-<h2>Dnevni izvještaj radova</h2>
-${logRows ? `<table>
-  <thead><tr>
-    <th>Datum</th><th>Projektant</th><th>Odjel</th>
-    <th class="r">Dužina</th><th style="text-align:center">Početak</th>
-    <th style="text-align:center">Kraj</th><th style="text-align:center">Aktivno</th>
-  </tr></thead>
-  <tbody>${logRows}</tbody>
-</table>` : '<p class="note" style="font-style:italic">Nema upisanih radova.</p>'}
-
-<h2>Spisak vlaka i krakova</h2>
-<p class="note">Matičnih vlaka: <b>${brGlavnih}</b> (ukupno ${fmtM(totalGlavnihM)}) &nbsp;·&nbsp; Krakova: <b>${brKrakova}</b> (ukupno ${fmtM(totalKrakovaM)})</p>
-${vlakeRows ? `<table>
-  <thead><tr><th>Naziv</th><th>Tip</th><th class="r">Tačaka</th><th class="r">Dužina</th><th>Lager</th></tr></thead>
-  <tbody>
-    ${vlakeRows}
-    <tr class="tot"><td colspan="3">UKUPNO</td><td style="text-align:right">${fmtM(totalGlavnihM + totalKrakovaM)}</td><td></td></tr>
-  </tbody>
-</table>` : '<p class="note" style="font-style:italic">Nema unesenih vlaka.</p>'}
-
-<div class="footer">
-  <span>ŠPD Unsko-sanske šume d.o.o. Bihać — Traktorske vlake</span>
-  <span>${sumarija} · ${proj.odjel}</span>
-</div>
-</body></html>`;
-
-  _openOrDownloadReport(html, 'Analiza_nagiba_' + (proj.odjel || ''));
+  const p = _projekti.find(x => x.id === _aktivniProjektId);
+  if (!p) { showToast('Nema aktivnog projekta'); return; }
+  const vlakeRows = _projSveVlake().map(v => ({ nm: v.nm, br: v.br, kr: v.kr, pts: v.pts, lager: v.lager, projektant_ime: v._kolega || v.projektantIme || getIme() }));
+  const log = _projectLog().flatMap(day => (day.entries || []).map(e => ({ datum: day.date, projektant: e.projektant, meters: e.meters, active_min: e.activeMin, work_start: e.workStart, work_end: e.workEnd })));
+  _pmExportReport({ p, vlakeRows, logRows: _radPoDanima(vlakeRows, log) });
 }
 
 // === IZVJEŠTAJI PO ODJELIMA ===
@@ -30170,23 +30009,24 @@ function escHtml(s) {
 // =====================================================================
 // Stanje i logika štampe su niže, iza _getGJGroups (v1.8.0).
 
-// Fuzzy match naziv odjela u graniceOdjeli (KML bounds)
-function findGraniceOdjel(naziv) {
-  if (!naziv || !graniceOdjeli.length) return null;
-  const q = naziv.trim().toLowerCase();
-  let best = null, bestScore = 0;
-  graniceOdjeli.forEach(o => {
-    const kml = o.name.toLowerCase();
-    let score = 0;
-    if (kml === q) score = 100;
-    else if (kml.includes(q) || q.includes(kml)) score = 50;
-    else {
-      const pw = q.split(/\s+/), kw = kml.split(/\s+/);
-      score = pw.filter(w => w.length > 1 && kw.some(k => k.includes(w) || w.includes(k))).length * 10;
-    }
-    if (score > bestScore) { bestScore = score; best = o; }
-  });
-  return bestScore >= 10 ? best : null;
+// Granica odjela po TAČNOM broju i gospodarskoj jedinici: { name, bounds, ring } ili null.
+// Svaka GJ broji odjele od 1, a traženje po dijelu naziva je za odjel 10 vraćalo odjel 1 — pa su zumiranje,
+// okvir štampe i površina bili od tuđeg odjela. Kad je broj u više GJ, a GJ nije poznata, rezultata nema.
+function _odjelBroj(s) { return String(s ?? '').trim().toLocaleLowerCase('bs').replace(/^(odjel|odj)\.?\s*/, '').replace(/\.0+$/, ''); }
+var _odjelGrKes = { p: '', m: null };
+function _odjelGranica(naziv, gj) {
+  const q = _odjelBroj(naziv);
+  if (!q) return null;
+  const potpis = graniceOdjeli.length + ':' + kmlLs.map(k => k?.name + (k?._lijeno ? '~' : '')).join('|');
+  if (_odjelGrKes.p !== potpis || !_odjelGrKes.m) _odjelGrKes = { p: potpis, m: new Map() };
+  const k = q + '|' + (gj || '');
+  if (!_odjelGrKes.m.has(k)) {
+    // Stari popis svaki naziv čuva samo jednom, bez GJ: vrijedi tek kad se zna koje je jedinice.
+    let o = !gj || _getGJGroups()[gj] ? _odjeliForGj(gj).find(o => _odjelBroj(o.name) === q) : null;
+    if (!o && typeof GraniceTrazi !== 'undefined') { try { o = GraniceTrazi.odjel(q, gj); } catch (e) {} }
+    _odjelGrKes.m.set(k, o || null);
+  }
+  return _odjelGrKes.m.get(k);
 }
 
 // Geodetska površina prstena [[lat,lng],…] u hektarima (sferna aproksimacija)
@@ -30220,8 +30060,8 @@ function _projPovrsinaHa() {
   if (apHa > 0) return { ha: apHa, src: 'projekat' };
   const drawn=typeof ProjectTerrain!=='undefined'?ProjectTerrain.dataFor()?.ring:null;
   if(drawn){const ha=_ringAreaHa(drawn);if(ha>0)return {ha:Math.round(ha*100)/100,src:'nacrtani poligon'};}
-  const odjel = typeof getOdjel === 'function' ? getOdjel() : '';
-  const o = findGraniceOdjel(odjel);
+  const odjel = ap?.odjel || (typeof getOdjel === 'function' ? getOdjel() : '');
+  const o = _odjelGranica(odjel, ap?.gj);
   if (o?.ring?.length >= 3) {
     const ha = _ringAreaHa(o.ring);
     if (ha > 0.01) return { ha: Math.round(ha * 10) / 10, src: 'KML' };
@@ -30230,8 +30070,8 @@ function _projPovrsinaHa() {
 }
 
 // Bounds za odjel: KML → vlake tog odjela → null
-function getOdjelBounds(naziv) {
-  const kml = findGraniceOdjel(naziv);
+function getOdjelBounds(naziv, gj) {
+  const kml = _odjelGranica(naziv, gj);
   if (kml) return kml.bounds;
   // Fallback: bounds iz vlastitih vlaka tog odjela
   const pts = vlake.filter(v => v.odjel === naziv || !naziv).flatMap(v => v.pts.map(p => [p.la, p.lo]));
@@ -30628,7 +30468,7 @@ function _stpMjeriloKorak(mj, smjer) {
 }
 function _stpOdjelBounds() {
   if (!_stp || !_stp.odjel) return null;
-  try { const b = getOdjelBounds(_stp.odjel); return b && b.isValid() ? b : null; } catch (e) { return null; }
+  try { const b = getOdjelBounds(_stp.odjel, _stp.gj); return b && b.isValid() ? b : null; } catch (e) { return null; }
 }
 
 function stampaOtvori() {
@@ -31893,9 +31733,21 @@ class MiniSqlite {
             else if(ci('z')>=0&&ci('image')>=0){this.fmt='rmaps';this.colZ=ci('z');this.colX=ci('x');this.colY=ci('y');this.colD=ci('image');}
             else if(ci('z')>=0&&ci('tile')>=0){this.fmt='alpinequest';this.colZ=ci('z');this.colX=ci('x');this.colY=ci('y');this.colD=ci('tile');}}}
       }
+      if(type==='view'&&name?.toLowerCase()==='tiles') this._pogled=true;
       if(type==='table'&&name?.toLowerCase()==='metadata') metaRoot=rootPage;
       if(type==='index'&&tbl?.toLowerCase()==='tiles'){this.idxRoot=rootPage;this._idxSql=sql||'';}
     });
+    // MBTiles bez ponovljenih slika: tiles je POGLED nad map (koordinate, tile_id) i images (tile_id, tile_data).
+    if(!this.tilesRoot&&this._pogled&&_allTbls.map&&_allTbls.images){
+      const kol=q=>q.slice(q.indexOf('(')+1,q.lastIndexOf(')')).split(',').map(c=>c.trim().split(/\\s+/)[0].replace(/["'\x60\\[\\]]/g,'').toLowerCase());
+      const mk=kol(_allTbls.map.sql),ik=kol(_allTbls.images.sql);
+      if(['zoom_level','tile_column','tile_row','tile_id'].every(n=>mk.includes(n))&&ik.includes('tile_data')&&ik.includes('tile_id')){
+        this.fmt='mbtiles';this.tilesRoot=_allTbls.map.root;this._columnNames=mk;_idxByTbl.tiles=_idxByTbl.map;
+        this.colZ=mk.indexOf('zoom_level');this.colX=mk.indexOf('tile_column');this.colY=mk.indexOf('tile_row');this.colD=mk.indexOf('tile_id');
+        const ix=(_idxByTbl.images||[]).find(x=>!x.sql||x.sql.toLowerCase().includes('tile_id'));
+        this._slike={root:_allTbls.images.root,idx:ix?ix.root:0,id:ik.indexOf('tile_id'),d:ik.indexOf('tile_data')};
+      }
+    }
     // Choose a coordinate index, not whichever sqlite_master happens to list last.
     if(this.fmt&&this._columnNames){
       const zn=this._columnNames[this.colZ],xn=this._columnNames[this.colX],yn=this._columnNames[this.colY];
@@ -32104,7 +31956,26 @@ class MiniSqlite {
   // (8+, a drugi smjer najviše osmina toga). Init dijagnostika zove tile() sa STORED koordinatama i
   // daje pokoji pogodak u pogrešnom smjeru, pa prag štiti od trovanja (bug v3.5.5). Poslije zaključavanja
   // promašaj košta jedan upit umjesto dva - a promašaja ima mnogo (rijetko pokrivena karta, roditeljski fallback).
+  // Slika po tile_id: kroz indeks nad images, a bez njega redom kroz tabelu
+  async _slika(id) {
+    const t=this._slike;let nadjen=null;
+    if(!t.idx){await this._scanLeaves(t.root,(rid,r)=>{if(r[t.id]===id){nadjen=r[t.d];return true;}});return nadjen;}
+    let n=t.idx;
+    for(let dub=0;dub<32;dub++){
+      const d=await this._pg(n),ho=n===1?100:0,v=d[ho],nc=MiniSqlite._u16(d,ho+3),cpo=ho+(v===2?12:8);let lo=0,hi=nc,red=null;
+      const cita=async i=>{let p=MiniSqlite._u16(d,cpo+i*2),dj=0;if(v===2){dj=MiniSqlite._u32(d,p);p+=4;}const[len,sz]=MiniSqlite._vi(d,p);return{dj,r:await this._rec(d,p+sz,len,true)};};
+      while(lo<hi){const m=(lo+hi)>>1,c=await cita(m);if(c.r[0]===id){red=c.r;break;}if(c.r[0]<id)lo=m+1;else hi=m;}
+      if(red){const r=await this._tblSearch(t.root,red[red.length-1]);return r?r[t.d]||null:null;}
+      if(v!==2)return null;
+      n=lo<nc?(await cita(lo)).dj:MiniSqlite._u32(d,ho+8);
+    }
+    return null;
+  }
   async tile(z,x,y) {
+    const r=await this._plocica(z,x,y);
+    return r!=null&&this._slike?this._slika(r):r;
+  }
+  async _plocica(z,x,y) {
     if(this.fmt!=='mbtiles')return this._tile(z,x,y,null);
     const tms=(1<<z)-1-y;
     if(this._ori==='t')return this._tile(z,x,y,[tms]);
@@ -34058,7 +33929,7 @@ function _sqlmapRenderLayers() {
     const badge = sl.saved ? (sl.opfs ? '<span style="color:#38bdf8;font-size:10px;margin-left:6px;">💾 OPFS</span>' : '<span style="color:#4ade80;font-size:10px;margin-left:6px;">💾 sačuvano</span>') : '';
     return `
     <div class="sqlmap-layer-row">
-      <div class="sqlmap-layer-name">🗺 ${sl.name}${badge}</div>
+      <div class="sqlmap-layer-name">🗺 ${_escHtml(sl.name)}${badge}</div>
       <div class="sqlmap-layer-meta"><span>${fmtLabel}${zInfo}</span>${metaDesc}</div>
       <div class="sqlmap-layer-controls">
         <button class="btn ${sl.visible?'b':'gr'}" style="font-size:11px;padding:5px 10px;"
@@ -35455,8 +35326,7 @@ let _geojsonOpacity = parseFloat(localStorage.getItem('tvlake_granice_opacity') 
 let _projektOdjelLayer = null;  // highlight polygon aktivnog projekta
 
 function _findGraniceMatch(name, gj) {
-  const list = _odjeliForGj(gj);
-  return _findOdjelInList(list, name);
+  return _odjelGranica(name, gj);
 }
 
 function _hideProjektOdjelHighlight() {
@@ -37341,7 +37211,7 @@ function _dozRenderLinkDropdown() {
     if (_dozLinkedProjektId) {
       const p = _projekti.find(x => x.id === _dozLinkedProjektId);
       const nv = vlake.filter(v => v.projektId === _dozLinkedProjektId).length;
-      status.innerHTML = `✔ Povezano: <b>${p?.odjel || '?'}</b> — ${nv} vlaka na mapi`;
+      status.innerHTML = `✔ Povezano: <b>${_escHtml(p?.odjel || '?')}</b> — ${nv} vlaka na mapi`;
     } else {
       status.textContent = '';
     }
@@ -37407,7 +37277,7 @@ function dozLinkProjektChange() {
     const status = document.getElementById('doz-link-status');
     const p = _projekti.find(x => x.id === newId);
     const nv = vlake.filter(v => v.projektId === newId).length;
-    if (status) status.innerHTML = `✔ Povezano: <b>${p?.odjel || '?'}</b> — ${nv} vlaka na mapi`;
+    if (status) status.innerHTML = `✔ Povezano: <b>${_escHtml(p?.odjel || '?')}</b> — ${nv} vlaka na mapi`;
   } else {
     _dozVlakeVisible = false;
     const btn = document.getElementById('doz-vlake-toggle');
@@ -37485,7 +37355,7 @@ function dozVlakeLoadKml(ev) {
       _dozShowLinkedVlake();
       const status = document.getElementById('doz-link-status');
       const p = _projekti.find(x => x.id === _dozLinkedProjektId);
-      if (status) status.innerHTML = `✔ Povezano: <b>${p?.odjel || '?'}</b> — ${vlake.filter(v => v.projektId === _dozLinkedProjektId).length} vlaka na mapi`;
+      if (status) status.innerHTML = `✔ Povezano: <b>${_escHtml(p?.odjel || '?')}</b> — ${vlake.filter(v => v.projektId === _dozLinkedProjektId).length} vlaka na mapi`;
       showToast(`✅ Učitano ${newIdxs.length} vlaka/kraka iz KML-a${skipped ? ` (${skipped} preskočeno — već postoje)` : ''} — preimenuj po potrebi u tabu "Vlake"`);
     } catch(x) { showToast('⚠ Greška KML: ' + x.message); }
   };
@@ -40027,6 +39897,7 @@ const _MIGR_PROVJERE = [
   { mig: '20261101_karte_katalog_admin', opis: 'katalog karata (admin)', tip: 'tabela', t: 'karte_katalog' },
   { mig: '20261101_karte_katalog_admin', opis: 'admin_set_karta_katalog', tip: 'rpc-tip', fn: 'admin_set_karta_katalog', args: { p_kljuc: 'x', p_sakriveno: 'x', p_naziv: 'x', p_opis: 'x', p_redoslijed: 'x' } },
   { mig: '20261106_primljeni_podaci', opis: 'primljeni podaci', tip: 'tabela', t: 'primljeni_podaci' },
+  { mig: '20261224_ucinak_iz_vlaka', opis: 'učinak projektanata iz snimljenih vlaka', tip: 'rpc-tip', fn: 'ucinak_projektanata', args: { p_od: 'x', p_do: 'x' } },
   { mig: '20261216_ui_izgled', opis: 'EDITOR izgleda traka po profilu', tip: 'tabela', t: 'ui_izgled' },
   { mig: '20261215_poslano_status', opis: 'status isporuke poslanog', tip: 'rpc-tip', fn: 'poslano_status', args: { p_ids: 'x' } },
   { mig: '20261107_primljeni_sifrom', opis: 'šifre za preuzimanje', tip: 'tabela', t: 'podaci_sifre' },

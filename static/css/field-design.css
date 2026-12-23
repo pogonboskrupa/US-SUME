@@ -4169,3 +4169,7 @@ html[data-field-theme=day] #vl-mj .vl-mj-x{color:#b91c1c}
 .vl-mj-ico i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:800 14px system-ui;border:3px solid #fff;box-shadow:0 0 0 2px #0b1220,0 2px 8px rgba(0,0,0,.6);background:var(--krak-l);color:var(--krak-l-t)}
 .vl-mj-ico--d i{background:var(--krak-d);color:var(--krak-d-t)}
 html body.vl-mj-on:not(#d):not(#e):not(#f) #action-bar{display:none!important}
+
+/* Učinak projektanata bez nove migracije (v6.5.5) */
+.izv-staro{margin:0 0 10px;padding:9px 11px;border-radius:9px;background:#422006;color:#fde68a;font-size:12.5px;line-height:1.4;text-align:left}
+html[data-field-theme=day] .izv-staro{background:#fef3c7;color:#78350f}

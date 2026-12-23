@@ -39,6 +39,17 @@ t('oznaka reda nosi GJ, odjel i odsjek', () => {
   assert.strictEqual(g.label({ l: poly('x', { GJ: 'Gomila', Odjel: '12.000000', Odsjek: 'b' }) }), 'Gomila · odjel 12b');
 });
 
+t('odjel se nalazi po tačnom broju; isti broj u dvije GJ bez zadane GJ nema rezultat', () => {
+  const src = [['GRANICE.kml', [poly('1', { GJ: 'Gomila', Odjel: '1' }), poly('10', { GJ: 'Gomila', Odjel: '10.000' }), poly('10', { GJ: 'Risovac Krupa', Odjel: '10' })]]];
+  const e = { console, _escHtml: String, L: { latLngBounds: () => ({ n: 0, extend() { this.n++; }, getNorth: () => 0, getSouth: () => 0 }) } };
+  e.kmlLs = src.map(([name, ls]) => ({ name, _origName: name, grp: { eachLayer: f => ls.forEach(f) } }));
+  e.window = e; vm.createContext(e); vm.runInContext(SRC, e);
+  assert.strictEqual(e.GraniceTrazi.odjel('10', 'G.J. Gomila').bounds.n, 1);
+  assert.strictEqual(e.GraniceTrazi.odjel('10', 'Risovac').bounds.n, 1);
+  assert.strictEqual(e.GraniceTrazi.odjel('10', ''), null);
+  assert.strictEqual(e.GraniceTrazi.odjel('10', 'Grmeč Jasenica'), null);
+});
+
 let fail = 0;
 for (const [n, f] of tests) { try { f(); console.log('OK ' + n); } catch (e) { fail++; console.error('FAIL ' + n + '\n' + e.stack); } }
 console.log(`${tests.length - fail}/${tests.length}`);

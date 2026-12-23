@@ -400,10 +400,10 @@ function makeVlakeLoader(odgovor) {
     _loadLocalVlake: () => { citanja.push('lokalne'); return lokalne; },
     _applyVlakeRows: rows => primjene.push(rows),
     _OL: { VLAKE: 'kes', save() {}, load: () => { citanja.push('kes'); return lokalne; } },
-    sb: { from: () => { const q = { select: () => q, eq: () => q,
-      then: (ok, fail) => Promise.resolve().then(odgovor).then(ok, fail) }; return q; } },
+    sb: { from: () => { let od = 0; const q = { select: () => q, eq: () => q, order: () => q, range: a => { od = a; return q; },
+      then: (ok, fail) => Promise.resolve().then(() => od ? { data: [] } : odgovor()).then(ok, fail) }; return q; } },
   };
-  const api = new Function(...Object.keys(g), extractFn('sbLoadVlake') + ';return sbLoadVlake;')(...Object.values(g));
+  const api = new Function(...Object.keys(g), extractFn('_vlakePreuzmiStranice') + extractFn('sbLoadVlake') + ';return sbLoadVlake;')(...Object.values(g));
   return { api, primjene, citanja };
 }
 await t('pozadinski tok poziva osvježavanje bez ponovnog lokalnog restore-a', async () => {

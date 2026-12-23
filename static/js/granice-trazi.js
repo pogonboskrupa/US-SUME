@@ -55,6 +55,34 @@
     const d = dijelovi(c);
     return [d.gj, d.odjel ? 'odjel ' + d.odjel : ''].filter(Boolean).join(' · ');
   }
+  // Cijeli odjel po tačnom broju i GJ (svi njegovi odsjeci); null kad ga nema ili kad je u više GJ, a GJ nije zadana.
+  function odjel(broj, gj) {
+    const q = norm(broj).replace(/\.0+$/, ''), g = norm(gj).replace(/^g\.?\s*j\.?\s*/, '');
+    const nadjeni = [];
+    for (const c of candidates(true)) {
+      const a = attrs(c.l), pick = re => (a.find(([k]) => re.test(k)) || [])[1];
+      const od = pick(/^(odjel|broj_?odj|oznakaodj)/i);
+      if (norm(od ?? c.l._kmlName).replace(/^(odjel|odj)\.?\s*/, '').replace(/\.0+$/, '') !== q) continue;
+      nadjeni.push({ l: c.l, gj: norm(dijelovi(c).gj).replace(/^g\.?\s*j\.?\s*/, '') });
+    }
+    const isti = x => x === g || (g.length > 3 && x.length > 3 && (x.includes(g) || g.includes(x)));
+    let l = nadjeni;
+    if (g && l.some(x => x.gj)) l = l.filter(x => isti(x.gj));
+    else if (new Set(l.map(x => x.gj)).size > 1) return null;
+    if (!l.length) return null;
+    const bounds = L.latLngBounds([]); l.forEach(x => bounds.extend(x.l.getBounds()));
+    // Bez GJ u podacima: isti broj razbacan po kilometrima su različiti odjeli
+    if (!l.some(x => x.gj) && bounds.getNorth() - bounds.getSouth() > .05) return null;
+    let ring = null;
+    try {
+      let u = l[0].l.toGeoJSON();
+      for (let i = 1; i < l.length && i < 60; i++) u = turf.union(u, l[i].l.toGeoJSON()) || u;
+      const p = u.geometry.type === 'Polygon' ? [u.geometry.coordinates] : u.geometry.coordinates;
+      if (l.length <= 60) ring = p.map(x => x[0]).sort((a, b) => b.length - a.length)[0].map(([lo, la]) => [la, lo]);
+      if (p.length > 1) ring = null;   // odjel iz više odvojenih dijelova nema jedan obris
+    } catch (e) {}
+    return { name: String(broj), bounds, ring };
+  }
   function mjesto(la, lo) { const c = na(la, lo, true); return c ? dijelovi(c) : null; }
   function render() {
     const el = document.getElementById('granice-trazi-rez');
@@ -118,5 +146,5 @@
     }
     return naj;
   }
-  root.GraniceTrazi = { search, na, mjesto, render, open, clear, score, label };
+  root.GraniceTrazi = { search, odjel, na, mjesto, render, open, clear, score, label };
 })(typeof window !== 'undefined' ? window : globalThis);
