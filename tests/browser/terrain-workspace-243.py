@@ -107,7 +107,7 @@ async def main():
      await page.screenshot(path=str(out/f'teren-{role}-{theme}-{width}.png'))
    await page.set_viewport_size({'width':390,'height':800})
    await page.locator('#trn-records').scroll_into_view_if_needed();await page.screenshot(path=str(out/f'teren-{role}-zapisi.png'))
-  await page.get_by_role('button',name='Izmjeri površinu',exact=True).click()
+  await page.locator('#trn-seg-msr').click();await page.get_by_role('button',name='Izmjeri površinu',exact=True).click()
   assert await page.evaluate("_msrMode==='area'&&_msrOn")
   await page.evaluate("async()=>{msrStop(true);roleProfile={...roleProfile,is_admin:false,sumarija:'ŠUMARIJA BOS.KRUPA'};await sbLoadProfile();}")
   assert not await page.locator('#teren-tab-btn').is_visible()

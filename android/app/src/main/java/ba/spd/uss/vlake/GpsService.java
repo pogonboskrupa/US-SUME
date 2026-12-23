@@ -13,6 +13,7 @@ import android.location.LocationListener;
 import android.location.LocationManager;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.HandlerThread;
 import android.os.IBinder;
 import android.os.PowerManager;
 
@@ -34,6 +35,8 @@ public class GpsService extends Service {
     // dok foreground service formalno radi. Safety timeout 12h štiti od
     // "zaboravljenog" lock-a ako servis ikad ne dobije "stop" akciju.
     private PowerManager.WakeLock wakeLock;
+    // Upis GPS tačaka ide van glavne niti: na njoj je svake 2 s zaustavljao dodir i kartu.
+    private HandlerThread gpsNit;
 
     // ── Native GPS bafer (nezavisan od WebView-a) ────────────────────────────
     // isRecordingActive (MainActivity) drži WebView živ dok se snima, ali to NE
@@ -64,8 +67,13 @@ public class GpsService extends Service {
             // je null. Bez ponovnog startForeground() + wake lock-a servis bi se
             // vratio "gol" (na O+ i rizik 'did not call startForeground' kill-a),
             // a snimanje u WebView-u bi tiho umrlo. Podigni oboje odmah.
+            // Android 12+/14 zna odbiti podizanje iz pozadine (nema dozvole "uvijek") —
+            // neuhvaćen izuzetak bi rušio aplikaciju pri svakom ponovnom pokušaju sistema.
+            if (!naprijed("GPS Snimanje", "Traktorske vlake — GPS snimanje aktivno")) {
+                stopSelf();
+                return START_NOT_STICKY;
+            }
             acquireWakeLock();
-            showForegroundNotification("GPS Snimanje", "Traktorske vlake — GPS snimanje aktivno");
             startNativeLocationUpdates();
             return START_STICKY;
         }
@@ -99,7 +107,11 @@ public class GpsService extends Service {
         if (title == null) title = "GPS Snimanje";
 
         acquireWakeLock();
-        showForegroundNotification(title, "Traktorske vlake — GPS snimanje aktivno");
+        if (!naprijed(title, "Traktorske vlake — GPS snimanje aktivno")) {
+            releaseWakeLock();
+            stopSelf();
+            return START_NOT_STICKY;
+        }
         // Ovo je stvarni početak NOVE sesije snimanja (poziv iz MainActivity) —
         // obriši ostatke starog, nepovučenog bafera da se stari fiksovi ne uvuku
         // u novi trag. Za razliku od intent==null grane iznad (restart servisa
@@ -137,11 +149,12 @@ public class GpsService extends Service {
             // GPS fiksovima u baferu prave cik-cak liniju koju JS filteri po
             // tačnosti ne mogu pouzdano uhvatiti. Na terenu (šuma) network
             // provider ionako nema šta ponuditi.
-            if (locationManager.isProviderEnabled(LocationManager.GPS_PROVIDER)) {
-                locationManager.requestLocationUpdates(
-                        LocationManager.GPS_PROVIDER, 2000L, 0f, locationListener);
-            }
-        } catch (SecurityException ignored) {
+            // I kad je lokacija trenutno isključena: javljanja počnu čim je korisnik uključi.
+            gpsNit = new HandlerThread("gps-journal");
+            gpsNit.start();
+            locationManager.requestLocationUpdates(
+                    LocationManager.GPS_PROVIDER, 2000L, 0f, locationListener, gpsNit.getLooper());
+        } catch (SecurityException | IllegalArgumentException ignored) {
             // dozvola oduzeta između provjere i poziva — nema šta, pobjegli fiksovi
             // se ionako ne mogu ni dobiti preko WebView-a u istoj situaciji
         }
@@ -153,6 +166,7 @@ public class GpsService extends Service {
         }
         locationManager = null;
         locationListener = null;
+        if (gpsNit != null) { gpsNit.quitSafely(); gpsNit = null; }
     }
 
     private void appendToBuffer(Location location) {
@@ -178,6 +192,14 @@ public class GpsService extends Service {
     private void releaseWakeLock() {
         if (wakeLock != null && wakeLock.isHeld()) wakeLock.release();
         wakeLock = null;
+    }
+
+    private boolean naprijed(String title, String body) {
+        try { showForegroundNotification(title, body); return true; }
+        catch (RuntimeException e) {
+            android.util.Log.e("US-SUME", "Foreground GPS servis odbijen: " + e);
+            return false;
+        }
     }
 
     private void showForegroundNotification(String title, String body) {
@@ -254,7 +276,7 @@ public class GpsService extends Service {
     @Override
     public void onTaskRemoved(Intent rootIntent) {
         acquireWakeLock();
-        showForegroundNotification("GPS Snimanje", "Snimanje se nastavlja — app je zatvorena");
+        naprijed("GPS Snimanje", "Snimanje se nastavlja — app je zatvorena");
         startNativeLocationUpdates();
         // super se NAMJERNO ne zove: podrazumijevana implementacija u nekim
         // slučajevima zaustavi servis zajedno sa taskom.

@@ -23,6 +23,18 @@
   }
   return out;
  }
+ // Samo dijelovi puteva u okolini odjela: fajl puteva pokriva cijelu šumariju, a ostatak ne utiče na
+ // rezultat, samo prorjeđuje tačke puta i usporava crtanje karte.
+ function izrezi(roads,geometry,margina=1500){
+  let a=90,b=-90,c=180,d=-180;for(const r of ravnine(geometry))for(const p of r){a=Math.min(a,p[1]);b=Math.max(b,p[1]);c=Math.min(c,p[0]);d=Math.max(d,p[0]);}
+  const dy=margina/M_LAT,dx=margina/(111320*Math.cos((a+b)/2*Math.PI/180));a-=dy;b+=dy;c-=dx;d+=dx;
+  const out=[];
+  for(const l of roads||[]){let dio=null;
+   for(let i=1;i<l.length;i++){const p=l[i-1],q=l[i];
+    if(Math.max(p[0],q[0])<a||Math.min(p[0],q[0])>b||Math.max(p[1],q[1])<c||Math.min(p[1],q[1])>d){dio=null;continue;}
+    if(!dio)out.push(dio=[p]);dio.push(q);}}
+  return out;
+ }
  function izracunaj(opt){
   const {geometry,roads,elev}=opt,maxCells=opt.maxCells||20000,padDoPct=opt.padDoPct??5,daleko=opt.daleko||500,margina=opt.margina||1500;
   const rings=ravnine(geometry);if(!rings.length)return {error:'Odjel nema poligon.'};
@@ -45,8 +57,9 @@
   function najblizi(x,y){
    const bi=Math.floor(x/B),bj=Math.floor(y/B);let best=null,bd=Infinity;
    for(let r=0;r<=rmax;r++){
-    for(let i=bi-r;i<=bi+r;i++)for(let j=bj-r;j<=bj+r;j++){
-     if(r>0&&Math.abs(i-bi)!==r&&Math.abs(j-bj)!==r)continue;
+    // Samo rub kvadrata r (unutrašnjost je pregledana u ranijim koracima): put na 1–1,5 km od
+    // odjela je inače tražio hiljade praznih polja po ćeliji i blokirao ekran.
+    for(let i=bi-r;i<=bi+r;i++)for(let j=bj-r,st=i===bi-r||i===bi+r?1:Math.max(1,2*r);j<=bj+r;j+=st){
      const a=bk.get(kljuc(i,j));if(!a)continue;
      for(const p of a){const d=Math.hypot(p.x-x,p.y-y);if(d<bd){bd=d;best=p;}}
     }
@@ -92,7 +105,7 @@
    tacakaPuta:rp.length
   };
  }
- const api={izracunaj,KLASE};
+ const api={izracunaj,izrezi,KLASE};
  if(typeof module!=='undefined'&&module.exports)module.exports=api;
  root.SmjerVoznje=api;
 })(typeof window!=='undefined'?window:globalThis);

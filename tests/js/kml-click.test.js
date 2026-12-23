@@ -42,7 +42,7 @@ function extractFn(name) {
 }
 
 const SRC_HIT  = extractFn('_kmlHitTest');
-const SRC_RING = extractFn('_kmlRingDistPx');
+const SRC_RING = ['_kmlRingDistPx', '_kmlOkvirDodira', '_kmlVanOkvira'].map(extractFn).join('\n');
 const SRC_SEG  = extractFn('_distToSegPx');
 
 // ── Lažni Leaflet/mapa ───────────────────────────────────────────────
@@ -85,6 +85,7 @@ function mkPolygon(ring, name, extra = {}) {
 
 function mkBounds(s, w, n, e) {
   return {
+    getSouth: () => s, getWest: () => w, getNorth: () => n, getEast: () => e,
     contains: ll => ll.lat >= s && ll.lat <= n && ll.lng >= w && ll.lng <= e,
     pad(r) {
       const dy = (n - s) * r, dx = (e - w) * r;
@@ -96,6 +97,7 @@ function mkBounds(s, w, n, e) {
 function mkLine(pts, name) {
   return {
     _kmlName: name,
+    getBounds: () => mkBounds(Math.min(...pts.map(p => p[0])), Math.min(...pts.map(p => p[1])), Math.max(...pts.map(p => p[0])), Math.max(...pts.map(p => p[1]))),
     getLatLngs: () => pts.map(([la, lo]) => latLng(la, lo))
   };
 }
@@ -111,11 +113,13 @@ function mkGroup(layers) {
   };
 }
 
+let projekcija = 0;
 // Pokreni _kmlHitTest nad zadanim kmlLs
 function hit(kmlLs, lat, lng, onlyPolygons, onMap = () => true) {
   const map = {
     latLngToLayerPoint: proj,
-    latLngToContainerPoint: proj,
+    latLngToContainerPoint: ll => { projekcija++; return proj(ll); },
+    containerPointToLatLng: ([x, y]) => latLng(-y / PX_PER_DEG, x / PX_PER_DEG),
     hasLayer: onMap
   };
   const fn = new Function('map', 'kmlLs', 'L',
@@ -166,6 +170,14 @@ t('tačka ima prednost nad poligonom u kojem leži', () => {
 t('linija ima prednost nad poligonom u kojem leži', () => {
   const ls = [mkLayer([mkPolygon(RING, 'Odjel 12'), mkLine([[44.105, 16.100], [44.105, 16.110]], 'L')])];
   assert.strictEqual(hit(ls, 44.105, 16.105)?._kmlName, 'L');
+});
+
+t('dodir ne projektuje tačke dalekih linija (zastoj 161 ms na telefonu)', () => {
+  const dugi = Array.from({ length: 3000 }, (_, i) => [44.0 + i * 0.0001, 16.105]);           // prolazi kroz dodir
+  const daleke = Array.from({ length: 80 }, (_, k) => mkLine(dugi.map(([a, o]) => [a, o + 1 + k * 0.01]), 'D' + k));
+  projekcija = 0;
+  assert.strictEqual(hit([mkLayer([mkLine(dugi, 'Put'), ...daleke])], 44.105, 16.1051)?._kmlName, 'Put');
+  assert.ok(projekcija < 200, 'projekcija: ' + projekcija);
 });
 
 console.log('Vidljivost sloja:');

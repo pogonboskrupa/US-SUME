@@ -5,7 +5,7 @@ const fn = name => { const i = src.indexOf('function ' + name + '('); assert(i >
 const det = src.slice(src.indexOf('id="doz-panel-detail"'));
 // raspored panela
 assert(!/GPS dnevnik/.test(det.slice(0, 20000)) && !/id="doz-local-status"/.test(det), 'GPS dnevnik izbačen');
-assert(det.indexOf('id="doz-add-member-btn"') < det.indexOf('id="doz-pregled"'), 'Dodaj projektanta je na vrhu');
+assert(det.indexOf('id="doz-add-member-btn"') < det.indexOf('id="doz-section-zones"'), 'Dodavanje u ekipu je u tabu Rad');
 assert(det.indexOf('id="doz-section-plan"') < det.indexOf('Dijeljenje pojasa bez interneta'), 'projekcija prije dijeljenja');
 assert(det.indexOf('id="doz-section-plan"') > det.indexOf('id="doz-section-zones"') || true);
 assert(det.indexOf('id="doz-ekipa"') > det.indexOf('id="doz-pregled"'));

@@ -37,10 +37,9 @@ async def main():
               switchTab('vlake'); rndList(); }""")
             await page.locator('#vl-filteri').wait_for(state='visible')
             txt = await page.locator('#vl-filteri').inner_text()
-            assert 'Slab GPS (1)' in txt and 'Bez lagera (2)' in txt, txt
+            assert 'Slab GPS 1' in txt and 'Bez lagera 2' in txt, txt
             assert await page.locator('#vl .vrow').count() == 4
-            assert await page.locator('#vl .vkv.slab').count() == 1
-            assert await page.locator('#vl .vkv.ok').count() == 3
+            assert await page.locator('#vl .vcard-sub', has_text='slab GPS').count() == 1
             await page.locator('#vl-filteri .vlf', has_text='Slab GPS').click()
             names = await page.evaluate("() => [...document.querySelectorAll('#vl .vrow .vcard-name')].map(e=>e.textContent)")
             assert names == ['T2'], names

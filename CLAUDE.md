@@ -5733,3 +5733,220 @@ Bitmap keš SQLite karte ima tvrdu granicu 300 objekata. APK build obavezno pokr
 - CSS se generiše u `<style id="ui-izgled-css">` sa tri `:not(#uieN)` da pobijedi postojeća `!important` pravila traka; popup lokacije i meni Izmjeri se NE diraju. Vrijednosti sa servera prolaze `normalizuj` (samo `#rrggbb` boje, ograničeni brojevi) prije nego uđu u CSS.
 - **Zamka (nađena testom)**: offline-first ulaz zove `_primijeniUlogeUI` prije nego je markup Menija parsiran, pa su adminske stavke Menija (i "Pregled kao") ostajale skrivene dok ih nešto ne osvježi; `korak('uiIzgled')` sad ponovo zove `_pregledMeniSync()` poslije DOM-a. `.tab-btn` ima transition na boji — test čeka 600 ms prije čitanja stila.
 - Testovi: `tests/js/ui-editor.test.js`, `tests/browser/ui-editor.py` (admin mijenja izgled uživo, offline čuvanje kaže zašto ne ide, zatvaranje vraća izgled; terenski korisnik dobija sačuvan izgled iz keša i ne vidi EDITOR). Na telefonu nije gledano.
+
+### EDITOR izgleda — mirna paleta, više ciljeva, podtab Meni (v6.1.1)
+- Paleta `PALETA` (oker, zlatna, siva, miš boja, antracit, antracit tamna, zelena, nebo plava, krem, bijela) + "Druga boja"; bira se polje (slova/podloga/obris…) pa boja. Zadane vrijednosti `ZADANO` su iz te palete.
+- Podtab **Trake i dugmad**: checkboxovi Gornja traka / Donja traka / **Dugmad na karti** (`#map-zoom-btns`, `#map-layer-btns`); izmjena ide na sve označene, samo na polja koja cilj ima.
+- Podtab **Meni**: podloge, pločice, obris, slova, naslovi sekcija, ikone, kolone, oblik, providnost; "Pogledaj Meni uživo" sakrije editor i otvori pravi Meni (`#uie-nazad` vraća).
+- Dijelovi `gornja/donja/karta/meni` su NEOBAVEZNI u `ui_izgled.postavke` — CSS ide samo za podešene. Ne vraćati automatsko popunjavanje u `normalizuj`: izmjena Menija bi prefarbala trake. Bez nove migracije. APK v6.1.0 nema tu logiku (popunio bi trake zadanim vrijednostima) — korisnike ažurirati prije čuvanja samo-Meni postavki.
+
+### Lokacija/Izmjeri iznad ekrana; EDITOR šabloni (v6.1.2)
+- **Uzrok**: `bottom:calc(100% + 5px)` uz `position:fixed` (v6.0.5) računao je da traka ima `backdrop-filter`. Na `render-lite` telefonima ga nema, pa su "Moja lokacija" i Izmjeri odlazili iznad ekrana. Sad `position:absolute` — ne vraćati `fixed`.
+- **Donja traka u editoru**: admin ima samo pilulu (`solo-loc`), pa editor pri uređivanju profila privremeno postavlja `_pregledKao` (ne pamti se, vraća se pri zatvaranju). Stilizuju se i kvadrati ikona (`ikonaBg`); uz "stanja" Lokacija zadržava obris i kvadrat stanja, a Snimi vlaku ostaje cijeli.
+- Checkbox **Sve** (zadano), **Poništi**, tab **Šabloni** (`SABLONI`: 4 ugrađena mijenjaju sve četiri cjeline; "Moji šabloni" lokalno, `tvlake_ui_moji_sabloni_v1`, do 6), sklopive cjeline, upozorenje na slab kontrast, "Vidi kartu". CSS editora koristi `--u-*` varijable (jedna definicija po temi) — ne dodavati nova `day` pravila po elementu.
+
+### Zašto je aplikacija kočila pri snimanju vlake (v6.1.2)
+- **Glavni uzrok, izmjeren** (Chromium, CPU 4×): `_OL.enqueue` je pri svakoj zamjeni `upsert_vlaka` čuvao raniju punu verziju (`_prevPayloads`, do 5). U ručnom režimu slanja to je značilo ~6 kopija svake vlake u redu: 25 vlaka × 300 tačaka = 4,96 M znakova (kvota ~5 M). Autosnimak je čekao 2,5 s mirovanja, a tačka u hodu stiže svake ~3 s, pa se cijeli red parsirao i prepisivao poslije skoro svake tačke: ø 470 ms, max 608 ms. Puna kvota gasi i crash snimak.
+- **Popravka**: kopija samo ako je verzija krenula na mrežu (`_verPoslana`) i vlaka ima ID i reviziju (procesor je inače ne čita); `_OL.sazmiRed()` jednom pri pokretanju čisti stari red; `scheduleVlakaSave` za vlaku koja se snima upisuje najviše jednom u 30 s (`v._upisDo`); GPS koordinate na 7 decimala. Rezultat: zastoji 8,3 → 1,0 s u 35 s, memorija 4,96 → 1,86 M.
+- **Svaki zum** je preko `_vlakaStilApply` sastavljao skrivenu listu projekta (red i keš parsirani 3–6 puta, ~230 ms). `_projektVlakeRender` sad izlazi kad lista nije vidljiva; `server-panel.js` čita kroz `_lsJsonMemo`.
+- Krug tačnosti i živa linija traga idu u `_zivaRenderer` (inače svaki fiks ponovo crta KML/tragove ispod).
+- **Provjereno a nije problem**: curenje memorije (1800 fiksova, 18 MB stabilno), povratak poslije 1 h u pozadini (radi u komadima), rušenje renderera i malo memorije (Java već pokriva). Nije mjereno na telefonu.
+
+### Sistematska provjera rušenja i štekanja (v6.1.3)
+- **Native GPS upis je bio na glavnoj niti** sa `fsync` svake 2 s (`requestLocationUpdates` bez Looper-a) — zaustavljao dodir i kartu baš dok se snima, a JS mjerenja to ne vide. Sad `HandlerThread gps-journal`, `fsync` najviše svakih 15 s (upis bez njega preživi gašenje procesa). GPS se prijavljuje i kad je lokacija trenutno isključena.
+- **Rušenja**: `startForeground` za location servis baca kad nema dozvole (Android 14) ili pri sistemskom obnavljanju iz pozadine (12+) → `GpsService.naprijed()` hvata, a `pokreniGpsServis` čeka dozvolu. Ne zvati `showForegroundNotification` direktno.
+- **Doznaka tokom snimanja**: puni račun svakih 15 s (izmjereno 1,2 s pri 6000 tačaka, CPU 4×; 0,55 s i bez promjene). Tragovi i potpis se u jednom osvježavanju računaju jednom (`_dozCiklus`), razmak raste sa trajanjem (`_dozRacunMs`), keš se tokom snimanja ne prepisuje. Keš tačaka je sažet (`tz`, `_dozTackeSazmi/_dozTackeRazvij`) — čitati SAMO kroz `_dozLoadCachedLayers`; ukupno do ~1,2 M znakova.
+- **Puna memorija** (granica 5,24 M znakova): `_lsUpisi` prvo oslobodi obnovljivo (sličice karata, Wayback spisak) i pokuša ponovo; `_memUpozori` javlja pri startu snimanja preko 85 %; `stopRec` više ne piše "sačuvana" kad upis padne. Nove kritične upise pisati kroz `_lsUpisi`/`_localSetKriticno`.
+- **Provjereno bez nalaza**: 9 ekrana i 45 stavki Menija bez JS greške, trag od 2700 tačaka, puna memorija tokom snimanja (snimanje se nastavlja), curenje memorije.
+
+### Stabilnost — nastavak (v6.1.4)
+- Potpun pregled uzroka, mjerenja, ograničenja i **pravila za novi kod**: `docs/STABILNOST_2026-12-22.md`.
+- `drawBuffers` je pri „Završi” uz uključen bafer blokirao 4,8 s (30 vlaka, CPU 4×). Sad: linija pojednostavljena na 0,5 m, keš po obliku (`_bufPotpis`), bbox filter, presjeci u komadima (`_bufPosao` prekida stari račun). Status i `deadLayers` su zato gotovi tek poslije nekoliko koraka.
+- `_tragRegLoad` ne odbacuje oštećen original (`tvlake_tragovi_ostecen`); native `otvoriDijeljenje`/`save` ne ruše i ne lažu.
+
+### Snimanje vlaka — ispravke i stanje upisa (v6.1.5)
+- Pregled i tabela: `docs/VLAKE_SNIMANJE_POJEDNOSTAVLJENJE.md` (dopuna). Test sa GPS šumom: `tests/browser/vlaka-snimanje-615.py`.
+- **`_applyVlakeRows` ne smije pisati u vlaku koja se snima ili čeka upis** (`_vlakaUToku`): red za slanje je tokom snimanja star do 30 s, pa je povratak signala brisao trasu.
+- Oporavak vlake ide kroz `_vlakaProcessGpsPoint` (ne sirovi upis) i nastavlja snimanje do 2 h od zadnje tačke.
+- `_vlUkloniPrazanKrak` pomjera SVE indekse snimanja (`_vlSesijaPocetak`, `_vlakaSaveTimers`, `_recParentIdx`) — novi zapis po indeksu vlake mora ući i tamo.
+- Stanje „ČEKA GPS/PREBRZO” (`_recUpisJavi`) se mijenja poslije 4 odbijena fiksa; svaki novi rani `return` u `_vlakaProcessGpsPoint` mora javiti razlog ili `''`.
+
+### Prozor "Moja lokacija" sklopljen na širinu dugmeta (v6.1.6)
+- Prijava sa telefona (screenshot). `position:absolute` iz v6.1.2 mjeri se prema najbližem pozicioniranom roditelju, a `#ab-loc-popup` je dijete `#ab-loc-wrap` (inline `position:relative`), pa je prozor dobio širinu dugmeta. Omotač je sad `static` uz `teren-traka`. Test `ui-editor.py` je provjeravao samo da prozor nije van ekrana; sad traži i širinu ≥ 300 px.
+
+### Provjera rasporeda svih prozora + zaseban desktop raspored (v6.1.7)
+- Povod: sklopljena "Moja lokacija" (v6.1.6). Provjereno ~120 prozora × 3 profila × 320/360/412 px i položen ekran (skripta u scratchpadu nad podacima iz `day-all-panels-275.py`: širina, van ekrana, pokriveno, odsječen tekst). Nijedan drugi `position:fixed` nije unutar roditelja sa `transform/filter/backdrop-filter`.
+- Nađeno i ispravljeno: traka Pauza/Završi pojasa doznake na Karti bila je potpuno ISPOD donje trake (kad su GPS kontrole spuštene); "Odustani" kod izbora vrste zone isto (`z-index`); legende (tematska, DEM) preko trake snimanja; polje "Gosp. jedinica" van ekrana na 360 px; "Idi" odsječeno na 320 px; crveni X (`#tb-x`) preko "Projekti"/"Izmjeri".
+- **Popup na karti** je unutar `#map`, a legende i dugmad su iznad njega: `_popupPreklop()` stavlja `.pod-popupom` samo na kontrole koje ga stvarno prekrivaju (ResizeObserver + `moveend`), a `L.Popup` ima zadani autopan razmak 64/76 px zbog traka preko karte. Novi element iznad karte dodati u spisak u toj funkciji.
+- **Desktop** (`static/css/desktop.css`, `media="(min-width:1000px) and (hover:hover) and (pointer:fine)"`): uspravna navigacija lijevo (`--rail` 92 px), paneli iste širine (`--pw` 430; Korisnici/Debug 560; aktivan projekat u dvije kolone), donji alati kao centriran dok, Pošta desna ladica, Izmjeri kartica, donji listovi i `#dlg-sheet` dijalozi na sredini. Pravila koja gaze trake idu kroz `html body:not(#d):not(#e)`. Samoskrivanje trake pri otvaranju iz Menija na desktopu ne važi. Telefon: APK i `manifest.json` ostaju `portrait`; obična kartica preglednika na telefonu se ne može zaključati.
+- Test: `tests/browser/raspored-617.py` (stvarni tokovi, 320/360 px + desktop 1440). Novi prozor sa dugmadima dodati tamo. Na telefonu nije gledano.
+
+### SHP/GPKG pomak istočno, izvještaj odjela u bojama, zvijezda i folder (v6.1.8)
+- **Uzrok pomaka (izmjereno)**: `.prj` iz ArcGIS/QGIS (ESRI WKT) nema `TOWGS84`, pa proj4 za MGI (Bessel) preskoči prelaz datuma: sloj padne **~384 m istočno i ~83 m sjeverno**. `_wktDatumBiH` (`local-layer-import.js`) u svaki Besselov datum bez `TOWGS84` upisuje iste parametre (682,−203,480) kao Y/X traka; naziv datuma se mijenja jer proj4 za "Hermannskogel" uzima austrijske (još ~74 m). Isto koristi i `_temResolveTr` (GeoPackage). **Svaki novi uvoz koji proj4-u daje WKT mora kroz `_wktDatumBiH`.** Ranije uvezen SHP je sačuvan kao već pomjeren KML i mora se uvesti ponovo; GPKG se čita iz originala pa se popravi sam. Test: `tests/js/shp-mgi-datum.test.js`.
+- **Izvještaj odjela**: podtabovi imaju svoje boje (`--dr-a/-line/-t/-i` na tabu I panelu: Pregled plava, Nagib narandžasta, Ekspozicija tirkizna, Smjer vožnje ljubičasta), sadržaj nosi istu. Naziv odjela je u zaglavlju (nije više u `#dr-selection`), `#dr-view` i `#dr-3d` su u jednom redu `.dr-brzo`. Pregled ima tri pojasa strmine (`#dr-pojasi`: do 19 / 20–29 / 30 % +) i Smjer vožnje kao treći red raspodjele; podtab Smjer vožnje sam računa kad je put poznat (`autoRoute`, jednom po ulazu). "Podijeli sažetak" ide kroz `AndroidShare.shareText(naslov, tekst)`.
+- `#map-fav-btn` svijetložuta, `#oznake-btn` oker: boja je na `.ic`, ne na dugmetu, da je EDITOR/staklo ne prefarba (`map-library.css`).
+
+### Dijagnostika brzine sa telefona — tri uzroka (v6.1.9)
+- Izvještaj (v6.1.8, "Kopiraj" iz Debuga) je dao tačna mjesta; `loaf` pozicije su UTF-16 jedinice.
+- **924 ms pri pokretanju** (`Response.blob.then`, tačno na `URL.createObjectURL(await m.blob())` u `makeCachedTileLayer`): `createObjectURL` je sinhroni poziv glavnom procesu WebView-a, koji tada crta prvi prozor. Dok `_startupRestore._done` nije postavljen, pločica iz keša ide kao data URL (`_blobUData`). **Zaključeno iz pozicije, nije reprodukovano u sandboxu** — potvrditi sljedećim izvještajem. Novi kod koji radi u toku pokretanja ne smije zvati `createObjectURL`.
+- **Dodir karte 160–180 ms** (`_kmlHitTest`): projektovao je sve tačke svih linija. Sad se sloj/segment van okvira dodira preskače u stepenima (`_kmlOkvirDodira`, `_kmlVanOkvira`). Izmjereno CPU 4×, 1600 poligona + 80 puteva × 1500 tačaka: 124 → 6 ms, isti pogoci.
+- **166 linija u `departmentReport`** = 83 puta × 2: smjer vožnje je crtao cijeli fajl puteva šumarije. `SmjerVoznje.izrezi` ostavlja dijelove do 1,5 km od odjela, crtaju se u dvije linije. Traženje najbližeg puta ide samo po rubu kvadrata (put na 1–1,5 km: 3× brže, isti rezultat).
+- Broj DOM elemenata sam po sebi nije zastoj; izvještaj sad kaže koji paneli ih nose (`domPo`).
+
+### Projekat — jedan radni ekran odjela (v6.2.0)
+- Tab više nema listu + detalje: `#proj-panel` ima `data-v` (`rad` | `svi` | `novi`, `_projPrikaz`) i `data-t` (`vlake` | `tim` | `dnevnik` | `vise`, `_projTab`); šta se vidi odlučuje CSS (kraj `field-design.css`). `switchTab('projekat')` → `_projOtvori()` (aktivni odjel, inače lista). `showProjektDetalji(id)` = radni ekran, `showProjektiList(true)` = lista po izboru korisnika (bez `true` se vraća na aktivni kad podaci stignu).
+- **Prikazani projekat je `_projPid()`** (`_pdProjektId` ili aktivni). `_projektVlakeRows(pid)` i lista vlaka rade i za projekat koji nije aktivan (zumiranje je tada samo pregled). Novi kod u ovom tabu ne smije čitati `_aktivniProjektId` za prikaz.
+- **Skica** `_projSkicaSvg` je čista funkcija (SVG iz vlaka i granice, bez pločica). Granica (`_projGranica`): nacrtani poligon, pa `graniceOdjeli` — samo TAČAN naziv i poznata GJ (isti broj odjela postoji u svakoj GJ; `_findOdjelInList` nagađa pa se tu ne koristi).
+- `#proj-fali` pokazuje samo ono što se odmah rješava: vlake bez lagera (→ popis u Studiju), površina, čeka slanje.
+- **Izmjena podataka odjela** (`_projUredi`, samo vlasnik): lokalno odmah + stavka reda `update_projekt` (ručno slanje; bez potvrde sa servera ostaje u redu). Neposlan projekat mijenja sam `insert_projekt`. `_projektiVratiNeposlane` čuva neposlanu izmjenu od starije verzije sa servera. Bez migracije.
+- **Ispravljeno**: `server-panel.js` `model()` nije prenosio `lager` vlastitih vlaka, pa je spisak projekta tvrdio da lagera nema.
+- Test: `projekat-tab.py`, `projekat-radni-ekran.test.js`. Na telefonu nije gledano.
+
+### Popup vlake, smjer izvlačenja, crveni X u svom redu (v6.2.1)
+- **Crveni X (`#tb-x`) ima vlastiti red** (46 px, naslov taba iz `body.dataset.naslov`): `#main` dobija `margin-top`, jer su paneli `position:absolute` pa padding ne pomaže. Popravke po panelu (v6.1.7) su promašile novi Projekat tab; `raspored-617.py` nije imao aktivan projekat — sad ga ima.
+- **Popup vlake**: bez broja tačaka; pločice Dužina / Nagib / Najveći (`_vpPlocice`, dopune se kad DEM stigne), na telefonu donji list iznad donje trake, karta se pomjeri da dodirnuto mjesto ostane vidljivo.
+- **Nacrtana vlaka nije dobijala nagib**: `_vlNagib` je bez GPS visina prosljeđivao `null`, pa DEM (v5.7.5) nikad nije tražen. Sad prosljeđuje `v.pts`.
+- **Smjer izvlačenja**: tri dugmeta (Početak zadano / Dvosmjer / Kraj) + kvačica Strelice. Bez zapisa je `modeFor` i dalje `'off'` (v4.8.6), a `shownDir` = `'start'`. `off` pamti `prev` i `split`. "Automatski" se nudi u Studiju samo vlaci koja ga već ima.
+- **Mjesto promjene pravca (dvosmjer) određuje ISKLJUČIVO projektant** — računanje po nagibu je probano i izbačeno na zahtjev, ne vraćati. Označava se: tokom snimanja (postojeće dugme Dvosmjer), tokom crtanja u Studiju (`markDrawing`, "Dvosmjer ovdje", zadnja nacrtana tačka, bez prekida crtanja), ili naknadno u popupu (dodir na karti, pa klizač).
+- Test: `tests/browser/vlaka-popup.py`, `vlaka-direction.test.js`. Na telefonu nije gledano.
+
+### Učitaj kartu i Instalirane, zlatno Ažuriraj, 3D teren preko ekrana (v6.2.2)
+- **Moje karte je JEDNA lista** — "Brzi pristup" (`_loadmapRenderRecent`) je ponavljao iste karte i obrisan je. Podešavanja karte su zupčanik u redu sa "Prikaži na karti" (i dalje `<details class="lm-card-details">`, negativna margina + `pointer-events`); pretraga se pokazuje od 4 karte.
+- **Instalirane**: slojevi terena su pločice u dvije kolone (cijela pločica je prekidač), a red "Offline karte" vodi u tab Offline. Lista offline karata se tu namjerno NE ponavlja (test `project-terrain-222`).
+- `#menu-azuriraj` je zlatan sa tamnim tekstom u obje teme (kraj `navigation-design.css`).
+- **3D teren** (`teren3d.js`): (1) `jeLite()` je čitao klasu `lite`, a aplikacija postavlja `render-lite` — lagani način nikad nije radio; (2) tekstura ide kroz `slikaUTeksturu` (stranice 2^n + mipmape + anizotropno), bez toga karta ukoso zrni i treperi; (3) `udaljenostKadra` računa kameru iz uglova makete umjesto fiksnog faktora; (4) `sljedecaKvaliteta` spušta rezoluciju do pola SAMO dok se kamera pomjera na sporom uređaju, mirna slika, slika za izvoz i štampa su pune (`crtaj()` bez argumenta).
+- Na telefonu je panel skupljen na red Karta / Realno / Nagib / Visina + postavke. Alati su u `.t3-alati` (flex stupac, prelama se u drugi kad nema visine) — novi alat ide tamo, bez `top`/`right`. Dodir na teren daje visinu, nagib, stranu i udaljenost (`ocitaj`), **dva prsta sada pomjeraju** (ranije se na telefonu teren uopšte nije mogao pomjeriti), "Odozgo", meki prelazi (`kamDo`).
+- Testovi: `teren3d-kadar.test.js`, `teren3d-alati.py`. Brzina na slabom GPU-u nije mjerena na telefonu.
+- **EDITOR → Meni: 6 šablona** (`MENI_SABLONI` u `ui-editor.js`: Ponoć, Grafit, Svijetla, Tirkizna, Krošnja, Crno zlato) mijenjaju samo Meni, ne trake. Nova polja `meni.izgled` (`plocice|krugovi|kartice|lista`) i `meni.bojeSek` (ikona u boji sekcije); stariji APK ih ignoriše i pokaže iste boje u pločicama. `#menu-azuriraj` je zlatan u svakom šablonu. Bez nove migracije. Pravila rasporeda moraju nositi `X` (tri `:not(#id)`), inače ih gazi pravilo pločice.
+
+### Debug — provjere sa popravkom; 3D dugmad se sakrivaju (v6.2.3)
+- **Debug** prvo pokazuje karticu „Provjera aplikacije" (`static/js/debug-provjere.js`, niz `P`, 19 provjera). Provjera vraća `[ishod, tekst, dugme, popravka]`, samo ČITA lokalno stanje (bez mreže i upisa); mijenja tek na dugme. Zabilježeni kvarovi (`_debugUpsert`) su opet vidljivi ispod provjera — od v3.3.9 su se upisivali, a nigdje nisu prikazivali. Zapis sa stanjem `uspjeh` se ne prikazuje.
+- Uklonjeni riješeni alati: `app-lifecycle` (upis u localStorage na SVAKO pokretanje), hvatač klika (slušalac na svaki dodir), `_netDebugRender`, `_adminDebugKlikNow/MapStuckNow/Resolve/Copy/ObrisiSve`. Ne vraćati; `docs/DEBUG_PROVJERE.md` ima historiju.
+- **Granica localStorage-a je ~5,24 M znakova = ~10240 KB po `_lsZauzetoKB`** (UTF-16). Kartica i preporuka su upozoravale već na 3500–4000 KB („od ~5000"), lažno; sad na 8700 KB.
+- **3D teren**: prva tipka u `.t3-alati` (`#t3-skrij`) sakrije/vrati dugmad desno, `tvlake_t3_alati`. Novi alat u `.t3-alati` se sakriva sam.
+- Testovi: `debug-provjere.test.js`, `tests/browser/debug-provjere.py`, `teren3d-alati.py`. Na telefonu nije gledano (baterija, WebView i GPS vrijeme se provjeravaju samo tamo).
+
+### Snimanje pod krošnjama i povratak do vozila (v6.2.4)
+Povod: snimci kolege sa terena (T4.1, T4.1.2, T5/T5.2) i zahtjev za provjeru snimanja u šumi. Sve reprodukovano u `tests/browser/suma-slab-signal.py`.
+- **Ravna linija od vrha kraka**: poslije povratka istim putem, silazak sa linije je dodavao tačku skretanja na kraj vlake (tetiva od vrha) i cijeli povratak do vozila je ulazio u krak (111 m → ~285 m). Sad `_vlOdlazakKorak` (stanje na funkciji `.s`): hod po matičnoj/drugom kraku se ne upisuje, a udaljenje ≥ max(20 m, 1,5·tačnost) od SVIH linija iste vlake počinje nov krak sa mjesta silaska, sa tačkama skupljenim otad. Bliže od toga samo jedna poruka da se pritisne ⊕. **Ne vraćati `addPt(z)` na kraj vlake.**
+- **Krak odvojen od matične**: spoj postaje prava tačka matične (`_vlUmetniSpoj`, pomjera `junctionOnParent` i `_vlSesijaPocetak`). Ranije je bio između dvije tačke pa ga je čišćenje/trim razdvojilo za nekoliko metara.
+- **Vlaka uz tačnost > 15 m nije snimala ništa** (0 od 200 m). `_vlAccPrag`: poslije 12 s bez dobrog fiksa prima do 35 m; traka piše „SLAB GPS", tačka pamti `ac` pa je kvalitet vidljiv. Prvi dobar fiks vraća 15 m.
+- **Trag**: fiksevi odbijeni u prvih 60 s se čuvaju i upišu ako dobar signal ne stigne (`_tragAccIspusti`); prag popusti poslije 15 s bez upisa; traka kaže kad se čeka GPS. Slab fiks (> 15 m) traži veći korak.
+- **GPS bez visine (2D fiks)**: vrijedi zadnja poznata, nikad 0 (`_filteredAlt`, `_nativeBufUzmi`).
+- **Istek roka (kod 3) više ne pokreće GPS ispočetka** — watch i dalje traži. Nadzor (`_gpsNadzor`) važi i za trag, a poslije 20 s tišine uzima tačke native servisa. `_gpsZivT` je za nadzor, `_lastGpsFixTime` samo za prikaz starosti.
+- **Stara pozicija** (> 30 s): tačka i vozilo pitaju, slika upozori (`_gpsStaroTxt`); dugme Lokacija se osvježava i kad fiksevi ne stižu.
+- `_drainNativeGpsBuffer`: automatski krak mijenja `actI`, pa se ključ sesije tada osvježi (inače bi dopuna stala).
+- Pragovi su iz simulacije; na telefonu nije potvrđeno. Već snimljene vlake se ne mijenjaju same.
+
+### Pošalji na server i Pošta — redizajn (v6.2.5)
+- Uzrok (snimak na 360 px): bez signala su dijagnostika veze i aktivni projekat zauzimali pola ekrana, pa se nije vidjelo ŠTA čeka slanje; u Pošti je prvi fajl počinjao tek na ~535 px.
+- **Server**: jedan red stanja (`.sp-hero`), "Odbijeno na serveru … Vidi zašto" vodi na odbijeni projekat (`_serverPokaziOdbijeno`), dijagnostika veze je sklopiv `<details id="net-dijagnoza">` (otvoreno stanje se čita PRIJE prvog upisa u `#syncq-sum`), stavke Poslano/Primljeno su jedan red. "Ostalo" se vidi samo u tabu Za slanje (`#syncq-panel[data-tab]`). Dugme u panelu koje u dnevnoj temi nema sivu podlogu nosi klasu `sp-ravno`.
+- **Pošta**: ravni tabovi, dvije radnje u jednom redu, pretraga + "Odaberi", red fajla = dodir (na kartu / otvori) + "Na karti" + ⋯ (`_primMeni`: pošalji dalje, naziv, obriši). Zauzeće je ispod spiska.
+- Test: `tests/browser/server-posta-625.py`. Na telefonu nije gledano.
+
+### Vodi me, Mjerenja i tragovi, Uslikaj lokaciju (v6.2.6)
+- **Vodi me** (`static/js/vodi-me.js`, `VodiMe`): "Vodi me do odjela" ranije nije imalo način da se odjel nađe. Jedno polje traži odjele (projekti + učitane granice preko `GraniceTrazi`), sačuvane tačke, vozilo i sačuvane rute; bez upita nudi aktivni odjel, vozilo i najbliže. Cilj odjela je tačka UNUTAR poligona (`unutra`, ne težište). "Putem" = ruta od GPS pozicije (`_guideFinish(naziv)`), bez signala zračna linija. Dodir na kartu uzima naziv odjela iz granica (`GraniceTrazi.na`).
+- **Panel Tragovi** ima treći tab **Slike** (`_tvFotoRender`, `_tragoviTab` 'foto'): vlastite fotografije sa opisom, odjelom i ⋯. Kartica traga nosi obris (`_tvSkica`, memo po broju tačaka), radnje su sa natpisom, mjerenja imaju filter po vrsti sa zbirom (`_tvMsrLista`). Boje panela idu preko `--field-*` (u dnevnoj temi su kartice bile tamne).
+- **Uslikaj lokaciju** bez GPS-a nudi čekanje ili sredinu karte (`_fotoBezGps`; `rucno:true`), slika pamti tačnost `ac`. Prozor opisa: Sačuvaj je uvijek vidljiv na dnu, "Još jedna slika" otvara kameru odmah.
+- Testovi: `vodi-me.test.js`, `tests/browser/terenski-alati-626.py`. Na telefonu nije gledano (kamera poslije dijaloga, stvarni GPS).
+
+### Štampa, Upravljanje projektima, učinak projektanata (v6.2.7)
+- **Izvještaji se otvaraju u aplikaciji** (`static/js/izvjestaji.js`, `_openOrDownloadReport`): APK nema drugi prozor, pa su se ranije samo preuzimali kao .html bez štampe. Sad `#rep-ov` (shadow DOM) + „Štampaj / PDF" kroz `AndroidPrint`. `body.rep-on` ostaje dok je pregled otvoren — Android slaže stranice tek kad se otvori sistemski prozor. Koristi ga i analiza nagiba i panel Server.
+- `_izv*` je preseljen iz `glavni.js` u isti modul: grafikon po danu (vlaka i doznaka zasebno, različite mjere), poređenje sa prethodnim periodom (drugi RPC, tiho izostane), filter po projektantu/danu/šumariji, sažetak kao tekst, CSV. Stariji odgovor ne smije pregaziti noviji (`_izvSeq`); pomak mjeseca ide od prvog u mjesecu (31.03. − 1).
+- **Redoslijed vlaka u izvještajima** ide SAMO kroz `_vlakeStablo` (T1, T1.1, T2, T10). Ranije se krak prepoznavao samo po „T1 - krak 1", pa su T2.1 bili iza T8.
+- **Štampa**: ± mjerilo i izbor, „Sve vlake" (zadano kad nema granice odjela), upozorenje kad odjel/vlake ne staju, i mjesto za naslov (`_stpNaslovMm`) — okvir naslova je prekrivao vrh vlake. Uokvirivanje samo kroz `_stpUkadriraj`.
+- **Projekti**: kartica nosi dužinu, površinu, gustoću i zadnji rad; brojke su u jednoj kartici, da spisak počne na prvom ekranu.
+- Test: `tests/browser/stampa-projekti-izvjestaji-627.py`. Štampa izvještaja na telefonu nije probana.
+
+### Dijeljenje kretanja, Dodaj fajl, Tematska, Referentna karta, Granice (v6.2.8)
+- **KMZ uvoz** (`_layerKmzKml`, `local-layer-import.js`): aplikacija je trag sa slikama slala kao `.kmz`, a nije ga mogla otvoriti. Slike se ugrađuju u opis tačke (data URI); kompresovan KMZ traži `DecompressionStream`. Svaki put uvoza ide kroz `_layerFajlKml`. Vrsta (SHP/KML) se određuje iz fajlova, ne iz taba.
+- **Dijeljenje kretanja**: podtabovi Dijelim svoje / Pratim druge (`_shareTab`); „Pratim" pokazuje i kolege koje dijele sa mnom (`_sharedLocMarkers[uid].live`) sa udaljenošću. Boje SAMO preko `--field-*` — u dnevnom modu su imena bila nevidljiva.
+- **Granice**: `GithubLayers.layers()` uključuje i granice/puteve iz VLASTITOG fajla (po nazivu), pa ih vode isti prekidači; `role()` ostaje samo za fajlove sa servera. U tekstu nema „GitHub"/„repozitorij".
+- **Referentna karta**: koraci su kartice (`_rkKorak`, `data-rk` na dijelovima, `data-korak` na prozoru); nova slika vodi na Poravnaj. Novi dio prozora mora nositi `data-rk`.
+- **Tematska**: jedan fajl otvara odmah temu; nazivi atributa u `_TEM_NAZIVI`.
+- Test: `tests/browser/pet-sekcija-628.py`. Na telefonu nije gledano (izbornik fajlova za .kmz, dva telefona za dijeljenje).
+
+### Redizajn taba Teren (v6.2.9)
+- Panel je bio ~2270 px (tri ekrana), sad ~1580: pozicija i šest radnji staju na prvi ekran, a dijeljenje kretanja, projekat po šifri i 3D navođenje su po jedan red u `.trn-ostalo`. Redoslijed pozicija → radnje → sunce → kompas (134,4 px) i uklonjeno „Vozilo"/„Tvoj obilazak" su izričite odluke — ne mijenjati. CSS je samo u `terrain-workspace.css` (učitava se poslije `field-design.css`).
+- **Odjel nije pisao**: Teren je gledao samo `graniceOdjeli` (stari popis, kod većine prazan), ne i KML granice. `_trnOdjelNa` pita oba, pamti rezultat do pomaka od 8 m; neučitane granice (`_lijeno`) učita dugme „Pokaži". `GraniceTrazi.na(la, lo, true)` gleda samo slojeve granica.
+- `GraniceTrazi.candidates` je `isBoundary` zvao po poligonu (kvadratno) — sad jednom po sloju.
+- Podijeli/Kopiraj poziciju: visina ide kroz `_trnNv` (nadmorska), ranije GPS (~45 m više); dijeljenje kroz `AndroidShare.shareText` (WebView nema `navigator.share`). Površina u spisku je u ha, ranije je pisala dužina.
+- Test: `tests/browser/teren-629.py`. Na telefonu nije gledano.
+- **Uvoz velike karte**: prekinut uvoz na sporom disku (ili ugašen proces) je ostavljao kopiju od ~1,5 GB zauvijek — otkrio CI pad v6.2.8 (zato v6.2.8 nema APK). `_sqlNedovrsene` pamti putanje nepotvrđenih kopija, `_sqlNedovrseneCisti` ih briše pri pokretanju i svakih 5 s dok fajl nije otpušten. Briše samo sa tog spiska i nikad fajl koji koristi sačuvana karta.
+
+### Izmjeri — kompaktne kartice (v6.3.0)
+- Odobreno po slici: karta mora ostati vidljiva. Visine (test ih čuva): izbor ~80, mjerenje ~110, tačka ~160, spremanje ~165 px. Novi podatak ne smije dodati red; rijetko korišteno ide iza `⋯` (`#mqm-izgled`).
+- `_msrStat` puni dva podatka uz rezultat i traku strmine. Na dodir gumica i „Do križića" prate nišan (`_msrKrizic` na `move`); miš ima svoj tok (`_msrMis`).
+- **Nagib se više ne završava sam** poslije druge tačke (kartica se nikad ne bi vidjela); treći dodir premješta drugu tačku. X (`_msrIzlaz`) pita od 3 tačke.
+- Poslije Sačuvaj/Preskoči ide na Kartu. Bez aktivnog projekta GJ i odjel dolaze iz granica (`GraniceTrazi.mjesto`); `#mqm-mjesto` piše broj odjela PRVI jer se kraj odsijeca.
+- `#msr-quick-meta` se otvara samo kroz `_mqmPrikazi` (`body.mqm-on` krije karticu ispod). Tačka: brzi nazivi `_TACKA_BRZI`, tastatura se na telefonu ne otvara sama.
+- Test `tests/browser/izmjeri-630.py` oponaša dodir preko CDP-a — bez toga `@media (hover:hover)` krije „Dodaj" i „Crtaj". Na telefonu nije gledano.
+
+### Tab Vlake — jedan red filtera i otvorena vlaka (v6.3.1)
+- Lista je počinjala na 490 od 760 px, sad na ~207 (test: < 230). Zaglavlje pravi `tab-data.js` (`context`), filtere `_vlFilteriRender`; u jednom trenutku važi SAMO jedan filter (`_vlFilterSet`: sve/strme/lager/gps/ceka), pretraga i sort su iza ikona, granica strmine se nudi samo uz „Strme".
+- **Nagib je običan broj, bez boja, traka i sličica profila** — izričit zahtjev („biće previše šareno"). Profil je iza dugmeta.
+- Brojke i radnje pravi `_vlakaDetaljiHtml` samo za otvorenu vlaku, pa `selI` ponovo crta listu. „Čeka slanje" piše samo tu i kao filter, ne na svakom redu.
+- **Ispravljeno**: dodir na drugu vlaku u listi usred snimanja mijenjao je `actI`, pa bi nove GPS tačke ušle u nju. Sad je samo pokazuje na karti; u pauzi i dalje bira vlaku na kojoj se nastavlja. Novi kod koji zove `selI` mora paziti na `recOn`.
+- U tabu Vlake snimanje vlake nosi `#rec-status-bar` (pauza, krakovi, povratak na matičnu, završi), pa se `#rec-bar` tu ne prikazuje.
+- v6.3.0 nije izgrađen (test `navigation-design-278` je mjerio boje usred prelaza teme; sad čeka da se smire) — sadržaj je u ovom izdanju. Test: `tests/browser/vlake-631.py`. Na telefonu nije gledano.
+
+### Pregled grešaka i brzine (v6.3.2)
+- Metod (skripte nisu u repou): AST analiza (acorn) nepostojećih imena, `onclick` funkcija i ID-jeva; automat koji pritisne ~1500 dugmadi u svim ekranima za tri uloge i tokom snimanja (0 grešaka); mjerenje uz CPU 4× sa 80 vlaka × 225 tačaka.
+- **`calcL` je bio usko grlo svega** (ista dužina ~10× po prelasku). Pamti rezultat u `calcL.kes` (WeakMap po nizu), a provjera je zbir koordinata sa težinom mjesta, pa hvata i pomak jedne tačke. Uz jedno crtanje liste (`_projektVlakeRender.ceka` u `switchTab`): Projekat 423 → 122 ms, Server 223 → 93 ms.
+- **`selI` odbija drugu vlaku dok snimanje teče** (vraća `false`; u pauzi dozvoljava). Kod koji legitimno mijenja vlaku usred snimanja postavlja `actI` PRIJE poziva.
+- „Obriši vlake bez projekta" je brisalo SVE vlake, a nudilo se i kad spisak projekata samo nije učitan (bez signala). Sad broji i briše samo one bez `projektId`.
+- KML izvoz vlaka: nazivi su bili u `<n>` umjesto `<name>`, boja sa `#`, a fajl je nosio i vlake drugih odjela (`_kmlVlake`).
+- Pamćenje izbora pri punoj memoriji ne smije prekinuti radnju (`try` oko `setItem`); dnevnik ide kroz `_localSetKriticno`. `todayStr` je lokalni datum (bio UTC). Test: `tests/browser/pregled-632.py`.
+
+### Desktop alati, Doznaka tab (v6.4.0)
+- **Desktop** (`static/js/desktop.js` + kraj `desktop.css`): elementi se prave SAMO kad važi isti media upit kao za `desktop.css`, na telefonu ih nema. Ctrl+K (`stavke`: tabovi, projekti, vlake, granice, stavke Menija, GK/WGS koordinate), tabela vlaka (B; izvor `_projektVlakeRows`, osvježava se kroz omotan `rndList`), statusna traka (`#dsk-st`, zamjenjuje `#nv-badge`), desni klik, prevlačenje fajlova, širina panela (`--pw`, `tvlake_dsk_pw`). Prečice miruju dok je aktivan alat, modal ili polje za unos. Visina dna je `--dno`; novi element pri dnu karte na desktopu je mora uračunati.
+- Tab Projekat je na desktopu bio razbijen (dvokolonski grid iz v6.2.0 uz širinu iz `desktop.css`); sad je jedna kolona širine `--pw` kao ostali.
+- **Doznaka**: `#doz-panel-detail[data-t]` = `rad|zone|vlake|vise`, dijelovi nose `data-dt`; `dozGoSection(key)` bira tab. Novi dio odjela MORA nositi `data-dt`. Bio je 2689 px, sad Rad staje na jedan ekran. Pokrivenost za listu se pamti u `tvlake_doz_pct` (računa se samo pri otvaranju odjela).
+- Testovi: `desktop-640.py`, `doznaka-640.py`. Na telefonu nije gledano.
+
+### Automatsko brisanje praznih projekata uklonjeno (v6.4.1)
+- Na zahtjev: projekti se više NE brišu sami poslije 14 dana (bilo samo u v6.4.0). Ne vraćati bez novog zahtjeva. Klijentski kod i migracija `20261222_prazni_projekti.sql` su obrisani.
+- `20261223_ukloni_brisanje_praznih.sql` (**ručno u SQL Editoru, samo ako je 20261222 pokrenuta**; inače ne mijenja ništa) vraća arhivirane projekte pa briše funkcije, trigere, arhivu i kolonu `zadnji_rad`. `created_at` ostaje (mogla je postojati ranije). Telefoni na v6.4.0 bez tih funkcija ne brišu ništa. SQL test: `tests/sql/ukloni-brisanje-praznih.sql`.
+
+### Snimanje vlake — boje strana i velika Pauza (v6.4.2)
+- Odobreno po slici: u modovima `.rec-mode`/`.paused-mode` donja traka ima redoslijed (CSS `order`) Nazad · L · PAUZA · D · Dvosmjer · Lokacija. Lijevi krak je tirkizan (`--krak-l`), desni ljubičast (`--krak-d`), Pauza žuta i najveća (`--pauza`); u pauzi je Nastavi zelen NA MJESTU Pauze, a Završi desno od njega (dupli dodir ga ne smije pogoditi).
+- Iste boje strane: red kraka u kartici (`#rec-parent-row[data-strana]`), L/D u „Snimi vlaku" (`.vpick-krak--l/--d`), dugmad u tabu Vlake. Novo dugme za krak uzima iste varijable.
+- Visina ne smije rasti (izričit zahtjev): traka ≤ 63, kartica 78/97/107 px. Pravila su jača od EDITORA jer su to stanja. Trake van snimanja nisu dirane.
+- `#ab-loc-wrap` je `static` i u ovim modovima — inače se prozor „Moja lokacija" sklopi na širinu dugmeta (isto kao v6.1.6).
+- Test: `tests/browser/snimanje-boje-642.py` (320/360/412, noć/dan, širok font, naziv T14.12.1). Na telefonu nije gledano.
+
+### Explorer brži i mirniji, čitka slova u "Moja lokacija" (v6.4.3)
+- **Mutna slova**: prozor je dijete `#action-bar`, a pravila koja mu vraćaju boje i skidaju tamnu sjenu važila su samo uz `.teren-traka`, dakle ne tokom snimanja. Sad važe u svakom modu (`#action-bar:not(#a):not(#b) #ab-loc-popup`). Novo pravilo za dugmad tog prozora pisati tako.
+- **Zašto je Explorer kočio** (izmjereno, CPU 4×, kompas 30×/s): svaki otkucaj kompasa je računao raspored cijele stranice, skrivena oznaka lokacije (`.loc-puls`) je pulsirala, a svi canvas slojevi su se brisali i crtali na svaki `moveend`. JS 125 → 35 ms/s, slaganje stranice 17 → 3×/s, dugi zastoji 4,4 → 1,5 s u 5 s.
+  - `naSmjer` ne računa češće od `interval()`; `layout()` pamti rezultat (`layDirty`); upis u DOM samo kroz `ui/attr/skrij/css`. Isti upisan atribut ponovo tjera račun stila.
+  - `rendPrilagodi` u 3D-u mijenja `_update` canvas renderera: crta se tek kad pomak pojede nacrtani rub (10 %), u gustoći 1,5 (lite 1) umjesto 2. `stop()` vraća original.
+  - `moveend` je na 1,5 s, ranije samo poslije 90 px. Okret kompasa klizi do sljedećeg otkucaja (ranije trzaj 4×/s); okret prstima je trenutan.
+- **Izgled**: u traci je naziv cilja, GPS i brzina; nagib i reljef su u `#ex-alati` desno ispod trake; cilj ima uspravnu zastavicu (`#ex-cilj`).
+- Test: `tests/browser/explorer-643.py`. Na telefonu nije gledano.
+
+### Studio vlaka i desktop — uređivanje i profil (v6.4.4)
+- **Čvorište ostaje spojeno**: pomjeranje tačke matične vuče početak kraka koji u njoj počinje (`_vsdVucaTacke`); ranije je krak ostajao odvojen. Umetanje („+" između tačaka, `_vsdUmetni`) pomjera `junctionOnParent` krakova iza. Snimak za Poništi nosi i krakove (`_vsdSnimak`); **svaka nova izmjena geometrije u Studiju ide kroz `_vsdZapamti` PRIJE promjene**. Ctrl+Y / ↪ ponavlja.
+- Ručke: samo u prikazu i na ≥ 15 px (`_vsdRuckeIzbor`), krajevi i čvorišta uvijek; crtaju se ponovo na `moveend`, ne dok traje vuča (`_vsdVuce`).
+- Uz kursor piše dužina, nagib i ukupno; nagib tek od 20 m (DEM je ~30 m). Bez boja, na zahtjev iz v6.3.1. Pomak miša je na jedan frejm i projektuje samo vlake u blizini.
+- Pitanje za sljedeću vlaku iskače samo poslije NOVE vlake, ne poslije nastavka postojeće.
+- **Desktop**: uzdužni profil (V, `#dsk-prof`; `--dno` = traka + `--tab-h` + `--prof-h`), desni klik na vlaku, lager dvoklikom u tabeli, zajednički izbor tabele i Studija, prethodni/sljedeći prikaz (Alt ← →). U Studiju lista stoji ispod crtanja.
+- **Zamka**: tabela se na prvi klik ponovo crta, pa `dblclick` ne stigne do reda; dvoklik se čita iz `click` (`e.detail === 2`). `ondblclick` iz v6.4.0 zato nije radio.
+- Test: `tests/browser/studio-desktop-644.py`. Dodir na „+" nije proban na telefonu.
+
+### EDITOR — više šablona; APK samo za admina (v6.4.5)
+- 12 cijelih šablona (`SABLONI`, filter Svi/Tamni/Svijetli) i izbor na šta šablon ide (`DIJELOVI`, `_ed.dio`): sve, trake, gornja, donja, dugmad na karti ili Meni — ostali dijelovi ostaju. 12 šablona za trake i dugmad (`TRAKE_SABLONI`, idu na označene ciljeve; `zaCilj` dugmadima na karti daje podlogu trake) i 12 za Meni (novi rasporedi `velike`, `zbijene`).
+- Otvoreni tab: `aktivniStil` ispuna/crta/obris + boja `linija`. **`aktivna` mora ostati čitka kao ispuna**: verzije do v6.4.4 ne znaju za `aktivniStil` i uvijek je koriste kao podlogu. Isto važi za svako novo polje — postavke su zajedničke za sve verzije na telefonima.
+- „Popravi" uz upozorenje mijenja slova samo tamo gdje se slabo vide. Test prolazi SVAKI šablon na pravoj karti i mjeri kontrast; novi šablon se dodaje samo u listu.
+- **Kanal objave** `android/objava-kanal.txt`: `svi` = redovna objava, `admin` = isti build i testovi, ali APK ide u prerelease `admin-apk` (link `…/releases/download/admin-apk/app-debug.apk`) i telefoni ga ne nude. **Oznaka ne smije imati broj** — `UpdateBridge` iz nje čita brojeve. Prije objave za sve: vratiti `svi` I podići verziju (admin već ima ovu). Web verzija nema kanal, dobijaju je svi.
+
+### Pregled cijelog koda, izbačen višak, novi Debug (v6.4.6)
+- **Mapa cjelina**: `docs/MAPA_KODA_2026-12-23.md`; trenutni spisak odjeljaka `node tests/perf/provjera-koda.cjs --mapa`. `glavni.js` namjerno nije fizički podijeljen (redoslijed izvršavanja, bez dobiti u brzini).
+- **`tests/perf/provjera-koda.cjs`** (u testovima) parserom traži mrtve funkcije, nedeklarisana imena i `getElementById` bez elementa. Poslije svakog brisanja pokrenuti prvo — goli ostatak imena je `ReferenceError` tek na telefonu. Izbačeno ~115 funkcija, nedostižni prozori, ~45 KB CSS-a.
+- **Debug**: `debug-zapis.js` (učitava se PRVI: greške sa mjestom i zadnjih 8 koraka, `tvlake_greske_v1`), `debug-snimak.js` („crna kutija" snimanja, IndexedDB `dendro-snimci`, zadnjih 6; bilježi na svakom telefonu, šalje se samo na dodir), kartice Provjere/Greške/Snimanje/Brzina/Baza. `docs/DEBUG_PROVJERE.md` kaže koju kad gledati.
+- **Svaki novi rani izlaz u `_vlakaProcessGpsPoint` mora postaviti `_vlIshod`** — inače Debug kaže da je pozicija upisana. Poslan snimak se pušta kroz sadašnji kod: `tests/perf/ponovi-snimak.py`.
+- **Ispravljeno**: upozorenje „čeka se bolji GPS" za trag nije se vidjelo (element ne postoji); sigurnosna kopija se nije mogla vratiti (`vratiKopiju`); visine za analizu nagiba prvo iz preuzetog terena; bijela slova u dnevnom modu; „Stabiliziram GPS" ostajao poslije kraja snimanja.
+- Kanal je i dalje `admin`. Na telefonu nije gledano.
+- **Obrisano iz repoa (na zahtjev, 2026-12-23)**: Flutter `doznaka/` + `build.yml`, Python server (`main.py`, `geo/`, `static/map.html`, `requirements.txt` i njegovi testovi `tests/test_*.py`), tri neiskorištene slike. Stariji dokumenti ih još spominju; sadržaj je u git historiji do 542b9a2.
+
+### Objava za sve (v6.4.7)
+- Kanal je na zahtjev trajno vraćen na `svi`: svako naredno izdanje ide svim telefonima. `admin` samo kad korisnik to izričito traži. v6.4.7 nosi sve iz v6.4.5 i v6.4.6 (te dvije su bile samo za admina); kod aplikacije se u odnosu na v6.4.6 nije mijenjao.

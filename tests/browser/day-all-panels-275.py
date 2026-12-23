@@ -82,7 +82,6 @@ async def main():
     await _localLayerKml('Odjel_Test.kml','<kml><Document><Placemark><name>Odjel 105</name><Polygon><outerBoundaryIs><LinearRing><coordinates>16,44.9 16.001,44.9 16.001,44.901 16,44.9</coordinates></LinearRing></outerBoundaryIs></Polygon></Placemark></Document></kml>');
     const thumb='data:image/svg+xml,'+encodeURIComponent('<svg xmlns="http://www.w3.org/2000/svg" width="46" height="56"><rect width="46" height="56" fill="green"/></svg>');
     _locFotos=[{la:44.9,lo:16,thumb,full:thumb,ts:1760000000000,odjel:'105',gj:'Test',sharedWith:[]}];_locFotoMarkers=[_buildFotoMarker(44.9,16,thumb,thumb,0,_locFotos[0].ts,true,false)];
-    _ozCollapsed.clear();
     _serverProjektPreuzeto('P',[{id:'peer-v1',nm:'T7',korisnik_id:'22222222-2222-4222-8222-222222222222',pts:vlake[0].pts}]);
     _serverSaljem=true;_serverTransferConfirmed({type:'upsert_vlaka',payload:{id:'own-v1',projekt_id:'P',nm:'T1',pts:vlake[0].pts}},sbUser.id);_serverSaljem=false;
    }""")
@@ -126,13 +125,13 @@ async def main():
     ('help','showHelp()','#help-modal','closeHelp()'),
     ('thematic','showTemModal()','#tem-modal','closeTemModal()'),
     ('style','openStilLinija()','#stil-modal','closeStilLinija()'),
-    ('tracks-registry','openTragRegistry()','#trag-reg-box','closeTragRegistry()'),
-    ('tracks-edit',"openTragRegistry();_tragRegEditMeta('tr1')",'#trag-reg-box','closeTragRegistry()'),
+    ('tracks-registry',"switchTab('mjtrg');_mjtrgTab('trg')",'#mjtrg-panel',"switchTab('karta')"),
+    ('tracks-edit',"switchTab('mjtrg');_mjtrgTab('trg');_tragRegEditMeta('tr1')",'#mjtrg-panel',"switchTab('karta')"),
     ('map-manager','openMapManager()','#mapmgr-box','closeMapManager()'),
     ('map-favorites','openMapFavs()','#mapfav-box','closeMapFavs()'),
     ('doznaka-new','dozShowCreateOdjel()','#doz-create-box','dozCloseCreateOdjel()'),
     ('location',"document.getElementById('ab-loc-popup').style.display='block'",'#ab-loc-popup',"document.getElementById('ab-loc-popup').style.display='none'"),
-    ('point','_tackaOpenModal()','#tacka-modal','_tackaCancelModal()'),
+    ('point','addTacka()','#tacka-modal','_tackaCancelModal()'),
     ('text-label','openTextDialog(44.9,16)','#text-dialog','closeTextDialog()'),
     ('print','stampaOtvori()','#stampa-kontrole','stampaZatvori()'),
     ('settings',"switchTab('postavke')",'#postavke-panel',"switchTab('karta')"),
@@ -150,7 +149,7 @@ async def main():
     ('thematic-popup',"map.openPopup(_temPopupHtml(_temMaps[0],_temMaps[0].features[0]),map.getCenter(),{className:'tem-popup'})",'.leaflet-popup-content','map.closePopup()'),
     ('trace-style',"switchTab('tragovi');_tragoviSetTab('trg');_tvOdaberi('tr1');_tragoviToggleEdit('tr1')",'#tragovi-panel',"switchTab('karta')"),
     ('measurements',"switchTab('tragovi');_tragoviSetTab('msr')",'#tragovi-panel',"switchTab('karta')"),
-    ('measurements-registry',"openTragRegistry();_msrRegRender();_msrRegEditMeta('msr-dist')",'#trag-reg-box','closeTragRegistry()'),
+    ('measurements-registry',"switchTab('mjtrg');_mjtrgTab('trg');_msrRegRender();_msrRegEditMeta('msr-dist')",'#mjtrg-panel',"switchTab('karta')"),
     ('help-projektant',"showHelp();helpTab('projektant',document.querySelectorAll('.help-tab')[1])",'#help-modal','closeHelp()'),
     ('help-teren',"showHelp();helpTab('teren',document.querySelectorAll('.help-tab')[2])",'#help-modal','closeHelp()'),
     ('help-symbols',"showHelp();helpTab('simboli',document.querySelectorAll('.help-tab')[3])",'#help-modal','closeHelp()'),
@@ -161,10 +160,9 @@ async def main():
    states += [
     ('kml-import',"openLayerImport('kml')",'#layer-import-modal','closeLayerImport()'),
     ('shp-import',"openLayerImport();layerImportTab('shp')",'#layer-import-modal','closeLayerImport()'),
-    ('kml-editor',"openOznakePanel();_ozKmlToggleEdit(0)",'#oznake-panel','closeOznakePanel()'),
+    ('kml-editor',"openOznakePanel();_libraryFilter('all')",'#oznake-panel','closeOznakePanel()'),
     ('kml-popup',"_kmlOpenPopup(kmlLs[0].grp.getLayers()[0],map.getCenter());_kmlPopEditStart(kmlLs[0].grp.getLayers()[0]._kmlPopupId)",'.leaflet-popup-content','map.closePopup()'),
     ('photo-popup',"_locFotoMarkers[0].openPopup()",'.leaflet-popup-content','map.closePopup()'),
-    ('photo-share',"openShareFotoDlg(_locFotos[0].ts)",'#share-foto-box','closeShareFotoDlg()'),
     ('route-popup',"showVlakaPopup(0,map.getCenter())",'#vlaka-popup','closeVlakaPopup()'),
     ('explorer',"Explorer.start({la:44.904,lo:16.001,name:'Odjel 105'});Explorer.setExplorerEnabled(false)",'#ex-fab','Explorer.stop()'),
     ('elevation-profile',"showElevProfile(0)",'#profil-box','closeProfilModal()')
@@ -177,12 +175,12 @@ async def main():
     if role=='admin':
      await check('admin-users',"switchTab('admin');_adminRenderUsers()",'#admin-panel',"switchTab('karta')")
      await check('admin-stats',"switchTab('admin');sb.rpc=async()=>({data:[{sumarija:'TEST',korisnika:4,aktivnih_7d:2,projekata:2,maticnih:4,krakova:1,ukupno_m:5400}],error:null});_adminLoadStats();document.getElementById('admin-stats-box').style.display='block'",'#admin-panel',"switchTab('karta')")
-     await check('admin-debug',"switchTab('debug');_adminDebugRender()",'#debug-panel',"switchTab('karta')")
+     for d in ['provjere','greske','snimanje','brzina','baza']:await check('admin-debug-'+d,"switchTab('debug');DebugProvjere.tab('"+d+"')",'#debug-panel',"switchTab('karta')")
    await check('toast',"showToast('Karta je sačuvana')",'#toast-msg',"document.getElementById('toast-msg').style.opacity='0'")
    await check('auth-registration',"document.getElementById('auth-screen').style.display='flex';authShowReg()",'#auth-screen',"authShowLogin();document.getElementById('auth-screen').style.display='none'")
    await check('auth-pending',"document.getElementById('auth-screen').style.display='flex';authShowPending()",'#auth-screen',"authShowLogin();document.getElementById('auth-screen').style.display='none'")
    # Preostali statički podprozori: samo otvaranje prikaza, bez save/delete/GPS poziva.
-   roots=['doz-type-picker','doz-draw-banner','doz-gps-modal','share-foto-dlg','foto-fullscreen','auth-screen','profil-modal','sqlmap-modal','izv-modal','offline-modal','cachemgr-modal','tem-table-modal','manual-draw-panel','edit-panel','rec-banner','rec-bar','doz-save-modal','doz-qr-show-modal','doz-qr-scan-modal','del-modal-bg','mjtrg-panel','tacka-nav-panel','share-foto-box','imv-modal','vlaka-popup','nagib-panel']
+   roots=['doz-type-picker','doz-draw-banner','doz-gps-modal','foto-fullscreen','auth-screen','profil-modal','sqlmap-modal','izv-modal','cachemgr-modal','tem-table-modal','manual-draw-panel','edit-panel','rec-banner','rec-bar','doz-save-modal','doz-qr-show-modal','doz-qr-scan-modal','del-modal-bg','mjtrg-panel','tacka-nav-panel','imv-modal','vlaka-popup','nagib-panel']
    for id in roots:
     el=page.locator('#'+id);assert await el.count()==1,id;old=await el.get_attribute('style')
     oldHidden=await el.get_attribute('hidden');await el.evaluate("e=>{e.removeAttribute('hidden');e.style.display='flex';e.querySelectorAll('details').forEach(d=>d.open=true)}")

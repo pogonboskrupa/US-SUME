@@ -60,6 +60,7 @@ jobs:
           psql -h localhost -U postgres -d codex_fixture -f tests/sql/radno-mjesto.sql
           psql -h localhost -U postgres -d codex_fixture -f tests/sql/poslano-status.sql
           psql -h localhost -U postgres -d codex_fixture -f tests/sql/ui-izgled.sql
+          psql -h localhost -U postgres -d codex_fixture -f tests/sql/ukloni-brisanje-praznih.sql
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -212,13 +213,21 @@ jobs:
           V=$(grep -oP 'versionName\s+"\K[^"]+' android/app/build.gradle)
           if [ -z "$V" ]; then echo "GRESKA: versionName nije pronađen"; exit 1; fi
           echo "verzija=$V" >> "$GITHUB_OUTPUT"
+      # android/objava-kanal.txt: "svi" = redovna objava, "admin" = APK samo preko
+      # posebnog linka, telefoni ga ne vide kroz Ažuriraj aplikaciju.
+      - name: Kome ide APK (svi / admin)
+        id: kanal
+        run: |
+          K=$(tr -d '[:space:]' < android/objava-kanal.txt)
+          case "$K" in svi|admin) ;; *) echo "GRESKA: nepoznat kanal '$K'"; exit 1;; esac
+          echo "kanal=$K" >> "$GITHUB_OUTPUT"
       - name: Objavi/ažuriraj GitHub Release sa APK-om (za auto-update u app-u)
         # SAMO produkcijska grana. Release je ono što UpdateBridge nudi SVIM
         # telefonima kroz Meni → Ažuriraj aplikaciju (/releases?per_page=1). Od
         # v3.2.4 produkcija je claude/inline-js-split (odluka korisnika); ostale
         # grane iz OVOG fajla više ne objavljuju (jedan izvor, inače "zadnji
         # objavljen" pobjeđuje na svim telefonima).
-        if: github.ref == 'refs/heads/claude/inline-js-split'
+        if: github.ref == 'refs/heads/claude/inline-js-split' && steps.kanal.outputs.kanal == 'svi'
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v${{ steps.verzija.outputs.verzija }}
@@ -240,6 +249,23 @@ jobs:
           # softprops/action-gh-release je idempotentan po tag_name-u — isti
           # versionName u više commit-ova (npr. popravka bez bump-a verzije)
           # samo AŽURIRA postojeći release/asset, ne pada na "tag already exists".
+
+      - name: Objavi APK samo za admina (posebna oznaka, ne nudi se ostalima)
+        # Oznaka NAMJERNO nema nijedan broj: UpdateBridge poredi brojeve iz oznake,
+        # pa je "admin-apk" za njega 0 i nikad nije novija verzija.
+        if: github.ref == 'refs/heads/claude/inline-js-split' && steps.kanal.outputs.kanal == 'admin'
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: admin-apk
+          target_commitish: ${{ github.sha }}
+          name: Admin APK v${{ steps.verzija.outputs.verzija }}
+          prerelease: true
+          make_latest: "false"
+          body: |
+            Probni APK v${{ steps.verzija.outputs.verzija }} za administratora. Ne nudi se kroz Ažuriraj aplikaciju.
+            Izvor: ${{ github.sha }}
+          files: android/app/build/outputs/apk/debug/*.apk
+          fail_on_unmatched_files: true
 
       - name: Analiza brzine poslije objave APK-a
         run: python tests/browser/performance-redmi.py

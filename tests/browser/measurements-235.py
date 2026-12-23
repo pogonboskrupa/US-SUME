@@ -5,7 +5,7 @@ from playwright.async_api import async_playwright
 ROOT=Path(__file__).resolve().parents[2]
 spec=importlib.util.spec_from_file_location('fixture_tools',ROOT/'tests/browser/menu-tools.py')
 f=importlib.util.module_from_spec(spec);spec.loader.exec_module(f)
-body=f.section('<div id="mjtrg-sheet-bg"','<!-- OFFLINE MODAL -->')
+body=f.section('<div id="mjtrg-sheet-bg"','<!-- SQLITEDB OFFLINE MAP MODAL -->')
 js='''let _mjtrgReturnFocus=null,_aktivniProjektId='p',_projekti=[{id:'p',odjel:'107',gj:'Grmeč'}];
 let _msrRegistry=[{id:'m1'}],_tragRegistry=[{id:'t1'},{id:'t2'}],_tragOn=true,_tragPaused=false;
 let _tragoviTab='trg',_TV_TAB_KEY='fixture_tab',calls=[];
@@ -37,7 +37,7 @@ async def main():
     heights=await page.locator('#mjtrg-dropdown button').evaluate_all('(bs)=>bs.map(b=>b.getBoundingClientRect().height)');assert min(heights)>=44,heights
     await page.screenshot(path=str(out/f'measurements-235-{theme}-{w}x{h}.png'))
     await page.locator('#mjtrg-close').focus();await page.keyboard.press('Shift+Tab')
-    assert await page.evaluate('document.activeElement===document.querySelector(".mt-foot button")')
+    assert await page.evaluate('document.activeElement===document.querySelector(".mt-saved button:last-child")')
     await page.keyboard.press('Tab');assert await page.locator('#mjtrg-close').evaluate('(e)=>document.activeElement===e')
     await page.keyboard.press('Escape');assert not await page.locator('#mjtrg-dropdown').is_visible()
     assert await page.locator('#menu-btn').evaluate('(e)=>document.activeElement===e')

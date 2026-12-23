@@ -112,13 +112,21 @@ async def main():
   # Podtabovi skrivaju ostale rezultate, ne mijenjaju prikaz karte i ne računaju ponovo.
   assert not await page.locator('#dr-selection-editor').evaluate('(e)=>e.open')
   assert await page.locator('#dr-panel-overview').is_visible()
-  assert 'Odjel 105' in await page.locator('#dr-selection').inner_text()
+  assert 'ručno nacrtan' in await page.locator('#dr-selection').inner_text()
   assert not await page.locator('#dr-slopes').is_visible() and not await page.locator('#dr-aspects').is_visible()
-  assert await page.locator('#dr-dist .dr-dist-row').count()==2 and 'Zapad' in await page.locator('#dr-kpi-aspect').inner_text()
+  assert await page.locator('#dr-dist .dr-dist-row').count()==3 and 'Zapad' in await page.locator('#dr-kpi-aspect').inner_text()
   assert 'Strmije od 30%' in await page.locator('#dr-terrain-summary').inner_text()
   txt=await page.evaluate('DepartmentReport.reportText()');assert 'Odjel 105' in txt and txt.count('–')>=6 and '50% i više' in txt,txt
   assert await page.locator('#dr-slopes .dr-stat-zero').count()>0,'Razredi sa 0% su zbijeni'
   await page.locator('#dr-dist .dr-dist-row').first.click();assert await page.locator('#dr-panel-slope').is_visible();await page.locator('#dr-tab-overview').click()
+  # Pojasi strmine pokrivaju cijelu površinu, a svaki podtab ima svoju boju i u dnevnoj i u noćnoj temi.
+  assert await page.locator('#dr-pojasi .dr-pojas').count()==3
+  pct=await page.evaluate("[...document.querySelectorAll('#dr-pojasi b')].reduce((n,b)=>n+parseFloat(b.textContent),0)");assert 98<=pct<=102,pct
+  assert 'Odjel 105' in await page.locator('#dr-title-odjel').inner_text()
+  for theme in ['day','dark']:
+   await page.evaluate('(t)=>{document.documentElement.dataset.fieldTheme=t}',theme)
+   boje=await page.evaluate("[...document.querySelectorAll('.dr-tabs>button')].map(b=>getComputedStyle(b).backgroundColor)");assert len(set(boje))==4,boje
+  assert 'ravno 0%;' not in txt
   before_tabs=await page.evaluate('({mode:DepartmentReport.snapshot().state.mode,result:JSON.stringify(DepartmentReport.snapshot().result)})');tab_calls=len(dem)
   await page.locator('#dr-tab-slope').click()
   assert await page.locator('#dr-slopes .dr-stat-row').count()==6 and await page.locator('#dr-slopes').is_visible()
@@ -143,10 +151,11 @@ async def main():
   for theme in ['day','dark']:
    for w,h in [(320,568),(390,800),(800,480)]:
     await page.set_viewport_size({'width':w,'height':h});await page.evaluate('(t)=>{document.documentElement.dataset.fieldTheme=t}',theme)
-    for tab in ['overview','slope','aspect']:
+    for tab in ['overview','slope','aspect','route']:
      await page.locator('#dr-tab-'+tab).click()
      bad=await page.evaluate(b.AUDIT,'#department-report');assert not bad,{'theme':theme,'tab':tab,'bad':bad}
-     assert await page.locator('#department-report .dr-body').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
+     preko=await page.evaluate("()=>{const e=document.querySelector('#department-report .dr-body'),r=e.getBoundingClientRect().left+e.clientWidth;return e.scrollWidth<=e.clientWidth+1?[]:[...e.querySelectorAll('*')].filter(x=>x.getClientRects().length&&x.getBoundingClientRect().right>r).map(x=>x.id||x.className||x.tagName)}")
+     assert not preko,{'tab':tab,'w':w,'preko':preko}
      assert await page.locator('#department-report [role=tabpanel]:visible').count()==1
      if tab=='overview':
       await page.locator('#dr-selection-editor>summary').click();await page.locator('#dr-map-settings>summary').click();await page.locator('.dr-source>summary').click()
@@ -155,7 +164,7 @@ async def main():
       await page.locator('.dr-source>summary').click();await page.locator('#dr-map-settings>summary').click();await page.locator('#dr-selection-editor>summary').click()
      await page.locator('#dr-tab-'+tab).scroll_into_view_if_needed();await page.screenshot(path=str(OUT/f'department-report-{tab}-{theme}-{w}.png'))
   # Svaki podtab može izričito prikazati svoj sloj s odgovarajućom legendom.
-  await page.locator('#dr-aspect-map').click();assert await page.evaluate('DepartmentReport.snapshot().state.mode')=='aspect'
+  await page.locator('#dr-tab-aspect').click();await page.locator('#dr-aspect-map').click();assert await page.evaluate('DepartmentReport.snapshot().state.mode')=='aspect'
   assert await page.locator('.dr-legend-body>div').count()==4
   await page.evaluate('DepartmentReport.open()');await page.locator('#dr-tab-slope').click();await page.locator('#dr-slope-map').click()
   assert await page.evaluate('DepartmentReport.snapshot().state.mode')=='slope' and await page.locator('.dr-legend-body>div').count()==6

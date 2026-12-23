@@ -21,7 +21,7 @@ window.terrainReady=new Promise(resolve=>window.addEventListener('DOMContentLoad
 window.tileAlphas=pane=>{let result=null;map.eachLayer(layer=>{if(layer.options?.pane===pane){for(const tile of Object.values(layer._tiles||{})){if(tile.coords.x===TERR_COORDS.x&&tile.coords.y===TERR_COORDS.y){const ctx=tile.el.getContext('2d');result=[ctx.getImageData(80,128,1,1).data[3],ctx.getImageData(160,128,1,1).data[3],ctx.getImageData(220,128,1,1).data[3],ctx.getImageData(160,20,1,1).data[3]];}}}});return result;};
 '''
 poly=(b.ROOT/'tests/browser/fixtures/project-terrain-legacy.html').read_text()
-favs=b.section('<div id="mapfav-modal"','<!-- === Registar tragova === -->')
+favs=b.section('<div id="mapfav-modal"','<!-- === Spremanje i uređivanje mjerenja')
 bar=b.section('<div id="project-draw-toolbar"','<script src="static/js/map-catalog.js">')
 markup='<template id="terrain-markup">'+poly+'</template>'+favs+bar+'<script>'+code+'</script><script src="/static/js/map-catalog.js"></script><script src="/static/js/project-terrain.js"></script>'
 fixture=u.fixture.replace("switchTab=()=>{},selI","switchTab=()=>{document.querySelector('#fixture-project').style.display='none'},selI").replace('_instUpdateStats=()=>{}','_fixtureStats=()=>{}').replace("_activeLayerKey=()=>''","_activeLayerKey=()=>{const i=_sqlLayers.findIndex(l=>l.visible&&map.hasLayer(l.layer));return i>=0?'_sqlite_'+i:'Topo'}").replace('</body>',markup+'</body>')

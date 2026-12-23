@@ -1,155 +1,74 @@
-// Lokalni terenski pregled i prenosiva kopija: bez mreže i automatskog slanja.
-function _fieldJson(key,fallback) {
-  const raw=localStorage.getItem(key);
-  if(!raw)return fallback;
-  return JSON.parse(raw);
+// Vraćanje rezervne kopije koju pravi _exportFieldRecovery (glavni.js): JSON { version:1, uid, values }.
+// Samo DODAJE ono čega na telefonu nema; postojeći zapis se nikad ne prepisuje. Ništa se ne šalje na server.
+function _kopijaId(r) {
+  // Vlaka: broj u odjelu, ne ID — ista vlaka prije i poslije slanja ima različit ID.
+  if (r.nm && Array.isArray(r.pts)) return r.nm + '::' + (r.projekt_id || r.projektId || '');
+  return String(r._qid || r.id || r.uuid || (r.type ? r.type + '::' + JSON.stringify(r.payload)
+    : r.ts != null && r.la != null ? r.ts + '::' + r.la + '::' + r.lo : JSON.stringify(r)));
 }
-function _fieldScope() {
-  const doz=_dozGpsOn || _activeTab==='doznaka';
-  const id=doz ? (_dozGpsOn?_dozGpsProjId:_dozSelId) : _aktivniProjektId;
-  const p=doz ? _dozOdjeli.find(p=>p.id===id) : _projekti.find(p=>p.id===id);
-  const vlakaId=doz?(_dozLinkedProjektId || id):id;
-  return {id,p,doz,vlakaId};
+function _kopijaSpoji(ima, stize) {
+  const ids = new Set(ima.map(_kopijaId));
+  const novo = stize.filter(r => { if (!r || typeof r !== 'object') return false; const k = _kopijaId(r); if (ids.has(k)) return false; ids.add(k); return true; });
+  return { svi: ima.concat(novo), novo: novo.length };
 }
-function _fieldBounds(scope) {
-  if(scope.doz && scope.p?.boundary_geojson) {
-    try {const gj=typeof scope.p.boundary_geojson==='string'?JSON.parse(scope.p.boundary_geojson):scope.p.boundary_geojson;
-      const bounds=L.geoJSON(gj).getBounds();if(bounds.isValid())return {bounds,exact:true};}catch(e){}
+function _kopijaCitaj(tekst) {
+  let d;
+  try { d = JSON.parse(tekst); } catch (e) { throw new Error('Fajl nije rezervna kopija ili je oštećen'); }
+  if (!d || d.version !== 1 || !d.values || typeof d.values !== 'object') throw new Error('Fajl nije rezervna kopija ove aplikacije');
+  if (d.uid !== sbUser?.id) throw new Error('Kopija pripada drugom korisniku');
+  return d.values;
+}
+// Vraća { izmjene: Map(ključ → tekst), broj: {...} } — čisto poređenje, bez upisa.
+function _kopijaPlan(v) {
+  const niz = t => { try { const a = JSON.parse(t || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } };
+  const izmjene = new Map(), broj = {};
+  const spoji = (kljuc, ime, stize = niz(v[kljuc])) => {
+    const s = _kopijaSpoji(niz(localStorage.getItem(kljuc)), stize);
+    if (s.novo) { izmjene.set(kljuc, JSON.stringify(s.svi)); broj[ime] = (broj[ime] || 0) + s.novo; }
+  };
+  const dobra = r => r && Array.isArray(r.pts) && r.pts.every(p => p && Number.isFinite(p.la) && Number.isFinite(p.lo));
+  spoji(LOCAL_VLAKE_KEY, 'vlaka', niz(v[LOCAL_VLAKE_KEY]).filter(dobra));
+  spoji(_TRAG_REG_KEY, 'tragova');
+  spoji(_MSR_REG_KEY, 'mjerenja');
+  spoji(_TACKE_KEY, 'tačaka');
+  spoji(_FOTO_KEY, 'slika (bez pune veličine)');
+  spoji(_GUIDE_ROUTES_KEY, 'ruta');
+  spoji(_OL.QUEUE, 'stavki za slanje');
+  // Projekti su omotani u {ts, data}: bez njih vraćena vlaka ne bi imala svoj odjel.
+  const pr = t => { try { const o = JSON.parse(t || 'null'); return Array.isArray(o?.data) ? o.data : []; } catch (e) { return []; } };
+  const p = _kopijaSpoji(pr(localStorage.getItem(_OL.PROJEKTI)), pr(v[_OL.PROJEKTI]));
+  if (p.novo) { izmjene.set(_OL.PROJEKTI, JSON.stringify({ ts: Date.now(), data: p.svi })); broj.projekata = p.novo; }
+  if (v.tvlake_log && !localStorage.getItem('tvlake_log')) { izmjene.set('tvlake_log', v.tvlake_log); broj['dnevnik'] = 1; }
+  return { izmjene, broj };
+}
+function _kopijaUpisi(izmjene) {
+  const prije = new Map([...izmjene.keys()].map(k => [k, localStorage.getItem(k)]));
+  try { for (const [k, t] of izmjene) localStorage.setItem(k, t); }
+  catch (e) {
+    for (const k of prije.keys()) localStorage.removeItem(k);          // prvo oslobodi, da se staro sigurno vrati
+    for (const [k, t] of prije) if (t !== null) localStorage.setItem(k, t);
+    throw new Error('Nema dovoljno memorije — ništa nije promijenjeno');
   }
-  const drawn=!scope.doz&&typeof ProjectTerrain!=='undefined'?ProjectTerrain.dataFor(scope.id)?.ring:null;
-  if(drawn)return {bounds:L.latLngBounds(drawn),exact:true};
-  const name=String(scope.p?.odjel || scope.p?.name || '').trim().toLowerCase();
-  const boundary=name && graniceOdjeli.find(o=>String(o.name).trim().toLowerCase()===name);
-  if(boundary?.bounds?.isValid())return {bounds:boundary.bounds,exact:true};
-  const pts=vlake.filter(v=>v.projektId===scope.vlakaId).flatMap(v=>v.pts.map(p=>[p.la,p.lo]));
-  if(pts.length)return {bounds:L.latLngBounds(pts).pad(0.05),exact:false};
-  return {bounds:null,exact:false};
 }
-function _fieldTileRange(bounds,z) {
-  const max=2**z-1;
-  const x=lon=>Math.max(0,Math.min(max,Math.floor((lon+180)/360*2**z)));
-  const y=lat=>{const r=Math.max(-85.0511,Math.min(85.0511,lat))*Math.PI/180;
-    return Math.max(0,Math.min(max,Math.floor((1-Math.log(Math.tan(r)+1/Math.cos(r))/Math.PI)/2*2**z)));};
-  return {x0:x(bounds.getWest()),x1:x(bounds.getEast()),y0:y(bounds.getNorth()),y1:y(bounds.getSouth())};
-}
-async function _fieldTileCoverage(bounds,z) {
-  const key=_activeLayerKey(),layer=TL[key];
-  if(key?.startsWith('_sqlite_')) {
-    const sl=_sqlLayers[Number(key.slice(8))],b=String(sl?.meta?.bounds || '').split(',').map(Number);
-    const covers=b.length===4&&b.every(Number.isFinite)&&b[0]<=bounds.getWest()&&b[1]<=bounds.getSouth()&&b[2]>=bounds.getEast()&&b[3]>=bounds.getNorth();
-    return {ok:false,text:'Lokalna karta '+(sl?.name || '')+' je otvorena. '+(covers?'Metapodaci obuhvataju projekat, ali nedostajuće pločice nisu provjerene.':'Metapodaci ne potvrđuju pokrivenost cijelog projekta.')};
-  }
-  if(!layer?.getTileUrl || layer.options.tms || layer.options.layers) return {ok:false,text:'Odabrana podloga traži zasebnu provjeru pokrivenosti.'};
-  const r=_fieldTileRange(bounds,z),total=(r.x1-r.x0+1)*(r.y1-r.y0+1);
-  if(total>2048)return {ok:false,text:'Područje ima '+total+' pločica — odaberi manji odjel ili niži zoom.'};
-  const copy=Object.create(layer);copy._tileZoom=z;copy._globalTileRange={max:{y:2**z-1}};
-  let found=0,urls=[];
-  for(let x=r.x0;x<=r.x1;x++)for(let y=r.y0;y<=r.y1;y++)urls.push(copy.getTileUrl({x,y,z}));
-  for(let i=0;i<urls.length;i+=16) {
-    const result=await Promise.all(urls.slice(i,i+16).map(u=>caches.match(u)));
-    found+=result.filter(v=>v?.ok && (v.headers.get('content-type') || '').startsWith('image/')).length;
-    await new Promise(resolve=>setTimeout(resolve,0));
-  }
-  return {ok:found===total,text:key+' · zoom '+z+' · '+found+'/'+total+' pločica lokalno. Drugi zoom nivoi nisu provjereni.'};
-}
-function _fieldRecordId(row) {return row._qid || row.id || (row.type?row.type+'::'+JSON.stringify(row.payload):row.nm+'::'+(row.projekt_id || row.projektId || ''));}
-function _fieldMerge(current,incoming) {
-  const ids=new Set(current.map(_fieldRecordId));
-  return current.concat(incoming.filter(r=>{const key=_fieldRecordId(r);if(ids.has(key))return false;ids.add(key);return true;}));
-}
-async function _fieldChecksum(data) {
-  const bytes=new TextEncoder().encode(JSON.stringify(data));
-  if(!crypto.subtle)throw new Error('Ovaj WebView ne podržava provjeru kopije; ažuriraj WebView');
-  const hash=await crypto.subtle.digest('SHA-256',bytes);
-  return Array.from(new Uint8Array(hash),b=>b.toString(16).padStart(2,'0')).join('');
-}
-async function _fieldMakeBackup() {
-  const uid=sbUser?.id,scope=_fieldScope();
-  if(!uid || !scope.p)throw new Error('Odaberi projekat ili odjel');
-  await (_dozProcessGpsPoint._tail || Promise.resolve());
-  const data={format:'US-SUME-project-backup',schema:1,uid,createdAt:new Date().toISOString(),
-    appVersion:APP_VER,scope:{id:scope.id,doz:scope.doz,project:scope.p,linkedProject:scope.doz?_projekti.find(p=>p.id===scope.vlakaId)||null:null},
-    vlake:vlake.filter(v=>v.projektId===scope.vlakaId).map(v=>({id:v.sbId,nm:v.nm,br:v.br,kr:v.kr,pts:v.pts,
-      boja:v.color,projekt_id:v.projektId,updated_at:v.updatedAt,lager:v.lager,strana:v.strana,lager_pt:v.lagerPt,na_putu:v.naPutu})),
-    projectPolygon:typeof ProjectTerrain!=='undefined'?(ProjectTerrain.dataFor(scope.vlakaId)?.ring?ProjectTerrain.dataFor(scope.vlakaId):null):null,
-    kolege:_kvcLoad(scope.vlakaId),
-    queue:_OL.loadQueue(true).filter(op=>(!op._uid || op._uid===uid) &&
-      [op.payload?.projekt_id,op.payload?.project_id,op.payload?.id].some(id=>id===scope.id || id===scope.vlakaId)),
-    tracks:_fieldJson(_TRAG_REG_KEY,[]).filter(t=>t.projektId===scope.id || (!t.projektId && t.gj===scope.p.gj && t.odjel===scope.p.odjel)),
-    measurements:_fieldJson(_MSR_REG_KEY,[]).filter(t=>t.projektId===scope.id || (!t.projektId && t.gj===scope.p.gj && t.odjel===scope.p.odjel)),
-    dozLayers:_OL.load(_OL.DOZ_MEMBERS)?.[uid+':'+scope.id] || null,
-    trees:_fieldJson(_DOZ_TREES_DATA_KEY,{})[scope.id] || null,
-    kml:typeof _localLayerSnapshot==='function'?await _localLayerSnapshot():_fieldJson(_LOCAL_KML_KEY,{}),
-    geojson:_fieldJson(_GEOJSON_LS_KEY,null),
-    boundary:_fieldBounds(scope).exact ? graniceOdjeli.filter(o=>String(o.name).trim().toLowerCase()===String(scope.p.odjel||scope.p.name||'').trim().toLowerCase()).map(o=>({name:o.name,ring:o.ring})):[],
-    journal:await FieldStore.exportOwner(uid,scope.id),
-    excluded:['rasterske podloge / MBTiles / SQLiteDB / OPFS','fotografije i referentne slike']};
-  if(sbUser?.id!==uid)throw new Error('Nalog je promijenjen; izvoz je zaustavljen');
-  // Odvoji od živih nizova: novi GPS fiks ne smije mijenjati već hashiranu kopiju.
-  const stable=JSON.parse(JSON.stringify(data));
-  return {data:stable,sha256:await _fieldChecksum(stable)};
-}
-async function _fieldValidateBackup(copy) {
-  const d=copy?.data;
-  if(d?.format!=='US-SUME-project-backup' || d.schema!==1 || d.uid!==sbUser?.id || !d.scope?.id || d.scope.project?.id!==d.scope.id)
-    throw new Error('Nepodržana kopija ili kopija drugog naloga');
-  if(await _fieldChecksum(d)!==copy.sha256)throw new Error('Kopija je oštećena ili izmijenjena');
-  if(typeof d.scope.doz!=='boolean' || !/^[a-zA-Z0-9_-]{1,120}$/.test(d.scope.id) || ['__proto__','constructor','prototype'].includes(d.scope.id))throw new Error('Neispravan identitet projekta');
-  if(d.scope.linkedProject && (!d.scope.doz || !/^[a-zA-Z0-9_-]{1,120}$/.test(d.scope.linkedProject.id) || ['__proto__','constructor','prototype'].includes(d.scope.linkedProject.id)))throw new Error('Neispravan povezani projekat');
-  if(!d.journal || !Array.isArray(d.journal.pending) || !Array.isArray(d.journal.points) || !Array.isArray(d.journal.sessions))throw new Error('Nedostaje GPS dnevnik');
-  for(const key of ['vlake','kolege','queue','tracks','measurements'])if(!Array.isArray(d[key]))throw new Error('Nedostaje '+key);
-  for(const v of d.vlake)if(![d.scope.id,d.scope.linkedProject?.id].includes(v.projekt_id) || !Array.isArray(v.pts) || v.pts.some(p=>!Number.isFinite(p.la)||Math.abs(p.la)>90||!Number.isFinite(p.lo)||Math.abs(p.lo)>180))throw new Error('Neispravna geometrija vlake');
-  if(d.projectPolygon && (typeof ProjectTerrain==='undefined'||!ProjectTerrain.validateRing(d.projectPolygon.ring).ring))throw new Error('Neispravan poligon projekta');
-  if(d.queue.some(op=>op._uid && op._uid!==d.uid))throw new Error('Tuđe operacije u kopiji');
-  return d;
-}
-async function fieldImportBackup(file) {
-  const input=document.getElementById('field-backup-file');
+async function vratiKopiju(file) {
+  if (!file) return;
   try {
-    if(!file)return;
-    if(file.size>30*1024*1024)throw new Error('Kopija je veća od 30 MB');
-    if(recOn || _tragOn || _dozGpsOn)throw new Error('Prvo završi snimanje');
-    const d=await _fieldValidateBackup(JSON.parse(await file.text())),uid=sbUser.id;
-    if(!await _dlgConfirm('Vratiti '+d.vlake.length+' vlaka i '+d.journal.points.length+' GPS tačaka? Postojeći zapisi ostaju; dodaju se samo nedostajući. Podloge i fotografije nisu uključene.',{title:'Obnova sigurnosne kopije',okLabel:'Vrati lokalno'}))return;
-    if(sbUser?.id!==uid)throw new Error('Nalog je promijenjen');
-    // Jedina izvorna kopija se ne briše. IDB import je transakcijski/idempotentan.
-    await FieldStore.importOwner(uid,d.journal);
-    if(sbUser?.id!==uid)throw new Error('Nalog je promijenjen; njegov GPS je ostao odvojen');
-    const keys=d.scope.doz?[_OL.DOZ_ODJELI]:[_OL.PROJEKTI];
-    const changes=new Map();
-    for(const key of keys){const rows=_OL.load(key)||[];changes.set(key,JSON.stringify({ts:Date.now(),data:_fieldMerge(rows,[d.scope.project])}));}
-    if(d.scope.linkedProject)changes.set(_OL.PROJEKTI,JSON.stringify({ts:Date.now(),data:_fieldMerge(_OL.load(_OL.PROJEKTI)||[],[d.scope.linkedProject])}));
-    changes.set(LOCAL_VLAKE_KEY,JSON.stringify(_fieldMerge(_fieldJson(LOCAL_VLAKE_KEY,[]),d.vlake)));
-    changes.set(_TRAG_REG_KEY,JSON.stringify(_fieldMerge(_fieldJson(_TRAG_REG_KEY,[]),d.tracks)));
-    changes.set(_MSR_REG_KEY,JSON.stringify(_fieldMerge(_fieldJson(_MSR_REG_KEY,[]),d.measurements)));
-    changes.set(_OL.QUEUE,JSON.stringify(_fieldMerge(_OL.loadQueue(true),d.queue)));
-    const colleaguePid=d.scope.linkedProject?.id || d.scope.id;
-    if(d.projectPolygon&&typeof ProjectTerrain!=='undefined'){const key=ProjectTerrain.keyFor(uid,colleaguePid);if(!_fieldJson(key,null)?.ring)changes.set(key,JSON.stringify({ring:ProjectTerrain.validateRing(d.projectPolygon.ring).ring,slope:d.projectPolygon.slope===true,aspect:d.projectPolygon.aspect===true,visible:d.projectPolygon.visible!==false}));}
-    const kolege=_fieldJson(_KVC_KEY,{});kolege[colleaguePid] ||= {};
-    for(const row of d.kolege){const key=row.korisnik_id+'::'+row.nm;if(!kolege[colleaguePid][key])kolege[colleaguePid][key]=row;}
-    changes.set(_KVC_KEY,JSON.stringify(kolege));
-    const kml=_fieldJson(_LOCAL_KML_KEY,{});for(const [name,value]of Object.entries(d.kml || {}))if(!Object.prototype.hasOwnProperty.call(kml,name))Object.defineProperty(kml,name,{value:typeof _localLayerBackupValue==='function'?await _localLayerBackupValue(name,value,uid):value,enumerable:true});
-    changes.set(_LOCAL_KML_KEY,JSON.stringify(kml));
-    if(d.geojson && !localStorage.getItem(_GEOJSON_LS_KEY))changes.set(_GEOJSON_LS_KEY,JSON.stringify(d.geojson));
-    if(d.dozLayers){const all=_OL.load(_OL.DOZ_MEMBERS)||{};all[uid+':'+d.scope.id] ||= d.dozLayers;changes.set(_OL.DOZ_MEMBERS,JSON.stringify({ts:Date.now(),data:all}));}
-    if(d.trees){const trees=_fieldJson(_DOZ_TREES_DATA_KEY,{});trees[d.scope.id] ||= d.trees;changes.set(_DOZ_TREES_DATA_KEY,JSON.stringify(trees));}
-    // Dodatna pripremljena kopija mora stati PRIJE diranja postojećih zapisa.
-    const stage='tvlake_field_restore_stage_'+uid;
-    localStorage.setItem(stage,JSON.stringify({uid,changes:[...changes]}));
-    const originals=new Map([...changes.keys()].map(key=>[key,localStorage.getItem(key)]));
-    try {for(const [key,value]of changes)localStorage.setItem(key,value);}
-    catch(e){localStorage.removeItem(stage);for(const [key,value]of originals){if(value===null)localStorage.removeItem(key);else localStorage.setItem(key,value);}throw e;}
-    localStorage.removeItem(stage);
-    if(d.scope.doz)_dozOdjeli=_OL.load(_OL.DOZ_ODJELI)||[];
-    _projekti=_OL.load(_OL.PROJEKTI)||[];
-    // loadProj obnavlja samo formulare, ne geometriju. Nove vlake dodaj odmah,
-    // bez mreže i bez diranja novijih objekata koji su već u memoriji.
-    _applyVlakeRows(d.vlake.filter(row=>!vlake.some(v=>v.nm===row.nm && v.projektId===row.projekt_id)));
-    loadProj();_tragRegLoad();_msrRegLoad();await _localKmlRestore();geojsonOdjeliRestore();_updSyncBadge();rndProjektiList();
-    showToast('✓ Kopija vraćena lokalno — ništa nije poslano na server');
-  }catch(e){showToast('⚠ Obnova nije završena: '+e.message+'. Izvorni fajl ostaje sačuvan.');}
-  finally{if(input)input.value='';}
+    if (recOn || _tragOn || _dozGpsOn) throw new Error('Prvo završi snimanje');
+    const v = _kopijaCitaj(await file.text()), uid = sbUser.id, { izmjene, broj } = _kopijaPlan(v);
+    const gps = v.fieldStore && !v.fieldStore.error ? v.fieldStore : null, nGps = (gps?.points || []).length;
+    const opis = Object.entries(broj).map(([ime, n]) => ime === 'dnevnik' ? 'dnevnik rada' : ime + ': ' + n);
+    if (nGps) opis.push('GPS tačaka doznake: ' + nGps);
+    if (!opis.length) { showToast('Sve iz kopije je već na telefonu'); return; }
+    if (!await _dlgConfirm('Nedostaje na telefonu i biće vraćeno —\n' + opis.join('\n') + '\n\nPostojeći zapisi se ne mijenjaju. Aplikacija se poslije toga ponovo otvara.', { title: 'Vrati rezervnu kopiju', okLabel: 'Vrati' })) return;
+    if (sbUser?.id !== uid) throw new Error('Nalog je promijenjen');
+    if (nGps || gps?.pending?.length) await FieldStore.importOwner(uid, gps);
+    _kopijaUpisi(izmjene);
+    location.reload();
+  } catch (e) { showToast('⚠ Kopija nije vraćena: ' + (e.message || e)); }
 }
-// Traka stanja snimanja ispod gornjeg bara ("● Trag · 1 min · 5 tač. · GPS 6 m …") uklonjena je na zahtjev;
-// greška upisa se i dalje javlja toastom (_localSetKriticno) i u DEBUG-u.
-
+function vratiKopijuIzaberi() {
+  // bez accept: Android izbornik zna zasivjeti .json fajl
+  const i = document.createElement('input'); i.type = 'file';
+  i.onchange = () => vratiKopiju(i.files[0]);
+  i.click();
+}

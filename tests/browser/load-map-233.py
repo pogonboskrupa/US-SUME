@@ -16,7 +16,7 @@ spec = importlib.util.spec_from_file_location('menu_fixture', ROOT/'tests/browse
 b = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(b)
 OUT = ROOT/'outputs/ui-preview'
-engine = b.section('let _sqlLayers = [];', 'function getOfflineBounds()')
+engine = b.section('let _sqlLayers = [];', '// === PWA SERVICE WORKER ===')
 js = """
 const APP_VER='v2.3.3',_LASTMAP_KEY='tvlake_last_map';let _mapFavs=[];
 const map=L.map('map').setView([44.9,16],14),TL={};
@@ -24,7 +24,7 @@ let confirmAnswer=false,confirmCalls=[],importCalls=0;
 const showToast=()=>{},isAdmin=()=>false,_lsRenderSqlite=()=>{},closeLayerSheet=()=>{},
 _mapFavSave=()=>{},openLayerImport=()=>{importCalls++},
 _dlgConfirm=async(t,o)=>{confirmCalls.push({t,o});return confirmAnswer};
-""" + '\n'.join(b.function(n) for n in ['_escHtml', '_escAttr', '_saveLastMap', 'setLayerSqlite']) + '\n' + engine
+""" + '\n'.join(b.function(n) for n in ['_escHtml', '_saveLastMap', 'setLayerSqlite']) + '\n' + engine
 fixture = ('<!DOCTYPE html><html lang="bs"><head><meta charset="utf-8">'
            '<meta name="viewport" content="width=device-width,initial-scale=1">'
            '<link rel="stylesheet" href="/static/libs/leaflet.min.css"><style>' + b.styles +
@@ -188,6 +188,9 @@ async def main():
         await page.locator('.lm-card-btns .lm-secondary').click()
         await page.wait_for_function('!document.querySelector(".lm-card.active")')
         assert await page.evaluate('!map.hasLayer(_sqlLayers[0].layer)')
+        # v6.2.2: pretraga se pokazuje tek od 4 karte; sa jednom kartom nema šta tražiti
+        assert not await page.locator('#loadmap-search').is_visible()
+        await page.evaluate("document.querySelector('#loadmap-pane-maps .lm-library-tools').hidden=false")
         await page.fill('#loadmap-search', 'ne postoji')
         await page.wait_for_function('document.querySelectorAll(".lm-card").length===0')
         assert await page.evaluate('(async()=> (await _mapMgrCollect()).length)()') == 1

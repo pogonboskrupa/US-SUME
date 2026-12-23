@@ -185,7 +185,7 @@ console.log('\nMeni "Mjerenja & Tragovi" — pločice usklađene sa ab-izmjeri-m
 function extractBlock(startMarker) {
   const s = HTML.indexOf(startMarker);
   assert.ok(s >= 0, 'nije nađen blok ' + startMarker);
-  const e = HTML.indexOf('<!-- OFFLINE MODAL -->', s);
+  const e = HTML.indexOf('<!-- SQLITEDB OFFLINE MAP MODAL -->', s);
   assert.ok(e > s, 'nije nađen kraj bloka');
   return HTML.slice(s, e);
 }

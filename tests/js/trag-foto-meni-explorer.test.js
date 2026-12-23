@@ -11,7 +11,7 @@ const fn = (s, n) => { const a = s.indexOf('function ' + n + '('); assert(a >= 0
 
 // 1) startLocPhoto: dok traje trag, slika ide tragu (do 30); bez traga ne.
 function pokreni(env) {
-  const e = { document: { getElementById: () => ({ disabled: false, click() { e.kliknuto = true; }, value: '' }) }, showToast() {}, _projekti: [], _aktivniProjektId: null, _fotoSnapPos: null, _tragFotoCeka: null, ...env };
+  const e = { document: { getElementById: () => ({ disabled: false, click() { e.kliknuto = true; }, value: '' }) }, showToast() {}, _gpsStaroTxt: () => '', _projekti: [], _aktivniProjektId: null, _fotoSnapPos: null, _tragFotoCeka: null, ...env };
   new Function(...Object.keys(e), fn(src, 'startLocPhoto') + ';startLocPhoto();globalThis.__ceka=_tragFotoCeka;')(...Object.values(e));
   return globalThis.__ceka;
 }

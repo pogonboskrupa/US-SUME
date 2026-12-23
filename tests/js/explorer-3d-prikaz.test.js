@@ -7,7 +7,8 @@ const ex = fs.readFileSync(__dirname + '/../../static/js/explorer-navigation.js'
 const css = fs.readFileSync(__dirname + '/../../static/css/field-design.css', 'utf8');
 // v5.7.2: pločica nosi kratak natpis, puni naziv je u title
 assert(/id="menu-explorer-mod"[^>]*title="Explorer mode - 3D prikaz"/.test(html) && /Explorer 3D<\/span>/.test(html), 'meni: Explorer mode - 3D prikaz');
-assert(/<h3>Explorer mode - 3D prikaz<\/h3>/.test(html), 'Teren kartica preimenovana');
+// v6.2.9: Teren nudi isti izbor kao pločicu među brzim radnjama, umjesto kartice sa naslovom
+assert(/class="q-3d" onclick="TerenWorkspace\.explorerMeni\(\)"/.test(html), 'Teren nudi 3D prikaz');
 assert(!/>Explorer mod</.test(html), 'nema starog naziva u prikazu');
 // Meni nudi: 3D prikaz bez odredišta, navigaciju do odredišta i isključivanje
 assert(/3D prikaz — prati me/.test(tw) && /Navigacija do odredišta/.test(tw) && /Isključi 3D prikaz/.test(tw), 'izbor u meniju');

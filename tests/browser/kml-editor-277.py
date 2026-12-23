@@ -60,7 +60,7 @@ async def main():
   await slider('Debljina',4.5);await slider('Jačina ispune',0);await slider('Vidljivost linije',80)
   state=await page.evaluate("({col:kmlLs[0].col,fillCol:kmlLs[0].fillCol,weight:kmlLs[0].weight,opacity:kmlLs[0].opacity,fill:kmlLs[0].fill,fillOpacity:kmlLs[0].fillOpacity,actual:kmlLs[0].grp.getLayers()[0].options.fillOpacity})")
   assert state=={'col':'#dc2626','fillCol':'#3b82f6','weight':4.5,'opacity':.8,'fill':True,'fillOpacity':0,'actual':0},state
-  await page.evaluate('closeGraniceModal();map.setView([44.902,16.002],16,{animate:false});map.closePopup()')
+  await page.evaluate('closeLayerSheet();map.setView([44.902,16.002],16,{animate:false});map.closePopup()')
   await page.wait_for_timeout(250)
   # Stvarni DOM klik unutar prozirnog canvas poligona, udaljen od obruba i rupe.
   async def click_map(lat,lng):
@@ -85,7 +85,7 @@ async def main():
   await controls.get_by_role('button',name='Isprekidana',exact=True).click();await slider('Debljina',3)
   assert await page.evaluate("kmlLs[1].dash==='6 4'&&kmlLs[1].grp.getLayers()[0].options.weight===3")
   # SVG parser također čuva stvarnu nultu ispunu i rupu.
-  await page.evaluate("""(xml)=>{closeGraniceModal();map.closePopup();kmlLs.forEach(k=>map.removeLayer(k.grp));const doc=new DOMParser().parseFromString(xml,'text/xml');const grp=pkmlStyled(doc,{color:'#2563eb',weight:2,fillOpacity:0,renderer:L.svg()}).addTo(map);kmlLs[0].grp=grp;applyKmlStyle(0);window.svgTest=grp.getLayers().find(l=>l._kmlIsPolygon);map.setView([44.902,16.002],16,{animate:false});}""",KML)
+  await page.evaluate("""(xml)=>{closeLayerSheet();map.closePopup();kmlLs.forEach(k=>map.removeLayer(k.grp));const doc=new DOMParser().parseFromString(xml,'text/xml');const grp=pkmlStyled(doc,{color:'#2563eb',weight:2,fillOpacity:0,renderer:L.svg()}).addTo(map);kmlLs[0].grp=grp;applyKmlStyle(0);window.svgTest=grp.getLayers().find(l=>l._kmlIsPolygon);map.setView([44.902,16.002],16,{animate:false});}""",KML)
   assert await page.evaluate("svgTest.options.fillOpacity===0&&svgTest.getLatLngs().length===2&&svgTest._path.style.pointerEvents==='all'")
   await click_map(44.9012,16.0012);await page.locator('.le-popup').wait_for()
   # Durabilno čuvanje nakon ponovnog pokretanja; zero se ne zamjenjuje defaultom.

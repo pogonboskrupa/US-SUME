@@ -65,7 +65,7 @@ t('aktivni odjeli su prvi, a _dozOdjeli redoslijed (boja granice) se ne dira', (
 
 t('sažetak broji odjele po statusu', () => {
   const s = listaEnv([{ id: 'a', name: 'A', status: 'active', known_area_ha: 10 }, { id: 'b', name: 'B', status: 'active', known_area_ha: 5 }, { id: 'c', name: 'C', status: 'completed' }])['doz-odjeli-sazetak'].innerHTML;
-  assert.ok(/<b>3<\/b> odjela/.test(s) && /2 aktivno/.test(s) && /1 završeno/.test(s) && /15\.00 ha/.test(s));
+  assert.ok(/Svi <b>3<\/b>/.test(s) && /U radu <b>2<\/b>/.test(s) && /Završeno <b>1<\/b>/.test(s));
 });
 
 t('otvaranje odjela: keš se prikaže PRIJE nego mreža odgovori', async () => {

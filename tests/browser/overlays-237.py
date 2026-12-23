@@ -15,9 +15,9 @@ def div(name):
 extra='''let _mjtrgReturnFocus=null,_projekti=[],_aktivniProjektId=null,_msrRegistry=[],_tragRegistry=[],_tragOn=true,_tragPaused=false;
 const _updGpsSwitch=()=>{};
 function toggleRecPause(){calls.push('record-pause');document.getElementById('rec-banner').classList.toggle('paused')}
-function _krakIzborClose(){document.getElementById('krak-izbor').style.display='none';document.getElementById('krak-izbor-bg').style.display='none'}
+function _zatvoriList(){document.getElementById('sto-dalje-sheet').style.display='none';document.getElementById('sto-dalje-bg').style.display='none'}
 '''+ '\n'.join(b.function(n) for n in ['_toggleLocPopup','_izmjeriToggle','toggleMjtrgDropdown','closeMjtrgDropdown','_mjtrgDialogKey','_tragRegVodi','_tragIme'])
-html=ex.html.replace('<div id="map">','<div id="map">'+div('rec-banner')).replace('</body>',div('action-bar')+div('mjtrg-sheet-bg')+div('mjtrg-dropdown')+div('krak-izbor-bg')+div('krak-izbor')+div('trag-quick-meta')+'<script>'+extra+'</script></body>')
+html=ex.html.replace('<div id="map">','<div id="map">'+div('rec-banner')).replace('</body>',div('action-bar')+div('mjtrg-sheet-bg')+div('mjtrg-dropdown')+div('sto-dalje-bg')+div('sto-dalje-sheet')+div('trag-quick-meta')+'<script>'+extra+'</script></body>')
 html=html.replace('</head>','''<style>#main{inset:54px 0 0;height:auto}#action-bar{display:flex}#brec,#brec-nm,#ab-centar,#ab-trag-stats{display:none!important}#ab-pauza{display:flex!important}#rec-parent-row{display:none}#record-control{display:none}#map-ctrl-bar{display:none!important}#action-bar>button{min-height:48px}</style></head>''')
 async def main():
  out=ROOT/'outputs/ui-preview';out.mkdir(parents=True,exist_ok=True)
@@ -49,7 +49,7 @@ async def main():
      await page.screenshot(path=str(out/f'overlays-237-{theme}-{w}x{h}-{state}.png'))
   await page.set_viewport_size({'width':390,'height':800});await page.evaluate('tick(20)');target=await page.evaluate('Explorer.destination')
   # Nitiži modal mora dobiti čitav dodirni sloj; kamera/cilj se vraćaju tek po zatvaranju.
-  for name in ['ab-loc-popup','ab-izmjeri-menu','mjtrg-dropdown','krak-izbor','trag-quick-meta','guide-choice-modal']:
+  for name in ['ab-loc-popup','ab-izmjeri-menu','mjtrg-dropdown','sto-dalje-sheet','trag-quick-meta','guide-choice-modal']:
    await page.evaluate('(id)=>document.getElementById(id).style.display="flex"',name);await page.wait_for_timeout(100)
    assert not await page.locator('#ex-fab').is_visible(),name
    assert not await page.locator('#explorer-top').is_visible(),name
@@ -60,9 +60,9 @@ async def main():
    assert await page.locator('#ex-fab').is_visible(),name
    assert await page.evaluate('Explorer.following'),name
   # Dva otvorena/nested prozora: zatvaranje prvog ne otkriva Explorer ispod drugog.
-  await page.evaluate('document.getElementById("krak-izbor").style.display="block";showGuideChoice()');await page.wait_for_timeout(100)
+  await page.evaluate('document.getElementById("sto-dalje-sheet").style.display="block";showGuideChoice()');await page.wait_for_timeout(100)
   await page.evaluate('closeGuideChoice()');await page.wait_for_timeout(100);assert not await page.locator('#ex-fab').is_visible()
-  await page.evaluate('_krakIzborClose()');await page.wait_for_timeout(350);assert await page.locator('#ex-fab').is_visible()
+  await page.evaluate('_zatvoriList()');await page.wait_for_timeout(350);assert await page.locator('#ex-fab').is_visible()
   # Tab/stop ili checkbox ne smiju biti pregazeni zakašnjelim zatvaranjem modala.
   await page.evaluate('showGuideChoice();switchTab("projekat");closeGuideChoice()');await page.wait_for_timeout(350);assert not await page.locator('#ex-fab').is_visible()
   await page.evaluate('switchTab("karta");Explorer.setExplorerEnabled(false);showGuideChoice();closeGuideChoice()');await page.wait_for_timeout(350)

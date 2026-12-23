@@ -53,8 +53,9 @@ t('isti problem osvježava jednu karticu umjesto dupliranja', () => {
 });
 
 t('riješeni debug ima eksplicitno dugme za brisanje', () => {
-  assert.match(HTML, /Obriši kao riješeno/);
-  assert.ok(extractFn('_adminDebugResolve').includes("_debugRemove(id)"));
+  const m = fs.readFileSync(path.join(__dirname, '../../static/js/debug-provjere.js'), 'utf8');
+  assert.match(m, /Riješeno, obriši/);
+  assert.match(m, /function rijeseno\(id\) \{ _debugRemove\(id\)/);
 });
 
 console.log('\n' + pass + ' prošlo, 0 palo — centralni admin DEBUG');

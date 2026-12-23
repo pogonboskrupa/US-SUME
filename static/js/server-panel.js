@@ -60,7 +60,9 @@
   function model(projectId) {
     const project = projectId ? allowed().find(p=>p.id===projectId) : sync(), uid = currentUid();
     if (!project) return {project:null, rows:[], authors:[], total:0, incomplete:0, downloaded:null};
-    const q = _OL.loadQueue().filter(op => !op._uid || op._uid === uid), items = new Map(), ids = new Map();
+    // Memo: red i keš su veliki JSON, a prikaz ih traži više puta zaredom (samo čitanje).
+    const memo = typeof _lsJsonMemo === 'function' ? _lsJsonMemo : null, red = memo ? memo(_OL.QUEUE) : _OL.loadQueue();
+    const q = (Array.isArray(red) ? red : []).filter(op => !op._uid || op._uid === uid), items = new Map(), ids = new Map();
     const meta = metadata(project.id), currentIds = meta ? new Set(meta.ids) : null;
     function put(row, local = false) {
       if (!row || row.projekt_id !== project.id || !row.korisnik_id) return;
@@ -69,12 +71,12 @@
       const value = {...old, ...row, id:row.id || old?.id || null, local:local || old?.local || false};
       items.set(key, value); if (value.id) ids.set(value.id,key);
     }
-    (_OL.load(_OL.VLAKE) || []).forEach(r => put(r));
+    ((memo ? memo(_OL.VLAKE)?.data : _OL.load(_OL.VLAKE)) || []).forEach(r => put(r));
     _kvcLoad(project.id).forEach(r => put({...r, projekt_id:project.id}));
     q.filter(op => op.type === 'upsert_vlaka' && op.payload?.korisnik_id === uid).forEach(op => put(op.payload,true));
     (vlake || []).forEach((v,index) => {
       if(v._deleted || v.projektId!==project.id)return;
-      put({id:v.sbId,korisnik_id:uid,projekt_id:v.projektId,nm:v.nm,br:v.br,kr:v.kr,pts:v.pts,projektant_ime:v.projektantIme,
+      put({id:v.sbId,korisnik_id:uid,projekt_id:v.projektId,nm:v.nm,br:v.br,kr:v.kr,lager:v.lager,pts:v.pts,projektant_ime:v.projektantIme,
         updated_at:v.updatedAt,boja:v.color,_pendingTimer:typeof _vlakaSaveTimers!=='undefined' && !!_vlakaSaveTimers[index]},true);
     });
     const rows = [...items.values()].map(r => {
@@ -92,7 +94,7 @@
   }
   function destination(op) {
     const payload = op.payload || {};
-    let id = payload.projekt_id || payload.projektId || (op.type === 'insert_projekt' ? payload.id || payload._tempId : null);
+    let id = payload.projekt_id || payload.projektId || (['insert_projekt','update_projekt'].includes(op.type) ? payload.id || payload._tempId : null);
     if(!id && payload.id) id=(vlake || []).find(v=>v.sbId===payload.id)?.projektId || (_OL.load(_OL.VLAKE) || []).find(r=>r.id===payload.id)?.projekt_id;
     const p = (_projekti || []).find(p=>p.id===id);
     const dozId=payload.project_id || (['insert_doz_project','upsert_doz_status'].includes(op.type)?payload.id:null) ||
@@ -118,8 +120,13 @@
     }catch(e){console.warn('Vrijeme slanja nije sačuvano',e);}
   }
   function timestamp(ts) {return Number.isFinite(ts)&&ts>0?new Date(ts).toLocaleString('bs-BA',{timeZone:'Europe/Sarajevo'}):'Još nije potvrđeno';}
+  // Kratko vrijeme za redove (dan. mjesec. u sat:min) — puni datum ostaje u ispisu i historiji.
+  function kratko(ts) {
+    const d=new Date(ts),dd=n=>String(n).padStart(2,'0');
+    return (d.toDateString()===new Date().toDateString()?'danas':d.getDate()+'.'+(d.getMonth()+1)+'.')+' u '+dd(d.getHours())+':'+dd(d.getMinutes());
+  }
   function operationLabel(op) {
-    const labels={upsert_vlaka:'Vlaka',delete_vlaka:'Obrisana vlaka',insert_projekt:'Novi projekat',upsert_odjel:'Podaci odjela',insert_doz_project:'Novi odjel doznake',insert_doz_marking:'Zona doznake',delete_doz_marking:'Obrisana zona doznake',upsert_doz_status:'Status doznake',doz_track_points:'Snimljeni pojas doznake'};
+    const labels={upsert_vlaka:'Vlaka',delete_vlaka:'Obrisana vlaka',insert_projekt:'Novi projekat',update_projekt:'Podaci odjela',upsert_odjel:'Podaci odjela',insert_doz_project:'Novi odjel doznake',insert_doz_marking:'Zona doznake',delete_doz_marking:'Obrisana zona doznake',upsert_doz_status:'Status doznake',doz_track_points:'Snimljeni pojas doznake'};
     const p=op.payload||{};return (labels[op.type]||'Podaci projekta')+(p.nm||p.name?' · '+(p.nm||p.name):'');
   }
   function transfers(direction) {
@@ -183,8 +190,8 @@
       el.innerHTML=groups.length?groups.map(g=>{
         const authors=[...new Set(g.rows.map(r=>r.author).filter(Boolean))];
         const who=(direction==='received'?'Od: ':'Poslao: ')+authors.slice(0,3).join(', ')+(authors.length>3?' · još '+(authors.length-3):'');
-        return '<details class="sp-transfer-group" data-direction="'+direction+'" data-group="'+esc(g.key)+'" '+(opened.has(g.key)?'open':'')+'><summary><div class="sp-group-title"><i aria-hidden="true">'+(direction==='received'?'↓':'↑')+'</i><b>'+esc(g.title)+'</b><em>'+stavke(g.rows.length)+'</em></div><span class="sp-group-people">'+esc(who)+'</span><span>'+ (g.ts?'Posljednja razmjena: '+esc(timestamp(g.ts)):'Lokalna kopija · prijem nije evidentiran')+'</span></summary>'+g.rows.map(r=>
-          '<article class="sp-transfer-item" data-direction="'+direction+'"><span class="sp-direction-badge">'+(direction==='received'?'↓ Primljeno':'↑ Potvrđeno slanje')+'</span><div>'+(target(r)?'<button class="sp-item-map" data-direction="'+direction+'" data-item="'+esc(identity(r))+'" onclick="_serverTransferMap(this.dataset.direction,this.dataset.item)">'+esc(r.item)+' ↗</button>':'<b>'+esc(r.item)+'</b>')+'<strong>'+esc(r.detail)+'</strong></div><dl class="sp-item-context"><div><dt>Projekat</dt><dd>'+esc(prj(r.project))+'</dd></div><div><dt>'+(direction==='received'?'Poslao':'Šalje')+'</dt><dd>'+esc(r.author)+(r.uid===currentUid()?' · ti':'')+'</dd></div></dl><small>'+(r.ts?(direction==='received'?'Primljeno: ':'Poslano: ')+esc(timestamp(r.ts)):'Vrijeme prijema nije evidentirano')+(r.times>1?' · '+(direction==='received'?'primljeno ':'poslano ')+r.times+'×':'')+'</small></article>').join('')+'</details>';
+        return '<details class="sp-transfer-group" data-direction="'+direction+'" data-group="'+esc(g.key)+'" '+(opened.has(g.key)?'open':'')+'><summary><div class="sp-group-title"><i aria-hidden="true">'+(direction==='received'?'↓':'↑')+'</i><b>'+esc(g.title)+'</b><em>'+stavke(g.rows.length)+'</em></div><span class="sp-group-people">'+esc(who)+'</span><span>'+ (g.ts?'Zadnje: '+esc(kratko(g.ts)):'Lokalna kopija · prijem nije evidentiran')+'</span></summary>'+g.rows.map(r=>
+          '<article class="sp-transfer-item" data-direction="'+direction+'"><span class="sp-direction-badge" title="'+(direction==='received'?'Primljeno':'Potvrđeno slanje')+'">'+(direction==='received'?'↓':'✓')+'</span><div class="sp-item-main">'+(target(r)?'<button class="sp-item-map sp-ravno" data-direction="'+direction+'" data-item="'+esc(identity(r))+'" onclick="_serverTransferMap(this.dataset.direction,this.dataset.item)">'+esc(r.item)+' ↗</button>':'<b>'+esc(r.item)+'</b>')+'<small class="sp-item-context">'+(groupMode==='day'?esc(prj(r.project))+' · ':'')+esc(r.author)+(r.uid===currentUid()?' (ti)':'')+' · '+(r.ts?esc(kratko(r.ts)):'vrijeme prijema nije evidentirano')+(r.times>1?' · '+(direction==='received'?'primljeno ':'poslano ')+r.times+'×':'')+'</small></div><strong>'+(r.detail==='Potvrđeno na serveru'?'':esc(r.detail))+'</strong></article>').join('')+'</details>';
       }).join('')+(groups.reduce((n,g)=>n+g.rows.length,0)>=TRANSFER_SHOW_MAX?'<p class="sp-note">Prikazano zadnjih '+TRANSFER_SHOW_MAX+' razmjena.</p>':''):'<div class="sp-empty"><i aria-hidden="true">'+(direction==='received'?'↓':'↑')+'</i><b>'+ (direction==='received'?'Još nema primljenih stavki':'Još nema potvrđenog slanja')+'</b><span>'+(direction==='received'?'Pritisni Pošalji i primi za podatke kolega.':'Nakon uspješnog slanja ovdje će biti potvrde za posljednja tri projekta.')+'</span></div>';
 
     }
@@ -199,7 +206,7 @@
         if(!v||!v.pts?.length)throw Error('Vlaka više nije u lokalnoj kopiji. Preuzmi podatke projekta.');
         layer=L.polyline(v.pts.map(p=>[p.la,p.lo]),{color:'#f97316',weight:6});
       }else{
-        const c=(_OL.load(_OL.DOZ_MEMBERS)||{})[currentUid()+':'+id];
+        const c=typeof _dozLoadCachedLayers==='function'?_dozLoadCachedLayers(id):(_OL.load(_OL.DOZ_MEMBERS)||{})[currentUid()+':'+id];
         if(t.kind==='zone'){
           const m=c?.markings?.find(m=>m.id===t.id);if(!m)throw Error('Zona nije sačuvana offline. Preuzmi doznaku.');
           layer=L.geoJSON(typeof m.boundary_geojson==='string'?JSON.parse(m.boundary_geojson):m.boundary_geojson);
@@ -232,8 +239,8 @@
   function pendingGroups() {
     const uid=currentUid(),groups=new Map(),q=_OL.loadQueue().filter(o=>(!o._uid||o._uid===uid)&&!_SERVER_SAMO_LOKALNO.has(o.type));
     const add=(op,text,nm,uRedu,m)=>{const d=destination(op);if(!groups.has(d.key))groups.set(d.key,{...d,items:[],redN:0,vlaka:0,m:0,blok:0});const g=groups.get(d.key);g.items.push({text,nm:nm||null,blok:!!op._blocked,err:op._blocked&&op._lastErr?errorHint(op._lastErr):''});if(uRedu)g.redN++;if(op._blocked)g.blok++;if(m!=null){g.vlaka++;g.m+=m||0;}};
-    const labels={upsert_vlaka:'Vlaka',delete_vlaka:'Brisanje vlake',insert_projekt:'Novi projekat',upsert_odjel:'Podaci odjela',insert_doz_project:'Novi odjel doznake',insert_doz_marking:'Nacrtana zona / oznaka doznake',delete_doz_marking:'Brisanje zone doznake',upsert_doz_status:'Status doznake',insert_pozari_arhiva:'Arhiva požara'};
-    for(const op of q){const r=op.payload||{};add(op,(labels[op.type]||op.type)+(r.nm?' · '+r.nm:'')+(op.type==='upsert_vlaka'?' · '+metres(length(r.pts)):'')+(op._blocked?' · odbijeno, ponovni pokušaj':''),op.type==='upsert_vlaka'&&length(r.pts)!=null?r.nm:null,true,op.type==='upsert_vlaka'?length(r.pts):null);}
+    const labels={upsert_vlaka:'Vlaka',delete_vlaka:'Brisanje vlake',insert_projekt:'Novi projekat',update_projekt:'Podaci odjela',upsert_odjel:'Podaci odjela',insert_doz_project:'Novi odjel doznake',insert_doz_marking:'Nacrtana zona / oznaka doznake',delete_doz_marking:'Brisanje zone doznake',upsert_doz_status:'Status doznake',insert_pozari_arhiva:'Arhiva požara'};
+    for(const op of q){const r=op.payload||{};add(op,(labels[op.type]||op.type)+(r.nm?' · '+r.nm:'')+(op.type==='upsert_vlaka'?' · '+metres(length(r.pts)):''),op.type==='upsert_vlaka'&&length(r.pts)!=null?r.nm:null,true,op.type==='upsert_vlaka'?length(r.pts):null);}
     (vlake||[]).forEach((v,i)=>{if(v._deleted||!v.projektId||v.sbId&&!(typeof _vlakaSaveTimers!=='undefined'&&_vlakaSaveTimers[i]))return;
       if(!q.some(o=>o.type==='upsert_vlaka'&&o.payload?.nm===v.nm&&o.payload?.projekt_id===v.projektId))add({payload:{projekt_id:v.projektId,korisnik_id:uid}},'Vlaka · '+v.nm+' · '+metres(length(v.pts)),length(v.pts)!=null?v.nm:null,false,length(v.pts));});
     let points=[];
@@ -248,10 +255,11 @@
     const loading=typeof FieldStore!=='undefined'&&!FieldStore.ready;
     const total=groups.reduce((n,g)=>n+g.items.length,0);
     const greska=s=>s.err?'<small class="sp-item-err">'+esc(s.err)+'</small>':'';
-    const item=(g,s)=>'<li'+(s.blok?' class="sp-item-blok"':'')+'>'+(s.nm&&g.key.startsWith('project:')?'<button type="button" class="sp-item-map" data-project="'+esc(g.key.slice(8))+'" data-nm="'+esc(s.nm)+'" onclick="_serverPendingMap(this.dataset.project,this.dataset.nm)">'+esc(s.text)+' ↗</button>':esc(s.text))+greska(s)+'</li>';
+    const item=(g,s)=>'<li'+(s.blok?' class="sp-item-blok"':'')+'>'+(s.nm&&g.key.startsWith('project:')?'<button type="button" class="sp-item-map sp-ravno" data-project="'+esc(g.key.slice(8))+'" data-nm="'+esc(s.nm)+'" onclick="_serverPendingMap(this.dataset.project,this.dataset.nm)">'+esc(s.text)+' ↗</button>':esc(s.text))+greska(s)+'</li>';
     const km=m=>m>=1000?(m/1000).toFixed(1).replace('.',',')+' km':Math.round(m)+' m';
-    const meta=g=>'<span class="sp-group-meta"><span>Šalje: '+esc(name(g.uid))+'</span>'+(g.vlaka?'<i>'+g.vlaka+' vlak'+(g.vlaka===1?'a':g.vlaka<5?'e':'a')+' · '+km(g.m)+'</i>':'')+(g.blok?'<i class="sp-chip-blok">'+g.blok+' odbijeno</i>':'')+'</span>';
-    el.innerHTML='<h3 class="sp-section-heading">Šta će biti poslano'+(total?' <span class="sp-count">'+stavke(total)+'</span>':'')+'</h3>'+(loading?'<p class="sp-note">Učitavanje lokalnog GPS dnevnika…</p>':'')+(groups.length?groups.map(g=>'<details class="sp-send-group'+(g.blok?' sp-ima-blok':'')+'"'+(groups.length===1||g.blok?' open':'')+'><summary><b>'+esc(g.label)+'</b> · '+stavke(g.items.length)+'</summary>'+meta(g)+'<ul>'+g.items.slice(0,40).map(s=>item(g,s)).join('')+'</ul>'+(g.redN?'<button type="button" class="sp-odbaci" data-key="'+esc(g.key)+'" onclick="_serverOdbaci(this.dataset.key)">Odbaci ('+g.redN+')</button>':'')+(g.items.length>40?'<span>Još '+stavke(g.items.length-40)+' — pregledaj Za slanje.</span>':'')+'</details>').join(''):loading?'':'<div class="sp-empty sp-all-sent"><i aria-hidden="true">✓</i><b>Sve je poslano</b><span>Na telefonu nema izmjena koje čekaju server.</span></div>')+'<p class="sp-note">Fotografije, obični tragovi, dnevnik i tekstualne oznake ostaju na telefonu.</p>';
+    const ostalo=g=>g.items.length-g.vlaka;
+    const meta=g=>'<span class="sp-group-meta">'+(g.uid&&g.uid!==currentUid()?'<span>Šalje: '+esc(name(g.uid))+'</span>':'')+(g.vlaka?'<i>'+g.vlaka+' vlak'+(g.vlaka===1?'a':g.vlaka<5?'e':'a')+' · '+km(g.m)+'</i>':'')+(ostalo(g)?'<i>'+(g.vlaka?'+ ':'')+stavke(ostalo(g))+'</i>':'')+(g.blok?'<i class="sp-chip-blok">'+g.blok+' odbijeno</i>':'')+'</span>';
+    el.innerHTML='<h3 class="sp-section-heading">Šta će biti poslano'+(total?' <span class="sp-count">'+stavke(total)+'</span>':'')+'</h3>'+(loading?'<p class="sp-note">Učitavanje lokalnog GPS dnevnika…</p>':'')+(groups.length?groups.map(g=>'<details class="sp-send-group'+(g.blok?' sp-ima-blok':'')+'"'+(groups.length===1||g.blok?' open':'')+'><summary><b>'+esc(g.label)+'</b>'+meta(g)+'</summary><ul>'+g.items.slice(0,40).map(s=>item(g,s)).join('')+'</ul>'+(g.redN?'<button type="button" class="sp-odbaci sp-ravno" data-key="'+esc(g.key)+'" onclick="_serverOdbaci(this.dataset.key)">Odbaci ('+g.redN+')</button>':'')+(g.items.length>40?'<span>Još '+stavke(g.items.length-40)+' — pregledaj Za slanje.</span>':'')+'</details>').join(''):loading?'':'<div class="sp-empty sp-all-sent"><i aria-hidden="true">✓</i><b>Sve je poslano</b><span>Na telefonu nema izmjena koje čekaju server.</span></div>')+'<p class="sp-note">Fotografije, obični tragovi, dnevnik i tekstualne oznake ostaju na telefonu.</p>';
   }
   let exchange=null;
   function errorHint(error){
@@ -270,7 +278,7 @@
     if(!state)try{state=JSON.parse(localStorage.getItem(exchangeKey(owner))||'null');}catch(e){}
     const button=byId('syncq-posalji'),busy=!!_serverRazmjena.busy||_serverSaljem||!!serverPosalji._priprema||_serverPrimljenoBusy||!!_serverPreuzmiDoznaku.busy;
     if(button){button.disabled=busy;button.textContent=_serverRazmjena.busy?'⇅ '+(state?.phase||'Razmjena u toku…'):'⇅ Pošalji i primi';}
-    if(!state||state.owner!==owner){el.innerHTML='<p class="sp-note">Rad je sačuvan na telefonu i kad nema signala.</p>';return;}
+    if(!state||state.owner!==owner){el.innerHTML='';return;}
     const symbols={waiting:'○',working:'↻',ok:'✓',partial:'!',error:'!'};
     const steps=[['send','Slanje'],['vlake','Prijem vlaka'],['doz','Prijem doznake']];
     const problem=steps.find(([key])=>['partial','error'].includes(state[key]?.state));
@@ -363,12 +371,17 @@
     showToast('Odbačeno: '+n+' stavki');
   }
   Object.assign(window,{
+    _serverPokaziOdbijeno(){_tabServer('send');document.querySelector('#server-send-preview .sp-ima-blok')?.scrollIntoView({block:'start'});},
     _serverOdbaci:odbaci,_serverRazmjena:exchangeData,_serverRazmjenaStatus:renderExchange,
     _serverPanelSazetak(n,st,z){renderPending();renderExchange();
       const stanje=_serverSaljem?'Šaljem…':serverPosalji._priprema?'Pripremam…':'';
-      const veza=st==='nema'?'Bez veze':st==='slaba'?'Slab signal':'Veza: '+(st==='dobra'?'u redu':'nije izmjerena');
+      const veza=st==='nema'?'Bez veze':st==='slaba'?'Slab signal':st==='dobra'?'Veza u redu':'Veza nije izmjerena';
       const zadnje=z&&typeof _fmtAgo==='function'?String(_fmtAgo(z)).toLowerCase():'nikad';
-      return '<div class="sp-transfer sp-hero" data-stanje="'+(n.stavki?(n.blok?'blok':'ceka'):'prazno')+'"><div class="sp-hero-n"><b>'+n.stavki+'</b><span>'+(n.stavki?'za slanje':'sve poslano')+'</span></div><div class="sp-hero-meta"><span class="sp-veza" data-st="'+esc(st||'')+'">'+esc(veza)+'</span><small>Zadnje slanje: '+esc(zadnje)+'</small>'+(n.blok?'<small class="sp-hero-blok">'+n.blok+' odbijeno — otvori grupu za razlog</small>':'')+(stanje?'<small class="sp-hero-rad">'+stanje+'</small>':'')+'</div></div>';},
+      const hint=byId('server-hint');
+      if(hint)hint.textContent=st==='nema'?'Nema signala — rad je sačuvan na telefonu.':'Šalje izmjene iz svih projekata i prima podatke kolega.';
+      const naslov=stanje||(n.stavki?broj(n.stavki,'izmjena čeka','izmjene čekaju','izmjena čeka')+' slanje':'Sve je poslano');
+      return '<div class="sp-transfer sp-hero" data-stanje="'+(stanje?'radi':n.stavki?(n.blok?'blok':'ceka'):'prazno')+'"><span class="sp-hero-n" aria-hidden="true">'+(stanje?'↻':n.stavki?(n.stavki>99?'99+':n.stavki):'✓')+'</span><div class="sp-hero-meta"><b>'+esc(naslov)+'</b><small><span class="sp-veza" data-st="'+esc(st||'')+'">'+esc(veza)+'</span> · zadnje slanje: '+esc(zadnje)+'</small></div></div>'+
+        (n.blok?'<button type="button" class="sp-hero-blok sp-ravno" onclick="_serverPokaziOdbijeno()">⚠ Odbijeno na serveru: '+stavke(n.blok)+'<span>Vidi zašto ›</span></button>':'');},
     _serverTransferConfirmed:confirmed,_serverPendingGroups:pendingGroups,_serverTransfers:transfers,_serverDozReceived:dozReceived,
     _serverTransferGroups:grouped,_serverTransferCount:direction=>grouped(direction).reduce((n,g)=>n+g.rows.length,0),_serverTransferMap:transferMap,_serverPendingMap:pendingMap,
     _serverTransferGroup(value){groupMode=value==='day'?'day':'project';groupOwner=currentUid();renderTransfers();},

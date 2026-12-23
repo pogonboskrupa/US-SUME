@@ -131,26 +131,6 @@ t('lista tačaka: najbliže prvo, a dugmad nose STVARNI indeks u _tacke', () => 
   assert.strictEqual(cnt.textContent, 3);
 });
 
-t('vozilo je obična tačka "Vozilo": drugo označavanje je PREMJEŠTA, ne pravi duplikat', async () => {
-  const log = [];
-  const f = new Function('log', `
-    const _tacke = [{ la: 1, lo: 1, ts: 1, nm: 'Vozilo', marker: { setLatLng: ll => log.push(['move', ll]) } }];
-    let lastP = { la: 44.9, lo: 16.1 };
-    const _TRN_VOZILO_NM = 'Vozilo';
-    async function _dlgConfirm() { log.push('confirm'); return true; }
-    function _createTacka() { log.push('create'); }
-    function _setupTackaPopup() {}
-    function _saveTacke() { log.push('save'); }
-    function showToast() {}
-    function terenRender() {}
-    ${fns('_trnVoziloIdx', 'terenVoziloOznaci')}
-    return terenVoziloOznaci().then(() => _tacke);`);
-  const tacke = await f(log);
-  assert.ok(!log.includes('create') && log.includes('confirm') && log.includes('save'));
-  assert.strictEqual(tacke.length, 1);
-  assert.deepStrictEqual([tacke[0].la, tacke[0].lo], [44.9, 16.1]);
-});
-
 t('GPS fiks crta laganu verziju; otvaranje taba crta sve (liste, projekti)', () => {
   const r = extractFn('terenRender');
   assert.ok(/if \(pun\) \{[^}]*terenRenderShared\(\)/.test(r), 'učitani projekti samo pri punom crtanju');

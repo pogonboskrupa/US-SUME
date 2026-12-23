@@ -4,7 +4,6 @@
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const local=()=>typeof _sqlLayers!=='undefined'?_sqlLayers:[];
   const deferred=()=>typeof _sqlRestoreFailed!=='undefined'?_sqlRestoreFailed:[];
-  const icon=id=>'<svg class="ic"><use href="#ic-'+id+'"/></svg>';
   function localPreview(name){
     let thumb='';try{thumb=localStorage.getItem('lm_thumb_'+name)||'';}catch(e){}
     const saved=/^data:image\/(png|jpeg|webp);base64,[a-z\d+/=]+$/i.test(thumb);
@@ -16,16 +15,15 @@
     for(const item of deferred())if(!rows.has(item.name))rows.set(item.name,{name:item.name,active:false,deferred:!!item.deferred,error:!item.deferred});
     return [...rows.values()].sort((a,b)=>Number(b.active)-Number(a.active)||a.name.localeCompare(b.name,'bs',{numeric:true}));
   }
+  const brojKarata=n=>n+' '+(n%10===1&&n%100!==11?'karta':n%10>1&&n%10<5&&(n%100<12||n%100>14)?'karte':'karata');
   function renderInstalled(){
-    const el=document.getElementById('installed-local-list');if(!el)return;
-    const rows=localRows(),count=document.getElementById('installed-local-count');if(count)count.textContent=rows.length+' karata na telefonu';
-    el.innerHTML=rows.length?rows.map(row=>'<article class="installed-map'+(row.active?' is-active':'')+'">'+localPreview(row.name)+'<div class="catalog-copy"><b>'+esc(row.name)+'</b><small>'+esc(row.sl?String(row.sl.fmt||'SQLite').toUpperCase()+' · lokalni fajl':row.error?'Otvaranje nije uspjelo':'Sačuvana · trenutno nije učitana')+'</small><span class="catalog-status">'+(row.active?'● Trenutno prikazana':row.error?'Potrebno ponovno otvaranje':'Dostupna na telefonu')+'</span></div><button type="button" data-map-action="open" data-map-name="'+esc(row.name)+'">'+(row.active?'Prikaži':row.error?'Pokušaj':'Otvori')+'</button></article>').join(''):'<div class="catalog-empty"><b>Nema lokalnih karata</b><p>Učitaj MBTiles, SQLite ili raster GeoPackage za cijelo područje rada bez interneta.</p><button type="button" onclick="closeLayerSheet();openLoadMapScreen()">Učitaj kartu</button></div>';
-    previews(rows);
+    const red=document.getElementById('inst-off-n');
+    if(red){const sve=localRows(),on=sve.find(x=>x.active);red.textContent=sve.length?brojKarata(sve.length)+(on?' · prikazana '+on.name:' · nijedna nije prikazana'):'nema nijedne · dodaj MBTiles ili SQLite';}
   }
   function renderOffline(){
     const el=document.getElementById('ls-sqlite-in-grid');if(!el)return;
     const rows=localRows(),count=document.getElementById('ls-offline-count');
-    if(count)count.textContent=rows.length+' '+(rows.length===1?'karta':'karata')+' na uređaju';
+    if(count)count.textContent=brojKarata(rows.length)+' na uređaju';
     el.innerHTML=rows.length?rows.map(row=>'<article class="offline-map-card'+(row.active?' is-active':'')+'">'+localPreview(row.name)+'<div class="catalog-copy"><span class="catalog-status">'+(row.active?'● Trenutno prikazana':row.error?'⚠ Nije otvorena':'Spremna bez interneta')+'</span><b>'+esc(row.name)+'</b><small>'+esc(row.sl?String(row.sl.fmt||'SQLite').toUpperCase()+' · sačuvana na uređaju':row.error?'Pokušaj ponovno otvaranje':'Sačuvana · otvara se na zahtjev')+'</small></div><button type="button" data-map-action="open" data-map-name="'+esc(row.name)+'" aria-label="'+esc('Prikaži kartu '+row.name)+'" aria-pressed="'+row.active+'">'+(row.active?'✓ Prikazana':row.error?'Pokušaj ponovo':'Prikaži kartu')+'</button></article>').join(''):'<div class="catalog-empty"><b>Još nema offline karata</b><p>Učitaj MBTiles / SQLite fajl ili skini kartu za svoje područje rada.</p></div>';
     previews(rows);
   }

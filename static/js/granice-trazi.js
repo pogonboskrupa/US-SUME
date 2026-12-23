@@ -21,10 +21,11 @@
   }
   // Poligoni iz slojeva granica imaju prednost; ostali uvezeni poligoni se i
   // dalje pretražuju (vlastiti KML odjela nema GitHub ulogu).
-  function candidates() {
+  function candidates(samoGranice) {
     if (typeof kmlLs === 'undefined') return [];
     const isB = k => !!root.GithubLayers?.isBoundary?.(k) || /granic|odjel|boundary/i.test(String(k._origName || k.name || ''));
-    return kmlLs.flatMap((k, i) => k?.grp ? leaves(k).map(l => ({ k, i, l, b: isB(k) })) : []);
+    // isB jednom po sloju: poziv po poligonu je bio kvadratan (1600 odsjeka = milioni koraka)
+    return kmlLs.flatMap((k, i) => { if (!k?.grp) return []; const b = isB(k); return samoGranice && !b ? [] : leaves(k).map(l => ({ k, i, l, b })); });
   }
   // Rang: tačno poklapanje vrijednosti (npr. odjel "105") > početak > sadržano.
   // Broj se poredi i bez decimala ("105.000000" iz SHP-a je 105).
@@ -45,12 +46,16 @@
   function ha(l) {
     try { return typeof turf !== 'undefined' ? turf.area(l.toGeoJSON()) / 10000 : NaN; } catch (e) { return NaN; }
   }
-  function label(c) {
+  function dijelovi(c) {
     const a = attrs(c.l), pick = re => (a.find(([k]) => re.test(k)) || [])[1];
     const gj = pick(/^(gj|gospodarsk|gazdinsk.*jedin|g\.?j\.?)$/i), od = pick(/^odjel/i), os = pick(/^odsjek/i);
-    const parts = [gj, od ? 'odjel ' + String(od).replace(/\.0+$/, '') + (os || '') : ''].filter(Boolean);
-    return parts.join(' · ');
+    return { gj: gj || '', odjel: od ? String(od).replace(/\.0+$/, '') + (os || '') : '' };
   }
+  function label(c) {
+    const d = dijelovi(c);
+    return [d.gj, d.odjel ? 'odjel ' + d.odjel : ''].filter(Boolean).join(' · ');
+  }
+  function mjesto(la, lo) { const c = na(la, lo, true); return c ? dijelovi(c) : null; }
   function render() {
     const el = document.getElementById('granice-trazi-rez');
     if (!el) return;
@@ -101,5 +106,17 @@
     onClose = () => setTimeout(() => { if (highlight === mine) clear(); }, 0);
     map.on('popupclose', onClose);
   }
-  root.GraniceTrazi = { search, render, open, clear, score, label };
+  // Poligon na dodirnutom mjestu; najmanji pobjeđuje (odsjek/odjel ispred cijele GJ).
+  function na(la, lo, samoGranice) {
+    let naj = null, najP = Infinity;
+    for (const c of candidates(samoGranice)) {
+      try {
+        const b = c.l.getBounds(); if (!b.contains([la, lo])) continue;
+        const p = (b.getNorth() - b.getSouth()) * (b.getEast() - b.getWest());
+        if (p < najP && turf.booleanPointInPolygon([lo, la], c.l.toGeoJSON())) { naj = c; najP = p; }
+      } catch (e) {}
+    }
+    return naj;
+  }
+  root.GraniceTrazi = { search, na, mjesto, render, open, clear, score, label };
 })(typeof window !== 'undefined' ? window : globalThis);

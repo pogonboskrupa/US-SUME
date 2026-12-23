@@ -33,7 +33,7 @@ function extractFn(name) {
   throw new Error('nezatvorena funkcija ' + name);
 }
 
-const SRC = extractFn('makeCachedTileLayer');
+const SRC = extractFn('_blobUData') + '\n' + extractFn('makeCachedTileLayer');
 
 let pass = 0, fail = 0;
 // Testovi ovdje mutiraju STVARNE Node globals (global.URL/fetch/caches/document)
@@ -167,6 +167,20 @@ t('keš pogodak: onload NE revoke-uje blob odmah', async () => {
   await new Promise(r => setTimeout(r, 5));
   assert.strictEqual(created.length, 1);
   assert.strictEqual(revokes.length, 0);
+});
+
+t('dok pokretanje traje, pločica iz keša ide kao data URL (createObjectURL čeka zauzet WebView, 925 ms)', async () => {
+  const { created } = makeEnv({ networkOk: false, cacheHit: 'https://x/10/1/1.png' });
+  global._startupRestore = function () {}; global._startupRestore._done = false;
+  global.FileReader = class { readAsDataURL() { this.result = 'data:image/png;base64,AA'; setTimeout(() => this.onload(), 0); } };
+  try {
+    const layer = makeLayer(), img = document.createElement('img');
+    global.document.createElement = () => img;
+    layer.createTile({ z: 10, x: 1, y: 1 }, () => {});
+    await new Promise(r => setTimeout(r, 20));
+    assert.strictEqual(created.length, 0);
+    assert.ok(img.src.startsWith('data:'), img.src);
+  } finally { delete global._startupRestore; delete global.FileReader; }
 });
 
 t('tileunload REVOKE-UJE aktivni blob URL pločice', async () => {

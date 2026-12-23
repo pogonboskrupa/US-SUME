@@ -7,6 +7,10 @@ import java.nio.charset.StandardCharsets;
 /** Durable handoff: rotate the active log, acknowledge only the exact batch read. */
 final class NativeGpsBuffer {
     static final Object LOCK = new Object();
+    // fsync čeka sam disk (na sporoj memoriji i stotine ms). Upis bez njega preživi gašenje
+    // procesa — štiti samo od nestanka struje, pa je dovoljan povremeno.
+    private static final long SYNC_MS = 15_000L;
+    private static long zadnjiSync = 0L;
     private final File active, pending;
     NativeGpsBuffer(File dir) {
         active = new File(dir, "gps_native_buffer.jsonl");
@@ -17,7 +21,8 @@ final class NativeGpsBuffer {
             try (FileOutputStream out = new FileOutputStream(active, true)) {
                 // Leading newline isolates a truncated last line after a process/power loss.
                 out.write(("\n" + line + "\n").getBytes(StandardCharsets.UTF_8));
-                out.getFD().sync();
+                long sad = android.os.SystemClock.elapsedRealtime();
+                if (sad - zadnjiSync >= SYNC_MS) { out.getFD().sync(); zadnjiSync = sad; }
             }
         }
     }

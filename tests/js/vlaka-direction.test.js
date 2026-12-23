@@ -40,3 +40,13 @@ assert.equal(d.cleanSettings({placement:'beside'}).placement,'beside');assert.eq
   assert(!d.studioHtml(global.vlake[0]).includes('Boja strelica'));
   console.log('OK: Studio veličina/debljina/boja strelica');
 }
+
+// Zadano prema početku; promjenu pravca određuje projektant (v6.2.1).
+{
+  const v={nm:'T9',projektId:'P1',pts:[{la:45,lo:16},{la:45,lo:16.01}]};
+  assert.equal(d.modeFor(v),'off','bez izbora nema strelica na karti');assert.equal(d.shownDir(v),'start','a smjer je zadano prema početku');
+  const p=d.popup(v);assert(/data-dir="start" aria-pressed="true"/.test(p)&&!/ checked/.test(p)&&!/range/.test(p));
+  global.vlake=[v];global._vsdSel=0;global.showToast=()=>{};assert(d.studioPenHtml(v).includes('Dvosmjer ovdje'));d.markDrawing();const m=d.splitFor(v).atM;
+  v.pts.push({la:45,lo:16.013});assert(Math.abs(d.splitFor(v).atM-m)<1,'nastavak crtanja ne pomjera oznaku');assert(d.studioPenHtml(v).includes('Dvosmjer na '+Math.round(m)+' m'));
+  console.log('OK: zadani smjer prema početku, dvosmjer tokom crtanja');
+}

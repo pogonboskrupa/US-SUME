@@ -5,7 +5,7 @@ from playwright.async_api import async_playwright
 spec=importlib.util.spec_from_file_location('base',Path(__file__).with_name('menu-tools.py'));b=importlib.util.module_from_spec(spec);spec.loader.exec_module(b)
 js='''
 const map=L.map('map',{zoomControl:false}).setView([44.9,16],17);map.createPane('vlakeLines');map.createPane('vlakeLabels');
-let vlake=[],actI=null,recOn=false,_tragOn=false,activeTool='select',bufLayers=[],snapRingMk=null,snapTarget=null,cIdx=0,selC='#000',_activeTab='karta';
+var _bufKes=new Map(),_bufPresjekKes=new Map(),_bufPosao=0;let vlake=[],actI=null,recOn=false,_tragOn=false,activeTool='select',bufLayers=[],snapRingMk=null,snapTarget=null,cIdx=0,selC='#000',_activeTab='karta';
 const PAL=['#3b82f6','#ef4444','#22c55e'],kolegeVlakeMap={},_vlakeRenderer=undefined,_mdpIdx=null,toasts=[],saved=[],flushed=[];
 let _aktivniProjektId='P1';const _projekti=[{id:'P1',odjel:'12',gj:'GJ Test'}];
 const showToast=m=>toasts.push(m),rndList=()=>{},updBan=()=>{},updOvl=()=>{},updProjStats=()=>{},scheduleVlakaSave=i=>saved.push(i),sbFlushVlaka=i=>flushed.push(vlake[i].nm),updateVlakaLabel=()=>{},_updFabVisibility=()=>{},switchTab=()=>{},isReadOnly=()=>false,stopActiveTool=()=>{},mdpFinish=()=>{},attachPolyClick=()=>{},_saveLocalVlake=()=>{},getBojaVlake=()=>'#60a5fa',getBojaKraka=()=>'#f87171',getVlakaWeight=()=>4,getVlakaDashArray=()=>null,getIme=()=>'Test',_projVlakePts=()=>[],_findOdjelBounds=()=>null,_vlNmDijelovi=n=>String(n).replace(/^T/,'').split('.').map(Number);
@@ -16,7 +16,7 @@ let bufRadius=40,deadLayers=[],_dozBufRadius=40,_vpBufferId=null,_dozBufLayers=[
 const __boje={lagerScale:100,lagerLabel:11,weight:2,dash:'dash'},__place=[];const _loadBoje=()=>__boje,_bojaChange=(k,v)=>{__boje[k]=v};const VlakaLager={styleFor:()=>({scale:__boje.lagerScale,font:__boje.lagerLabel}),startPlace:k=>__place.push(k),isPicking:()=>false,cancelPick:()=>{}};
 const _lagerZauzeti=async()=>({used:new Set(['L1']),offline:false});
 '''
-for n in ['dst','calcL','fmtL','_escHtml','addPt','_parentOf','_nextKrakNm','_nextMainBr','_findJunctionIdx','_vlCmpNm','_vlRedoslijed','_dropEmptyVlaka','showSnapRing','hideSnapRing','_lagerRefTacka','_bufGetColor','_bufGetOpacity','buildBufPoly','geoJsonToLeaflet','drawBuffers','clearBuffers','_bufSirinaOk','_bufSelPostavi','_bufTrazi','_syncBufRadiusEverywhere','ptAtFrac','ptDist']:js+='\n'+b.function(n)
+for n in ['dst','calcL','fmtL','_escHtml','addPt','_parentOf','_nextKrakNm','_nextMainBr','_findJunctionIdx','_vlCmpNm','_vlRedoslijed','_dropEmptyVlaka','showSnapRing','hideSnapRing','_lagerRefTacka','_bufGetColor','_bufGetOpacity','buildBufPoly','_bufPotpis','_kesUpisi','geoJsonToLeaflet','drawBuffers','clearBuffers','_bufSirinaOk','_bufSelPostavi','_bufTrazi','_syncBufRadiusEverywhere','ptAtFrac','ptDist']:js+='\n'+b.function(n)
 js+='\n'+b.section('var _vsdOn =','// ─── Uvoz vlake iz fajla')
 html='<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta charset="utf-8"><link rel="stylesheet" href="/static/libs/leaflet.min.css"><style>'+b.styles+'#main{position:fixed;inset:0}#map{position:absolute;inset:0}</style></head><body>'+b.sprite+'<div id="main"><div id="map"><div id="manual-draw-panel" style="display:none"></div></div></div><script src="/static/libs/leaflet.min.js"></script><script src="/static/libs/turf.min.js"></script><script src="/static/js/vlaka-direction.js"></script><script>'+js+'</script></body></html>'
 async def main():

@@ -1,0 +1,122 @@
+/* Desktop raspored (v6.1.7). Učitava se SAMO za miš i širinu ≥ 1000 px (media na <link>), pa telefon
+   i tablet ostaju netaknuti. Navigacija je uspravna traka lijevo, svi paneli imaju istu širinu uz kartu,
+   a donji listovi su dijalozi. `html body:not(#d):not(#e)` je tu zbog starih !important pravila traka. */
+html{--rail:92px;--pw:430px;--dno:30px}
+body.dsk-tab-on{--tab-h:min(280px,36vh)}body.dsk-prof-on{--prof-h:158px}body:is(.dsk-tab-on,.dsk-prof-on){--dno:calc(30px + var(--tab-h,0px) + var(--prof-h,0px))}
+body.stampa-on,body.t3-otvoren,body.explorer-follow{--dno:0px}
+body.tb-skrivena,body.stampa-on,body.t3-otvoren{--rail:0px}
+body.tb-karta:not(.tb-skrivena){--tb-off:0px}
+
+/* Uspravna navigacija */
+html body #wrapper{flex-direction:row}
+html body #main{min-width:0}
+html body:not(#d):not(#e) #tab-bar{position:relative!important;inset:auto!important;top:auto!important;left:auto!important;right:auto!important;flex:0 0 var(--rail);width:var(--rail);box-sizing:border-box;flex-direction:column;align-items:stretch;gap:4px!important;padding:10px 8px!important;margin:0!important;border:0!important;border-right:1px solid rgba(148,163,184,.22)!important;border-radius:0!important;overflow:hidden auto;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+html:not([data-field-theme=day]) body:not(#d):not(#e) #tab-bar{background:#0e1828!important}
+html body:not(#d):not(#e) #tab-bar .tab-btn{flex:0 0 auto;width:100%;min-width:0!important;min-height:62px!important;padding:7px 2px!important;border-radius:12px!important;font-size:11.5px!important;gap:4px!important;cursor:pointer}
+html:not([data-field-theme=day]) body:not(#d):not(#e) #tab-bar .tab-btn:not(.active){border:1px solid transparent!important;background:transparent!important;box-shadow:none!important}
+html:not([data-field-theme=day]) body:not(#d):not(#e) #tab-bar .tab-btn:not(.active):hover{background:rgba(255,255,255,.08)!important}
+html body:not(#d):not(#e) #tab-bar .tab-btn .tbi{width:24px!important;height:24px!important;padding:0!important;background:none!important;border:0!important}
+html body:not(#d):not(#e) #tab-bar>span{margin:6px auto 0!important;flex:0 0 auto;max-width:100%}
+html body:not(#d):not(#e) #tab-bar>#offline-badge{margin-top:auto!important}
+
+html[data-field-theme=day] body:not(#d):not(#e) #tab-bar .tab-btn.active{background:#166534!important;color:#fff!important;--dm-accent:#fff}
+html[data-field-theme=day] body:not(#d):not(#e) #tab-bar .tab-btn.active .tbi{color:#fff}
+
+/* Kontrole karte: koordinate na sredini vrha, dugmad u uglovima */
+html body:not(#d):not(#e) #nv-badge{top:10px!important;left:0;right:0;margin:0 auto;width:fit-content;min-width:430px;max-width:calc(100% - 150px);box-sizing:border-box;justify-content:space-between;gap:14px}
+html body:not(#d):not(#e):not(.t3-otvoren) #map-ctrl-bar{top:10px!important}
+html body:not(#d):not(#e) #scale-menu{top:46px!important;left:50%;right:auto;margin-left:110px}
+
+/* Paneli: jedna širina, karta uvijek vidljiva desno */
+html body #main>:is(#panel,#proj-panel,#doznaka-panel,#tragovi-panel,#teren-panel){flex:0 0 var(--pw);width:var(--pw);max-width:55vw;box-sizing:border-box}
+html body #main>:is(#admin-panel,#debug-panel,#postavke-panel){flex:0 0 560px;width:560px;max-width:52vw;box-sizing:border-box}
+
+/* Donji alati: centriran dok iznad karte */
+html body:not(#d):not(#e) #action-bar{left:var(--rail)!important;right:0!important;margin:0 auto!important;width:min(600px,calc(100vw - var(--rail) - 40px))!important;bottom:calc(var(--dno) + 12px)!important;border-radius:18px!important;box-sizing:border-box}
+html body:not(#d):not(#e) #action-bar button{cursor:pointer}
+html body:not(#d):not(#e) #action-bar.solo-loc{width:min(420px,60vw)!important}
+html body.ab-on #rec-bar,html body #rec-bar{left:var(--rail);right:0;margin:0 auto;max-width:560px;border-radius:16px}
+html body.ab-on #rec-bar{bottom:calc(var(--ab-h,60px) + 22px)}
+html body :is(#rec-banner,#draw-banner){left:0;right:0;margin:0 auto;max-width:560px;bottom:calc(var(--ab-h,0px) + 24px)}
+body.ab-on #map .leaflet-bottom.leaflet-right .leaflet-control-scale{margin-bottom:14px}
+html #map .tem-leg,html #dem-legend{bottom:16px;max-height:calc(100% - 220px)}
+
+/* Meni uz navigaciju, Pošta kao desna ladica, Izmjeri kao kartica */
+html body #menu-dropdown{left:calc(var(--rail) + 8px)!important;top:10px!important;width:440px!important;max-width:none!important;max-height:calc(100vh - 20px)!important}
+html body #primljeni-panel{left:auto;width:540px;max-width:60vw;border-left:1px solid var(--field-border,#1e3a5f);box-shadow:-18px 0 50px rgba(0,0,0,.45)}
+html body #mjtrg-panel{left:calc(var(--rail) + 66px);right:auto;margin:0;top:10px;bottom:auto;width:360px;max-height:calc(100vh - 110px)!important;border:1px solid var(--field-border,#1e3a5f);border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.4)}
+
+html body #vsd-panel{left:calc(var(--rail) + 66px);top:10px;right:auto;bottom:calc(var(--dno) + 10px);width:350px}
+/* Studio: crtanje i lista zajedno (visine ima), tamna podloga u noćnom modu */
+html body #vsd-panel .vsd-tabbtn[onclick*=lista]{display:none}html body #vsd-panel .vsd-tabs{grid-template-columns:1fr 1fr}
+html body #vsd-panel[data-tab=crtaj] .vsd-tl{display:flex;flex:1 0 auto;min-height:0}html body #vsd-panel .vsd-list{max-height:none}
+html body #vsd-panel .vsd-li{min-height:34px}
+html:not([data-field-theme=day]) body #vsd-panel{background:#101a29;color:#e8eef7;border-color:#26364d}
+html:not([data-field-theme=day]) #vsd-panel :is(.vsd-cur,.vsd-tabs,.vsd-kpi,.vsd-list,.vsd-dir,.vsd-baf){background:#16233a;border-color:#2b3d58}
+html:not([data-field-theme=day]) #vsd-panel .vsd-cur.pen{background:#0f2e29;border-color:#2f7d6d}
+html:not([data-field-theme=day]) #vsd-panel :is(.vsd-sub,.vsd-st,.meta,.vsd-help,.vsd-help b,.vsd-dir-n,.vsd-dir-pl,.vsd-dir label,.vsd-dir summary small,.vsd-auto,.vsd-sec,.vsd-sec small,.vsd-kpi span,.vsd-rod,.vsd-empty,.vsd-tot){color:#b3c1d4}
+html:not([data-field-theme=day]) #vsd-panel :is(.vsd-li,.vsd-nm,.vsd-kpi b,.vsd-dir summary,.vsd-sec span){color:#eef3fa}
+html:not([data-field-theme=day]) #vsd-panel :is(.vsd-st.pen,#vsd-seg){color:#7ee2c6!important}
+html:not([data-field-theme=day]) #vsd-panel .vsd-li{border-color:#22324a}html:not([data-field-theme=day]) #vsd-panel .vsd-li:hover{background:#1d2d47}html:not([data-field-theme=day]) #vsd-panel .vsd-li.act{background:#17406a}
+html:not([data-field-theme=day]) #vsd-panel :is(.vsd-b,.vsd-rb,.vsd-chip,.vsd-tg):not(.pri):not(.ok):not(.war):not(.act):not(.vsd-lgbtn){background:#22324b;color:#e8eef7;border-color:#364b6b}
+html:not([data-field-theme=day]) #vsd-panel .vsd-tabbtn:not(.on){color:#c3d0e2}
+html:not([data-field-theme=day]) #vsd-panel :is(select,input:not([type=checkbox]):not([type=color]):not([type=range])){background:#0b1422;color:#eef3fa;border-color:#364b6b}
+
+/* Donji listovi → dijalozi na sredini */
+html body #vlaka-picker{left:0;right:0;margin:0 auto;width:560px;bottom:auto;top:50%;max-height:80vh;border-radius:18px;transform:translateY(calc(-50% + 24px));opacity:0;visibility:hidden;transition:transform .18s ease,opacity .18s ease,visibility .18s}
+html body #vlaka-picker.open{transform:translateY(-50%);opacity:1;visibility:visible}
+html body :is(#fop-bg,#tiz-bg,#ozr-bg,#por-bg){align-items:center}
+html body :is(#fop-bg .fop-sh,#tiz-bg>div,#ozr-bg>div,#por-bg>div){border-radius:18px;max-height:92vh;overflow-y:auto}
+html body #doz-type-picker{left:0;right:0;margin:0 auto;width:560px;bottom:16px;border:1px solid #1e3a5f;border-radius:18px;box-sizing:border-box}
+html body #dlg-sheet{bottom:auto;top:50%;border-radius:18px;transform:translateY(calc(-50% + 24px));opacity:0;visibility:hidden;transition:transform .18s ease,opacity .18s ease,visibility .18s}
+html body #dlg-sheet.show{transform:translateY(-50%);opacity:1;visibility:visible}
+html body #dlg-sheet>div:first-child:empty{display:none}
+.vpick-handle{display:none}
+
+/* Miš: tanki klizači i vidljiv fokus tastature */
+*{scrollbar-width:thin;scrollbar-color:rgba(148,163,184,.45) transparent}
+:focus-visible{outline:2px solid #5eead4;outline-offset:2px}
+@media print{html{--rail:0px}}
+html body #vl-filteri{flex-wrap:wrap;overflow:visible;margin-right:0;padding-right:0}
+
+/* === Desktop alati (v6.4.0, static/js/desktop.js) === */
+html body #main{padding-bottom:var(--dno);box-sizing:border-box}
+html body:not(#d):not(#e) #nv-badge{display:none!important}
+html body:not(#d):not(#e) #scale-menu{position:fixed;top:auto!important;bottom:calc(var(--dno) + 6px);left:calc(var(--rail) + 330px);margin:0;z-index:1700}
+#dsk{--b:var(--field-border,#334155);--k:var(--field-card,#111c2e);--t:var(--field-ink,#e2e8f0);--m:var(--field-muted,#94a3b8);font:13px system-ui;color:var(--t)}
+#dsk [hidden]{display:none!important}#dsk button{font:600 13px system-ui;color:inherit;cursor:pointer}
+body:is(.stampa-on,.t3-otvoren,.rep-on,.explorer-follow) #dsk{display:none}body:has(#auth-screen:not([style*="none"])) #dsk{display:none}
+#dsk-st{position:fixed;left:0;right:0;bottom:0;height:30px;z-index:1500;display:flex;align-items:center;gap:14px;padding:0 10px 0 14px;background:var(--k);border-top:1px solid var(--b);white-space:nowrap;overflow:hidden;font-variant-numeric:tabular-nums}
+#dsk-st i{flex:1}#dsk-xy{min-width:190px;font-weight:700}#dsk-nv{min-width:76px;color:var(--m)}#dsk-pr{color:var(--m);overflow:hidden;text-overflow:ellipsis}
+#dsk-st button{height:24px;padding:0 9px;border:1px solid var(--b);border-radius:7px;background:transparent}#dsk-st button:hover,#dsk-st button[aria-pressed=true]{background:var(--field-bg,#0b1424);border-color:#5eead4}
+#dsk kbd{padding:1px 6px;border:1px solid var(--b);border-bottom-width:2px;border-radius:5px;background:var(--field-bg,#0b1424);font:600 11.5px ui-monospace,monospace;color:var(--m)}
+#dsk-vuci{position:fixed;top:0;bottom:30px;left:calc(var(--rail) + min(var(--pw),55vw) - 4px);width:8px;z-index:1400;cursor:col-resize;touch-action:none}#dsk-vuci:hover,#dsk-vuci.on{background:rgba(94,234,212,.45)}
+body:is(.tb-karta) #dsk-vuci{display:none}
+#dsk-prof{position:fixed;left:var(--rail);right:0;bottom:calc(30px + var(--tab-h,0px));height:158px;z-index:1450;display:flex;flex-direction:column;background:var(--k);border-top:1px solid var(--b)}
+#dsk-prof[hidden]{display:none}#dsk-prof .dt-h{height:34px}#dsk-prof-t{flex:1;color:var(--m);font-variant-numeric:tabular-nums}#dsk-prof-g{flex:1;min-height:0;cursor:crosshair}#dsk-prof-g p{margin:0;padding:26px 14px;color:var(--m)}
+#dsk-prof svg{display:block}#dsk-prof line{stroke:var(--b)}#dsk-prof text{fill:var(--m);font:11px system-ui}#dsk-prof polygon{fill:var(--m);opacity:.16}#dsk-prof polyline{fill:none;stroke:var(--t);stroke-width:2;stroke-linejoin:round}#dsk-prof #dsk-prof-k{stroke:var(--t)}#dsk-prof-k[hidden]{display:none}
+.dsk-pt{border-radius:50%;background:#fff;border:4px solid #0f172a;box-sizing:border-box;box-shadow:0 0 0 2px #fff}
+#dsk-tab-t td input{width:90px;height:23px;padding:0 6px;border:1px solid #5eead4;border-radius:5px;background:var(--field-bg,#0b1424);color:var(--t);font:inherit}
+#dsk-st button:disabled{opacity:.4}
+#dsk-tab{position:fixed;left:var(--rail);right:0;bottom:30px;height:min(280px,36vh);z-index:1450;display:flex;flex-direction:column;background:var(--k);border-top:1px solid var(--b)}
+.dt-h{display:flex;align-items:center;gap:10px;height:42px;padding:0 10px 0 14px;border-bottom:1px solid var(--b)}.dt-h b{font-size:14.5px}#dsk-tab-s{flex:1;color:var(--m);font-variant-numeric:tabular-nums}
+.dt-h input{width:190px;height:30px;padding:0 10px;border:1px solid var(--b);border-radius:8px;background:var(--field-bg,#0b1424);color:inherit;font:13px system-ui}
+.dt-h button{height:30px;padding:0 11px;border:1px solid var(--b);border-radius:8px;background:transparent}.dt-h button:hover:not(:disabled){border-color:#5eead4}.dt-h button:disabled{opacity:.45;cursor:default}
+#dsk .dt-x{width:30px;padding:0;color:#f87171}html[data-field-theme=day] #dsk .dt-x{color:#b91c1c}
+.dt-b{flex:1;overflow:auto}#dsk-tab-t{width:100%;border-collapse:separate;border-spacing:0;font-size:13px;font-variant-numeric:tabular-nums}
+#dsk-tab-t th{position:sticky;top:0;z-index:1;padding:0;background:var(--field-bg,#0b1424);border-bottom:1px solid var(--b);text-align:left}#dsk-tab-t th button{width:100%;height:30px;padding:0 12px;border:0;background:none;text-align:inherit;color:var(--m);white-space:nowrap}
+#dsk-tab-t th[aria-sort$=ending] button{color:var(--t)}#dsk-tab-t :is(td,th).n{text-align:right}
+#dsk-tab-t td{height:29px;padding:0 12px;border-bottom:1px solid color-mix(in srgb,var(--b) 55%,transparent);white-space:nowrap}#dsk-tab-t td:first-child{font-weight:700}
+#dsk-tab-t tbody tr{cursor:pointer}#dsk-tab-t tbody tr:hover{background:var(--field-bg,#0b1424)}#dsk-tab-t tbody tr.on{background:#134e4a;color:#fff}
+#dsk-ctx{position:fixed;z-index:9000;min-width:240px;max-width:340px;padding:6px;border:1px solid var(--b);border-radius:11px;background:var(--k);box-shadow:0 14px 40px rgba(0,0,0,.45)}
+#dsk-ctx div{padding:6px 10px 8px;border-bottom:1px solid var(--b);margin-bottom:4px;overflow-wrap:anywhere}#dsk-ctx button{display:block;width:100%;min-height:32px;padding:5px 10px;border:0;border-radius:7px;background:none;text-align:left}#dsk-ctx button:is(:hover,:focus){background:var(--field-bg,#0b1424);outline:0}
+#dsk-pad{position:fixed;inset:14px;z-index:99990;display:grid;place-content:center;gap:6px;text-align:center;border:3px dashed #5eead4;border-radius:20px;background:rgba(6,18,30,.86);color:#fff;pointer-events:none}#dsk-pad b{font-size:22px}
+#dsk :is(#dsk-cmd,#dsk-pom){position:fixed;inset:0;z-index:99980;display:flex;justify-content:center;align-items:flex-start;padding-top:12vh;background:rgba(3,10,20,.55)}
+:is(#dsk-cmd,#dsk-pom)>div{width:min(600px,92vw);max-height:66vh;display:flex;flex-direction:column;overflow:hidden;border:1px solid var(--b);border-radius:16px;background:var(--k);box-shadow:0 24px 70px rgba(0,0,0,.55)}
+#dsk-cmd-q{height:54px;padding:0 18px;border:0;border-bottom:1px solid var(--b);outline:0;background:none;color:inherit;font:17px system-ui}#dsk-cmd-l{overflow:auto;padding:6px 8px 10px}#dsk-cmd-l p{padding:16px 10px;color:var(--m)}
+.dc-g{padding:9px 10px 4px;font-size:12px;font-weight:700;color:var(--m)}#dsk-cmd-l button{display:flex;align-items:center;gap:12px;width:100%;min-height:36px;padding:6px 10px;border:0;border-radius:8px;background:none;text-align:left}#dsk-cmd-l b{flex:1;font-weight:600}#dsk-cmd-l small{color:var(--m);font-size:12.5px;max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#dsk-cmd-l button[aria-selected=true]{background:#134e4a;color:#fff}#dsk-cmd-l button[aria-selected=true] small{color:#d5f5ef}#dsk-cmd-l button:hover{background:var(--field-bg,#0b1424)}#dsk-cmd-l button[aria-selected=true]:hover{background:#134e4a}
+#dsk-pom>div{width:440px;padding:18px 22px}#dsk-pom b{font-size:17px}#dsk-pom dl{display:grid;grid-template-columns:auto 1fr;gap:9px 18px;margin:12px 0 0;align-items:center}#dsk-pom dd{margin:0;color:var(--m)}#dsk-pom dt{white-space:nowrap}
+@media print{#dsk{display:none!important}}
+/* Nišan u centru je za dodir; u Studiju se tačka bira mišem */
+body:has(#vsd-panel) #map-center-dot{visibility:hidden!important}

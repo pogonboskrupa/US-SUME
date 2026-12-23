@@ -31,7 +31,8 @@ const _TEM_ID_RE = /^(odjel|odsjek|odjel_odsjek|odsjek_id|napomena|opis|procjena
 // Prikazni nazivi uobičajenih kolona šumarskog .gpkg-a (npr. granica taksacije) — samo prikaz.
 const _TEM_NAZIVI = { gj: 'GJ', odjel: 'Odjel', odsjek: 'Odsjek', gazdinska_klasa: 'Gazdinska klasa',
   gk_grupa: 'Grupa gazd. klase', povrsina_ha: 'Površina (ha)', ugrozenost: 'Ugroženost',
-  svzv: 'ŠVZV', minirano: 'Minirano', napomena: 'Napomena' };   // kolona površine iz fajla (zamjenjuje izračunatu)
+  svzv: 'ŠVZV', minirano: 'Minirano', napomena: 'Napomena', visina: 'Visina', starost: 'Starost', bonitet: 'Bonitet',
+  uredjajni_razred: 'Uređajni razred', cetinari_pct: 'Četinari (%)', liscari_pct: 'Lišćari (%)', zaliha_m3_ha: 'Zaliha (m³/ha)', prirast_m3_ha: 'Prirast (m³/ha)' };   // kolona površine iz fajla (zamjenjuje izračunatu)
 
 // Boje za proizvoljan broj klasa (n≥2) — interpolacija duž sidrenih boja palete.
 function _temRampFor(n, ramp) {
@@ -257,7 +258,7 @@ function _temResolveTr(srsId, srsDefs) {
   let src = known[srsId] || null;
   if (!src && srsDefs && srsDefs[srsId]) {
     try { proj4('TEM_SRC', 'WGS84', [0, 0]); } catch(e) {}
-    try { proj4.defs('TEM_SRC', srsDefs[srsId]); src = 'TEM_SRC'; } catch(e) { src = null; }
+    try { proj4.defs('TEM_SRC', typeof _wktDatumBiH === 'function' ? _wktDatumBiH(srsDefs[srsId]) : srsDefs[srsId]); src = 'TEM_SRC'; } catch(e) { src = null; }
   }
   if (!src) return null; // nepoznat srs — pretpostavi WGS84, heuristika ispod hvata metre
   return ([x, y]) => { const [lng, lat] = proj4(src, 'WGS84', [x, y]); return [lat, lng]; };
@@ -815,6 +816,8 @@ function _temRestore() {
 // ── Panel "Tematska karta" (meni) — pregled, teme, klase/boje, brisanje ───────
 function showTemModal() {
   if (typeof closeLayerSheet === 'function') closeLayerSheet();
+  // Jedan fajl: odmah na temu, bez međukoraka preko spiska
+  if (_temView === 'files' && _temMaps.length === 1 && _temFileRows().length === 1 && !_temIsSadnja(_temMaps[0])) { _temView = 'style'; _temSelectedId = _temMaps[0].id; }
   document.getElementById('tem-modal').style.display = 'flex';
   _temModalRender(true);
 }
@@ -1328,7 +1331,7 @@ function _temModalRender(preserveDraft = false) {
   if (!_temById(_temSelectedId)) _temSelectedId = _temMaps[0]?.id || null;
   document.getElementById('tem-file-count').textContent = sadnja
     ? `${rows.filter(_temIsSadnja).length} fajlova za sadnju · ${sadnjaMaps.filter(m => m.visible).length} prikazano`
-    : `${rows.length} fajlova · ${_temMaps.filter(m => m.visible).length} prikazano`;
+    : rows.length ? `${rows.length} ${rows.length % 10 === 1 && rows.length % 100 !== 11 ? 'fajl' : rows.length % 10 >= 2 && rows.length % 10 <= 4 && (rows.length % 100 < 12 || rows.length % 100 > 14) ? 'fajla' : 'fajlova'} · prikazano ${_temMaps.filter(m => m.visible).length}` : 'Oboji odsjeke po podacima iz fajla';
   document.querySelectorAll('[data-tem-view]').forEach(el => {
     const on = el.dataset.temView === _temView;
     el.setAttribute('aria-selected', String(on)); el.classList.toggle('active', on);
@@ -1337,7 +1340,7 @@ function _temModalRender(preserveDraft = false) {
   const cards = _temMaps.filter(m => m.id === _temSelectedId && (!sadnja || _temIsSadnja(m))).map(m => {
     const opt = c => `<option value="${_escHtml(c)}"${c === m.theme ? ' selected' : ''}>${_escHtml(_temColLabel(m, c))}</option>`;
     const kat = m.catCols || [];
-    const opts = '<option value="">— Bez teme —</option>'
+    const opts = '<option value="">Bez boje (samo obris)</option>'
       + (kat.length
         ? `<optgroup label="Brojčane">${m.cols.map(opt).join('')}</optgroup><optgroup label="Kategorije">${kat.map(opt).join('')}</optgroup>`
         : m.cols.map(opt).join(''));
@@ -1354,10 +1357,10 @@ function _temModalRender(preserveDraft = false) {
         </div>
         <label class="tem-file-check"><input type="checkbox" ${m.visible ? 'checked' : ''} onchange="_temSetVisible('${jid}',this.checked)" aria-label="Prikaži ${_escHtml(m.name)}"><span>Prikaži</span></label>
       </div>
-      ${sadnja ? `<div class="tem-lbl">Odaberi vrstu drveta</div><div class="tem-sadnja-species" role="group" aria-label="Vrste za procjenu sadnje">${_TEM_SADNJA_VRSTE.filter(c => m.cols.includes(c)).map(c => `<button data-sadnja-species="${c}" aria-pressed="${c === m.theme}" class="${c === m.theme ? 'active' : ''}" onclick="_temSadnjaTheme('${jid}','${c}')">${_escHtml(_temColLabel(m,c))}</button>`).join('')}</div>` : `<div class="tem-lbl">Tema (boji odsjeke po atributu)</div>
-      ${(() => { const sve = [...(m.catCols || []), ...m.cols]; return sve.length > 1 ? `<div class="tem-lbl">Brza tema</div><div class="tem-brze" role="group" aria-label="Brza tema">${(() => { const pr = sve.slice(0, 6); if (m.theme && !pr.includes(m.theme)) pr[5] = m.theme; return pr; })().map(c => `<button type="button" aria-pressed="${c === m.theme}" onclick="_temApplyTheme('${jid}', ${c === m.theme ? 'null' : "'" + _jsAttr(c) + "'"});_temModalRender()">${_escHtml(_temColLabel(m, c))}</button>`).join('')}</div>` : ''; })()}
+      ${sadnja ? `<div class="tem-lbl">Odaberi vrstu drveta</div><div class="tem-sadnja-species" role="group" aria-label="Vrste za procjenu sadnje">${_TEM_SADNJA_VRSTE.filter(c => m.cols.includes(c)).map(c => `<button data-sadnja-species="${c}" aria-pressed="${c === m.theme}" class="${c === m.theme ? 'active' : ''}" onclick="_temSadnjaTheme('${jid}','${c}')">${_escHtml(_temColLabel(m,c))}</button>`).join('')}</div>` : `<div class="tem-lbl">Oboji odsjeke po</div>
+      ${(() => { const sve = [...(m.catCols || []), ...m.cols]; return sve.length > 1 ? `<div class="tem-brze" role="group" aria-label="Brza tema">${(() => { const pr = sve.slice(0, 6); if (m.theme && !pr.includes(m.theme)) pr[5] = m.theme; return pr; })().map(c => `<button type="button" aria-pressed="${c === m.theme}" onclick="_temApplyTheme('${jid}', ${c === m.theme ? 'null' : "'" + _jsAttr(c) + "'"});_temModalRender()">${_escHtml(_temColLabel(m, c))}</button>`).join('')}</div>` : ''; })()}
       <div class="tem-row">
-        <select class="tem-sel" onchange="_temApplyTheme('${jid}', this.value || null);_temModalRender()">${opts}</select>
+        <select class="tem-sel" aria-label="Sve teme iz fajla" onchange="_temApplyTheme('${jid}', this.value || null);_temModalRender()">${opts}</select>
         <button class="tem-ib" onclick="_temRenameCol('${jid}')" ${m.theme ? '' : 'disabled'} title="Preimenuj naziv atributa"><svg class="ic"><use href="#ic-crtaj"/></svg></button>
       </div>`}
       ${m.sourceThemes?.[m.theme] ? `<details class="tem-source-info"><summary>Legenda i opis iz fajla</summary><p>${_escHtml(m.sourceThemes[m.theme].description)}</p><p>Prazne ćelije nemaju prikazanu ocjenu i skrivene su na karti.</p></details>` : ''}
@@ -1369,20 +1372,20 @@ function _temModalRender(preserveDraft = false) {
         <b id="tem-op-lbl-${_escHtml(m.id)}">${op}%</b>
       </div>` : ''}
       <div class="tem-akc">
-        <button onclick="_temZoom('${jid}')"><svg class="ic"><use href="#ic-trazi"/></svg> Zumiraj</button>
+        <button onclick="_temZoom('${jid}')"><svg class="ic"><use href="#ic-karta"/></svg> Na karti</button>
         <button onclick="showTemTable('${jid}')"><svg class="ic"><use href="#ic-kopiraj"/></svg> Tabela</button>
-        <button class="${edOpen ? 'akt' : ''}" onclick="_temEdToggle('${jid}')" ${m.theme ? '' : 'disabled'}><svg class="ic"><use href="#ic-boja"/></svg> Klase i boje</button>
-        <button class="del" onclick="_temRemoveMap('${jid}')"><svg class="ic"><use href="#ic-zatvori"/></svg> Ukloni kartu</button>
+        <button class="${edOpen ? 'akt' : ''}" onclick="_temEdToggle('${jid}')" ${m.theme ? '' : 'disabled'}><svg class="ic"><use href="#ic-boja"/></svg> Boje</button>
+        <button class="del" onclick="_temRemoveMap('${jid}')"><svg class="ic"><use href="#ic-obrisi"/></svg> Ukloni</button>
       </div>
       ${edOpen ? _temClassEdHtml(m) : ''}
-      ${m.theme ? _temPregledHtml(m) : ''}
+      ${m.theme ? _temPregledHtml(m) : ''}${!m.theme && !sadnja && m.cols.length + kat.length ? '<p class="tem-savjet">Izaberi po čemu da oboji odsjeke, npr. gazdinsku klasu. Ispod dobiješ površine po klasama.</p>' : ''}
     </div>`;
   }).join('');
   const listing = rows.map(m => {
     const id = _jsAttr(m.id);
     return `<article class="tem-file${m.visible && !m.unavailable ? ' shown' : ''}">
       <div class="tem-file-top"><span class="tem-file-icon">GPKG</span><div class="tem-file-info">
-        <b>${_escHtml(m.name)}</b><small>${m.unavailable ? 'Sačuvan zapis · fajl nije otvoren' : `${m.features.length} odsjeka · ${m.visible ? 'Prikazano' : 'Sakriveno'} · ${m.theme ? _escHtml(_temColLabel(m, m.theme)) : 'Bez teme'}`}</small>
+        <b>${_escHtml(m.name)}</b><small>${m.unavailable ? 'Sačuvan zapis · fajl nije otvoren' : `${m.features.length} odsjeka · ${m.theme ? 'boja: ' + _escHtml(_temColLabel(m, m.theme)) : 'bez boje'}`}</small>
       </div>${!m.unavailable ? `<label class="tem-file-check"><input type="checkbox" ${m.visible ? 'checked' : ''} onchange="_temSetVisible('${id}',this.checked)" aria-label="Prikaži ${_escHtml(m.name)}"><span>Prikaži</span></label>` : ''}</div>
       <div class="tem-file-actions">${m.unavailable
         ? '<button onclick="_temRestore()">Pokušaj otvoriti</button>'
@@ -1394,7 +1397,7 @@ function _temModalRender(preserveDraft = false) {
   const sadnjaIntro = `<header class="tem-sadnja-intro"><small>TEMATSKA PROCJENA</small><h4>Sadnja · Unsko-sanski kanton</h4><p>Izaberi jednu vrstu za prikaz ocjena na karti. Legenda prikazuje značenje boja iz fajla.</p></header>`;
   const sadnjaEmpty = `<div class="tem-sadnja-empty"><b>${_escHtml(_TEM_SADNJA_FILE)}</b><p>${rows.some(_temIsSadnja) ? 'Fajl je sačuvan, ali još nije otvoren.' : 'Učitaj ovaj fajl da prikažeš procjenu za sedam vrsta drveta.'}</p>${rows.some(_temIsSadnja) ? '<button onclick="_temRestore()">Otvori sačuvani fajl</button>' : ''}<button onclick="document.getElementById('tem-file-input').click()">Učitaj fajl za sadnju</button></div>`;
   body.innerHTML = _temView === 'files'
-    ? `${rows.length ? '<div class="tem-bulk"><button onclick="_temSetAllVisible(true)">Prikaži sve</button><button onclick="_temSetAllVisible(false)">Sakrij sve</button></div>' : ''}${listing || empty}`
+    ? `${rows.length > 1 ? '<div class="tem-bulk"><button onclick="_temSetAllVisible(true)">Prikaži sve</button><button onclick="_temSetAllVisible(false)">Sakrij sve</button></div>' : ''}${listing || empty}`
     : sadnja ? `${sadnjaIntro}${sadnjaMaps.length > 1 ? `<label class="tem-picker">Fajl za sadnju<select class="tem-sel" onchange="_temOpenSadnja(this.value)">${sadnjaMaps.map(m => `<option value="${_escHtml(m.id)}"${m.id === _temSelectedId ? ' selected' : ''}>${_escHtml(m.name)}</option>`).join('')}</select></label>` : ''}${cards || sadnjaEmpty}`
     : `${_temMaps.length > 1 ? `<label class="tem-picker">Postavke fajla<select class="tem-sel" onchange="_temChoose(this.value)">${_temMaps.map(m => `<option value="${_escHtml(m.id)}"${m.id === _temSelectedId ? ' selected' : ''}>${_escHtml(m.name)}</option>`).join('')}</select></label>` : ''}${cards || empty}`;
   body.scrollTop = scroll;

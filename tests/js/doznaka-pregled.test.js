@@ -68,7 +68,7 @@ t('markup: pregled, natpis statusa, sklopive postavke sa svim kontrolama', () =>
   const det = HTML.slice(HTML.indexOf('<div id="doz-panel-detail"'), HTML.indexOf('</div><!-- /doznaka-panel -->'));
   assert.ok(det.indexOf('id="doz-pregled"') < det.indexOf('id="doz-section-gps"'));
   assert.ok(det.indexOf('id="doz-section-stats"') < det.indexOf('id="doz-section-plan"'));
-  const post = det.slice(det.indexOf('<details class="sec doz-postavke"'), det.indexOf('</details>'));
+  const post = det.slice(det.indexOf('<details data-dt="vise" class="sec doz-postavke"'), det.indexOf('</details>'));
   for (const id of ['doz-band-outer', 'doz-cross-warn', 'doz-fill-col', 'doz-fill-opacity', 'doz-border-weight', 'doz-border-dash']) assert.ok(post.includes('id="' + id + '"'), id);
   for (const k of ['gps', 'stats', 'zones', 'vlake']) assert.ok(det.includes(`dozGoSection('${k}')`) && det.includes(`id="doz-section-${k}"`), k);
   assert.ok(/dozShowTypePicker\(\)/.test(det.slice(det.indexOf('id="doz-section-zones"'))));

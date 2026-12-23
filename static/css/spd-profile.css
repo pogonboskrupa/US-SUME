@@ -1,6 +1,6 @@
 /* ŠPD profil — fokus na čitljivost i radnje na telefonu. */
 [hidden]#spd-profile,[hidden]#spd-menu-launch,[hidden]#trn-profile-open{display:none!important}
-[hidden]#mdrop-readiness,[hidden]#mdrop-upravljanje{display:none!important}
+[hidden]#mdrop-upravljanje{display:none!important}
 #spd-menu-launch{margin:0 0 12px;display:grid;grid-template-columns:1fr 1fr;gap:8px}
 #spd-menu-launch button{min-height:48px;border:1px solid var(--field-border);border-radius:11px;background:var(--field-bg);color:var(--field-ink);font:600 13px system-ui;padding:10px;cursor:pointer}
 #spd-menu-launch button:first-child{grid-column:1/-1;display:flex;align-items:center;gap:10px;background:#225b47;color:#fff;border-color:#4d9578}

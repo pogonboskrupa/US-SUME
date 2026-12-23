@@ -34,12 +34,13 @@ async def main():
      dims=await page.locator('#syncq-panel').evaluate('(e)=>{const r=e.getBoundingClientRect();return {top:r.top,bottom:r.bottom,width:e.clientWidth,scroll:e.scrollWidth}}')
      assert dims['top']>=-1 and dims['bottom']<=h+1 and dims['scroll']<=dims['width'],dims
      assert await page.locator('#syncq-posalji').is_visible()
-     assert await page.locator('#server-scroll').evaluate('e=>e.clientHeight')>=70
+     assert await page.locator('#server-scroll').evaluate('e=>e.clientHeight')>=70,(theme,w,h,await page.evaluate("[...document.querySelector('#syncq-panel').children].map(e=>[e.id||e.className,e.offsetHeight])"))
      if tab in ['received','sent']:
       await page.locator('#server-'+tab+'-items details').first.evaluate('(e)=>e.open=true')
       await page.locator('#data-server-'+tab).scroll_into_view_if_needed()
       item=await page.locator('#server-'+tab+'-items .sp-transfer-item').first.inner_text()
-      assert 'Projekat' in item and ('Adnan Projektant' in item or 'Amir Kolega' in item if tab=='received' else 'Emina Projektant' in item),item
+      assert 'Vlaka' in item or 'doznake' in item,item
+      assert ('Adnan Projektant' in item or 'Amir Kolega' in item if tab=='received' else 'Emina Projektant' in item),item
       assert await page.locator('#server-'+tab+'-items .sp-direction-badge').first.is_visible()
      await page.screenshot(path=str(b.OUT/f'server-232-{tab}-{theme}-{w}.png'))
     palette=await page.locator('#data-server-tabs').evaluate('(e)=>[...e.children].map(b=>getComputedStyle(b).color)');assert len(set(palette))==3,palette

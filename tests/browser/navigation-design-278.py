@@ -8,6 +8,13 @@ OUT=ROOT/'outputs/278';OUT.mkdir(parents=True,exist_ok=True)
 day_source=ast.parse(Path(__file__).with_name('day-all-panels-275.py').read_text())
 day=SimpleNamespace(AUDIT=next(ast.literal_eval(n.value) for n in day_source.body if isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=='AUDIT' for t in n.targets)))
 A='11111111-1111-4111-8111-111111111111'
+async def mirno(page,sel):
+ # Boje se mijenjaju prelazom: na opterećenom računaru 150 ms nije dovoljno, pa čekamo da se smire.
+ for _ in range(20):
+  lose=await page.evaluate(day.AUDIT,sel)
+  if not lose:return []
+  await page.wait_for_timeout(150)
+ return lose
 async def main():
  async with async_playwright() as p:
   browser=await p.chromium.launch(executable_path=os.environ.get('UI_CHROMIUM') or None)
@@ -56,7 +63,7 @@ async def main():
    for width,height in [(320,568),(390,800),(800,480)]:
     await page.set_viewport_size({'width':width,'height':height});await page.evaluate('(t)=>{document.documentElement.dataset.fieldTheme=t}',theme);await page.wait_for_timeout(150)
     for sel in ['#tab-bar','#action-bar']:
-     if theme=='day':assert not await page.evaluate(day.AUDIT,sel),await page.evaluate(day.AUDIT,sel)
+     if theme=='day':lose=await mirno(page,sel);assert not lose,lose
      assert await page.locator(sel).evaluate('(e)=>e.scrollWidth<=e.clientWidth+1'),sel
     visible=await page.locator('#tab-bar .tab-btn:visible').count();assert visible==5,visible
     boxes=await page.locator('#tab-bar .tbi:visible,#action-bar .dm-action-icon:visible').evaluate_all('(es)=>es.map(e=>({href:e.querySelector("use").getAttribute("href"),w:e.querySelector("use").getBBox().width}))')
@@ -66,7 +73,7 @@ async def main():
     assert await page.locator('#menu-school-report').is_visible()
     assert await page.locator('#menu-school-report small').inner_text()=='Krupa'
     assert await page.locator('#menu-dropdown .dm-map-art').count()==7
-    if theme=='day':assert not await page.evaluate(day.AUDIT,'#menu-dropdown'),await page.evaluate(day.AUDIT,'#menu-dropdown')
+    if theme=='day':lose=await mirno(page,'#menu-dropdown');assert not lose,lose
     boxes=await page.locator('#menu-dropdown .dm-menu-svg:visible use').evaluate_all('(es)=>es.map(e=>e.getBBox().width)');assert len(boxes)>=20 and all(w>0 for w in boxes),boxes
     assert await page.locator('#menu-dropdown .mdrop-scroll').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
     await page.screenshot(path=str(OUT/f'menu-{theme}-{width}.png'))

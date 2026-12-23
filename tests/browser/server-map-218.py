@@ -8,7 +8,7 @@ extra='''
 window.map=map;map.createPane('tragMsrLines');map.createPane('vlakeLabels');
 let fixtureAdmin=false,recOn=false,activeTool=null,_msrOn=false,_guideOn=false,_tackaPlaceMode=false,textToolOn=false,_dozDrawType=null,_dblClickGuard=false;
 let _vpIdx=null,_vpJustOpened=false,_vpSharedKey=null,_vpBufferId=null,_lastVlakaClickTs=0;
-let bufRadius=80,bufLayers=[],deadLayers=[],kolegeVlake=[],kolegeLabels=[],kolegeVlakeMap={};
+var _bufKes=new Map(),_bufPresjekKes=new Map(),_bufPosao=0;let bufRadius=80,bufLayers=[],deadLayers=[],kolegeVlake=[],kolegeLabels=[],kolegeVlakeMap={};
 let _locFotos=[],_sharedFotos=[],_tacke=[],textLabels=[],_msrRegistry=[],_msrSavedLayer=L.layerGroup().addTo(map),_tragRegistry=[],_tragLayers={},_tragHitLayers={},_tragLenMk={};
 const _lineStyle={tragDash:'solid',tragW:3,tragOp:85,tragLen:true};
 const _bufGetColor=()=> '#60a5fa',_bufGetOpacity=()=>.2,_kvcSave=()=>{},rndKolegeVlakeList=()=>{},_placeLabelMarkers=()=>[],KORISNIK_PAL=['#338855'];
@@ -17,7 +17,7 @@ const _setupFotoPopup=()=>{},_fotoMarkerHtml=()=>'<b>Foto</b>',_tačkaIcon=()=>L
 const switchTab=()=>{},selI=()=>{},getIme=()=> 'Emina',fmtDate=String,todayStr=()=> '2026-10-03',isReadOnly=()=>false;
 sbProfile.sumarija='Test';kolegeMap.B.color='#38bdf8';
 '''
-names=['_removeVlakaMapLayers','sbLoadKolegeVlake','attachPolyClick','_distToSegPx','showKolegeVlakaInfo','showVlakaPopup','closeVlakaPopup','_positionPopup','vpZoom','vpBuffer','_vpBufferLabel','buildBufPoly','geoJsonToLeaflet','drawBuffers','clearBuffers','_tragRegAddLayer','_tragCalcLen','_tragFmtLen','_buildFotoMarker','_createTacka']
+names=['_removeVlakaMapLayers','sbLoadKolegeVlake','attachPolyClick','_distToSegPx','showKolegeVlakaInfo','showVlakaPopup','_vpPlocice','_vpNagibKasnije','closeVlakaPopup','_positionPopup','vpZoom','vpBuffer','_vpBufferLabel','buildBufPoly','_bufPotpis','_kesUpisi','geoJsonToLeaflet','drawBuffers','clearBuffers','_tragRegAddLayer','_tragCalcLen','_tragFmtLen','_buildFotoMarker','_createTacka']
 extra+='\n'.join(b.function(n) for n in names)
 extra+='\n'+b.section("map.on('click', e => {","map.on('dblclick'")
 extra+='\n'+(b.ROOT/'static/js/map-visibility.js').read_text()

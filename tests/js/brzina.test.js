@@ -94,8 +94,9 @@ t('oporavak prekinute vlake također gradi liniju odjednom', () => {
 
 console.log('\nPokretanje:');
 
-t('debug zapis pri pokretanju ne koristi toLocaleString (prvi Intl poziv je skup)', () => {
-  assert.ok(!/\.toLocale/.test(extractFn('_appLifecycleDebug')));
+t('pri urednom pokretanju nema debug upisa', () => {
+  assert.ok(!require('./_izvor').izvor().includes('_appLifecycleDebug'));
+  assert.ok(!extractFn('_mapLoadDiagSave').includes('_debugUpsert'));
 });
 
 (async () => {

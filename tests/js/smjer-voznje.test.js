@@ -39,4 +39,14 @@ t('bez visina → greška ili bezVisine', () => {
   const r = izracunaj({ geometry: poly, roads: [putUz(lng0 - 0.0004)], elev: () => null });
   assert(r.error || r.bezVisinePercent > 99);
 });
+const { izrezi } = require('../../static/js/smjer-voznje.js');
+t('izrezi: ostaju samo dijelovi puta uz odjel, rezultat je isti', () => {
+  const put = putUz(lng0 - 0.0004), daleko = put.map(([a, o]) => [a, o + 1]);
+  const b = izrezi([put, daleko, ...Array(80).fill(daleko)], poly);
+  assert.strictEqual(b.length, 1);
+  const opt = { geometry: poly, elev: elevIstok };
+  assert(Math.abs(izracunaj({ ...opt, roads: b }).uspon.percent - izracunaj({ ...opt, roads: [put] }).uspon.percent) < 1e-9);
+  const kroz = [[put[0][0], lng0 - 1], [put[0][0], lng0 - 0.001], [put[0][0], lng0 + 0.001], [put[0][0], lng0 + 1], [put[0][0] + 1, lng0 + 2]];
+  assert.strictEqual(izrezi([kroz], poly)[0].length, 4);   // segment koji ulazi i izlazi ostaje cijeli
+});
 console.log(n + ' testova prošlo');

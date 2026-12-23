@@ -50,7 +50,19 @@ async def main():
    await page.evaluate("window.cancelHold=true;window.baseCopy=OfflineMapImport.copy;OfflineMapImport.copy=(f,n,p)=>{const job=baseCopy(f,n,p);return {cancel:()=>{cancelHold=false;job.cancel();},promise:job.promise.then(async bytes=>{while(cancelHold)await new Promise(r=>setTimeout(r,10));return bytes;})}};openLoadMapScreen();void 0")
    await page.locator('#loadmap-file-input').set_input_files(str(fixture));await page.wait_for_function('!document.getElementById("loadmap-confirm").disabled');await page.locator('#loadmap-confirm').click();await page.wait_for_function('_sqlImports.size===1')
    await page.evaluate("window.removePromise=sqlmapRemove(_sqlLayers.findIndex(sl=>sl.name==='uvoz-1500'));void 0");await page.evaluate('removePromise')
-   assert await page.evaluate("(async()=>{const r=await _sqlWCall({type:'list'});const root=await navigator.storage.getDirectory();const names=[];for await(const[n]of root.entries())names.push(n);return !_sqlLayers.length&&!r.rows.length&&!names.some(n=>n.endsWith('.sqlmap'));})()")
+   assert await page.evaluate("(async()=>{const r=await _sqlWCall({type:'list'});return !_sqlLayers.length&&!r.rows.length;})()")
+   # Na sporom disku pisac otpusti fajl tek poslije prekida: kopija od ~GB mora nestati i tada (v6.2.9).
+   IMENA="const root=await navigator.storage.getDirectory(),names=[];for await(const[n]of root.entries())names.push(n);"
+   for _ in range(90):
+    ostalo=await page.evaluate("(async()=>{"+IMENA+"return names.filter(n=>n.endsWith('.sqlmap'));})()")
+    if not ostalo:break
+    await page.wait_for_timeout(1000)
+   assert not ostalo,(ostalo,await page.evaluate('_sqlNedovrsene()'))
+   # Čišćenje pri pokretanju: samo zapisana nedovršena kopija; sačuvana karta i nepoznat fajl ostaju.
+   ostalo=await page.evaluate("""(async()=>{const root=await navigator.storage.getDirectory();for(const n of ['prekid.sqlmap','karta.sqlmap','nepoznat.sqlmap'])await root.getFileHandle(n,{create:true});
+    _sqlNedovrsene('prekid.sqlmap',true);_sqlNedovrsene('karta.sqlmap',true);const pravi=_sqlWCall;_sqlWCall=async m=>m.type==='list'?{ok:true,rows:[{name:'K',opfsName:'karta.sqlmap'}]}:pravi(m);
+    await _sqlNedovrseneCisti();_sqlWCall=pravi;"""+IMENA.replace('const root=await navigator.storage.getDirectory(),','const ')+"""for(const n of names)if(n.endsWith('.sqlmap'))await root.removeEntry(n);return {ima:names.filter(n=>n.endsWith('.sqlmap')).sort(),spisak:_sqlNedovrsene()};})()""")
+   assert ostalo=={'ima':['karta.sqlmap','nepoznat.sqlmap'],'spisak':[]},ostalo
    assert not errors,errors
    report={'fixture_bytes':1_500_000_000,'browser':await page.evaluate('navigator.userAgent'),'layer_ms':layer_ms,'first_visible_tile_ms':tile_ms,'full_copy_ms':copied_ms,'offline_restart_tile_ms':restart_ms,'open_returns_before_copy':True,'saved_size_exact':True,'delete_during_import':True,'field_data_unchanged':True,'physical_Xiaomi':False,'fixture':'Mala stvarna RMaps baza, proširena nultim bajtovima do 1,5 GB; držan rezultat do provjere ranog prikaza.'}
    (out/'offline-import-240.json').write_text(json.dumps(report,ensure_ascii=False,indent=2));print(json.dumps(report,ensure_ascii=False),flush=True);await context.close()

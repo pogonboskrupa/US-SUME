@@ -229,3 +229,12 @@ html body #menu-dropdown .mdrop-hdr-izg[role=button]::after{margin-left:6px;}
 html body #menu-dropdown .mdrop-section.sklop>.mdrop-hdr::after{content:"▸";}
 html body #menu-dropdown .mdrop-section.sklop>.mdrop-item{display:none!important;}
 html[data-field-theme=day] body #menu-dropdown .mdrop-trazi{background:#fff;border-color:#b8cdc5;}
+/* v6.2.2: "Ažuriraj" je zlatna pločica (puna boja, taman tekst) u obje teme. */
+html body #menu-dropdown #menu-azuriraj:nth-child(n){background:#e0ac2b;border-color:#f7dc8a;color:#241800!important}
+html body #menu-dropdown #menu-azuriraj:nth-child(n):is(:hover,:active){background:#edbd42}
+html body #menu-dropdown #menu-azuriraj:nth-child(n) .mdrop-lbl{color:#241800!important;font-weight:800}
+html body #menu-dropdown #menu-azuriraj:nth-child(n) .mdrop-ico{background:#3a2900;color:#ffe08a;--dm-accent:#ffe08a}
+html body #menu-dropdown #menu-azuriraj.ima-novu:nth-child(n){border-color:#fff3c4;box-shadow:0 0 0 3px #f7d56b88}
+/* Duga riječ (npr. "Administrator") se uz krupnija slova prelama umjesto da izađe iz pločice. */
+html body #menu-dropdown .mdrop-item{min-width:0}
+html body #menu-dropdown .mdrop-item .mdrop-lbl{min-width:0;max-width:100%;overflow-wrap:anywhere}

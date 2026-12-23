@@ -128,7 +128,7 @@ async def main():
   await page.reload();await page.wait_for_function('_startupRestore._done');await page.evaluate(SEED)
   await page.evaluate("switchTab('vlake');rndList()")
   assert await page.evaluate("_vlSort==='duzina'&&_vlTrazi==='T1'")
-  assert await page.locator('#data-vl-controls button[aria-pressed=true]').inner_text()=='Za slanje'
+  assert (await page.locator('#vl-filteri [aria-pressed=true]').inner_text()).startswith('Za slanje')
   await page.get_by_role('button',name='Očisti filtere',exact=True).click();assert await page.evaluate("_vlTrazi===''&&!_vlSamoStrme")
   await page.evaluate("_vlTraziSet('P only');_tabRemember('vlake');_aktivniProjektId='Q';rndList()")
   assert await page.evaluate("_vlTrazi===''")
@@ -139,7 +139,7 @@ async def main():
   # Header navigation must actually show the Projects tab and escaped project name.
   await page.evaluate(SEED);await page.evaluate("_projekti[0].gj='<img id=injected src=x>';_applyVlakeRows([{nm:'T1',br:1,kr:0,projekt_id:'P',pts:[{la:44.9,lo:16},{la:44.901,lo:16.001}]}]);switchTab('vlake');_tabReset()")
   assert await page.locator('#injected').count()==0
-  await page.locator('#panel .data-context button').click();assert await page.evaluate("_activeTab==='projekat'")
+  await page.locator('#panel .data-context .dc-odj').click();assert await page.evaluate("_activeTab==='projekat'")
   # Small-screen design: actual filtered lists and map favorite control.
   await page.evaluate("_loadmapManageShown=[{name:'Native fixture'}];_loadmapToggleFav(0)")
   assert await page.evaluate("_mapFavs.some(f=>f.sqliteId==='Native fixture')")

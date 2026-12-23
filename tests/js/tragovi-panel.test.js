@@ -57,7 +57,7 @@ function makeEnv(st) {
     document: { getElementById: id => els[id] || null },
     _tragRegistry: st.trg || [], _msrRegistry: st.msr || [],
     _tragoviGrpBy: 'date', _tragOn: !!st.tragOn,
-    _msrPts: st.msrPts || [], _msrMode: st.msrMode || 'dist',
+    _msrPts: st.msrPts || [], _mqmId: null, _msrStat() {}, _msrMode: st.msrMode || 'dist',
     fmtDateShort: d => String(d).slice(0, 10),
     _tragCalcLen: pts => pts.length * 100, _tragFmtLen: m => (m / 1000).toFixed(2) + ' km',
     fmtHa: h => h.toFixed(2) + ' ha', _msrFmt: m => Math.round(m) + ' m',
@@ -67,9 +67,9 @@ function makeEnv(st) {
   };
   const src = [extractVar('_tragoviTab'), extractVar('_TV_GRP_LBL'), extractVar('_TV_MSR_MOD'),
     'var _tvOtvoren = ' + JSON.stringify(st.otvoren || null) + ', _tvTrazi = ' + JSON.stringify(st.trazi || '') + ';',
-    ['_tragIme', '_tragVrijeme', '_tvBoja', '_tvTragMs', '_tvPeriod'].map(extractFn).join('\n'), extractVar('_TV_MJESECI')].join('\n')
+    ['_tragIme', '_tragVrijeme', '_tvBoja', '_tvTragMs', '_tvPeriod'].map(extractFn).join('\n'), extractVar('_TV_MJESECI'), extractVar('_tvMsrFilt'), extractVar('_tvSkMemo')].join('\n')
     .replace("var _tragoviTab = 'trg';", "var _tragoviTab = " + JSON.stringify(st.tab || 'trg') + ";")
-    + '\n' + ['_tvMsrVrijednost', '_tragoviMsrRowHtml', '_tragoviRender', '_tragoviRowHtml', '_tragoviUpdBtn', '_msrBrojTacaka', '_msrUpdGlavni'].map(extractFn).join('\n')
+    + '\n' + ['_tvMsrVrijednost', '_tragoviMsrRowHtml', '_tvMsrLista', '_tvSkica', '_tragoviRender', '_tragoviRowHtml', '_tragoviUpdBtn', '_msrBrojTacaka', '_msrUpdGlavni'].map(extractFn).join('\n')
     + '\nreturn { _tvPeriod, _tvTragMs, _tvMsrVrijednost, _tragoviRender, _tragoviUpdBtn, _msrBrojTacaka, _msrUpdGlavni };';
   const keys = Object.keys(scope);
   const api = new Function(...keys, src)(...keys.map(k => scope[k]));

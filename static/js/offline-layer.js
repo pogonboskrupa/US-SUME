@@ -24,6 +24,27 @@ function _genUUID() {
   });
 }
 
+// Upis koji pri punoj memoriji prvo oslobodi ono što se samo ponovo napravi (sličice
+// karata, spisak snimaka Wayback) pa pokuša još jednom. Terenski podaci se ne diraju.
+function _lsOslobodi() {
+  let n = 0;
+  try {
+    for (const k of Array.from({ length: localStorage.length }, (_, i) => localStorage.key(i))) {
+      if (k && (k.startsWith('lm_thumb_') || k === 'tvlake_wayback_releases')) {
+        n += (localStorage.getItem(k) || '').length; localStorage.removeItem(k);
+      }
+    }
+  } catch (e) {}
+  return n;
+}
+function _lsUpisi(key, vrijednost) {
+  try { localStorage.setItem(key, vrijednost); }
+  catch (e) {
+    if (!_lsOslobodi()) throw e;
+    localStorage.setItem(key, vrijednost);
+  }
+}
+
 const _DOZ_TRACK_BUF_KEY = 'tvlake_doz_track_buf';
 const _OL = {
   VLAKE:    'tvlake_ol_vlake',
@@ -35,14 +56,12 @@ const _OL = {
   ODJELI:   'tvlake_ol_odjeli',
   DOZ_ODJELI:   'tvlake_ol_doz_odjeli',
   DOZ_MEMBERS:  'tvlake_ol_doz_members',
-  DOZ_MARKINGS: 'tvlake_ol_doz_markings',
-  DOZ_TRACKS:   'tvlake_ol_doz_tracks',
   DOZ_SEL_ID:   'tvlake_ol_doz_selid',
   QUEUE:    'tvlake_ol_queue',
   _seq: 0,   // D2-B: brojač za jedinstveni ključ reda (sprječava ts-koliziju u istoj ms)
 
   save(key, data) {
-    try { localStorage.setItem(key, JSON.stringify({ ts: Date.now(), data })); return true; }
+    try { _lsUpisi(key, JSON.stringify({ ts: Date.now(), data })); return true; }
     catch(e) { showToast('⚠ Lokalni upis nije uspio — sačuvaj izvoz prije zatvaranja'); return false; }
   },
 
@@ -69,7 +88,14 @@ const _OL = {
           // verzija bi sa starom revizijom zauvijek bila "konflikt" — ovako
           // procesor prepozna da je red na serveru naša ranija verzija.
           const old = q[idx];
-          op._prevPayloads = [...(old._prevPayloads || []), old.payload].slice(-5);
+          // Kopija se čuva SAMO ako je ta verzija zaista krenula na mrežu i vlaka već
+          // ima ID/reviziju (procesor je inače ne čita). Bezuslovno čuvanje je u ručnom
+          // režimu slanja držalo 6 punih kopija svake vlake: 25 vlaka = pun localStorage
+          // i ~0,5 s zastoja poslije skoro svake GPS tačke (v6.1.2).
+          const treba = op.payload.id && op.knownRev != null;
+          const prije = treba ? [...(old._prevPayloads || []), ...(old._verPoslana === false ? [] : [old.payload])].slice(-3) : [];
+          if (prije.length) op._prevPayloads = prije;
+          op._verPoslana = false;
           if (old._pokusano) op._pokusano = true;
           q.splice(idx, 1);
         }
@@ -122,9 +148,10 @@ const _OL = {
       if (['insert_doz_marking', 'insert_projekt', 'insert_doz_project'].includes(op.type) && op.payload && !op.payload.id) {
         op.payload.id = _genUUID();
       }
+      if (op.type === 'upsert_vlaka' && op._verPoslana === undefined) op._verPoslana = false;
       q.push({ ...op, ts: Date.now(), _qid: qid, _uid: uid });
       if (q.length === 501) showToast('⚠ Više od 500 izmjena čeka slanje — sve su zadržane');
-      localStorage.setItem(this.QUEUE, JSON.stringify(q));
+      _lsUpisi(this.QUEUE, JSON.stringify(q));
       if (typeof _updSyncBadge === 'function') _updSyncBadge(q);   // red je već u ruci — ne parsiraj ga opet
       return qid;
     } catch(e) { showToast('⚠ Offline operacija nije sačuvana — provjeri memoriju i izvezi podatke'); return false; }
@@ -185,10 +212,28 @@ const _OL = {
       const k = String(key);
       const q = this.loadQueue(true);
       const op = q.find(o => String(o._qid ?? o.ts) === k);
-      if (!op || op._pokusano) return;
-      op._pokusano = true;
+      if (!op || (op._pokusano && op._verPoslana !== false)) return;
+      op._pokusano = true; op._verPoslana = true;
       localStorage.setItem(this.QUEUE, JSON.stringify(q));
     } catch(e) {}
+  },
+
+  // Red iz ranijih verzija nosi do 5 suvišnih punih kopija po vlaci — skini ih
+  // jednom pri pokretanju. Vraća broj oslobođenih znakova (0 = nema šta).
+  sazmiRed() {
+    try {
+      const sirovo = localStorage.getItem(this.QUEUE) || '';
+      if (!sirovo.includes('"_prevPayloads"')) return 0;
+      const q = this.loadQueue(true);
+      let n = 0;
+      for (const o of q) {
+        if (o._prevPayloads && !(o.payload?.id && o.knownRev != null)) { delete o._prevPayloads; n++; }
+      }
+      if (!n) return 0;
+      const novo = JSON.stringify(q);
+      localStorage.setItem(this.QUEUE, novo);
+      return sirovo.length - novo.length;
+    } catch(e) { return 0; }
   },
 
   razmakMs(n) { return Math.min(15 * 60000, 30000 * Math.pow(2, Math.max(0, n - 1))); },

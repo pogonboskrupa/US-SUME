@@ -14,20 +14,23 @@ function render(full){
  syncOwner();
  if(!allowed())return;
  text('trn-profile-name',[sbProfile?.ime,sbProfile?.prezime].filter(Boolean).join(' ')||'Terenski pregled');
- text('trn-profile-role',isAdmin()?'Administratorski teren':isSpdField()?'ŠPD US ŠUME · terenski nadzor':sbProfile.sumarija||'Terenski rad');
+ text('trn-profile-role',isAdmin()?'Administratorski teren':isSpdField()?'ŠPD US ŠUME':sbProfile.sumarija||'Terenski rad');
  const project=typeof _projekti!=='undefined'?_projekti.find(p=>p.id===_aktivniProjektId):null;
  text('trn-active-project',project?['Odjel '+(project.odjel||'—'),project.gj].filter(Boolean).join(' · '):'Bez aktivnog projekta');
  const explorer=root.Explorer,check=el('trn-explorer-toggle');if(check)check.checked=explorer?.enabledPreference??true;
- text('trn-explorer-state',explorer?.active?'Odredište: '+(explorer.destination?.name||'Odabrana lokacija'):'Odaberi odredište za prikaz u smjeru kretanja.');
- text('trn-explorer-open',explorer?.active?'Nastavi navođenje':'Odaberi odredište');
- text('trn-stat-points',_tacke.length);text('trn-stat-tracks',_tragRegistry.length);text('trn-stat-measurements',_msrRegistry.length);
+ text('trn-explorer-state',explorer?.active?'Odredište: '+(explorer.destination?.name||'Odabrana lokacija'):'Karta se okreće prema smjeru kretanja.');
+ text('trn-explorer-open',explorer?.active?'Nastavi navođenje':'Odredište');
+ const sl=typeof _locFotos!=='undefined'?_locFotos.length:0,sb=el('trn-slike');if(sb){sb.hidden=!sl;text('trn-slike-txt','Slike sa terena ('+sl+')');}
 }
 function rows(items,kind,label){
  syncOwner();
  if(selected!==kind){selected=kind;limit=20;}
  const matched=query?items.filter(r=>String(label(r)||'').toLocaleLowerCase().includes(query)):items;
  lastCount=matched.length;
- text('trn-result-count',matched.length?'Prikazano '+Math.min(limit,matched.length)+' od '+matched.length+(query?' rezultata':' zapisa'):'Nema rezultata za ovu pretragu');
+ const kratko=matched.length<=limit&&!query;
+ text('trn-result-count',kratko?'':matched.length?'Prikazano '+Math.min(limit,matched.length)+' od '+matched.length+(query?' rezultata':' zapisa'):'Nema rezultata za ovu pretragu');
+ // Pretraga je korisna tek kad spisak ne staje na ekran.
+ const sw=el('trn-search-wrap');if(sw)sw.hidden=items.length<=6&&!query;
  const button=el('trn-more');if(button)button.hidden=matched.length<=limit;
  return matched.slice(0,limit);
 }
@@ -46,6 +49,11 @@ async function note(){
  terenSetTab('tacke');render(false);jump('trn-records');
 }
 function measure(mode){if(!allowed())return;switchTab('karta');_izmjeriPick(mode);}
+async function measureMeni(){
+ if(!allowed())return;
+ const i=await root._dlgActions('Šta mjeriš?',[{label:'Dužinu'},{label:'Površinu'},{label:'Nagib između dvije tačke'}]);
+ if(i!=null&&i>=0&&i<3)measure(['dist','area','nagib'][i]);
+}
 function open(){if(!allowed())return;closeMenuDropdown();switchTab('teren');el('teren-panel').scrollTop=0;}
 function explorerToggle(on){if(!allowed())return;root.Explorer?.setPreference(!!on);render(false);}
 function explorerOpen(){if(!allowed())return;switchTab('karta');if(root.Explorer?.active){root.Explorer.setExplorerEnabled(root.Explorer.enabledPreference);root.Explorer.setVisible(true);}else showGuideChoice();}
@@ -71,5 +79,5 @@ function explorerSlobodno(){
  ex.start({free:true,la:p?p.la:c.lat,lo:p?p.lo:c.lng,name:'3D prikaz'});
  ex.setVisible(true);ex.requestCompass();render(false);
 }
-root.TerenWorkspace={open,explorerToggle,explorerOpen,explorerMeni,explorerSlobodno,render,rows,search,more,jump,note,measure};
+root.TerenWorkspace={open,explorerToggle,explorerOpen,explorerMeni,explorerSlobodno,render,rows,search,more,jump,note,measure,measureMeni};
 })(window);

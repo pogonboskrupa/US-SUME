@@ -165,6 +165,7 @@ public class MainActivity extends Activity {
         // referencu na staru (uništenu) Activity instancu ako se ne obnove.
         setupWebView();
         registerRecActionReceiver();
+        ocistiPodijeljeno();
 
         if (!reusedWebView) {
             if (savedInstanceState != null) {
@@ -418,28 +419,26 @@ public class MainActivity extends Activity {
                             Environment.DIRECTORY_DOWNLOADS);
                     Uri uri = getContentResolver().insert(
                             MediaStore.Downloads.EXTERNAL_CONTENT_URI, values);
-                    if (uri != null) {
-                        OutputStream os = getContentResolver().openOutputStream(uri);
-                        if (os != null) {
-                            os.write(data);
-                            os.close();
-                        }
+                    // Bez ovoga je pisalo "Sačuvano" i kad fajl nije nastao.
+                    if (uri == null) throw new IOException("telefon ne dozvoljava upis u Downloads");
+                    try (OutputStream os = getContentResolver().openOutputStream(uri)) {
+                        if (os == null) throw new IOException("fajl se ne može otvoriti");
+                        os.write(data);
                     }
                 } else {
                     File dir = Environment.getExternalStoragePublicDirectory(
                             Environment.DIRECTORY_DOWNLOADS);
                     File file = new File(dir, filename);
-                    FileOutputStream fos = new FileOutputStream(file);
-                    fos.write(data);
-                    fos.close();
+                    if (!dir.exists()) dir.mkdirs();
+                    try (FileOutputStream fos = new FileOutputStream(file)) { fos.write(data); }
                 }
 
                 runOnUiThread(() -> Toast.makeText(MainActivity.this,
                         "Sačuvano u Downloads: " + filename,
                         Toast.LENGTH_SHORT).show());
-            } catch (Exception e) {
+            } catch (Exception | OutOfMemoryError e) {
                 runOnUiThread(() -> Toast.makeText(MainActivity.this,
-                        "Greška pri čuvanju: " + e.getMessage(),
+                        "Greška pri čuvanju: " + (e instanceof OutOfMemoryError ? "fajl je prevelik za memoriju telefona" : e.getMessage()),
                         Toast.LENGTH_SHORT).show());
             }
         }
@@ -1081,6 +1080,31 @@ public class MainActivity extends Activity {
     // Bluetooth. Ovdje se koristi VEĆ postojeći FileProvider (isti kao za
     // kameru) da se privremeni fajl u cache-u podijeli preko pravog
     // Intent.ACTION_SEND chooser-a.
+    // startActivity je na glavnoj niti van try/catch pozivaoca: predug tekst (Binder granica
+    // ~1 MB) bi inače srušio aplikaciju.
+    private void otvoriDijeljenje(Intent chooser) {
+        runOnUiThread(() -> {
+            try { startActivity(chooser); }
+            catch (RuntimeException e) {
+                Toast.makeText(this, "Dijeljenje nije uspjelo — sadržaj je prevelik ili nema aplikacije za slanje.",
+                        Toast.LENGTH_LONG).show();
+            }
+        });
+    }
+
+    // Kopije podijeljenih fajlova ostaju u cache-u (primalac ih čita i poslije); starije od
+    // dva dana se brišu da ne pune telefon.
+    private void ocistiPodijeljeno() {
+        new Thread(() -> {
+            try {
+                File[] stari = new File(getCacheDir(), "shared").listFiles();
+                if (stari == null) return;
+                long granica = System.currentTimeMillis() - 2L * 24 * 60 * 60 * 1000;
+                for (File f : stari) if (f.isFile() && f.lastModified() < granica) f.delete();
+            } catch (Exception ignored) {}
+        }, "shared-ciscenje").start();
+    }
+
     class ShareBridge {
         @JavascriptInterface
         public void shareFile(String filename, String dataUrl, String title, String text) {
@@ -1091,9 +1115,7 @@ public class MainActivity extends Activity {
                 File dir = new File(getCacheDir(), "shared");
                 if (!dir.exists()) dir.mkdirs();
                 File file = new File(dir, filename);
-                FileOutputStream fos = new FileOutputStream(file);
-                fos.write(data);
-                fos.close();
+                try (FileOutputStream fos = new FileOutputStream(file)) { fos.write(data); }
 
                 Uri uri = FileProvider.getUriForFile(MainActivity.this,
                         getPackageName() + ".fileprovider", file);
@@ -1109,8 +1131,8 @@ public class MainActivity extends Activity {
                 Intent chooser = Intent.createChooser(sendIntent,
                         title != null ? title : "Pošalji");
                 chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                runOnUiThread(() -> startActivity(chooser));
-            } catch (Exception e) {
+                otvoriDijeljenje(chooser);
+            } catch (Exception | OutOfMemoryError e) {
                 runOnUiThread(() -> Toast.makeText(MainActivity.this,
                         "Greška pri dijeljenju: " + e.getMessage(),
                         Toast.LENGTH_SHORT).show());
@@ -1127,7 +1149,7 @@ public class MainActivity extends Activity {
                 sendIntent.putExtra(Intent.EXTRA_TEXT, text == null ? "" : text);
                 Intent chooser = Intent.createChooser(sendIntent, title != null ? title : "Pošalji");
                 chooser.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                runOnUiThread(() -> startActivity(chooser));
+                otvoriDijeljenje(chooser);
             } catch (Exception e) {
                 runOnUiThread(() -> Toast.makeText(MainActivity.this,
                         "Greška pri dijeljenju: " + e.getMessage(),
@@ -1215,26 +1237,42 @@ public class MainActivity extends Activity {
         }
     }
 
+    // Bez dozvole za lokaciju Android 14 ruši aplikaciju čim location servis pokuša u prvi
+    // plan. Servis se tada pokreće tek kad korisnik odobri (onRequestPermissionsResult).
+    private volatile String cekaDozvoluGps = null;
+
+    private void pokreniGpsServis(String title) {
+        if (ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+                != PackageManager.PERMISSION_GRANTED) {
+            cekaDozvoluGps = title;
+            return;
+        }
+        cekaDozvoluGps = null;
+        Intent intent = new Intent(this, GpsService.class);
+        intent.putExtra("title", title);
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) startForegroundService(intent);
+            else startService(intent);
+        } catch (RuntimeException e) {
+            android.util.Log.e("US-SUME", "GPS servis nije pokrenut: " + e);
+        }
+    }
+
     class GpsBridge {
         @JavascriptInterface
         public void startRecording(String title) {
             isRecordingActive = true;
             requestBackgroundLocationIfNeeded();
-            Intent intent = new Intent(MainActivity.this, GpsService.class);
-            intent.putExtra("title", title != null ? title : "GPS Snimanje");
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                startForegroundService(intent);
-            } else {
-                startService(intent);
-            }
+            pokreniGpsServis(title != null ? title : "GPS Snimanje");
         }
 
         @JavascriptInterface
         public void stopRecording() {
             isRecordingActive = false;
+            cekaDozvoluGps = null;
             Intent intent = new Intent(MainActivity.this, GpsService.class);
             intent.setAction("stop");
-            startService(intent);
+            try { startService(intent); } catch (RuntimeException e) { stopService(intent); }
             // Ako je OVA Activity već uništena (korisnik je zatvorio/swipe-ovao app
             // dok je snimanje trajalo — WebView je bio namjerno pošteđen u onDestroy,
             // vidi napomenu kod sWebView), niko drugi neće pozvati webView.destroy()
@@ -1258,7 +1296,7 @@ public class MainActivity extends Activity {
             intent.setAction("update");
             intent.putExtra("title", title);
             intent.putExtra("body", body);
-            startService(intent);
+            try { startService(intent); } catch (RuntimeException ignored) {}
         }
 
         @JavascriptInterface
@@ -1335,9 +1373,12 @@ public class MainActivity extends Activity {
             public void onReceive(Context context, Intent intent) {
                 String action = intent.getStringExtra("action");
                 if (action != null && webView != null) {
-                    runOnUiThread(() -> webView.evaluateJavascript(
-                        "if(typeof _nativeRecAction==='function')_nativeRecAction('" + action + "')",
-                        null));
+                    runOnUiThread(() -> {
+                        // Renderer je mogao pasti između provjere i izvršenja.
+                        if (webView != null) webView.evaluateJavascript(
+                            "if(typeof _nativeRecAction==='function')_nativeRecAction('" + action + "')",
+                            null);
+                    });
                 }
             }
         };
@@ -1371,6 +1412,13 @@ public class MainActivity extends Activity {
                 Manifest.permission.ACCESS_COARSE_LOCATION,
                 Manifest.permission.POST_NOTIFICATIONS
             };
+        } else if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) {
+            // Android 7–9: bez ove dozvole čuvanje KML/slike u Downloads uvijek padne.
+            perms = new String[]{
+                Manifest.permission.ACCESS_FINE_LOCATION,
+                Manifest.permission.ACCESS_COARSE_LOCATION,
+                Manifest.permission.WRITE_EXTERNAL_STORAGE
+            };
         } else {
             perms = new String[]{
                 Manifest.permission.ACCESS_FINE_LOCATION,
@@ -1394,6 +1442,7 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode,
             @NonNull String[] permissions, @NonNull int[] grantResults) {
+        if (cekaDozvoluGps != null && isRecordingActive) pokreniGpsServis(cekaDozvoluGps);
         if (requestCode == REQ_PERMS) {
             for (int i = 0; i < permissions.length; i++) {
                 if (permissions[i].equals(Manifest.permission.ACCESS_FINE_LOCATION)

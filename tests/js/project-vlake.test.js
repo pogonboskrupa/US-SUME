@@ -23,7 +23,7 @@ test('spisak: krak uvučen, kolega označen, vlastita vlaka bez "· ti", brojač
   assert(/id="proj-pregled"/.test(html)&&/function _projPregledRender\(/.test(src),'pregled aktivnog projekta');
   assert(/onclick="_projQuickRec\(\)"/.test(html)&&!/Vlake projekta<\/button>/.test(html),'Snimi vlaku je glavna radnja, "Vlake projekta" ukinuto');
   assert(/id="project-log"/.test(html)&&/<details class="sec workflow-group proj-akt-only" id="project-log">/.test(html),'dnevnik kao sklopivi red');
-  assert(/proj-ostali-btn/.test(src)&&/function _projPanelStanje\(/.test(src),'ostali projekti sklopljeni, stanje panela');
+  assert(/function _projOtvori\(/.test(src)&&/function _projPanelStanje\(/.test(src),'tab otvara radni ekran odjela, lista je zaseban prikaz');
   assert(/#proj-panel\.proj-bez-akt \.proj-akt-only\{display:none!important\}/.test(css)&&/#proj-panel>\.data-context\{display:none\}/.test(css));
   console.log('OK projekat redizajn');
 }

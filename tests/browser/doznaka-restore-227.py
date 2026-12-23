@@ -35,6 +35,7 @@ async def main():
     else:await r.fulfill(status=404,body='fixture')
    else:await r.abort()
   await page.route('**/*',route);await page.goto('https://ui.test/');assert not errors,errors
+  await page.evaluate("document.getElementById('doz-search-box').hidden=false") # polje se samo pokaže od 6 odjela
   await page.fill('#doz-search','206');assert await page.locator('.doz-odjel-card').count()==1;await page.fill('#doz-search','')
   # Slow old selection cannot restore its trees/link into the new department.
   await page.evaluate("holdLoad=true;window.first=dozSelectOdjel('D105');window.second=dozSelectOdjel('D206');pendingLoads.D206()")
@@ -62,7 +63,7 @@ async def main():
     assert colors['head']==rgb(colors['card']) and colors['kpi']==rgb(colors['bg']),colors
     assert await page.locator('#doz-detail-name').evaluate('(e)=>getComputedStyle(e).color')==rgb(colors['ink'])
     await page.screenshot(path=str(b.OUT/f'doznaka-{theme}-{w}-{h}.png'))
-    await page.get_by_role('button',name='Zone',exact=True).click();await page.wait_for_timeout(450);await page.screenshot(path=str(b.OUT/f'doznaka-zones-{theme}-{w}-{h}.png'))
+    await page.get_by_role('tab',name='Zone',exact=True).click();await page.wait_for_timeout(450);await page.screenshot(path=str(b.OUT/f'doznaka-zones-{theme}-{w}-{h}.png'))
   assert not errors,errors;await browser.close()
  print('OK: slow selection, correct GPX + XML/gaps, local zone removal button, reload visibility, Doznaka day/dark 16 PNG')
 if __name__=='__main__':asyncio.run(main())

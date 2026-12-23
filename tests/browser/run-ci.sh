@@ -7,7 +7,20 @@ set -u
 cd "$(dirname "$0")/../.."
 SAMI="kml-tacke-canvas field-five-hours field-offline-5400 slow-render-289 resize-img"
 PARALELNO=(
+  tests/browser/terenski-alati-626.py
+  tests/browser/stampa-projekti-izvjestaji-627.py
+  tests/browser/pet-sekcija-628.py
+  tests/browser/teren-629.py
+  tests/browser/izmjeri-630.py
+  tests/browser/vlake-631.py
+  tests/browser/pregled-632.py
+  tests/browser/doznaka-640.py
+  tests/browser/desktop-640.py
+  tests/browser/server-posta-625.py
   tests/browser/ui-editor.py
+  tests/browser/projekat-tab.py
+  tests/browser/vlaka-popup.py
+  tests/browser/raspored-617.py
   tests/browser/donja-gornja-traka.py
   tests/browser/meni-mreza.py
   tests/browser/oznake-razmjera.py
@@ -19,6 +32,8 @@ PARALELNO=(
   tests/browser/primljeni-album.py
   tests/browser/foto-odjel.py
   tests/browser/vlake-lista.py
+  tests/browser/vlaka-snimanje-615.py
+  tests/browser/snimanje-boje-642.py
   tests/browser/pm-pogledi.py
   tests/browser/primljene-fotografije.py
   tests/browser/kml-lijeno.py
@@ -28,6 +43,8 @@ PARALELNO=(
   tests/browser/explorer-full-239.py
   tests/browser/explorer-glide.py
   tests/browser/explorer-lite.py
+  tests/browser/explorer-643.py
+  tests/browser/studio-desktop-644.py
   tests/browser/explorer-okret.py
   tests/browser/nalog-modal.py
   tests/browser/explorer-239.py
@@ -76,7 +93,7 @@ PARALELNO=(
 )
 SAMI_LISTA=(
   tests/browser/offline-import-240.py
-  tests/browser/teren3d.py
+  tests/browser/teren3d.py tests/browser/teren3d-alati.py tests/browser/debug-provjere.py tests/browser/debug-snimak.py tests/browser/suma-slab-signal.py
   tests/browser/kml-tacke-canvas.py
   tests/browser/field-five-hours.py
   tests/browser/slow-render-289.py

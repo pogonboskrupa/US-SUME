@@ -102,7 +102,7 @@ async def main():
    assert not await page.locator('#doz-create-modal').is_visible()
    await page.evaluate("dozAddDrawPoint(L.latLng(44.9,16));dozAddDrawPoint(L.latLng(44.9,16.001));dozAddDrawPoint(L.latLng(44.901,16.001));dozFinishDraw()")
    assert await page.evaluate('_dozCreateBoundary.type==="Polygon"&&_dozCreateAreaHa>0')
-   await page.evaluate("dozCloseCreateOdjel();GithubLayers.toggle('boundaries',true);GithubLayers.opacity(.45);const k=GithubLayers.layers('boundaries')[0];setKmlColor(kmlLs.indexOf(k),'#dc2626');GithubLayers.toggle('roads',false)")
+   await page.evaluate("dozCloseCreateOdjel();GithubLayers.toggle('boundaries',true);GithubLayers.opacity(.45);const k=GithubLayers.layers('boundaries')[0];k.col='#dc2626';applyKmlStyle(kmlLs.indexOf(k));saveKmlStyles();GithubLayers.toggle('roads',false)")
    await page.reload();await page.wait_for_function('_startupRestore._done&&!!window.DoznakaProjectBoundary')
    await page.evaluate("sbUser={id:'11111111-1111-4111-8111-111111111111'};sbProfile={odobren:true,sumarija:'TEST'}")
    await page.evaluate("async()=>{await _localKmlRestore();GithubLayers.render()}")

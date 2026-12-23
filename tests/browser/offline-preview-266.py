@@ -4,7 +4,7 @@ from pathlib import Path
 from playwright.async_api import async_playwright
 ROOT=Path(__file__).resolve().parents[2]
 spec=importlib.util.spec_from_file_location('load',Path(__file__).with_name('load-map-233.py'));f=importlib.util.module_from_spec(spec);spec.loader.exec_module(f);b=f.b
-extra='<section id="preview-test" style="position:fixed;inset:10px;z-index:999999;background:var(--field-card);overflow:auto;padding:12px;box-sizing:border-box"><h3>Offline karte</h3><small id="ls-offline-count"></small><div id="ls-sqlite-in-grid" class="offline-map-list"></div><div id="ls-pane-inst"><div id="installed-local-list"></div></div><div id="mapfav-grid"></div></section>'
+extra='<section id="preview-test" style="position:fixed;inset:10px;z-index:999999;background:var(--field-card);overflow:auto;padding:12px;box-sizing:border-box"><h3>Offline karte</h3><small id="ls-offline-count"></small><div id="ls-sqlite-in-grid" class="offline-map-list"></div><div id="ls-pane-inst"><small id="inst-off-n"></small></div><div id="mapfav-grid"></div></section>'
 html=f.fixture.replace('</body>',extra+'<script>const _mapLoadDiagStep=()=>{},_mapLoadDiagName=()=>{},_mapLoadDiagFinish=()=>{},_mapRestoreIndicatorHide=()=>{},_mapRestoreIndicatorShownAt=null;</script><script>'+b.function('_mapFavThumbHtml')+'</script><script src="/static/js/map-catalog.js"></script></body>')
 def white():
  def chunk(k,d):return struct.pack('>I',len(d))+k+d+struct.pack('>I',zlib.crc32(k+d))
@@ -36,7 +36,7 @@ async def main():
     }''')
   assert await page.evaluate('reads>1&&reads<=24'),await page.evaluate('reads')
   assert await page.evaluate('localStorage.getItem("lm_thumb_v3_"+_sqlLayers[0].name)==="1"')
-  assert await page.locator('#preview-test img[data-map-preview]').count()==3
+  assert await page.locator('#preview-test img[data-map-preview]').count()==2
   for img in await page.locator('#preview-test img[data-map-preview]').all():assert (await img.get_attribute('src')).startswith('data:image/jpeg')
   assert await page.locator('.offline-map-card .installed-preview-tag').inner_text()=='Isječak karte'
   color=await page.evaluate('''async()=>{const bm=await createImageBitmap(await (await fetch(_loadmapThumbData(_sqlLayers[0].name))).blob());const cv=document.createElement('canvas');cv.width=320;cv.height=180;const ctx=cv.getContext('2d');ctx.drawImage(bm,0,0);const px=[...ctx.getImageData(160,90,1,1).data];bm.close();return px;}''')

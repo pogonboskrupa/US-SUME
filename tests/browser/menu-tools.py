@@ -24,14 +24,14 @@ styles='\n'.join(re.findall(r'<style[^>]*>(.*?)</style>',SOURCE[:SOURCE.index('<
 styles+='\n'+(ROOT/'static/css/server-panel.css').read_text()
 sprite_start=SOURCE.rfind('<svg',0,SOURCE.index('<symbol id="ic-zatvori"'))
 sprite=SOURCE[sprite_start:SOURCE.index('</svg>',sprite_start)+6]
-server_html=section('<div id="syncq-bg"','<!-- Share foto')
+server_html=section('<div id="syncq-bg"','<!-- Uvoz vlake iz fajla')
 body=section('<div id="guide-choice-modal"','<!-- PROFIL VISINA MODAL -->')+section('<div id="layer-import-modal"','<!-- ══ OZNAKE PANEL')
 js='''
-let sbUser={id:'A'},sbProfile={ime:'Emina',prezime:'Projektant'},lastP={la:44.9,lo:16},_fotoSnapPos=null;
+let sbUser={id:'A'},sbProfile={ime:'Emina',prezime:'Projektant'},lastP={la:44.9,lo:16},_fotoSnapPos=null;const _gpsStaroTxt=()=>'';
 const _LOCAL_KML_KEY='fixture_local',_GUIDE_ROUTES_KEY='fixture_routes',_KML_USER_STYLES_KEY='fixture_styles';let _dozKmlSelMode=false;window._dozDrawType=null;window._dozDrawEnabled=false;
 const _KMLC_DB='fixture_cache',_KMLC_STORE='files',_KMLC_BLOB_MIN=200000,_kmlcMigrirano=new Set(),_KML_PO_DIJELOVIMA_MIN=1200000,_KML_VELIKI_PM=150000;let _kmlcDB=null,_kmlcKeys=new Set();
 let kmlLs=[],kmlCI=0;const KCOLS=['#16a34a','#2563eb'],_glCollapsed=new Set();
-const map=L.map('map').setView([44.9,16],13),_genUUID=()=>crypto.randomUUID();
+const map=L.map('map',{maxZoom:22}).setView([44.9,16],13),_genUUID=()=>crypto.randomUUID();
 let chosenStart=null,selectedRoute=null,sharedRoute=null,_guideActiveRouteId=null;
 const showToast=()=>{},rndGraniceModal=()=>{},_rndOznakePanel=()=>{},_guideClearResult=()=>{};
 const _guideStart=x=>{chosenStart=x;closeGuideChoice()},_guideViewRoute=x=>selectedRoute=x,_guideShareRoute=x=>sharedRoute=x;
@@ -48,7 +48,7 @@ const _OP_LABELS={upsert_vlaka:'Vlaka',insert_doz_marking:'Zona doznake'},server
 let exchangeCalls=[],exchangeHold=false,exchangeRelease=null;
 const _mrezaSila=()=>{},serverPreuzmiDijeljeno=async()=>{exchangeCalls.push('vlake');return {ok:true,count:1,projects:1}},dozLoadOdjeli=async()=>{exchangeCalls.push('doz');return true},dozLoadLayers=async id=>{exchangeCalls.push('doz-'+id);return true};
 '''
-js+='\n'.join(function(n) for n in ['_kmlcMigrirajUBlob','_kmlGrupaIzSadrzaja','_kmlRazbijPm','_kmlLijenoPriStartu','_kmlJeGranicaPoImenu','_kmlLayerIzStore','_kmlLijenoUcitaj','_kmlLijenoUcitajSve','_kmlLijenoPozadina','dst','calcL','openSyncQueuePanel','closeSyncQueuePanel','_serverSazetakRender','_fmtAgo','_escHtml','fmtL','showGuideChoice','closeGuideChoice','_guideRoutesLoad','_guideRoutesStore','_guideDeleteRoute','_guideRenderRoutes','_guideTrajanjeTxt','startLocPhoto','_firstCoord','pkml','_kmlPointClick','_kmlGrpClick','_kmlGrpTip','_pcsRazmak','pcs','_parseKmlExtData','_bindKmlPopup','_kmlcOpen','_kmlcSave','_kmlcGet','_kmlcDelete','_localKmlSaveContent','_localKmlRestore','_localKmlSaveAll','_kmlGrpHasPolygon','applyKmlStyle','delK','_kmlCanvasPattern','_ensureKmlPattern','saveKmlStyles','_kmlPopFindLayer','_kmlPopFindIdx','_kmlPopSave','_kmlPopCancel','_kmlPopEditStart','_kmlPopStyleToggle','_kmlPopMod','_kmlPopNazad','_kmlPopStylePanel','_kmlPopupHtml','_kmlOpenPopup','_kmlPopZoom'])
+js+='\n'.join(function(n) for n in ['_kmlcMigrirajUBlob','_kmlGrupaIzSadrzaja','_kmlRazbijPm','_kmlLijenoPriStartu','_kmlJeGranicaPoImenu','_kmlLayerIzStore','_kmlLijenoUcitaj','_kmlLijenoUcitajSve','_kmlLijenoPozadina','dst','calcL','openSyncQueuePanel','closeSyncQueuePanel','_serverSazetakRender','_fmtAgo','_escHtml','fmtL','showGuideChoice','closeGuideChoice','_guideRoutesLoad','_guideRoutesStore','_guideDeleteRoute','_guideRenderRoutes','_guideTrajanjeTxt','startLocPhoto','_firstCoord','pkml','_kmlPointClick','_kmlGrpClick','_kmlGrpTip','_pcsRazmak','pcs','_parseKmlExtData','_bindKmlPopup','_kmlcOpen','_kmlcSave','_kmlcGet','_kmlcDelete','_localKmlSaveContent','_localKmlRestore','_localKmlSaveAll','_kmlGrpHasPolygon','applyKmlStyle','delK','_kmlCanvasPattern','_ensureKmlPattern','saveKmlStyles','_kmlPopFindLayer','_kmlPopFindIdx','_kmlPopSave','_kmlPopCancel','_kmlPopEditStart','_kmlPopStyleToggle','_kmlPopMod','_kmlPopNazad','_kmlPopStylePanel','_kmlPopupHtml','_kmlOpenPopup'])
 js+='\n'+(ROOT/'static/js/layer-editor.js').read_text()
 js+='\n'+'\n'.join(re.findall(r"proj4.defs\('EPSG:3127[56]', [^\n]+",SOURCE))
 js+='\n'+(ROOT/'static/js/local-layer-import.js').read_text()+'\n'+(ROOT/'static/js/tab-data.js').read_text()+'\n'+(ROOT/'static/js/server-panel.js').read_text()
@@ -169,7 +169,7 @@ async def main():
         await page.set_viewport_size({'width':390,'height':800});await page.evaluate('document.documentElement.dataset.fieldTheme="day";openLayerImport();layerImportTab("shp")')
         await page.locator('#layer-file-shp').set_input_files([upload('Odjeli.SHP',polygon()),upload('odjeli.DBF',dbf()),upload('odjeli.cpg',b'65001'),upload('odjeli.shx',b'')])
         await page.wait_for_function('!_layerImportBusy && document.querySelector("#layer-import-status").textContent.includes("1 sloj učitan")')
-        data=await page.evaluate('''async()=>{const k=kmlLs[0],p=k.grp.getLayers()[0],s=await _localLayerSnapshot();return {count:kmlLs.length,rings:p.getLatLngs().length,name:p._kmlName,attr:p._kmlExtData.NAZIV,bounds:k.grp.getBounds().toBBoxString(),backup:s,meta:JSON.parse(localStorage.getItem(_LOCAL_KML_KEY))}}''')
+        data=await page.evaluate('''async()=>{const k=kmlLs[0],p=k.grp.getLayers()[0],m=JSON.parse(localStorage.getItem(_LOCAL_KML_KEY)),s={'Odjeli.kml':{content:await _kmlcGet(m['Odjeli.kml'].cacheKey)}};return {count:kmlLs.length,rings:p.getLatLngs().length,name:p._kmlName,attr:p._kmlExtData.NAZIV,bounds:k.grp.getBounds().toBBoxString(),backup:s,meta:JSON.parse(localStorage.getItem(_LOCAL_KML_KEY))}}''')
         assert data['count']==1 and data['rings']==2 and data['name']=='Odjel Čuvar & <105>' and data['attr']==data['name'],data
         assert data['bounds']=='16,44.9,16.01,44.91',data
         assert '<innerBoundaryIs>' in data['backup']['Odjeli.kml']['content'] and 'content' not in data['meta']['Odjeli.kml']
