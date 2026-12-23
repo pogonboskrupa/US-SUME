@@ -40,6 +40,7 @@ PARALELNO=(
   tests/browser/izdanje-650.py
   tests/browser/krak-mjesto-651.py
   tests/browser/nastavak-ravna-653.py
+  tests/browser/nasumicno-slanje-654.py
   tests/browser/primljene-fotografije.py
   tests/browser/kml-lijeno.py
   tests/browser/terrain-workspace-243.py

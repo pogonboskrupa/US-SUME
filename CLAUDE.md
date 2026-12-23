@@ -5992,3 +5992,12 @@ Odgovori na postavljena pitanja, dakle izričite odluke — ne mijenjati bez nov
 - Pitanje nudi samo ono što ne pravi ravnu liniju; poslije „Nazad" nudi i „Nastavi T5.4" (`_recPauzaMjesto.krak`).
 - ⊕ L/D: poslije silaska sa vlake krak nosi stvarni hod od silaska (`_vlOdlazakKorak.s.put`), uz drugu liniju iste vlake pripada njoj, a dalje od 30 m od svih se ne pravi.
 - Stare vlake se ne popravljaju (izričito: „samo ubuduće"). Snimanje dok telefon miruje je riješeno u v6.4.9. Test: `tests/browser/nastavak-ravna-653.py`. Na telefonu nije gledano.
+
+### Pregled aplikacije u dva dijela — dio 1: teren i podaci (v6.5.4)
+Podjela je za PREGLED, fajlovi nisu cijepani: **1** = snimanje, GPS, spremanje, slanje, prijava, tačke, slike, doznaka, Pošta; **2** = karte, slojevi, izvještaji, štampa, 3D, admin, izgled (nije još pregledan).
+- Metod: nasumičan korisnik nad stvarnim kodom. `tests/browser/nasumicno-slanje-654.py [od do koraka]` pravi, mijenja, briše i šalje vlake uz lažni server koji gubi zahtjeve i odgovore, gasi aplikaciju i poslije SVAKOG koraka poredi telefon sa onim što je korisnik uradio. Izmjenu slanja ili `_applyVlakeRows` pustiti i sa više sjemena (npr. `50 126 70`).
+- **Trag**: auto-pauza (2 min stajanja) se nije sama nastavljala, pa se s telefonom u džepu gubio sav hod poslije stajanja. Sad se nastavlja sama poslije 15 m (`_tragAutoPauza`); ručna pauza ostaje ručna.
+- **Slanje/spremanje**: obrisana vlaka se vraćala dok brisanje čeka slanje, ili iz keša bez ID-a; odgođeni upis je bio po rednom broju pa je poslije brisanja druge upisivao pogrešnu (`_vlakaTajmeriPomjeri` poslije SVAKOG `vlake.splice`); upis bez ID-a je ostajao u redu ispred novijeg; preimenovanje uz izgubljen odgovor je pravilo duplikat ili vječni konflikt (`_ranijeNm`, `_prevPayloads`); keš sa starim imenom je pravio drugu kopiju (traži se prvo po ID-u). Lokalni red sa `_ceka` je noviji od reda za slanje.
+- **GPS**: potvrđen nemoguć skok (> 30 m) uz ugašen ekran pomjera početak vlake ili se označi kao prekid.
+- **Pošta**: rok preuzimanja/slanja prati veličinu (ranije 30 s za do 3 MB, pa je velika slika na slabom signalu kretala ispočetka); spisak se čita ponovo prije upisa; `tvlake_prim_stigli_v1` sprečava da obrisano stigne opet.
+- Kapacitet: vlake su na telefonu u dvije kopije (`LOCAL_VLAKE_KEY`, `_OL.VLAKE`); procjena je do ~1000 vlaka po telefonu. Na telefonu ništa od ovoga nije gledano.

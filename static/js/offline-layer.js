@@ -81,7 +81,8 @@ const _OL = {
           o.payload.nm === op.payload.nm &&
           o.payload.korisnik_id === op.payload.korisnik_id &&
           (o.payload.projekt_id ?? null) === (op.payload.projekt_id ?? null) &&
-          (o.payload.id ?? null) === (op.payload.id ?? null));
+          // Upis bez ID-a je ista vlaka od prije potvrde servera: kad bi ostao, otišao bi prvi sa starom trasom.
+          ((o.payload.id ?? null) === (op.payload.id ?? null) || !o.payload.id));
         if (idx >= 0) {
           // Zamijenjena verzija je možda već STIGLA na server (izgubljen
           // odgovor na slaboj vezi) i podigla reviziju. Bez traga o njoj nova
@@ -97,6 +98,7 @@ const _OL = {
           if (prije.length) op._prevPayloads = prije;
           op._verPoslana = false;
           if (old._pokusano) op._pokusano = true;
+          if (old._ranijeNm) op._ranijeNm = old._ranijeNm;
           q.splice(idx, 1);
         }
       }

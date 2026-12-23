@@ -5651,7 +5651,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.5.3';
+const APP_VER = 'v6.5.4';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -5841,7 +5841,7 @@ const LOCAL_VLAKE_KEY = 'tvlake_local_vlake';
 function _saveLocalVlake() {
   // Serijalizuje SAMO primitive — bez Leaflet objekata (poly, wpts, labelMk...)
   try {
-    const rows = vlake.map(v => ({
+    const rows = vlake.map((v, i) => ({
       nm: v.nm, br: v.br, kr: v.kr, strana: v.strana || null,
       boja: v.color, lager: v.lager || null, lager_pt: v.lagerPt || null,
       na_putu: v.naPutu || false,
@@ -5849,7 +5849,8 @@ function _saveLocalVlake() {
       projektant_ime: v.projektantIme || null,
       updated_at: v.updatedAt || new Date().toISOString(),
       rev: v.rev != null ? v.rev : null,
-      id: v.sbId || null
+      id: v.sbId || null,
+      ...(typeof _vlakaSaveTimers !== 'undefined' && _vlakaSaveTimers[i] ? { _ceka: true } : {})
     }));
     (typeof _lsUpisi === 'function' ? _lsUpisi : (k, v) => localStorage.setItem(k, v))(LOCAL_VLAKE_KEY, JSON.stringify(rows));
     return true;

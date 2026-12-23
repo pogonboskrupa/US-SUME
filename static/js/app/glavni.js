@@ -1354,6 +1354,10 @@ async function _processOfflineQueue(sila) {
       if (!err) {
         if(typeof _serverTransferConfirmed==='function') _serverTransferConfirmed(op,syncOwner);
         _OL.removeFromQueue(op._qid ?? op.ts); synced++;
+        if (op.type === 'delete_vlaka' && op.payload?.id) {   // osvježavanje dok je brisanje čekalo je vratilo red u keš
+          const kes = _OL.load(_OL.VLAKE) || [], ost = kes.filter(r => r.id !== op.payload.id);
+          if (ost.length !== kes.length) _OL.save(_OL.VLAKE, ost);
+        }
       }
       else if (_isAuthErr(err)) {
         // D2-D: istekao token → osvježi sesiju (jednom) i re-okini prolaz s NOVIM tokenom.
@@ -5731,14 +5735,8 @@ async function _vsdObrisi() {
   _vsdHandlesClear();
   _removeVlakaMapLayers(v);
   sbDeleteVlaka(v);
-  if (typeof _vlakaSaveTimers !== 'undefined') {
-    clearTimeout(_vlakaSaveTimers[i]);
-    const nt = {};
-    Object.keys(_vlakaSaveTimers).forEach(k => { const n = +k; if (n < i) nt[n] = _vlakaSaveTimers[n]; else if (n > i) nt[n - 1] = _vlakaSaveTimers[n]; });
-    Object.keys(_vlakaSaveTimers).forEach(k => delete _vlakaSaveTimers[k]);
-    Object.assign(_vlakaSaveTimers, nt);
-  }
   vlake.splice(i, 1);
+  _vlakaTajmeriPomjeri(i);
   _saveLocalVlake();
   if (_vsdIstV === v) { _vsdIst = []; _vsdIstV = null; }
   _vsdSel = null; _vsdPen = false;
@@ -6846,13 +6844,19 @@ function _vlakaUToku(v, i) {
 }
 function _applyVlakeRows(rows) {
   const pending = _OL.loadQueue().filter(op => op.type === 'upsert_vlaka' && (!op._uid || op._uid === sbUser?.id));
+  // Obrisana na telefonu, brisanje još čeka slanje: red sa servera je ne smije vratiti.
+  const brisanja = _OL.loadQueue().filter(op => op.type === 'delete_vlaka' && (!op._uid || op._uid === sbUser?.id)).map(op => op.payload || {});
+  if (brisanja.length) rows = rows.filter(row => !row.id || !brisanja.some(d => d.id ? d.id === row.id : d.nm === row.nm && (d.projekt_id || null) === (row.projekt_id || null)));
   rows = rows.map(row => {
+    if (row._ceka) return row;   // novije od reda za slanje (upis je bio odgođen kad je aplikacija stala)
     const op = pending.find(op => (op.payload.id && op.payload.id === row.id) ||
-      (!op.payload.id && op.payload.nm === row.nm && (op.payload.projekt_id || null) === (row.projekt_id || null) && _vlakaIstaTrasa(row.pts, op.payload.pts)));
+      (!op.payload.id && (op.payload.nm === row.nm || (op._ranijeNm || []).includes(row.nm)) && (op.payload.projekt_id || null) === (row.projekt_id || null) && _vlakaIstaTrasa(row.pts, op.payload.pts)));
     return op ? { ...row, ...op.payload, _localPending:true } : row;
   });
   rows.forEach(row => {
-    const existIdx = vlake.findIndex(v => v.nm === row.nm && v.projektId === (row.projekt_id || null));
+    // Prvo po ID-u: keš od prije preimenovanja nosi staro ime iste vlake i pravio bi drugu kopiju.
+    let existIdx = row.id ? vlake.findIndex(v => v.sbId === row.id) : -1;
+    if (existIdx < 0) existIdx = vlake.findIndex(v => v.nm === row.nm && v.projektId === (row.projekt_id || null));
     if (existIdx >= 0) {
       // Already loaded — update if server version is newer
       const ex = vlake[existIdx];
@@ -6865,12 +6869,13 @@ function _applyVlakeRows(rows) {
         return;
       }
       if (row._localPending || (row.id && (!ex.sbId || (row.updated_at && ex.updatedAt && row.updated_at > ex.updatedAt)))) {
-        ex.sbId = row.id;
+        ex.sbId = row.id || ex.sbId;
+        if (row.nm && row.nm !== ex.nm) { ex.nm = row.nm; try { ex.poly.setTooltipContent(_escHtml(row.nm)); } catch (e) {} }
         ex.pts = row.pts || ex.pts;
         ex.br = row.br; ex.kr = row.kr;
         ex.strana = row.strana || ex.strana;
         ex.color = row.boja || ex.color;
-        ex.lager = row.lager || ex.lager;
+        if ('lager' in row) { ex.lager = row.lager || ''; ex.lagerPt = row.lager_pt || null; }
         ex.naPutu = !!row.na_putu;
         if (row.projektant_ime) ex.projektantIme = row.projektant_ime;
         ex.updatedAt = row.updated_at || ex.updatedAt;
@@ -6891,6 +6896,7 @@ function _applyVlakeRows(rows) {
     const v = { nm: row.nm, br: row.br, kr: row.kr, strana: row.strana || null, color, lager: row.lager || '', lagerPt: row.lager_pt || null, naPutu: !!row.na_putu, pts: row.pts || [], poly, wpts: row.wpts || [], sbId: row.id || null, projektId: row.projekt_id || null, projektantIme: row.projektant_ime || null, labelMk: null, lagerMk: null, extraLabels: [], updatedAt: row.updated_at || null, rev: row.rev != null ? row.rev : null };
     vlake.push(v);
     attachPolyClick(poly);
+    if (row._ceka) scheduleVlakaSave(vlake.length - 1);
   });
   rndList();
   vlake.forEach((v, i) => updateVlakaLabel(i));
@@ -7030,7 +7036,13 @@ function scheduleVlakaSave(i) {
     if (!(v._upisDo > sad)) v._upisDo = sad + 30000;
     za = v._upisDo - sad;
   }
-  _vlakaSaveTimers[i] = setTimeout(() => { delete _vlakaSaveTimers[i]; sbFlushVlaka(i); }, za);
+  // Indeks se pomjeri kad se druga vlaka obriše prije isteka: upisuje se OVA vlaka, gdje god sad bila.
+  const t = setTimeout(() => {
+    Object.keys(_vlakaSaveTimers).forEach(k => { if (_vlakaSaveTimers[k] === t) delete _vlakaSaveTimers[k]; });
+    const n = vlake.indexOf(v);
+    if (n >= 0) sbFlushVlaka(n);
+  }, za);
+  _vlakaSaveTimers[i] = t;
 }
 
 // Odmah pošalji na server sve vlake koje čekaju debounced sačuvanje (2.5s timer).
@@ -7131,9 +7143,8 @@ async function _sbFlushVlakaImpl(v, i, _retried) {
 
   // Ažuriraj lokalni keš projektnih vlaka odmah
   const cached = _OL.load(_OL.VLAKE) || [];
-  const ci = v.sbId
-    ? cached.findIndex(r => r.id === v.sbId)
-    : cached.findIndex(r => r.nm === v.nm && r.projekt_id === (v.projektId || null) && r.korisnik_id === sbUser.id);
+  let ci = v.sbId ? cached.findIndex(r => r.id === v.sbId) : -1;
+  if (ci < 0) ci = cached.findIndex(r => (!v.sbId || !r.id) && r.nm === v.nm && r.projekt_id === (v.projektId || null) && r.korisnik_id === sbUser.id);
   const cRow = { ...payload, id: v.sbId || null };
   if (ci >= 0) cached.splice(ci, 1, cRow); else cached.push(cRow);
   _OL.save(_OL.VLAKE, cached);
@@ -7183,10 +7194,16 @@ async function _vlakaMjestoNaServeru(payload, ranije) {
   if (_vlakaIstaTrasa(red.pts, payload.pts) || (ranije || []).some(p => _vlakaIstaTrasa(red.pts, p?.pts) && p?.pts?.length > 1)) return { id: red.id };
   const d = String(red.updated_at || new Date().toISOString()), osnova = payload.nm + ' (' + d.slice(8, 10) + '-' + d.slice(5, 7);
   for (const dod of [')', ' b)', ' c)', ' d)', ' e)']) {   // bez tačke u imenu — tačka znači krak
-    const pr = await sb.from('vlake').update({ nm: osnova + dod }).eq('id', red.id).select('id');
+    const pr = await sb.from('vlake').update({ nm: osnova + dod }).eq('id', red.id).select('id,rev');
     if (pr.error?.code === '23505') continue;
     if (pr.error) return { error: pr.error };
     if (!pr.data?.length) break;
+    // Ta druga je možda moja, preimenovana na telefonu, i njen upis tek slijedi: bez nove revizije bi ga server odbio.
+    const moja = vlake.find(v => v.sbId === red.id), rev = pr.data[0].rev;
+    if (moja) moja.rev = rev;
+    const q = _OL.loadQueue(true);
+    if (q.filter(o => o.type === 'upsert_vlaka' && o.payload?.id === red.id).map(o => { o.knownRev = rev; }).length) localStorage.setItem(_OL.QUEUE, JSON.stringify(q));
+    if (moja && moja.nm !== payload.nm) return {};
     if (typeof showToast === 'function') showToast('Na serveru je već bila druga ' + payload.nm + ' — sačuvana je kao „' + osnova + dod + '”');
     return {};
   }
@@ -7200,6 +7217,14 @@ async function _syncVlakaOperation(op) {
     const m = await _vlakaMjestoNaServeru(payload, op._prevPayloads);
     if (m.error) return m.error;
     target = m.id;
+    // Prvi upis je možda stigao pod starim imenom (izgubljen odgovor, pa preimenovanje): mijenja se taj red, ne pravi drugi.
+    for (const nm of target ? [] : op._ranijeNm || []) {
+      let look = sb.from('vlake').select('id,pts').eq('korisnik_id',payload.korisnik_id).eq('nm',nm);
+      look = payload.projekt_id ? look.eq('projekt_id',payload.projekt_id) : look.is('projekt_id',null);
+      const { data, error } = await look.maybeSingle();
+      if (error) return error;
+      if (data?.id && !vlake.some(v => v.sbId === data.id) && _vlakaIstaTrasa(data.pts, payload.pts)) { target = data.id; break; }
+    }
   }
   if (target) {
     let query = sb.from('vlake').update(payload).eq('id',target);
@@ -7297,7 +7322,9 @@ async function renameVlaka(i, newNm) {
   // Preimenuj i neposlanu operaciju, umjesto da stari naziv ostane kao novi server red.
   try {
     const queue=_OL.loadQueue(true).map(o=>o.type==='upsert_vlaka' && (!o._uid || o._uid===owner) && o.payload?.korisnik_id===owner && (o.payload.projekt_id??null)===(v.projektId||null) && (v.sbId?o.payload.id===v.sbId:!o.payload.id&&o.payload.nm===oldNm)
-      ? {...o,payload:{...o.payload,nm:newNm,br:v.br,kr:v.kr}} : o);
+      ? {...o,payload:{...o.payload,nm:newNm,br:v.br,kr:v.kr},...(!v.sbId&&o._pokusano?{_ranijeNm:[...new Set([...(o._ranijeNm||[]),oldNm])]}:{}),
+          // Verzija sa starim imenom je možda već na serveru (izgubljen odgovor): bez nje bi novo ime bilo „konflikt".
+          ...(v.sbId&&o.knownRev!=null&&o._verPoslana!==false?{_prevPayloads:[...(o._prevPayloads||[]),o.payload].slice(-3),_verPoslana:false}:{})} : o);
     localStorage.setItem(_OL.QUEUE,JSON.stringify(queue));
   } catch(e) {v.nm=oldNm;v.br=oldBr;v.kr=oldKr;_saveLocalVlake();showToast('⚠ Preimenovanje nije sačuvano');return false;}
   try { v.poly.setTooltipContent(_escHtml(newNm)); } catch(e) {}
@@ -7344,6 +7371,10 @@ async function sbDeleteVlaka(v) {
     _redUkloni(ovaVlaka);
   }
   if (!sbUser) return;
+  // Keš se čisti i za vlaku bez ID-a: iz njega bi se obrisana vratila pri sljedećem pokretanju bez interneta.
+  const kes = _OL.load(_OL.VLAKE) || [], ost = kes.filter(r => (!v.sbId || r.id !== v.sbId)
+    && !(!r.id && r.nm === v.nm && r.korisnik_id === sbUser.id && (r.projekt_id || null) === (v.projektId || null)));
+  if (ost.length !== kes.length) _OL.save(_OL.VLAKE, ost);
   if (!v.sbId) {
     // Upis je krenuo na server, a odgovor (sa ID-jem) nije stigao — vlaka je
     // možda tamo i vratila bi se pri sljedećem učitavanju, i kod kolega.
@@ -7352,8 +7383,6 @@ async function sbDeleteVlaka(v) {
     return _OL.enqueue({ type: 'delete_vlaka', payload: {
       id: null, korisnik_id: owner, projekt_id: v.projektId || null, nm: v.nm || null } });
   }
-  const cached = _OL.load(_OL.VLAKE) || [];
-  _OL.save(_OL.VLAKE, cached.filter(r => r.id !== v.sbId));
   // I tokom ručnog slanja koristi isti trajni red i provjeru potvrde.
   // Direktni DELETE bez vraćenog ID-ja ranije je mogao tiho preskočiti upis.
   return _OL.enqueue({ type: 'delete_vlaka', payload: {
@@ -11773,7 +11802,8 @@ async function _crashCheck() {
       for (const p of _nativeRijetko(bufPts.filter(q => q.t > _tragLastT), 1.5)) {
         // bypassPauzu: auto-pauza okinuta usred dopune ne smije odbaciti ostatak
         // pozadinskog snimanja (hladan start nema zabilježenih pauza).
-        if (p.t > _tragLastT && !_uPauziIntervalu(pauze.trag, p.t)) _addTragPoint(p.la, p.lo, p.ac, p.al, p.sp, p.t, true);
+        // Otvorena auto-pauza ne važi: korisnik je možda krenuo dalje poslije stajanja.
+        if (p.t > _tragLastT && !_uPauziIntervalu((pauze.trag || []).filter(w => !(w.auto && w.end == null)), p.t)) _addTragPoint(p.la, p.lo, p.ac, p.al, p.sp, p.t, true);
         if ((++_n & 127) === 0) await new Promise(r => setTimeout(r, 0));   // predah za ekran
       }
       const dodatoT = _tragPts.length - prijeDopune;
@@ -15469,11 +15499,19 @@ function _refStartTrace() {
 // Tiho ukloni praznu vlaku (0–1 tačaka) — bez potvrde/servera (prazne se ni ne
 // šalju na server, vidi _sbFlushVlakaImpl). Koristi se za odbacivanje zadnje
 // (prazne) lančane vlake kad korisnik završi trasiranje.
+// Poslije uklanjanja vlake i sa spiska: tajmeri odgođenog upisa su po rednom broju.
+function _vlakaTajmeriPomjeri(i) {
+  const T = _vlakaSaveTimers, n = {};
+  clearTimeout(T[i]);
+  Object.keys(T).forEach(k => { if (+k !== i) n[+k > i ? k - 1 : k] = T[k]; delete T[k]; });
+  Object.assign(T, n);
+}
 function _dropEmptyVlaka(i) {
   const v = vlake[i];
   if (!v || (v.pts && v.pts.length >= 2)) return false;
   _removeVlakaMapLayers(v);
   vlake.splice(i, 1);
+  _vlakaTajmeriPomjeri(i);
   if (actI === i) actI = null; else if (actI > i) actI--;
   _saveLocalVlake();
   return true;
@@ -15558,6 +15596,7 @@ function vcDelete() {
     (v.extraLabels||[]).forEach(m=>map.removeLayer(m));
     sbDeleteVlaka(v);
     vlake.splice(_vcIdx, 1);
+    _vlakaTajmeriPomjeri(_vcIdx);
     _saveLocalVlake();
     rndList();
   }
@@ -16635,10 +16674,6 @@ function _vlUkloniPrazanKrak(i, iMaticna) {
   if (!v || (!iMaticna && (!v._uSesiji || !(v.kr > 0))) || v.pts.length >= 2 || v.sbId) return false;
   if (vlake.some(x => x !== v && _parentOf(x) === i)) return false;
   const pomjeri = o => { const n = {}; Object.keys(o).forEach(k => { const j = +k; if (j !== i) n[j > i ? j - 1 : j] = o[k]; }); return n; };
-  clearTimeout(_vlakaSaveTimers[i]);
-  const t = pomjeri(_vlakaSaveTimers);
-  Object.keys(_vlakaSaveTimers).forEach(k => delete _vlakaSaveTimers[k]);
-  Object.assign(_vlakaSaveTimers, t);
   _vlSesijaPocetak = pomjeri(_vlSesijaPocetak);
   const rod = _recParentIdx;
   if (!_dropEmptyVlaka(i)) return false;
@@ -17921,6 +17956,19 @@ function _vlakaProcessGpsPoint(la, lo, ac, alt, gpsSpeed, tsMs, bypassPauzu) {
     if (dst(_lastFixRaw.la, _lastFixRaw.lo, la, lo) > maxAllowed) {
       if (_pendingJumpFix && dst(_pendingJumpFix.la, _pendingJumpFix.lo, la, lo) <= Math.max(GPS_MAX_JUMP, ac * 2)) {
         _pendingJumpFix = null;  // drugi fix potvrđuje novu lokaciju — prihvati
+        // Brzina je bila nemoguća, dakle ispravila se pozicija, nije hodano (v6.5.4). Uz ugašen ekran senzor
+        // ne sudi, pa je ostajala ravna linija od lošeg prvog fiksa.
+        const vS = vlake[actI], kS = vS && vS.pts[vS.pts.length - 1];
+        if (kS && dst(kS.la, kS.lo, la, lo) > _VL_NASTAVAK_MAX_M && !_vlOdlazakKorak.s) {
+          if (vS.pts.length === 1 && !(vS.kr > 0) && !vS.sbId) {
+            Object.assign(kS, { la, lo, al: alt || kS.al, ac: Math.round(ac) });
+            if (vS.poly) vS.poly.setLatLngs([[la, lo]]);
+            _lastFixRaw = { la, lo, t: nowMs }; _vlKret = {}; _vlDw = null; _lastPtAcceptedAt = nowMs;
+            _vlIshod = 'skok';
+            return;
+          }
+          _recNastavakGap = true;   // spoj se vidi kao prekid
+        }
       } else {
         _pendingJumpFix = { la, lo, t: nowMs };
         _vlIshod = 'skok';
@@ -18554,10 +18602,10 @@ function _pauziUcitajSnimljene() {
   } catch(e) {}
   return out;
 }
-function _pauziOtvoriProzor(win, t) { win.push({ start: t || Date.now(), end: null }); _pauziSnimi(); }
-function _pauziZatvoriProzor(win) {
+function _pauziOtvoriProzor(win, t, auto) { win.push({ start: t || Date.now(), end: null, ...(auto ? { auto: true } : {}) }); _pauziSnimi(); }
+function _pauziZatvoriProzor(win, t) {
   const last = win[win.length - 1];
-  if (last && last.end === null) last.end = Date.now();
+  if (last && last.end === null) last.end = t || Date.now();
   _pauziSnimi();
 }
 // Nakon uspješnog drain-a prošli intervali više nisu potrebni (journal koji
@@ -20271,7 +20319,7 @@ function _fabSnimTragBegin() {
     if (!gpsOn) startGPS();
     _setFreeView(false);
     _tragOn     = true;
-    _tragPaused = false;
+    _tragPaused = false; _addTragPoint.auto = null;
     _pauziResetuj(_tragPauseWin);  // zaostala pauza prethodne sesije ne smije suditi novim tačkama
     _tragPts = [];
     _tragBuf = []; _tragKand = null;
@@ -20293,6 +20341,7 @@ function _fabSnimTragBegin() {
 
 function togTragPause() {
   if (!_tragOn) return;
+  _addTragPoint.auto = null;
   _tragPaused = !_tragPaused;
   if (_tragPaused) { try { _tragZavrsiVrh(); } catch(e) {} }
   if (_tragPaused) _pauziOtvoriProzor(_tragPauseWin); else _pauziZatvoriProzor(_tragPauseWin);
@@ -20558,7 +20607,34 @@ let _tragLiveSeg = null;// živi "rubber-band" segment do trenutne pozicije
 let _tragLastMoveT = 0; // timestamp zadnjeg stvarnog pomaka (za auto-pauzu)
 const _TRAG_AUTOPAUSE_MS = 120000; // 2 min mirovanja → auto-pauza
 
+// Auto-pauza (2 min mirovanja) se sama prekida kad korisnik krene (v6.5.4). Ranije je trag ostajao pauziran
+// dok se ručno ne pritisne „Nastavi": s telefonom u džepu se sav hod poslije dužeg stajanja gubio.
+// Ručna pauza se ne dira. Vraća true dok je pauza i dalje na snazi.
+function _tragAutoPauza(la, lo, ac, now, izPozadine) {
+  const A = _addTragPoint.auto;
+  if (!_tragPaused || !A) return false;
+  if (now <= A.t) return true;
+  const mirno = !izPozadine && typeof _kret !== 'undefined' && _kret.dobar > 0 && Date.now() - _kret.dobar < 3000 && Date.now() - _kret.zadAkt > 5000;
+  A.n = !mirno && ac <= 25 && dst(A.la, A.lo, la, lo) > Math.max(15, 1.5 * ac) ? A.n + 1 : 0;
+  if (A.n < 3) return true;
+  _tragPaused = false; _addTragPoint.auto = null;
+  _pauziZatvoriProzor(_tragPauseWin, now);
+  _tragLastT = A.t; _tragLastMoveT = now; _tragBuf = []; _addTragPoint.kret = {};
+  _tragPauzaDugme();
+  showToast('▶ Trag se opet snima — krenuo si dalje');
+  return false;
+}
+function _tragPauzaDugme() {
+  const ico = document.getElementById('ab-trag-pauza-ico');
+  const txt = document.getElementById('ab-trag-pauza-txt');
+  const btn = document.getElementById('ab-trag-pauza');
+  if (ico) ico.innerHTML = '<svg class="ic"><use href="#ic-' + (_tragPaused ? 'pocni' : 'pauza') + '"/></svg>';
+  if (txt) txt.textContent = _tragPaused ? 'Nastavi' : 'Pauza';
+  if (btn) btn.classList.toggle('resuming', _tragPaused);
+  if (typeof _terenUpdTragUI === 'function') _terenUpdTragUI();
+}
 function _addTragPoint(la, lo, ac, al, sp, nowOverride, bypassPauzu) {
+  if (_tragOn && _tragPaused && _tragAutoPauza(la, lo, ac, nowOverride || Date.now(), !!bypassPauzu)) return;
   if (!_tragOn || (_tragPaused && !bypassPauzu)) return;
 
   // 1. Odbaci samo katastrofalno loše fikseve (dok se signal smiruje, strože)
@@ -20661,24 +20737,20 @@ function _addTragPoint(la, lo, ac, al, sp, nowOverride, bypassPauzu) {
   if (_tragLastMoveT > 0 && (now - _tragLastMoveT) > _TRAG_AUTOPAUSE_MS) {
     _tragLastMoveT = 0; // reset da ne prikazujemo toast svaki fix
     _tragPaused = true;
+    const zt = _tragPts[_tragPts.length - 1] || [la, lo];
+    _addTragPoint.auto = { la: zt[0], lo: zt[1], t: now, n: 0 };
     // Native servis i dalje piše fiksove tokom auto-pauze — bez zabilježenog
     // prozora bi ih sljedeća dopuna (bypassPauzu) ubacila u trag kao da pauze
     // nije ni bilo. Početak je vrijeme fiksa koji je pauzu okinuo (zna biti
     // historijsko pri dopuni), ne "sada".
-    _pauziOtvoriProzor(_tragPauseWin, now);
+    _pauziOtvoriProzor(_tragPauseWin, now, true);
     if (!bypassPauzu) _crashSaveTrag(true);
     _tragLiveClear();
     _tragBuf = []; _tragKand = null;
     _tragLastT = 0;
     _tragRetrace = null;
-    const ico = document.getElementById('ab-trag-pauza-ico');
-    const txt = document.getElementById('ab-trag-pauza-txt');
-    const btn = document.getElementById('ab-trag-pauza');
-    if (ico) ico.innerHTML = '<svg class="ic"><use href="#ic-pocni"/></svg>';
-    if (txt) txt.textContent = 'Nastavi';
-    if (btn) btn.classList.add('resuming');
-    showToast('⏸ Trag pauziran — dugo mirovanje (2 min)');
-    if (typeof _terenUpdTragUI === 'function') _terenUpdTragUI();
+    _tragPauzaDugme();
+    showToast('⏸ Dugo stojiš — trag je pauziran, nastavlja se sam kad kreneš');
   }
 
   // 4b. ŽIVI VRH — linija UVIJEK ide do trenutne pozicije (marker), bez zaostajanja
@@ -20875,7 +20947,7 @@ async function _drainNativeGpsBuffer() {
     // je snimanje TRENUTNO možda pauzirano); unutar intervala = tačka je
     // legitimno viđena/obrađena (napreduje _nativeReplayLast), ali se NE ubacuje.
     if (_tragOn && p.t > Math.max(_tragLastT, _onPLastFixTs, _nativeSessionSince.trag, _nativeReplayLast.trag)) {
-      if (!_uPauziIntervalu(_tragPauseWin, p.t)) _addTragPoint(p.la, p.lo, p.ac, p.al, p.sp, p.t, true);
+      if ((_tragPaused && _addTragPoint.auto) || !_uPauziIntervalu(_tragPauseWin, p.t)) _addTragPoint(p.la, p.lo, p.ac, p.al, p.sp, p.t, true);
       _nativeReplayLast.trag = p.t;
     }
     if (recOn && p.t > Math.max(_onPLastFixTs, _nativeSessionSince.vlaka, _nativeReplayLast.vlaka)) {
@@ -20962,7 +21034,7 @@ function _polyVratiSve() {
 function addPt(i, la, lo, al, gap) {
   const v = vlake[i];
   // GPS daje 15+ cifara; 7 decimala (~1 cm) je daleko ispod greške GPS-a, a zapis je trećinu manji.
-  if (recOn) { la = Math.round(la * 1e7) / 1e7; lo = Math.round(lo * 1e7) / 1e7; }
+  if (recOn) { la = Math.round(la * 1e7) / 1e7; lo = Math.round(lo * 1e7) / 1e7; if (al > 0) al = Math.round(al * 10) / 10; }
   if (v.pts.length > 0) {
     const last = v.pts[v.pts.length - 1];
     // For manual drawing: reject if < 0.5m (accidental double-click)
@@ -21454,14 +21526,9 @@ function _delConfirm() {
   _removeVlakaMapLayers(vlake[i]);
   const _delV = vlake[i];
   sbDeleteVlaka(_delV);
-  clearTimeout(_vlakaSaveTimers[i]);
   vlake.splice(i,1);
+  _vlakaTajmeriPomjeri(i);
   _saveLocalVlake();
-  // Reindeksiraj tajmere nakon splice
-  const nt = {};
-  Object.keys(_vlakaSaveTimers).forEach(k => { const n=+k; if(n<i) nt[n]=_vlakaSaveTimers[n]; else if(n>i) nt[n-1]=_vlakaSaveTimers[n]; });
-  Object.keys(_vlakaSaveTimers).forEach(k=>delete _vlakaSaveTimers[k]);
-  Object.assign(_vlakaSaveTimers, nt);
   if (actI===i) {
     actI = vlake.length > 0 ? Math.min(i, vlake.length-1) : null;
     stopActiveTool();
@@ -40253,9 +40320,9 @@ async function _primljeniSync(force) {
     if (r.error || !Array.isArray(r.data) || !r.data.length || sbUser?.id !== owner) return;
     const lista = _primljeniUcitaj(), novi = [];
     for (const row of r.data) {
-      let spremljen = lista.some(x => x.id === row.id);
+      let spremljen = lista.some(x => x.id === row.id) || _primStigli().includes(row.id);
       if (!spremljen) {
-        const rs = await _withTimeout(sb.from('primljeni_podaci').select('sadrzaj').eq('id', row.id).maybeSingle(), 30000);
+        const rs = await _withTimeout(sb.from('primljeni_podaci').select('sadrzaj').eq('id', row.id).maybeSingle(), 180000);   // do 3 MB; zastoj bez napretka prekida transport
         if (rs.error || sbUser?.id !== owner) continue;
         row.sadrzaj = rs.data?.sadrzaj;
         if (typeof row.sadrzaj !== 'string' || !_kmlJeIspravan(row.sadrzaj)) {
@@ -40281,6 +40348,9 @@ async function _primljeniSync(force) {
 }
 
 // Lokalni upis primljenog podatka: sadržaj u IndexedDB, metapodaci u listu. Vraća stavku ili null.
+// ID-evi već primljenog: ako brisanje sa servera padne, a korisnik stavku obriše, ne smije stići ponovo.
+function _primStigli() { try { const a = JSON.parse(localStorage.getItem('tvlake_prim_stigli_v1:' + (sbUser?.id || '')) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; } }
+function _primStigliDodaj(id) { try { localStorage.setItem('tvlake_prim_stigli_v1:' + (sbUser?.id || ''), JSON.stringify([id, ..._primStigli().filter(x => x !== id)].slice(0, 200))); } catch (e) {} }
 async function _primljeniSnimiLokalno(lista, id, vrsta, naziv, odId, odIme, t, sadrzaj) {
   if (!(await _kmlcSave('primljeno:' + id, sadrzaj))) { _primLog('lokalni upis', false, 0, 'IndexedDB upis nije uspio (memorija?)', Math.round(sadrzaj.length / 1024)); return null; }
   const stavka = { id, vrsta, naziv: String(naziv || 'Podatak').slice(0, 120), od: odId, odIme: odIme || 'Kolega', t, kb: Math.round(sadrzaj.length / 1024), vidjeno: false };
@@ -40288,8 +40358,11 @@ async function _primljeniSnimiLokalno(lista, id, vrsta, naziv, odId, odIme, t, s
   else if (vrsta === 'kml' && /^Foto /.test(stavka.naziv)) {
     try { const f = _primFotoIzKml(sadrzaj); if (f) stavka.foto = { thumb: await _primFotoThumb(f.slika) }; } catch (e) {}
   }
+  // Preuzimanje traje: korisnik je u međuvremenu mogao obrisati ili pogledati druge stavke.
+  const sad = _primljeniUcitaj(); sad.unshift(stavka);
+  if (!_primljeniSpremi(sad)) { try { await _kmlcDelete('primljeno:' + id); } catch (e) {} _primLog('lokalni upis', false, 0, 'Lista nije sačuvana (localStorage pun)', stavka.kb); return null; }
   lista.unshift(stavka);
-  if (!_primljeniSpremi(lista)) { lista.shift(); try { await _kmlcDelete('primljeno:' + id); } catch (e) {} _primLog('lokalni upis', false, 0, 'Lista nije sačuvana (localStorage pun)', stavka.kb); return null; }
+  _primStigliDodaj(id);
   _primLog('lokalni upis', true, 0, stavka.naziv, stavka.kb);
   return stavka;
 }
@@ -40512,7 +40585,7 @@ async function podaciPosalji(vrsta, naziv, kml, opts) {
   }
   if (sifrom) {
     try {
-      const r = await _withTimeout(sb.rpc('posalji_podatke_sifrom', { p_vrsta: vrsta, p_naziv: String(naziv).slice(0, 120), p_sadrzaj: kml }), 25000);
+      const r = await _withTimeout(sb.rpc('posalji_podatke_sifrom', { p_vrsta: vrsta, p_naziv: String(naziv).slice(0, 120), p_sadrzaj: kml }), 25000 + kml.length / 16);
       if (r.error) throw r.error;
       try { _poslaniDodaj(vrsta, naziv, '🔑 šifra ' + String(r.data), opts.meta); } catch (e) {}
       _sifraPrikazi(String(r.data), naziv);
@@ -40524,7 +40597,7 @@ async function podaciPosalji(vrsta, naziv, kml, opts) {
   let zadnjaGreska = null;
   for (const idx of (svima ? kolege.map((_, k) => k) : izabrani)) {
     try {
-      const r = await _withTimeout(sb.rpc('posalji_podatke', { p_to: kolege[idx].id, p_vrsta: vrsta, p_naziv: String(naziv).slice(0, 120), p_sadrzaj: kml }), 25000);
+      const r = await _withTimeout(sb.rpc('posalji_podatke', { p_to: kolege[idx].id, p_vrsta: vrsta, p_naziv: String(naziv).slice(0, 120), p_sadrzaj: kml }), 25000 + kml.length / 16);
       if (r.error) throw r.error;
       ok.push(kolege[idx].ime); okIds.push(kolege[idx].id); if (r.data) srvIds.push(String(r.data));
     } catch (e) {
@@ -40836,7 +40909,7 @@ async function _odlPokusaj(oid) {
       if (typeof kml !== 'string') { await _odlUkloni(x.oid); continue; }
       set({ status: 'salje' }); _odlOsvjeziUI();
       try {
-        const r = await _withTimeout(sb.rpc('posalji_podatke', { p_to: x.kome.id, p_vrsta: x.vrsta, p_naziv: x.naziv, p_sadrzaj: kml }), 25000);
+        const r = await _withTimeout(sb.rpc('posalji_podatke', { p_to: x.kome.id, p_vrsta: x.vrsta, p_naziv: x.naziv, p_sadrzaj: kml }), 25000 + kml.length / 16);
         if (r.error) throw r.error;
         await _odlUkloni(x.oid);
         _poslaniDodaj(x.vrsta, x.naziv, x.kome.ime, Object.assign({}, x.meta || {}, { ids: [x.kome.id], imena: [x.kome.ime], srv: r.data ? [String(r.data)] : [] }));

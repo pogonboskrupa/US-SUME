@@ -34,7 +34,7 @@ t('auto-pauza bilježi prozor pauze (dopuna ne smije ubaciti pauzirani dio)', ()
   const f = fn('_addTragPoint');
   const i = f.indexOf('AUTO-PAUZA');
   assert.ok(i > 0);
-  assert.match(f.slice(i, i + 900), /_pauziOtvoriProzor\(_tragPauseWin, now\)/);
+  assert.match(f.slice(i, i + 900), /_pauziOtvoriProzor\(_tragPauseWin, now, true\)/);
 });
 t('doznaka: dopuna PRIJE watchPosition, i pad dopune ne sprečava nastavak', () => {
   const iLoop = dozGrana.indexOf('for (const p of bufPts)');

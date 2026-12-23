@@ -54,7 +54,7 @@ const uXY = p => ({ x: (p[1] - LO0) * kx, y: (p[0] - LA0) * MPD });
 function env(opts) {
   opts = opts || {};
   const toasts = [];
-  const imena = ['dst', '_addTragPoint'].concat(
+  const imena = ['dst', '_addTragPoint', '_tragAutoPauza', '_tragPauzaDugme'].concat(
     ['_rtLa', '_rtLo', '_vlRetraceSirina', '_vlRetraceTest', '_vlUgaoSkretanja', '_vlVrhSumnjiv',
      '_vlRetraceObreziVrh', '_vlRetraceSkiniSiljak', '_tragRetraceReset', '_tragLineSync', '_tragIdeUnazad', '_tragRetraceKorak', '_tragZavrsiVrh', '_tragAccReset', '_tragAccPrag', '_tragAccIspusti', '_tragUpisJavi'].filter(imaFn));
   const src =

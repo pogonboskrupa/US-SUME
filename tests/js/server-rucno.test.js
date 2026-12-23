@@ -464,7 +464,7 @@ t('procesor reda čita red JEDNOM po stavci (ranije dva puta)', async () => {
     let citanja = 0;
     const g = {
       Date, sbUser: { id: 'u1' }, sbProfile: { sumarija: 'S' },
-      _OL: { QUEUE: 'q', loadQueue: () => { citanja++; return red.map(o => ({ ...o })); }, removeFromQueue: (id) => { red = red.filter(o => o._qid !== id); },
+      _OL: { QUEUE: 'q', load: () => [], save: () => true, loadQueue: () => { citanja++; return red.map(o => ({ ...o })); }, removeFromQueue: (id) => { red = red.filter(o => o._qid !== id); },
         bumpRetry: () => false, odgodi: () => {} },
       sb: { from: () => {let id;const q={delete:()=>q,eq:(k,v)=>{if(k==='id')id=v;return q;},select:async()=>({data:[{id}],error:null})};return q;} },
       localStorage: { getItem: () => '[]', setItem: () => {} },
