@@ -43,7 +43,11 @@ async def main():
         async def slika():   # piksele čita sam preglednik
             w, d = await ev("async u=>{const b=await createImageBitmap(await(await fetch(u)).blob()),c=new OffscreenCanvas(b.width,b.height),g=c.getContext('2d');g.drawImage(b,0,0);const a=g.getImageData(0,0,b.width,b.height).data;let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode(...a.subarray(i,i+32768));return [b.width,btoa(s)]}", 'data:image/png;base64,' + base64.b64encode(await pg.screenshot()).decode())
             return Slika(w, base64.b64decode(d))
-        im = await slika(); r, g, bl = im.getpixel((120, 560)); assert r > 110 and g < r * .75, (r, g, bl)
+        for _ in range(5):   # pod opterećenjem snimak zna uhvatiti trenutak prije prve slike terena
+            im = await slika(); r, g, bl = im.getpixel((120, 560))
+            if r > 110 and g < r * .75: break
+            await pg.wait_for_timeout(700)
+        assert r > 110 and g < r * .75, (r, g, bl)
         assert sum(1 for x in range(0, 390, 2) for y in range(100, 600, 2) if (lambda c: c[1] > 200 and c[0] < 90)(im.getpixel((x, y)))) > 20, 'linije nema'
         nebo = lambda im, x: next(y for y in range(60, 700) if (lambda c: not (c[2] >= c[1] >= c[0] - 6))(im.getpixel((x, y))))
         s = nebo(im, 195); k = nebo(im, 30); assert k - s > 40, ('brdo se mora vidjeti iznad ruba', s, k)

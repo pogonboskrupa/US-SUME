@@ -8445,7 +8445,7 @@ function _izmjeriPick(mode) {
   const menu = document.getElementById('ab-izmjeri-menu');
   if (menu) menu.style.display = 'none';
   if (mode === 'tacka') {
-    addTacka();
+    addTacka(true);
   } else {
     _msrSetMode(mode);
     switchTab('mjtrg');
@@ -8468,8 +8468,10 @@ document.addEventListener('click', function(e) {
 
 // ── Tačka dugme — unos naziva pa automatski postavi ──
 function _tackaFromTragovi() { addTacka(); }
-function addTacka() {
+// izIzmjeri: bez izbora "Ovdje" (GPS) — tačka ide na sredinu karte ili na dodir (izričit zahtjev)
+function addTacka(izIzmjeri) {
   switchTab('karta');
+  document.getElementById('tacka-modal').classList.toggle('bez-gps', izIzmjeri === true);
   document.getElementById('tacka-nm-input').value = '';
   _tackaModalOsvjezi();
   document.getElementById('tacka-modal-bg').style.display = 'block';
@@ -8478,6 +8480,7 @@ function addTacka() {
 }
 
 async function _tackaConfirm() {
+  if (document.getElementById('tacka-modal').classList.contains('bez-gps')) { _tackaAtCenter(); return; }   // Enter u nazivu
   const nm = document.getElementById('tacka-nm-input').value.trim();
   if (lastP && !await _gpsStaroPitaj()) return;
   _tackaCancelModal();
@@ -30471,8 +30474,10 @@ function _stpMjeriloKorak(mj, smjer) {
   return smjer < 0 ? (_STP_MJERILA.filter(x => x < mj * 0.999).pop() || mj) : (_STP_MJERILA.find(x => x > mj * 1.001) || mj);
 }
 function _stpOdjelBounds() {
-  if (!_stp || !_stp.odjel) return null;
-  try { const b = getOdjelBounds(_stp.odjel, _stp.gj); return b && b.isValid() ? b : null; } catch (e) { return null; }
+  if (!_stp) return null;
+  const p = _stp.okv || {}, od = (_stp.odjel || p.odjel || '').trim(), gj = (_stp.gj || p.gj || '').trim();
+  if (!od) return null;
+  try { const b = getOdjelBounds(od, gj); return b && b.isValid() ? b : null; } catch (e) { return null; }
 }
 
 function stampaOtvori() {
@@ -30495,8 +30500,8 @@ function stampaOtvori() {
     opis: typeof post.opis === 'string' ? post.opis.slice(0,300) : '',
     opisLegende: typeof post.opisLegende === 'string' ? post.opisLegende.slice(0,300) : '',
     legLabels: Object.fromEntries(Object.keys(_stpSimboli()).filter(k=>typeof post.legLabels?.[k]==='string').map(k=>[k,post.legLabels[k].slice(0,80)])),
-    odjel: String(ap?.odjel || (typeof getOdjel === 'function' ? getOdjel() : '') || '').trim(),
-    gj: String(ap?.gj || '').trim(),
+    odjel: '', gj: '',   // naslov upisuje korisnik (izričit zahtjev); granica projekta služi samo za početni kadar
+    okv: { odjel: String(ap?.odjel || '').trim(), gj: String(ap?.gj || '').trim() },
     mjerilo: 10000,
     okvirOdjel: false,
     uredi: false,
@@ -30509,7 +30514,7 @@ function stampaOtvori() {
   _stpCbPrimijeni();
   if(typeof PrintSlope!=='undefined')PrintSlope.start();
   map.options.zoomSnap = 0;
-  // Mjerilo bira korisnik dugmadima — pinch bi ga tiho pokvario.
+  // Leafletov zum bi dao neokruglo mjerilo; prsti i točkić idu kroz _stpPinchMjerilo (korak 2 500).
   ['touchZoom', 'doubleClickZoom', 'scrollWheelZoom', 'boxZoom', 'keyboard'].forEach(k => {
     if (map[k]) { _stp.prev.h[k] = map[k].enabled(); map[k].disable(); }
   });
@@ -30656,10 +30661,28 @@ function _stpMjerilo(mj) {
   map.setView(c, _stpZoomZaMjerilo(mj, c.lat), { animate: false });
   _stpKontroleRender(); _stpOverlays();
 }
+// Dva prsta (ili točkić miša) mijenjaju mjerilo u koracima od 2 500, da mjerilo na listu ostane okruglo.
+const _STP_PINCH = 2500;
+function _stpPinchMjerilo(mj0, odnos) { return Math.max(_STP_PINCH, Math.min(200000, Math.round(mj0 / odnos / _STP_PINCH) * _STP_PINCH)); }
+(function () {
+  const el = typeof map !== 'undefined' && map.getContainer?.(); if (!el?.addEventListener) return;
+  let g = null, tocak = 0; const raz = t => Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY);
+  el.addEventListener('touchstart', e => { g = _stp && e.touches.length === 2 ? { d: raz(e.touches) || 1, mj: _stp.mjerilo } : null; }, { passive: true });
+  el.addEventListener('touchmove', e => {
+    if (!g || !_stp || e.touches.length !== 2) return;
+    e.preventDefault(); const odnos = raz(e.touches) / g.d; if (Math.abs(odnos - 1) < .06) return;
+    const mj = _stpPinchMjerilo(g.mj, odnos); if (mj !== _stp.mjerilo) _stpMjerilo(mj);
+  }, { passive: false });
+  ['touchend', 'touchcancel'].forEach(n => el.addEventListener(n, () => { g = null; }, { passive: true }));
+  el.addEventListener('wheel', e => {
+    if (!_stp) return; e.preventDefault(); if (Date.now() - tocak < 120) return; tocak = Date.now();
+    const m = _stp.mjerilo / _STP_PINCH; _stpMjerilo(Math.max(1, e.deltaY > 0 ? Math.floor(m) + 1 : Math.ceil(m) - 1) * _STP_PINCH);
+  }, { passive: false });
+})();
 function _stpNaOdjel() {
   if (!_stp) return;
   const b = _stpOdjelBounds();
-  if (!b) { showToast('Nema granice za odjel "' + (_stp.odjel || '') + '" — upiši odjel u "Uredi" ili pomjeri kartu ručno'); return; }
+  if (!b) { showToast(_stp.odjel ? 'Nema granice za odjel „' + _stp.odjel + '“ — pomjeri kartu ručno' : 'Upiši odjel'); return; }
   _stpUokviri(b, 'okvirOdjel');
 }
 function _stpNaVlake() {
@@ -30675,7 +30698,9 @@ function _stpUokviri(b, okvir) {
 function _stpPrekidac(k, v) {
   if (!_stp) return;
   _stp[k] = !!v;
-  _stpPostavkeSacuvaj(); _stpOverlays();
+  _stpPostavkeSacuvaj();
+  if (k === 'naslov') { _stpKontroleRender(); _stpRaspored(); return; }   // red za odjel postoji samo uz naslov
+  _stpOverlays();
 }
 function _stpPolje(k, v) {
   if (!_stp || !['odjel','gj','opis','opisLegende'].includes(k)) return;
@@ -30732,7 +30757,7 @@ function _stpKontroleRender() {
   const chip = (sel, on, txt) => `<button type="button" class="stk-chip${sel ? ' sel' : ''}" aria-pressed="${!!sel}" onclick="${on}">${txt}</button>`;
   const vel = _stp.fmt.slice(0, 2), pol = _stp.fmt.slice(2);
   const papir = ['A4', 'A3'].map(v => chip(vel === v, `_stpFormat('${v + pol}')`, v)).join('')
-    + [['L', 'Položeno', 'pol'], ['P', 'Uspravno', 'usp']].map(([k, t, c]) => chip(pol === k, `_stpFormat('${vel + k}')`, `<i class="stk-list ${c}"></i>${t}`)).join('');
+    + [['L', 'Položeno', 'pol'], ['P', 'Uspravno', 'usp']].map(([k, t, c]) => chip(pol === k, `_stpFormat('${vel + k}')`, `<i class="stk-list ${c}"></i><span>${t}</span>`)).join('');
   const mjTxt = m => '1:' + _stpBroj(m);
   const mjSve = [...new Set([..._STP_MJERILA, _stp.mjerilo])].sort((a, b) => a - b);
   const mj = `<div class="stk-korak"><button type="button" class="stk-chip" aria-label="Krupnije mjerilo" onclick="_stpMjerilo(_stpMjeriloKorak(_stp.mjerilo,-1))">＋</button><select aria-label="Mjerilo" onchange="_stpMjerilo(this.value)">${mjSve.map(m => `<option value="${m}"${m === _stp.mjerilo ? ' selected' : ''}>${mjTxt(m)}</option>`).join('')}</select><button type="button" class="stk-chip" aria-label="Sitnije mjerilo" onclick="_stpMjerilo(_stpMjeriloKorak(_stp.mjerilo,1))">−</button></div>`
@@ -30740,11 +30765,8 @@ function _stpKontroleRender() {
   const sim = _stpSimboli();
   const uredi = !_stp.uredi ? '' : `<div id="stk-uredi">
       <h5 class="stk-gr">Naslov</h5>
-      <div class="stk-polja">
-        <label>Odjel<input type="text" value="${_escHtml(_stp.odjel)}" oninput="_stpPolje('odjel',this.value)" placeholder="npr. 14"></label>
-        <label>Gospodarska jedinica<input type="text" value="${_escHtml(_stp.gj)}" oninput="_stpPolje('gj',this.value)"></label>
-      </div>
-      <label class="stk-tekst">Opis ispod naslova<textarea maxlength="300" rows="2" oninput="_stpPolje('opis',this.value)" placeholder="npr. Plan traktorskih vlaka · Radilište 2026">${_escHtml(_stp.opis || '')}</textarea></label>
+      <div class="stk-polja"><label>Gospodarska jedinica<input type="text" value="${_escHtml(_stp.gj)}" oninput="_stpPolje('gj',this.value)"></label></div>
+      <label class="stk-tekst">Opis ispod naslova<textarea maxlength="300" rows="2" oninput="_stpPolje('opis',this.value)">${_escHtml(_stp.opis || '')}</textarea></label>
       <h5 class="stk-gr">Legenda</h5>
       <div class="stk-leg">${Object.keys(sim).map(k =>
         `<label><input type="checkbox" ${_stp.leg.has(k) ? 'checked' : ''} onchange="_stpLegStavka('${k}',this.checked)">${sim[k].label}</label>`).join('')}${
@@ -30774,7 +30796,7 @@ function _stpKontroleRender() {
   el.innerHTML = `
     <div class="stk-head"><div><b>${_STP_FORMATI[_stp.fmt].ime.slice(0, 2)} · ${mjTxt(_stp.mjerilo)}</b><small id="stk-stanje"></small></div><button type="button" class="stk-chip" aria-expanded="${!_stp.sazeto}" onclick="_stpPregled()">${_stp.sazeto ? 'Postavke ▴' : 'Veći pregled ▾'}</button></div>
     ${_stp.sazeto ? '' : `
-    <div class="stk-red stk-papir" role="group" aria-label="Papir">${papir}</div>
+    <div class="stk-red stk-papir" role="group" aria-label="Papir">${papir}${_stp.naslov ? `<input type="text" id="stk-odjel" aria-label="Odjel (obavezno za naslov)" placeholder="Odjel *" maxlength="80" value="${_escHtml(_stp.odjel)}" oninput="_stpPolje('odjel',this.value);this.classList.remove('fali')">` : ''}</div>
     <div class="stk-red stk-mjr" role="group" aria-label="Mjerilo">${mj}</div>
     <div class="stk-red stk-sadr">
       <label class="stk-chip prek${_stp.naslov ? ' sel' : ''}"><input type="checkbox" ${_stp.naslov ? 'checked' : ''} onchange="_stpPrekidac('naslov',this.checked);this.parentNode.classList.toggle('sel',this.checked)">Naslov</label>
@@ -30812,6 +30834,11 @@ function _stpPageCss() {
 var _stpStampaUToku = false;
 async function stampaStampaj() {
   if (!_stp || _stpStampaUToku) return;
+  if (_stp.naslov && !(_stp.odjel || '').trim()) {
+    if (_stp.sazeto) _stpPregled();
+    const e = document.getElementById('stk-odjel'); e?.classList.add('fali'); e?.focus();
+    showToast('Upiši odjel za naslov, ili isključi Naslov'); return;
+  }
   _stpStampaUToku = true;
   try {
     _stpPageCss();

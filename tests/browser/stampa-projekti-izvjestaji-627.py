@@ -96,6 +96,22 @@ async def main():
             assert await page.evaluate("(()=>{const s=document.querySelector('.stk-korak select');return s.clientWidth})()") >= 58
             if w < 900:
                 assert await page.evaluate("document.getElementById('stampa-kontrole').offsetHeight") < 310
+            # v6.6.1: odjel se upisuje rukom i obavezan je za naslov; dva prsta mijenjaju mjerilo u koracima 2 500
+            assert await page.evaluate("[_stp.odjel,_stp.gj].join('')") == '' and await page.input_value('#stk-odjel') == ''
+            await page.evaluate("()=>{window.__pr=0;AndroidPrint.print=()=>__pr++}"); await page.locator('.stk-stampaj').click()
+            assert await page.evaluate("__pr===0&&document.activeElement.id==='stk-odjel'&&document.activeElement.classList.contains('fali')")
+            await page.fill('#stk-odjel', '14a'); assert 'Odjel 14a' in await page.locator('#print-naslov').inner_text()
+            cdp = await page.context.new_cdp_session(page); await page.evaluate("_stpMjerilo(10000)"); mj = []
+            k = await page.evaluate("(()=>{const r=document.getElementById('map').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
+            for d0, d1 in ((30, 60), (60, 30)):
+                T = lambda d: [{'x': k[0] - d, 'y': k[1], 'id': 1}, {'x': k[0] + d, 'y': k[1], 'id': 2}]
+                await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': T(d0)})
+                for q in range(1, 9):
+                    await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': T(d0 + (d1 - d0) * q / 8)}); mj.append(await page.evaluate('_stp.mjerilo'))
+                await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); mj.append(await page.evaluate('_stp.mjerilo'))
+            assert mj[8] == 5000 and mj[-1] == 10000 and all(m % 2500 == 0 for m in mj), mj
+            assert await page.evaluate("Math.abs(_stpMjeriloZaZoom(map.getZoom(),map.getCenter().lat)-_stp.mjerilo)<5"), 'karta prati mjerilo'
+            await page.locator('.stk-stampaj').click(); await page.wait_for_function('__pr===1', timeout=15000)
             for _ in range(5): await page.click('[aria-label="Krupnije mjerilo"]')
             assert 'van lista' in await page.locator('#stk-stanje').inner_text()
             await page.locator('#stampa-kontrole button', has_text='Uspravno').click()

@@ -117,7 +117,7 @@ async def main():
                   const k=e=>{const a=l(rgb(getComputedStyle(e).color)),b=l(pod(e));return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
                   let n=0;M.querySelectorAll('.mdrop-item,.mdrop-hdr,.mdrop-tema,#menu-user-btn,.mdrop-odjava').forEach(b=>{const r=b.getBoundingClientRect();if(!r.width)return;n++;const t=b.querySelector('.mdrop-lbl')||b;
                     if(b.matches('.mdrop-item')&&r.height<44||r.left<B.left-1||r.right>B.right+1||b.scrollWidth>b.clientWidth+1||k(t)<4.5)o.push([b.id||b.textContent.trim().slice(0,22),Math.round(r.height),b.scrollWidth-b.clientWidth,+k(t).toFixed(1)])});
-                  const s=M.querySelector('.mdrop-sek-karte'),i=s.querySelector('.mdrop-item'),c=getComputedStyle(i);
+                  const s=M.querySelector('.mdrop-sek-karte'),i=s.querySelector('.mdrop-item:not(#menu-ucitaj-kartu)'),c=getComputedStyle(i);
                   return {o,n,az:getComputedStyle(document.getElementById('menu-azuriraj')).backgroundColor,ras:[getComputedStyle(s).gridTemplateColumns.split(' ').length,c.flexDirection,getComputedStyle(i.querySelector('.mdrop-ico')).borderRadius,c.backgroundColor==='rgba(0, 0, 0, 0)'].join()}})()""")
                 assert not r['o'] and r['n'] > 25, (sirina, k, r['o'], r['n'])
                 assert r['az'] == 'rgb(224, 172, 43)', (k, r['az'])

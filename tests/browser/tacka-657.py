@@ -20,7 +20,8 @@ async def main():
                 if SNIMI: await page.screenshot(path=f'{SNIMI}/t657-{w}-{n}.png')
                 m = await page.evaluate(MJERE, sel)
                 assert m['h'] <= h and not m['van'] and not m['niska'] and not m['sece'], (w, n, m)
-            await page.evaluate("_izmjeriPick('tacka')")
+            await page.evaluate("_izmjeriPick('tacka')"); await mjeri('#tacka-modal', 164, 'modal-izmjeri')
+            await page.evaluate("()=>{_tackaCancelModal();addTacka()}")   # iz Moje lokacije i Terena izbor "Ovdje" ostaje
             await mjeri('#tacka-modal', 164, 'modal')
             assert await page.locator('#tacka-modal input').count() == 1, 'modal bez izbora sistema'
             await page.fill('#tacka-nm-input', 'Kamen <b>'); await page.locator('#tacka-btn-confirm').click()

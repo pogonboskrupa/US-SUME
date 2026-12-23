@@ -6051,3 +6051,6 @@ Podjela je za PREGLED, fajlovi nisu cijepani: **1** = snimanje, GPS, spremanje, 
 - Prekinuto snimanje mlađe od 30 min se bez odgovora nastavlja samo za 15 s (`_crashCheck`).
 - **Ispravljeno**: `debug-snimak.js` je omotačem gubio stanje na funkciji (`_addTragPoint.kret`), pa trag nastavljen odmah po pokretanju više nije upisivao nijedan fiks. Omotač mora prenijeti svojstva funkcije.
 - Testovi: `bez-dodira-660.py` (40 min, ubrzan sat), `bez-dodira-660.test.js`. Ponašanje pojedinih telefona sa ugašenim ekranom nije provjereno.
+- v6.6.1: **Izmjeri → Tačka je bez „Ovdje"** (GPS), klasa `bez-gps` (`addTacka(true)`); iz Moje lokacije i Terena izbor ostaje. Ne vraćati.
+- v6.6.1, Meni: prva sekcija je **Karte i slojevi**, zatim Rad na terenu; „Učitaj kartu" (`#menu-ucitaj-kartu`) je puna plava u svim temama i šablonima.
+- v6.6.1, Štampa: odjel i GJ su prazni, **odjel je obavezan za naslov** (`#stk-odjel`, u redu sa papirom da prozor ne raste); granica aktivnog projekta služi samo za kadar (`_stp.okv`). Dva prsta i točkić mijenjaju mjerilo u koracima 2 500 (`_stpPinchMjerilo`); + / − i dalje imaju i krupnija mjerila.

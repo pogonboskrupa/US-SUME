@@ -125,7 +125,8 @@ async def main():
                 await page.locator('#tkm-brzi button', has_text='Bespravna sječa').click()
                 assert await page.input_value('#tacka-nm-input') == 'Bespravna sječa'
                 await mjeri('#tacka-modal', 164, t('tacka'))
-                await page.locator('#tacka-btn-confirm').click()
+                assert await page.locator('#tacka-btn-confirm').is_hidden(), 'Izmjeri → Tačka nema GPS izbor (v6.6.1)'
+                await page.locator('.tkm-k', has_text='Centar').click()
                 await page.wait_for_function(f'_tacke.length==={n + 1}')
                 assert await page.evaluate('_tacke.at(-1).nm') == 'Bespravna sječa'
             assert not err, err

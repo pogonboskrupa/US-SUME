@@ -66,6 +66,9 @@ async def main():
         await page.goto('https://ui.test/')
         # Obični korisnik: admin stavke skrivene (kao što ih ostavlja _primijeniUlogeUI), Dijagnostika vidljiva.
         await page.evaluate("()=>{document.getElementById('menu-dijag-item').style.display='';document.getElementById('menu-school-report').hidden=true;}")
+        # Karte i slojevi prvi, zatim Rad na terenu; Učitaj kartu istaknuta bojom (izričit zahtjev)
+        assert await page.evaluate("()=>[...document.querySelectorAll('#menu-dropdown .mdrop-sections>[data-sek]')].slice(0,2).map(e=>e.dataset.sek).join()") == 'karte,teren'
+        assert await page.evaluate("()=>{const [a,b]=document.querySelectorAll('.mdrop-sek-karte .mdrop-item');return a.id==='menu-ucitaj-kartu'&&getComputedStyle(a).backgroundColor==='rgb(3, 105, 161)'&&getComputedStyle(b).backgroundColor!=='rgb(3, 105, 161)'}")
         for theme in ['dark', 'day']:
             for w, h in [(360, 740), (390, 800), (768, 900)]:
                 await page.set_viewport_size({'width': w, 'height': h})
