@@ -56,6 +56,7 @@ async def main():
    rect=await page.locator('#ex-fab').bounding_box();assert rect['x']>=0 and rect['x']+rect['width']<=w+1 and rect['y']>=0 and rect['y']+rect['height']<=h+1,rect
    assert await page.locator('#ex-follow').is_checked()
    assert await page.evaluate('!!document.querySelector(".ex-world")&&!map.dragging.enabled()')
+   await page.wait_for_function('!document.getAnimations().some(a=>a.playState==="running"&&(a.effect.target.closest?.(".ex-world")||a.effect.target.classList?.contains("ex-world")))',timeout=6000)
    point=await page.evaluate('(()=>{const p=Explorer.screenPoint([lastP.la,lastP.lo]),r=map.getContainer().getBoundingClientRect();return {x:p.x+r.left,y:p.y+r.top}})()')
    probe=await page.locator('.perspective-probe').bounding_box();assert abs(probe['x']+probe['width']/2-point['x'])<3 and abs(probe['y']+probe['height']/2-point['y'])<3,(probe,point)
    await page.screenshot(path=str(out/f'explorer-239-cijela-app-{w}x{h}.png'))

@@ -67,6 +67,7 @@ async def main():
   for heading in [0,90,180,270,359,20]:
    await page.wait_for_timeout(270);await page.evaluate('(h)=>tick(h)',heading)
    await page.wait_for_function('Math.abs(Explorer.angle-'+str(heading)+')<.01',timeout=1500)
+   await page.wait_for_function('!document.getAnimations().some(a=>a.playState==="running"&&(a.effect.target.closest?.(".ex-world")||a.effect.target.classList?.contains("ex-world")))',timeout=6000)  # okret kompasa klizi: mjeri se tek kad stane
    point=await page.evaluate('(()=>{const p=Explorer.screenPoint([lastP.la,lastP.lo]);return {x:p.x,y:p.y,w:document.getElementById("map").clientWidth,h:document.getElementById("map").clientHeight}})()')
    probe=await page.locator('.perspective-probe').bounding_box();assert abs(probe['x']+probe['width']/2-point['x'])<3 and abs(probe['y']+probe['height']/2-point['y'])<3,(probe,point)
    assert 'rotateX(48deg)' in await page.locator('.ex-world').get_attribute('style')

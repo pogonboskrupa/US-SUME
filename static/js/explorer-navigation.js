@@ -273,7 +273,10 @@ function create(options){
     // Samo okret (kompas): klizi do sljedećeg otkucaja, inače se karta trza 4× u sekundi. Okret prstima prati prst odmah.
     // Veliki skokovi (>80 m), zum i resize ostaju trenutni.
     let glide=0;
-    if(sameView&&dm<80)glide=okret?0:dm>=1?Math.max(300,Math.min(1500,now-lastPosT)):Math.max(interval()+40,lastPosEnd-now);
+    // Velik okret (>25°) je trenutan: pomak i okret klize pravolinijski, pa bi oznaka pozicije usput bježala od svog mjesta na karti.
+    // Uz pomak pozicije ostaje klizanje.
+    const velik=lastCamera&&Math.abs((angle-lastCamera.angle+540)%360-180)>25;
+    if(sameView&&dm<80)glide=okret||(velik&&dm<1)?0:dm>=1?Math.max(300,Math.min(1500,now-lastPosT)):Math.max(interval()+40,lastPosEnd-now);
     if(dm>=1||!lastCamera){lastPosT=now;lastPosEnd=now+glide;}
     if(!view.active)view.start();view.update(cameraPos,angle,y,glide);okret=false;lastGlide=glide;lastCamera={la:cameraPos.la,lo:cameraPos.lo,angle,y,zoom:map.getZoom(),revision:view.revision};}
   }else if(usable&&follow&&deferred==null){
