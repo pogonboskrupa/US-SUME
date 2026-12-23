@@ -20,6 +20,8 @@ async def main():
   # 2: prikaz — nalaz, na kartu, zatvaranje
   await ev("switchTab('debug');DebugProvjere.tab('snimanje')");await page.wait_for_selector('#snimanje-card .dsn')
   t=await page.locator('#snimanje-card').inner_text();assert 'Hod bez upisa' in t and 'slaba tačnost' in t and 'Proba snimanja' in t,t
+  # kartice staju i uz širi font telefona
+  await page.add_style_tag(content=".dbt button{font-family:'DejaVu Sans',Verdana,sans-serif!important}")
   for tema in ('night','day'):
    for w in (360,390):
     await page.set_viewport_size({'width':w,'height':780});await page.evaluate("t=>{document.documentElement.dataset.fieldTheme=t}",tema);await page.wait_for_timeout(150)
