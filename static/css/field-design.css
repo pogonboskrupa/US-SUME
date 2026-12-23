@@ -3201,7 +3201,7 @@ html #projekti-list .proj-card{display:flex;align-items:stretch;padding:0;overfl
 .pk-tx{flex:1;min-width:0}
 html .pk-tx b{display:block;font:800 16px/1.25 system-ui,sans-serif;color:var(--field-ink);overflow-wrap:anywhere}
 .pk-tx small{display:block;font:500 12px/1.4 system-ui,sans-serif;color:var(--field-muted)}
-html #projekti-list :is(.proj-card-akt,.proj-card-badge){position:static;transform:none;flex:none;width:66px;min-width:0;height:auto;margin:0;padding:0 5px;border:0;border-left:1px solid var(--field-border);border-radius:0;display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal;background:none;font:700 12.5px/1.25 system-ui,sans-serif}
+html #projekti-list :is(.proj-card-akt,.proj-card-badge){position:static;transform:none;flex:none;width:76px;min-width:0;height:auto;margin:0;padding:0 5px;border:0;border-left:1px solid var(--field-border);border-radius:0;display:flex;align-items:center;justify-content:center;text-align:center;white-space:normal;background:none;font:700 12.5px/1.25 system-ui,sans-serif}
 html #projekti-list .proj-card-akt{color:#93c5fd;cursor:pointer}html[data-field-theme=day] #projekti-list .proj-card-akt{color:#1e40af}
 html #projekti-list .proj-card-badge{color:#6ee7a8}html[data-field-theme=day] #projekti-list .proj-card-badge{color:#166534}
 /* uređivanje podataka odjela */
@@ -3513,7 +3513,7 @@ html[data-field-theme=day] #stampa-kontrole .stk-head small.upoz{color:#92400e}
 html body.stampa-on #stampa-kontrole .stk-red{display:grid;gap:6px;overflow:visible;margin-bottom:8px}
 html body.stampa-on #stampa-kontrole .stk-papir{grid-template-columns:.7fr .7fr 1.3fr 1.3fr}
 html body.stampa-on #stampa-kontrole .stk-mjr{grid-template-columns:minmax(0,1.7fr) 1fr 1fr}
-html body.stampa-on #stampa-kontrole .stk-sadr{grid-template-columns:repeat(3,1fr)}
+html body.stampa-on #stampa-kontrole .stk-sadr{grid-template-columns:repeat(4,1fr)}
 html body.stampa-on #stampa-kontrole .stk-red .stk-chip{border-radius:10px;padding:6px 4px;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;font-size:13px;white-space:normal;line-height:1.15}
 .stk-korak{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;border:1px solid var(--field-border,#475569);border-radius:10px;overflow:hidden}
 html body.stampa-on #stampa-kontrole .stk-korak .stk-chip{border:0;border-radius:0;font-size:18px}
@@ -4141,3 +4141,18 @@ html #vlaka-popup .vp-alat #vp-buffer[aria-pressed=true]{border-color:#3b82f6!im
 html #vlaka-popup .vp-alat .vp-b-del{color:#f87171!important}
 html[data-field-theme=day] #vlaka-popup .vp-alat .vp-b-del{color:#b91c1c!important}
 #vlaka-popup.snima :is(.vp-direction,.vp-naputu,.vp-alat,.vp-meta){display:none}
+
+/* ── Crno-bijela štampa (v6.5.0): filter ide po pločici, jer pane nema svoju veličinu ── */
+body.stampa-cb #map .leaflet-tile-pane :is(img,canvas).leaflet-tile{filter:url(#stp-cb-filter)}
+body.stampa-cb #map :is(.leaflet-demOverlay-pane,.leaflet-refKarte-pane,.leaflet-projectAspect-pane,.leaflet-projectSlope-pane) :is(img,canvas),body.stampa-cb #map :is(.leaflet-marker-pane,.leaflet-vlakeLabels-pane,.leaflet-tooltip-pane),body.stampa-cb #print-legend .pl-sym{filter:grayscale(1)}
+body.stampa-cb #map svg path[fill="#dc2626"],body.stampa-cb #print-legend polygon[fill="#dc2626"]{fill:url(#stp-cb-sraf);fill-opacity:1}
+body.stampa-cb #map .vlaka-lbl,body.stampa-cb #map .vlaka-lbl *{color:#000!important;text-shadow:0 0 2px #fff,0 0 3px #fff,1.5px 1.5px 0 #fff,-1.5px -1.5px 0 #fff,1.5px -1.5px 0 #fff,-1.5px 1.5px 0 #fff!important;font-weight:800}
+body.stampa-cb #map .vlaka-lager-mk path[stroke='#000']{stroke:#fff}body.stampa-cb #map .vlaka-lager-mk path[stroke='#fbbf24']{stroke:#000}
+body.stampa-cb #map .vlaka-lager-mk :not(svg):not(svg *){color:#000!important;text-shadow:0 0 2px #fff,0 0 3px #fff,1px 1px 0 #fff,-1px -1px 0 #fff!important}
+html body.stampa-on #stampa-kontrole .stk-sadr input{position:absolute;opacity:0;width:1px;height:1px;margin:0}
+html body.stampa-on #stampa-kontrole .stk-sadr .prek{position:relative;cursor:pointer}
+html body.stampa-on #stampa-kontrole .stk-sadr .prek:focus-within{outline:3px solid #3b82f6;outline-offset:2px}
+@media(max-width:380px){html body.stampa-on #stampa-kontrole .stk-sadr .stk-chip{font-size:12px;padding:6px 2px}}
+#msr-quick-meta .mqm-red #mqm-boje{flex:1;min-width:0}
+#msr-quick-meta .mqm-rupa{flex:none;display:flex;gap:6px}#msr-quick-meta .mqm-rupa[hidden]{display:none}
+#msr-quick-meta .mqm-rupa button{min-height:40px;padding:4px 9px;background:var(--field-bg);font:600 13px system-ui,sans-serif;white-space:nowrap}

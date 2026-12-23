@@ -46,7 +46,7 @@ async def main():
         assert r[:3]==['T1.2',False,'T1'] and abs(r[3]-100)<2 and abs(r[4]-100)<2 and r[5:]==['T2',False,False],r
         # 5: vlastita vlaka se u admin pregledu ne vodi kao vlaka kolege
         r=await ev(SEED+"vlake[0].sbId='a';kolegeVlakeMap={k:{nm:'T1',korisnikId:sbUser.id,sbId:'a',pts:vlake[0].pts,poly:vlake[0].poly,projektId:'p1'},z:{nm:'T9',korisnikId:'drugi',pts:vlake[1].pts,poly:vlake[1].poly,projektId:'p1',ime:'Dino'}};_vlDodir(_vlMoja(kolegeVlakeMap.k),'k',L.latLng(44.9005,16.13));const s=()=>document.getElementById('vp-sub').textContent+'|'+document.getElementById('vp-nast').hidden;const a=s();_vlDodir(_vlMoja(kolegeVlakeMap.z),'z',L.latLng(44.9005,16.13));const c=s();closeVlakaPopup();kolegeVlakeMap={};return [a,c]")
-        assert 'kolege' not in r[0] and r[0].endswith('false') and 'kolege' in r[1] and r[1].endswith('true'),r
+        assert 'kolege' not in r[0] and r[0].endswith('false') and 'kolege' in r[1] and r[1].endswith('false'),r
         # izgled
         for w,tema in ((320,'day'),(360,'night'),(412,'day')):
             await page.set_viewport_size({'width':w,'height':760});await page.evaluate(f"document.documentElement.dataset.fieldTheme='{tema}'")

@@ -2538,7 +2538,6 @@ body.stampa-on .stp-el.stp-prazno { display:none; }
 }
 #print-naslov .pn-1 { font-size:14pt; font-weight:bold; letter-spacing:0.2pt; overflow-wrap:anywhere; line-height:1.25; }
 #print-naslov .pn-opis { font-size:10pt; line-height:1.4; margin-top:1.2mm; white-space:pre-wrap; overflow-wrap:anywhere; }
-#print-naslov .pn-2 { font-size:7.5pt; color:#444; margin-top:0.6mm; white-space:nowrap; }
 #print-legend {
   bottom:5mm; right:5mm; background:#fff; border:0.35mm solid #111;
   box-shadow:0 0 0 0.8mm rgba(255,255,255,0.9); padding:2.5mm 4mm 2mm; font-size:8.5pt; max-width:42%; box-sizing:border-box;
@@ -4794,7 +4793,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         <div class="pr-zag"><div class="pr-naslov"><b id="pd-title">—</b><small id="pd-info"></small></div><button type="button" class="pr-svi" onclick="showProjektiList(true)">Svi projekti</button></div>
         <button type="button" class="pr-skica" id="proj-skica" onclick="zoomNaOdjel()" aria-label="Otvori odjel na karti" hidden></button>
         <div class="proj-pregled" id="proj-pregled" aria-label="Pregled projekta"></div>
-        <button type="button" class="btn b" id="pd-aktiviraj-btn" onclick="aktivirajProjekt()" hidden>Radi ovdje</button>
+        <button type="button" class="btn b" id="pd-aktiviraj-btn" onclick="aktivirajProjekt()" hidden>Aktiviraj projekat</button>
         <nav class="workflow-nav proj-akcije" id="proj-akcije" aria-label="Radnje aktivnog projekta"><button type="button" class="pa-glavna" id="pr-snimi" onclick="_projQuickRec()"><svg class="ic"><use href="#ic-pocni"/></svg> <span>Snimi vlaku</span></button><button type="button" id="pd-studio-btn" onclick="vlakeStudioOpen()" title="Crtanje svih vlaka i krakova odjela">Crtaj</button><button type="button" onclick="DepartmentReport.open()">Izvještaj</button></nav>
         <div class="pr-fali" id="proj-fali" hidden></div>
         <div id="pd-dist-warn" style="display:none;"></div>
@@ -5436,6 +5435,10 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
       <div id="dem-legend" style="display:none;"></div>
       <!-- Štampa (v1.8.0) — elementi lista, vidljivi samo u pregledu/štampi -->
       <div id="print-naslov" class="stp-el stp-prazno"></div>
+      <svg id="stp-cb-defs" class="stp-el" width="0" height="0" aria-hidden="true"><defs>
+        <filter id="stp-cb-filter" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="table" tableValues="0 1"/><feFuncG type="table" tableValues="0 1"/><feFuncB type="table" tableValues="0 1"/></feComponentTransfer></filter>
+        <pattern id="stp-cb-sraf" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M-2 2L2 -2M0 8L8 0M6 10L10 6" stroke="#555" stroke-width="1" fill="none"/></pattern>
+      </defs></svg>
       <div id="print-legend" class="stp-el stp-prazno"></div>
       <div id="print-north" class="stp-el">
         <svg viewBox="0 0 20 26"><polygon points="10,0 17,26 10,20 3,26" fill="#111"/></svg>
@@ -5655,7 +5658,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.4.9';
+const APP_VER = 'v6.5.0';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -7470,7 +7473,7 @@ function _loadLocalVlake() {
     <div class="mqm-mj"><select id="mqm-gj-sel" aria-label="Gospodarska jedinica" onchange="_gjSelChange('mqm');_mqmMjesto()"></select>
       <input id="mqm-odjel" aria-label="Odjel" placeholder="Odjel, npr. 14a" oninput="_mqmMjesto()">
       <input id="mqm-gj-cust" style="display:none;" aria-label="Naziv GJ" placeholder="Unesi naziv GJ" oninput="_mqmMjesto()"></div>
-    <div class="mqm-red"><div id="mqm-boje" class="mqm-boje"></div></div>
+    <div class="mqm-red"><div id="mqm-boje" class="mqm-boje"></div><div class="mqm-rupa" id="mqm-rupa" hidden></div></div>
     <div class="mqm-red"><select id="mqm-dash" aria-label="Vrsta linije" onchange="_mqmStil('dash',this.value)"><option value="">Puna</option><option value="10 6">Crtice</option><option value="2 7">Tačke</option></select>
       <label class="mqm-kl"><span>Debljina <b id="mqm-deb-v">4</b> px</span><input type="range" id="mqm-deb" min="1" max="12" step="1" value="4" oninput="_mqmStil('weight',+this.value)"></label>
       <label class="mqm-kl" id="mqm-fill-red"><span>Ispuna <b id="mqm-fill-v">18</b> %</span><input type="range" id="mqm-fill" min="0" max="100" step="5" value="18" oninput="_mqmStil('fillOpacity',this.value/100)"></label></div>
@@ -7959,8 +7962,12 @@ function _loadLocalVlake() {
 <!-- ══ OZNAKE PANEL ══════════════════════════════════════════════════ -->
 <div id="oznake-bg" onclick="closeOznakePanel()"></div>
 <div id="oznake-panel" role="dialog" aria-modal="true" aria-label="Preglednik KML oznaka">
-  <header id="oznake-header"><h2>Preglednik KML oznaka</h2><small id="oz-total-badge">0 stavki</small><button class="oz-close" onclick="closeOznakePanel()" aria-label="Zatvori preglednik">×</button></header>
-  <div class="ml-toolbar"><input id="library-search" type="search" placeholder="Traži naziv, odjel ili opis…" aria-label="Pretraži oznake" oninput="_librarySearch(this.value)"><div id="library-tabs" role="tablist" aria-label="Vrsta oznaka"></div><div class="ml-sort-row"><select aria-label="Sortiraj" id="library-sort" onchange="_librarySort(this.value)"><option value="proximity">Najbliže sredini karte</option><option value="department">Po odjelu</option><option value="date">Po datumu — novije prvo</option><option value="name">Po nazivu</option></select><button onclick="closeOznakePanel();openLayerImport()">+ Dodaj fajl</button></div><div class="ml-bulk"><span id="library-summary"></span><div><button onclick="_libraryGroup(true)">Prikaži rezultate</button><button onclick="_libraryGroup(false)">Sakrij rezultate</button></div></div></div>
+  <header id="oznake-header"><h2>Preglednik KML oznaka</h2><small id="library-summary"></small><button class="oz-close" onclick="closeOznakePanel()" aria-label="Zatvori preglednik">×</button></header>
+  <div class="ml-toolbar">
+    <div class="ml-red"><input id="library-search" type="search" placeholder="Traži naziv, odjel ili opis" aria-label="Pretraži oznake" oninput="_librarySearch(this.value)"><button class="ml-dodaj" onclick="closeOznakePanel();openLayerImport()" aria-label="Dodaj fajl">＋ Fajl</button></div>
+    <div id="library-tabs" role="tablist" aria-label="Vrsta oznaka"></div>
+    <div class="ml-red ml-bulk"><select aria-label="Sortiraj" id="library-sort" onchange="_librarySort(this.value)"><option value="proximity">Najbliže karti</option><option value="department">Po odjelu</option><option value="date">Najnovije</option><option value="name">Po nazivu</option></select><button onclick="_libraryGroup(true)" aria-label="Prikaži rezultate">Prikaži sve</button><button onclick="_libraryGroup(false)" aria-label="Sakrij rezultate">Sakrij sve</button></div>
+  </div>
   <section class="ml-folder-area" aria-label="Fajlovi i oznake na karti"><div id="library-list" aria-live="polite"></div><button id="library-more" class="ml-load-more" onclick="_libraryMore()" hidden>Prikaži još</button></section>
 </div>
 

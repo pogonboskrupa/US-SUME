@@ -43,11 +43,11 @@ function extractConst(name) {
 }
 
 const KONST = ['_STP_FORMATI', '_STP_PX_MM', '_STP_M_PO_PX_PAPIRA', '_STP_MJERILA'].map(extractConst).join('\n');
-const FN = ['_stpBroj', '_stpDatum', '_stpZoomZaMjerilo', '_stpMjeriloZaZoom', '_stpLijepoMjerilo', '_stpDimPx',
+const FN = ['_stpBroj', '_stpZoomZaMjerilo', '_stpMjeriloZaZoom', '_stpLijepoMjerilo', '_stpDimPx',
   '_stpMjeriloZaOkvir', '_stpNaslovTekst', '_escHtml'].map(extractFn).join('\n');
 function api(stp) {
   return new Function('_stp', KONST + '\n' + FN + `
-    return { _stpBroj, _stpDatum, _stpZoomZaMjerilo, _stpMjeriloZaZoom, _stpLijepoMjerilo, _stpDimPx,
+    return { _stpBroj, _stpZoomZaMjerilo, _stpMjeriloZaZoom, _stpLijepoMjerilo, _stpDimPx,
              _stpMjeriloZaOkvir, _stpNaslovTekst, _STP_FORMATI };`)(stp || null);
 }
 const bnd = (s, w, n, e) => ({ getSouth: () => s, getWest: () => w, getNorth: () => n, getEast: () => e });
@@ -114,7 +114,6 @@ t('brojevi i datum ne zavise od lokala WebView-a', () => {
   assert.strictEqual(a._stpBroj(10000), '10 000');
   assert.strictEqual(a._stpBroj(2500), '2 500');
   assert.strictEqual(a._stpBroj(500), '500');
-  assert.strictEqual(a._stpDatum(new Date(2026, 8, 6)), '06.09.2026.');
 });
 
 t('korisnički tekst (naslov, vlastite stavke legende) ide kroz _escHtml', () => {
@@ -157,12 +156,12 @@ t('print CSS: štampa samo kartu, bez kontrola i bez umanjenja', () => {
 function preview(saved={}) {
   const vm=require('node:vm'),store=new Map([['tvlake_stampa_v1',JSON.stringify(saved)]]),els=new Map();
   for(const id of ['print-naslov','print-legend','stampa-kontrole','map','main','stk-nova-stavka'])els.set(id,{innerHTML:'',value:'',style:{},classList:{toggle(){}},getBoundingClientRect:()=>({width:400,height:800})});
-  const e={document:{getElementById:id=>els.get(id),body:{classList:{add(){},remove(){}}}},localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},
+  const e={document:{querySelectorAll:()=>[],getElementById:id=>els.get(id),body:{classList:{add(){},remove(){},toggle(){}}}},localStorage:{getItem:k=>store.get(k),setItem:(k,v)=>store.set(k,v)},
     map:{options:{zoomSnap:1},getCenter:()=>({lat:45,lng:16}),getZoom:()=>13,setView(){},invalidateSize(){}},window:{addEventListener(){},removeEventListener(){}},
     _projekti:[{id:'P',odjel:'14',gj:'Una'}],_aktivniProjektId:'P',sbProfile:{sumarija:'Šumarija Bos.Krupa'},vlake:[],getOdjelBounds:()=>null,showToast(){}};
   vm.createContext(e);
-  const constants=['_STP_FORMATI','_STP_PX_MM','_STP_M_PO_PX_PAPIRA','_STP_MJERILA','_STP_KEY'].map(extractConst).join('\n');
-  const fns=['_stpBroj','_stpPokrivaTxt','_stpDatum','_stpZoomZaMjerilo','_stpMjeriloZaZoom','_stpLijepoMjerilo','_stpDimPx','_stpNaslovTekst','_escHtml','_stpLagerSvg','_stpPutanje','_stpSlojevi','_stpStilVrati','_stpStilPrimijeni','_stpSimboli','_stpLegendaPodrazumijevano','_stpAktivniProjekat','_stpPostavkeUcitaj','_stpPostavkeSacuvaj','_stpOverlays','stampaOtvori','_stpOdjelBounds','_stpVlakeBounds','_stpNaslovMm','_stpUkadriraj','_stpNeStaje','_stpStanje','_stpMjeriloKorak','_stpKontroleRender','_stpPolje','_stpLegNaziv','_stpPregled','_stpUredi','_stpDodajStavku'].map(extractFn).join('\n');
+  const constants=['_STP_FORMATI','_STP_PX_MM','_STP_M_PO_PX_PAPIRA','_STP_MJERILA','_STP_KEY','_STP_CB','_STP_CB_POD'].map(extractConst).join('\n');
+  const fns=['_stpCbTabela','_stpCbSvjetlina','_stpCbPrimijeni','_stpCb','_stpCbPod','_stpCekajPlocice','_stpBroj','_stpPokrivaTxt','_stpZoomZaMjerilo','_stpMjeriloZaZoom','_stpLijepoMjerilo','_stpDimPx','_stpNaslovTekst','_escHtml','_stpLagerSvg','_stpPutanje','_stpSlojevi','_stpStilVrati','_stpStilPrimijeni','_stpSimboli','_stpLegendaPodrazumijevano','_stpAktivniProjekat','_stpPostavkeUcitaj','_stpPostavkeSacuvaj','_stpOverlays','stampaOtvori','_stpOdjelBounds','_stpVlakeBounds','_stpNaslovMm','_stpUkadriraj','_stpNeStaje','_stpStanje','_stpMjeriloKorak','_stpKontroleRender','_stpPolje','_stpLegNaziv','_stpPregled','_stpUredi','_stpDodajStavku'].map(extractFn).join('\n');
   vm.runInContext('var _stp=null;'+constants+'\n'+fns+'\nfunction _stpSkalaTraka(){} function _stpRaspored(){_stpOverlays();}',e);
   return {e,els,store,state:()=>vm.runInContext('_stp',e)};
 }

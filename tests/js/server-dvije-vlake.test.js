@@ -58,7 +58,7 @@ function setup(uid = 'member') {
   e.ol=vm.runInContext('_OL',e);
   vm.runInContext([
     '_jsonKanon','_vlakaIstiSadrzaj','_vlakaSyncPayload','_sbFlushVlakaImpl','sbFlushVlaka','_flushAllPendingVlake','_retryOrphanVlake',
-    '_syncVlakaOperation','_serverSlanjeDozvoljeno','serverPosalji',
+    '_vlakaIstaTrasa','_vlakaMjestoNaServeru','_syncVlakaOperation','_serverSlanjeDozvoljeno','serverPosalji',
     '_serverPrimljenoKljuc','_serverPrimljenoUcitaj','_serverPrimljenoZapamti','_serverPrimljenoRender',
     '_kvcSave','_kvcLoad','_vlakePreuzmiStranice','_removeVlakaMapLayers','sbLoadKolegeVlake','serverPreuzmiDijeljeno'
   ].map(fn).join('\n'),e);

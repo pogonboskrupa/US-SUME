@@ -13,7 +13,7 @@ assert(u(lo,la),'oznaka je unutar poligona');
 const r=[[0,0],[0,4],[2,4],[2,0]].map(([a2,b2])=>({lat:44+a2*0.001,lng:16+b2*0.001}));
 const c=f.p(r);assert(Math.abs(c[0]-44.001)<0.0003&&Math.abs(c[1]-16.002)<0.0006,'centar pravougaonika');
 // v4.5.6: oznake su uvijek tu (površina u ha u sredini, dužina/nagib pored linije), bez prekidača
-assert(/_msrOznake\(m\.pts, 'area', color\)/.test(src)&&/_msrOznake\(m\.pts, mode, color\)/.test(src)&&/_msrOznake\(pts, _msrMode, _msrColor\)/.test(src));
+assert(/_msrOznake\(m\.pts, 'area', color, m\.rupe\)/.test(src)&&/_msrOznake\(m\.pts, mode, color\)/.test(src)&&/_msrOznake\(pts, _msrMode, _msrColor, /.test(src));
 assert(!/showLbl/.test(src.slice(src.indexOf('function _msrRegAdd'))),'nema više prekidača oznake');
 assert(!/id="mqm-lbl"/.test(html));
 assert(/msrArea: false, msrLen: false/.test(src));

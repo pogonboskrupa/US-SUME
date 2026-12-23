@@ -4341,7 +4341,7 @@ function _renderProjGroup(list) {
             <small>${[!grupisi && p.gj ? _escHtml(p.gj) : '', p.povrsina ? fmtHa(p.povrsina) : '', nClan ? 'tim ' + (nClan + 1) : ''].filter(Boolean).join(' · ') || '—'}</small>
             <small>${[pv.length ? pv.length + ' ' + _projVlakaRijec(pv.length) + ' · ' + fmtL(totLen) : 'bez vlaka', p._pendingSync ? 'čeka slanje' : rad ? 'rad ' + _fmtAgo(rad).toLowerCase() : p.datum ? 'od ' + fmtDate(p.datum).split(' - ')[0] : ''].filter(Boolean).join(' · ')}</small></span>
         </button>
-        ${isAkt ? '<span class="proj-card-badge">Aktivan</span>' : ro ? '' : `<button type="button" class="proj-card-akt" onclick="_projRadiOvdje('${p.id}')">Radi ovdje</button>`}
+        ${isAkt ? '<span class="proj-card-badge">Aktivan</span>' : ro ? '' : `<button type="button" class="proj-card-akt" onclick="_projRadiOvdje('${p.id}')">Aktiviraj projekat</button>`}
       </div>`;
     }
   }
@@ -4746,7 +4746,7 @@ function showProjektDetalji(id) {
   btn.hidden = isAkt;
   btn.onclick = aktivirajProjekt;
   const roRad = isReadOnly();
-  btn.textContent = roRad ? 'Prikaži kao aktivan projekat' : 'Radi ovdje';
+  btn.textContent = roRad ? 'Prikaži kao aktivan projekat' : 'Aktiviraj projekat';
   document.getElementById('proj-akcije').hidden = !isAkt;
   document.getElementById('pr-snimi').hidden = roRad;
   document.getElementById('pd-deakt-btn').hidden = !isAkt;
@@ -6259,6 +6259,7 @@ function _vsdRender() {
       ${nadIzabranom}
     </div>
     <div class="vsd-row vsd-main">${glavni}</div>
+    ${dodir && v && !_vsdPen && v.pts.length ? `<button type="button" class="vsd-b vsd-lgbtn vsd-snimi" onclick="_vsdSnimi()">● Snimaj na terenu: nastavi ${_escHtml(v.nm)} ili novi krak</button>` : ''}
     ${_vsdPen && v && typeof VlakaDirection !== 'undefined' ? VlakaDirection.studioPenHtml(v) : ''}
     ${!_vsdPen && pg.bezLagera ? `<button type="button" class="vsd-b vsd-lgbtn" onclick="_vsdLagerOtvori()">🏷 Popiši lagere — ${pg.bezLagera} bez broja</button>` : ''}
     <div class="vsd-extra vsd-tab vsd-tl">${_vsdPregledHtml(pg)}
@@ -6341,6 +6342,14 @@ function vlakeStudioOpen() {
   showToast('✏ Studio vlaka — N nova vlaka, klik = tačka, dvoklik = kraj');
 }
 
+// Iz crtanja pravo na teren: Studio se zatvori, a prozor vlake nudi nastavak i krak L/D uz GPS.
+function _vsdSnimi() {
+  const v = _vsdSel !== null ? vlake[_vsdSel] : null;
+  if (!v || !v.pts.length) return;
+  vlakeStudioClose();
+  const z = v.pts[v.pts.length - 1], i = vlake.indexOf(v);
+  selI(i); showVlakaPopup(i, L.latLng(z.la, z.lo));
+}
 function vlakeStudioClose() {
   if (!_vsdOn) return;
   _vsdFinishInterno(false);
@@ -6838,7 +6847,7 @@ function _applyVlakeRows(rows) {
   const pending = _OL.loadQueue().filter(op => op.type === 'upsert_vlaka' && (!op._uid || op._uid === sbUser?.id));
   rows = rows.map(row => {
     const op = pending.find(op => (op.payload.id && op.payload.id === row.id) ||
-      (op.payload.nm === row.nm && (op.payload.projekt_id || null) === (row.projekt_id || null)));
+      (!op.payload.id && op.payload.nm === row.nm && (op.payload.projekt_id || null) === (row.projekt_id || null) && _vlakaIstaTrasa(row.pts, op.payload.pts)));
     return op ? { ...row, ...op.payload, _localPending:true } : row;
   });
   rows.forEach(row => {
@@ -6846,6 +6855,8 @@ function _applyVlakeRows(rows) {
     if (existIdx >= 0) {
       // Already loaded — update if server version is newer
       const ex = vlake[existIdx];
+      // Neposlana vlaka istog imena a druge trase: ne smije naslijediti ID stare (slanje bi je prepisalo).
+      if (row.id && row.id !== ex.sbId && !_vlakaIstaTrasa(row.pts, ex.pts)) return;
       // Snima se ili čeka upis: u memoriji je NOVIJE nego u redu za slanje i na serveru
       // (red se tokom snimanja puni jednom u 30 s). Preuzmi samo identitet reda.
       if (_vlakaUToku(ex, existIdx)) {
@@ -7151,15 +7162,43 @@ function _vlakaIstiSadrzaj(payload, row) {
     JSON.stringify(_jsonKanon(payload[k] ?? null)) === JSON.stringify(_jsonKanon(row[k] ?? null)));
 }
 
+// Isti naziv ne znači istu vlaku: kad brojanje na telefonu krene iznova (nov telefon, obrisani podaci),
+// današnja T1 ima ime jučerašnje. Ista je samo ako dijeli tačke trase.
+function _vlakaIstaTrasa(a, b) {
+  if (!Array.isArray(a) || !Array.isArray(b)) return true;   // bez geometrije se ne može tvrditi suprotno
+  const n = Math.min(a.length, b.length);
+  if (n < 2) return true;
+  const k = p => (+p.la).toFixed(6) + ',' + (+p.lo).toFixed(6), ima = new Set(a.map(k));
+  return b.filter(p => p && ima.has(k(p))).length >= Math.max(2, Math.ceil(n * 0.3));
+}
+// Red na serveru sa istim nazivom: {id} = naša ista vlaka (smije se mijenjati), {} = mjesto je slobodno.
+// Drugu vlaku istog imena NIKAD ne prepisuj — preimenuje se u „T1 (22-12)” i ostaje sačuvana.
+async function _vlakaMjestoNaServeru(payload, ranije) {
+  let look = sb.from('vlake').select('id,nm,pts,updated_at').eq('korisnik_id',payload.korisnik_id).eq('nm',payload.nm);
+  look = payload.projekt_id ? look.eq('projekt_id',payload.projekt_id) : look.is('projekt_id',null);
+  const { data: red, error } = await look.maybeSingle();
+  if (error) return { error };
+  if (!red?.id) return {};
+  if (_vlakaIstaTrasa(red.pts, payload.pts) || (ranije || []).some(p => _vlakaIstaTrasa(red.pts, p?.pts) && p?.pts?.length > 1)) return { id: red.id };
+  const d = String(red.updated_at || new Date().toISOString()), osnova = payload.nm + ' (' + d.slice(8, 10) + '-' + d.slice(5, 7);
+  for (const dod of [')', ' b)', ' c)', ' d)', ' e)']) {   // bez tačke u imenu — tačka znači krak
+    const pr = await sb.from('vlake').update({ nm: osnova + dod }).eq('id', red.id).select('id');
+    if (pr.error?.code === '23505') continue;
+    if (pr.error) return { error: pr.error };
+    if (!pr.data?.length) break;
+    if (typeof showToast === 'function') showToast('Na serveru je već bila druga ' + payload.nm + ' — sačuvana je kao „' + osnova + dod + '”');
+    return {};
+  }
+  return { error: { code:'LOCAL_CONFLICT', message:'Na serveru postoji druga vlaka ' + payload.nm + '. Preimenuj svoju pa pošalji ponovo — ništa nije prepisano.' } };
+}
+
 async function _syncVlakaOperation(op) {
   const { id, ...payload } = op.payload;
   let target = id, result;
   if (!target) {
-    let look = sb.from('vlake').select('id').eq('korisnik_id',payload.korisnik_id).eq('nm',payload.nm);
-    look = payload.projekt_id ? look.eq('projekt_id',payload.projekt_id) : look.is('projekt_id',null);
-    const lookup = await look.maybeSingle();
-    if (lookup.error) return lookup.error;
-    target = lookup.data?.id;
+    const m = await _vlakaMjestoNaServeru(payload, op._prevPayloads);
+    if (m.error) return m.error;
+    target = m.id;
   }
   if (target) {
     let query = sb.from('vlake').update(payload).eq('id',target);
@@ -7190,12 +7229,10 @@ async function _syncVlakaOperation(op) {
     // insert-a. Ponovo pronađi red i primijeni lokalnu izmjenu umjesto da je
     // ostavimo blokiranu samo zbog utrke jedinstvenog ključa.
     if (result.error?.code === '23505') {
-      let retryLook = sb.from('vlake').select('id').eq('korisnik_id',payload.korisnik_id).eq('nm',payload.nm);
-      retryLook = payload.projekt_id ? retryLook.eq('projekt_id',payload.projekt_id) : retryLook.is('projekt_id',null);
-      const found = await retryLook.maybeSingle();
-      if (found.error) return found.error;
-      if (!found.data?.id) return result.error;
-      result = await sb.from('vlake').update(payload).eq('id',found.data.id).select('id,rev,updated_at');
+      const m = await _vlakaMjestoNaServeru(payload, op._prevPayloads);
+      if (m.error) return m.error;
+      result = m.id ? await sb.from('vlake').update(payload).eq('id',m.id).select('id,rev,updated_at')
+        : await sb.from('vlake').insert(payload).select('id,rev,updated_at');
     }
   }
   if (result.error) return result.error;
@@ -16384,6 +16421,11 @@ function stopRec() {
 
 function toggleRecPause(bezProvjere) {
   if (!recOn) return;
+  if (recPaused && typeof _vlKrakCeka !== 'undefined' && _vlKrakCeka) {
+    const c = _vlKrakCeka;
+    if (vlake[actI] !== c.v) _vlKrakCeka = null;
+    else if (!_vlDalekoOd(c.v, true)) { _vlKrakCeka = null; toggleRecPause(true); noviKrakStrana(c.strana); return; }
+  }
   // v5.7.4: nastavak daleko od mjesta pauze (izviđanje) — pitaj šta dalje.
   if (recPaused && bezProvjere !== true && _recNastavakDaleko()) { _recNastavakPitaj(); return; }
   if (!recPaused) { _vlDwZavrsi(); _vlOdlazakKorak.s = null; }
@@ -16550,7 +16592,9 @@ function _stodaljVratiSe(i) {
 function _nextKrakNm(parentNm, strana) {
   let n = strana === 'D' ? 2 : 1; // D kreće od 2, L i bez strane od 1
   const step = strana ? 2 : 1;    // s stranom preskačemo po 2, bez slobodan redosljed
-  while (vlake.find(v => v.nm === parentNm + '.' + n && v.projektId === _aktivniProjektId)) n += step;
+  const zauzet = nm => vlake.some(v => v.nm === nm && v.projektId === _aktivniProjektId)
+    || (typeof kolegeVlakeMap !== 'undefined' && Object.values(kolegeVlakeMap).some(k => k && k.nm === nm && k.projektId === _aktivniProjektId));
+  while (zauzet(parentNm + '.' + n)) n += step;
   return parentNm + '.' + n;
 }
 
@@ -19540,7 +19584,7 @@ function _tvMsrVrijednost(m) {
   const lenM = _msrPts2Len(pts);
   if (mode === 'area') {
     if (pts.length < 3) return { v: '—', sub: pts.length + ' tač.' };
-    return { v: fmtHa(_msrPoligonPovrsina(pts) / 10000), sub: 'obim ' + _msrFmt(lenM) };
+    return { v: fmtHa((m.rupe?.length ? _msrNeto(pts, m.rupe) : _msrPoligonPovrsina(pts)) / 10000), sub: (m.rupe?.length ? 'bez rupe · ' : '') + 'obim ' + _msrFmt(lenM) };
   }
   if (mode === 'nagib') {
     const a = pts[0], z = pts[pts.length - 1];
@@ -19582,7 +19626,7 @@ function _tvMsrLista() {
   if (!po[_tvMsrFilt]?.length) _tvMsrFilt = '';
   const vrste = Object.keys(po).filter(k => po[k].length);
   if (el) {
-    const zbir = { area: () => fmtHa(po.area.reduce((s, m) => s + (m.pts.length > 2 ? _msrPoligonPovrsina(m.pts) : 0), 0) / 10000), dist: () => _msrFmt(po.dist.reduce((s, m) => s + _msrPts2Len(m.pts), 0)), nagib: () => '' };
+    const zbir = { area: () => fmtHa(po.area.reduce((s, m) => s + (m.pts.length > 2 ? (m.rupe?.length ? _msrNeto(m.pts, m.rupe) : _msrPoligonPovrsina(m.pts)) : 0), 0) / 10000), dist: () => _msrFmt(po.dist.reduce((s, m) => s + _msrPts2Len(m.pts), 0)), nagib: () => '' };
     const cip = (k, l, z) => `<button type="button" aria-pressed="${_tvMsrFilt === k}" onclick="_tvMsrFilt='${k}';_tragoviRender()"><b>${l}</b>${z ? `<small>${z}</small>` : ''}</button>`;
     el.innerHTML = vrste.length > 1 ? cip('', 'Sve', String(_msrRegistry.length)) + vrste.map(k => cip(k, { area: 'Površine', dist: 'Dužine', nagib: 'Nagibi' }[k], zbir[k]() || String(po[k].length))).join('') : '';
   }
@@ -21694,7 +21738,7 @@ function showKolegeVlakaInfo(key, latlng) {
   if(typeof VlakaDirection!=='undefined')document.getElementById('vp-info').insertAdjacentHTML('beforeend',VlakaDirection.popup(kv));
   document.getElementById('vlaka-popup-btns').style.display = 'none';
   document.getElementById('vlaka-popup').classList.remove('snima');
-  _vpNastaviCrtaj(null);
+  _vpNastaviCrtaj(kv, true);
   _vpBufferLabel();
   _positionPopup(latlng);
 }
@@ -21724,28 +21768,54 @@ function closeVlakaPopup() {
 }
 
 // ── Nastavi snimanje dodirom na vlaku (v6.4.9) ──
-function _vpNastaviCrtaj(v) {
+function _vpNastaviCrtaj(v, kolegina) {
   const el = document.getElementById('vp-nast');
   if (!el) return;
-  el.hidden = !v || isReadOnly() || !v.pts.length;
+  el.hidden = !v || isReadOnly() || !v.nm || !v.pts || !v.pts.length;
   if (el.hidden) return;
   const z = v.pts[v.pts.length - 1], svjez = lastP && Date.now() - _lastGpsFixTime < 60000;
   const d = svjez ? dst(z.la, z.lo, lastP.la, lastP.lo) : null;
   const krak = st => `<button type="button" class="vp-n-${st.toLowerCase()}" onclick="vpNastavi('${st}')" aria-label="Novi ${st === 'L' ? 'lijevi' : 'desni'} krak vlake ${_escHtml(v.nm)}"><b>+ ${st}</b><small>${_escHtml(_nextKrakNm(v.nm, st))}</small></button>`;
-  el.innerHTML = `<button type="button" class="vp-n-go" onclick="vpNastavi()"><b>▶ Nastavi ${_escHtml(v.nm)}</b><small>${d == null ? 'od kraja vlake' : 'kraj je ' + fmtL(d) + ' od tebe'}</small></button>${krak('L')}${krak('D')}`;
+  el.innerHTML = `<button type="button" class="vp-n-go" onclick="vpNastavi()"><b>▶ Nastavi ${_escHtml(v.nm)}</b><small>${d == null ? 'od kraja vlake' : 'kraj je ' + fmtL(d) + ' od tebe'}${kolegina ? ' · kao tvoja' : ''}</small></button>${krak('L')}${krak('D')}`;
 }
 function vpNastavi(strana) {
-  const v = _vpIdx !== null ? vlake[_vpIdx] : null;
+  const v = _vpIdx !== null ? vlake[_vpIdx] : null, k = !v && _vpSharedKey ? kolegeVlakeMap[_vpSharedKey] : null;
   closeVlakaPopup();
   if (v) _vlNastaviNa(v, strana);
+  else if (k) _vlOdKolege(k, strana);
+}
+// Vlaka je u drugom odjelu: ponudi da se on aktivira, umjesto da korisnik sam traži projekat.
+async function _vlOdjelAktivan(v) {
+  if (!v.projektId || v.projektId === _aktivniProjektId) return true;
+  const p = (_projekti || []).find(x => x.id === v.projektId), ime = p?.odjel ? 'odjelu ' + p.odjel : 'drugom projektu';
+  if (!p || recOn) { showToast('Vlaka je u ' + ime + ' — prvo ' + (recOn ? 'završi snimanje' : 'aktiviraj njen projekat')); return false; }
+  if (!await _dlgConfirm(v.nm + ' je u ' + ime + '. Aktivirati taj projekat i snimati?', { title: 'Drugi projekat', okLabel: 'Aktiviraj projekat' })) return false;
+  aktivirajProjekt(p.id);   // projekat je aktivan odmah; vlake kolega stižu kasnije
+  return _aktivniProjektId === p.id;
+}
+// Kolegina vlaka (npr. nacrtana u kancelariji) se ne može mijenjati, pa se nastavak/krak snima kao
+// MOJA vlaka koja počinje tačno na njoj: krak na najbližem mjestu, nastavak na njenom kraju.
+async function _vlOdKolege(k, strana) {
+  if (isReadOnly() || !k.pts?.length || !await _vlOdjelAktivan(k)) return;
+  const nm = strana ? _nextKrakNm(k.nm, strana) : k.nm;
+  let v = vlake.find(x => x.nm === nm && x.projektId === _aktivniProjektId);
+  if (!v) {
+    const svjez = lastP && Date.now() - _lastGpsFixTime < 60000;
+    const q = strana && svjez ? _snapToNearestPtOnLine(k.pts, lastP.la, lastP.lo) : k.pts[k.pts.length - 1];
+    const dio = nm.split('.'), kr = dio.length - 1, i = _vsdKreiraj(nm, parseInt(dio[0].replace(/\D/g, ''), 10) || 0, kr, strana || k.strana || null, k.color || getBojaVlake(), -1);
+    v = vlake[i];
+    v.projektId = _aktivniProjektId;
+    delete v.junctionOnParent;   // matična nije među mojim vlakama
+    if (recOn) v._uSesiji = true;
+    addPt(i, q.la, q.lo, q.al || 0);
+  }
+  _vlNastaviNa(v);
 }
 // Nastavak vlake v ili novi krak na njoj, bez obzira snima li se već nešto drugo.
 function _vlNastaviNa(v, strana) {
   if (isReadOnly()) return;
-  if (v.projektId && v.projektId !== _aktivniProjektId) {
-    const p = (_projekti || []).find(x => x.id === v.projektId);
-    showToast('Vlaka je u drugom odjelu — prvo aktiviraj ' + (p?.odjel ? 'odjel ' + p.odjel : 'njen projekat')); return;
-  }
+  if (v.projektId && v.projektId !== _aktivniProjektId) { _vlOdjelAktivan(v).then(ok => { if (ok) _vlNastaviNa(v, strana); }); return; }
+  _vlKrakCeka = null;
   if (recOn) {
     if (vlake[actI] !== v && !_vlPrebaciNa(v)) return;
     if (recPaused) toggleRecPause(true);
@@ -21755,17 +21825,19 @@ function _vlNastaviNa(v, strana) {
   }
   setTimeout(() => {
     if (!recOn || vlake[actI] !== v) return;
-    if (strana) { noviKrakStrana(strana); return; }
-    const m = _vlDalekoOd(v);
+    const m = _vlDalekoOd(v, strana);
+    if (strana && !m) { noviKrakStrana(strana); return; }
     if (!m) { showToast('▶ Snimaš ' + v.nm); return; }
     // Daleko od vlake: hod do nje ne smije ući u trasu.
     if (!recPaused) toggleRecPause();
-    showToast('⏸ Do ' + v.nm + ' je ' + Math.round(m.d) + ' m ' + m.smjer + ' — kad stigneš, pritisni Nastavi');
+    if (strana) _vlKrakCeka = { v, strana };
+    showToast('⏸ Do ' + v.nm + ' je ' + Math.round(m.d) + ' m ' + m.smjer + ' — kad stigneš, pritisni Nastavi' + (strana ? ' i kreće krak ' + _nextKrakNm(v.nm, strana) : ''));
   }, recOn ? 60 : 250);
 }
-function _vlDalekoOd(v) {
+var _vlKrakCeka = null;   // krak tražen daleko od vlake: počinje kad korisnik stigne i pritisne Nastavi
+function _vlDalekoOd(v, krak) {
   if (!lastP || Date.now() - _lastGpsFixTime > 30000 || !v.pts.length) return null;
-  const q = _snapToNearestPtOnLine(v.pts, lastP.la, lastP.lo), z = v.pts[v.pts.length - 1];
+  const q = _snapToNearestPtOnLine(v.pts, lastP.la, lastP.lo), z = krak ? q : v.pts[v.pts.length - 1];   // krak kreće sa najbližeg mjesta, nastavak sa kraja
   return dst(q.la, q.lo, lastP.la, lastP.lo) > _recNastavakPrag(lastP.ac)
     ? { d: dst(z.la, z.lo, lastP.la, lastP.lo), smjer: _vlSmjerTxt(lastP.la, lastP.lo, z.la, z.lo) } : null;
 }
@@ -28587,6 +28659,48 @@ function _msrPoligonPovrsina(pts) {
     return isFinite(a) && a > 0 ? a : fallback();
   } catch(e) { return fallback(); }
 }
+// Površina bez rupa (v6.5.0): od cijelog poligona se oduzme samo dio rupe koji je u njemu, a rupe koje se
+// preklapaju se ne oduzimaju dvaput.
+function _msrNeto(pts, rupe) {
+  const cijela = _msrPoligonPovrsina(pts), rr = (rupe || []).filter(r => r && r.length >= 3);
+  if (!rr.length || !pts || pts.length < 3) return cijela;
+  const poly = a => { const k = a.map(p => [p.lng, p.lat]); k.push(k[0]); return turf.polygon([k]); };
+  try {
+    let g = poly(pts); const puna = turf.area(g);
+    for (const r of rr) { g = turf.difference(g, poly(r)); if (!g) return 0; }
+    return Math.max(0, cijela - (puna - turf.area(g)));
+  } catch (e) { return Math.max(0, cijela - rr.reduce((s, r) => s + _msrPoligonPovrsina(r), 0)); }
+}
+// Rupa se crta istim alatom kao poligon: vanjski obris se skloni u _msrRupa.van, a _msrPts je dotle rupa.
+var _msrRupa = null;
+function _msrZapis() { return _mqmId ? _msrRegistry.find(x => x.id === _mqmId) : null; }
+function _msrRupaPocni() {
+  const m = _msrZapis();
+  if (!m || m.mode !== 'area' || _msrPts.length < 3) return;
+  _msrRupa = { van: _msrPts }; _msrPts = []; _msrVeziSidro = null; _msrDrawLastPt = null;
+  _mqmPrikazi(false); switchTab('mjtrg'); _mjtrgTab('msr');
+  if (!_msrOn) msrStart(); else { _msrUpdUndoBtn(); }
+  _msrRedraw(); _msrUpdPanel();
+  const h = document.getElementById('msr-hint'); if (h) h.textContent = 'Obiđi rupu unutar poligona, pa Završi.';
+}
+// Kraj crtanja rupe (Završi / X / promjena taba): vrati vanjski obris i prozor za spremanje.
+function _msrRupaKraj(odbaci) {
+  const m = _msrZapis(), r = _msrPts, van = _msrRupa.van;
+  _msrRupa = null; _msrPts = van;
+  if (!odbaci && m) {
+    if (r.length < 3) showToast('Rupa treba bar 3 tačke — nije oduzeta');
+    else {
+      const prije = _msrNeto(van, m.rupe), nove = [...(m.rupe || []), r.map(p => ({ lat: p.lat, lng: p.lng }))], posl = _msrNeto(van, nove);
+      if (prije - posl < 0.5) showToast('Rupa je van poligona — nije oduzeta');
+      else { m.rupe = nove; m.pts = van.slice(); _msrRegSave(); showToast('Oduzeto ' + _msrHaTxt(prije - posl)); }
+    }
+  }
+  return m;
+}
+function _msrRupeUkloni() {
+  const m = _msrZapis(); if (!m) return;
+  delete m.rupe; _msrRegSave(); _msrRedraw(); _msrUpdPanel(); _mqmIzgledOsvjezi();
+}
 // fetch sa rokom (v3.102.1). Na terenu navigator.onLine laže 'true' na mrtvoj
 // vezi (OS-S4), pa poziv ne PADNE nego VISI — bez roka `await fetch(...)` nikad
 // ne završi: "Profil" se otvori i zauvijek ostane prazan, izmjera visine nikad
@@ -28692,6 +28806,8 @@ function _msrRedraw() {
   if (!_msrLayer) return;
   _msrLayer.clearLayers();
   const pts = _msrPts;
+  const rupe = (_msrMode === 'area' && _mqmId && _msrRegistry.find(x => x.id === _mqmId)?.rupe) || [], par = a => a.map(p => [p.lat, p.lng]);
+  if (_msrRupa) _msrLayer.addLayer(L.polygon([par(_msrRupa.van), ...rupe.map(par)], { color:_msrColor, weight:3, fillColor:_msrColor, fillOpacity:0.15, interactive:false, pane:'tragMsrLines' }));
   if (!pts.length) return;
 
   // Linije s kontrastnom pozadinom
@@ -28709,11 +28825,12 @@ function _msrRedraw() {
 
     // Poligon (≥3 tačaka)
     if (pts.length >= 3 && _msrMode === 'area') {
-      _msrLayer.addLayer(L.polygon(latlngs, {color:'#a78bfa', weight:1.5, dashArray:'4 4', fillColor:'#a78bfa', fillOpacity:0.08}));
+      _msrLayer.addLayer(L.polygon(_msrRupa ? latlngs : [latlngs, ...rupe.map(par)], {color:'#a78bfa', weight:1.5, dashArray:'4 4', fillColor:'#a78bfa', fillOpacity:0.08}));
+      if (!_msrRupa) rupe.forEach(x => _msrLayer.addLayer(L.polygon(par(x), { color:_msrColor, weight:_ew, dashArray:_ed, fill:false, interactive:false, pane:'tragMsrLines' })));
     }
   }
 
-  _msrOznake(pts, _msrMode, _msrColor).forEach(mk => _msrLayer.addLayer(mk));
+  _msrOznake(pts, _msrMode, _msrColor, _msrRupa ? null : rupe).forEach(mk => _msrLayer.addLayer(mk));
 
   // Draggable markeri za tačke — SAMO van "Crtaj" moda. Dok se crta (tačke se
   // ubacuju automatski svakih par metara dok korisnik pomjera mapu), marker
@@ -28781,8 +28898,14 @@ function _msrUpdGlavni() {
   let len = 0;
   for (let i = 0; i < n - 1; i++) len += _msrHaversine(pts[i].lat, pts[i].lng, pts[i+1].lat, pts[i+1].lng);
   let v = '—', sub = _msrBrojTacaka(n);
-  if (_msrMode === 'area') {
-    if (n >= 3) { v = fmtHa(_msrPoligonPovrsina(pts) / 10000); sub += ' · ' + Math.round(_msrPoligonPovrsina(pts)).toLocaleString('bs') + ' m²'; }
+  if (typeof _msrRupa !== 'undefined' && _msrRupa) {
+    const stare = _msrZapis()?.rupe || [];
+    v = fmtHa(_msrNeto(_msrRupa.van, n >= 3 ? [...stare, pts] : stare) / 10000);
+    sub = 'umanjena površina · rupa ' + _msrBrojTacaka(n);
+  } else if (_msrMode === 'area') {
+    const rupe = typeof _msrZapis === 'function' && _msrZapis()?.rupe;
+    if (rupe && n >= 3) { const a = _msrNeto(pts, rupe); v = fmtHa(a / 10000); sub += ' · bez rupe ' + fmtHa(_msrPoligonPovrsina(pts) / 10000); }
+    else if (n >= 3) { v = fmtHa(_msrPoligonPovrsina(pts) / 10000); sub += ' · ' + Math.round(_msrPoligonPovrsina(pts)).toLocaleString('bs') + ' m²'; }
     else sub += ' · za površinu trebaju bar 3';
   } else if (_msrMode === 'nagib') {
     if (n >= 2) {
@@ -28818,7 +28941,7 @@ function _msrStat() {
   }
   let h = '', pct = null;
   if (_msrMode === 'area') {
-    if (n >= 3) { const z = d(p[n - 1], p[0]); h = red('Obim', _msrFmt(duz + z)) + red('Zatvara', _msrFmt(z)); }
+    if (n >= 3) { const z = d(p[n - 1], p[0]); h = red(...(typeof _msrRupa !== 'undefined' && _msrRupa ? ['Rupa', _msrHaTxt(_msrPoligonPovrsina(p))] : ['Obim', _msrFmt(duz + z)])) + red('Zatvara', _msrFmt(z)); }
   } else if (_msrMode === 'nagib') {
     if (n >= 2) {
       const L = d(p[0], p[n - 1]), dh = p[0].elev != null && p[n - 1].elev != null ? p[n - 1].elev - p[0].elev : null;
@@ -28844,6 +28967,7 @@ function _msrStat() {
 }
 // Crveni X: izlaz bez čuvanja. Kod više tačaka se pita, jer se nacrtano ne može vratiti.
 async function _msrIzlaz() {
+  if (_msrRupa) { msrStop(true); return; }   // odbacuje samo rupu
   if (_msrPts.length >= 3 && !await _dlgConfirm('Odbaciti ovo mjerenje? Nacrtane tačke se brišu.', { title: 'Mjerenje', okLabel: 'Odbaci' })) return;
   msrClear(); switchTab('karta');
 }
@@ -29064,12 +29188,13 @@ function msrStart() {
   _msrKrizic();
 }
 function _msrSyncRegistry() {
-  if (!_mqmId) return;
+  if (!_mqmId || (typeof _msrRupa !== 'undefined' && _msrRupa)) return;
   const m = _msrRegistry.find(x => x.id === _mqmId);
   if (m) { m.pts = _msrPts.slice(); _msrRegSave(); }
 }
 
 function msrStop(skipSave) {
+  const rupaZa = typeof _msrRupa !== 'undefined' && _msrRupa ? _msrRupaKraj(skipSave) : null;
   _msrOn = false;
   map.getContainer().style.cursor = '';
   map.off('click', _msrMapClick);
@@ -29103,8 +29228,10 @@ function msrStop(skipSave) {
   _msrStat();
   // Auto-ponudi snimanje ako ima ≥2 tačaka; preskoči ako editujemo postojeći zapis
   if (!skipSave && _msrPts.length >= 2 && !_mqmId) _mqmOpen();
+  if (rupaZa) { _msrRedraw(); _msrUpdPanel(); _mqmPrikazi(true); _mqmVise(true); _mqmIzgledOsvjezi(); }
 }
 function msrClear() {
+  _msrRupa = null;
   msrStop(true);
   _msrPts = [];
   _mqmId = null;
@@ -29210,6 +29337,12 @@ function _mqmIzgledOsvjezi() {
   const izb = (m.color || '#5eead4').toLowerCase(), brze = document.getElementById('mqm-brze');
   if (brze) brze.innerHTML = [izb].concat(['#5eead4', '#fbbf24', '#ef4444'].filter(c => c !== izb)).slice(0, 2)
     .map((c, i) => `<button type="button" class="mqm-boja${i ? '' : ' on'}" style="background:${_escHtml(c)}" aria-label="Boja ${_escHtml(c)}" onclick="_mqmStil('color','${_escHtml(c)}')"></button>`).join('');
+  const rr = document.getElementById('mqm-rupa');
+  if (rr) {
+    rr.hidden = (m.mode || 'dist') !== 'area' || (m.pts || []).length < 3;
+    const od = m.rupe?.length ? _msrPoligonPovrsina(m.pts) - _msrNeto(m.pts, m.rupe) : 0;
+    rr.innerHTML = `<button type="button" onclick="_msrRupaPocni()">${od ? '+ Rupa' : 'Oduzmi rupu'}</button>${od ? `<button type="button" aria-label="Ukloni rupu, vrati ${_msrHaTxt(od)}" onclick="_msrRupeUkloni()">✕ ${_msrHaTxt(od)}</button>` : ''}`;
+  }
   const t = document.getElementById('mqm-title'), ik = document.getElementById('mqm-ik');
   const val = document.getElementById('msr-main-val')?.textContent;
   if (t) t.textContent = val && val !== '—' ? val : 'Mjerenje';
@@ -29272,6 +29405,7 @@ function _mqmClose() {
   // mapu i dalje dodavao nove tačke (map.on('click', _msrMapClick) ostajao aktivan
   // iz msrStart() pozvanog u _msrRegZoom), kursor ostajao crosshair, a dugme i dalje
   // pisalo "⏹ Završi". Iz korisničke perspektive: "ne mogu završiti mjerenje".
+  _msrRupa = null;
   msrStop(true);
   _mqmPrikazi(false);
   document.getElementById('mqm-delete-btn').style.display = 'none';
@@ -29385,9 +29519,10 @@ function _msrPopupHtml(m) {
         if (pct!=null) html += `<div style="font-size:13px;color:#374151;">📐 Nagib: ${pct>0?'+':''}${pct}%</div>`;
         if (dh!=null) html += `<div style="font-size:13px;color:#374151;">⛰ Visinska razlika: ${dh>0?'+':''}${Math.round(dh)} m</div>`;
       } else if (mode === 'area' && m.pts.length >= 3) {
-        const aM2 = _msrPoligonPovrsina(m.pts);
+        const aM2 = m.rupe?.length ? _msrNeto(m.pts, m.rupe) : _msrPoligonPovrsina(m.pts);
         html += `<div style="font-size:13px;color:#374151;">📏 Obim: ${_msrFmt(totalDist)}</div>`;
         html += `<div style="font-size:13px;color:#374151;">◻ ${Math.round(aM2).toLocaleString('bs')} m²  (${fmtHa(aM2/10000)})</div>`;
+        if (m.rupe?.length) { const c = _msrPoligonPovrsina(m.pts); html += `<div style="font-size:12px;color:#64748b;">Cijela ${_msrHaTxt(c)} − rupa ${_msrHaTxt(c - aM2)}</div>`; }
         const fop = Math.round((m.fillOpacity||0.18)*100);
         html += `<div style="margin-top:8px;font-size:12px;color:#64748b;">Transparentnost ispune:
           <span id="mfop-lbl-${m.id}" style="font-weight:700;color:#374151;">${fop}%</span><br>
@@ -29483,11 +29618,12 @@ function _msrOpenPopupNa(m, latlng) {
 
 // Položaj oznake mjerenja. Poligon: tačka UNUTAR poligona najdalja od ivica (pol nedostupnosti,
 // mrežno pretraživanje u metrima) — centroid konkavnog poligona zna pasti van njega ili na liniju.
-function _msrLblPoligon(pts) {
+function _msrLblPoligon(pts, rupe) {
   const la0 = pts.reduce((a, p) => a + p.lat, 0) / pts.length, k = Math.cos(la0 * Math.PI / 180);
-  const P = pts.map(p => [p.lng * k * 111320, p.lat * 111320]);
-  const unutra = (x, y) => { let in_ = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) in_ = !in_; } return in_; };
-  const dist = (x, y) => { let d = Infinity; for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, ay] = P[j], [bx, by] = P[i], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy; let t = l2 ? ((x - ax) * dx + (y - ay) * dy) / l2 : 0; t = Math.max(0, Math.min(1, t)); const ex = ax + t * dx - x, ey = ay + t * dy - y; d = Math.min(d, Math.sqrt(ex * ex + ey * ey)); } return d; };
+  const m = a => a.map(p => [p.lng * k * 111320, p.lat * 111320]), P = m(pts), R = [P, ...(rupe || []).map(m)];
+  // Parno-neparno pravilo preko svih prstenova: oznaka ne pada u rupu.
+  const unutra = (x, y) => { let in_ = false; for (const P of R) for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [xi, yi] = P[i], [xj, yj] = P[j]; if ((yi > y) !== (yj > y) && x < (xj - xi) * (y - yi) / (yj - yi) + xi) in_ = !in_; } return in_; };
+  const dist = (x, y) => { let d = Infinity; for (const P of R) for (let i = 0, j = P.length - 1; i < P.length; j = i++) { const [ax, ay] = P[j], [bx, by] = P[i], dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy; let t = l2 ? ((x - ax) * dx + (y - ay) * dy) / l2 : 0; t = Math.max(0, Math.min(1, t)); const ex = ax + t * dx - x, ey = ay + t * dy - y; d = Math.min(d, Math.sqrt(ex * ex + ey * ey)); } return d; };
   let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
   P.forEach(([x, y]) => { x0 = Math.min(x0, x); y0 = Math.min(y0, y); x1 = Math.max(x1, x); y1 = Math.max(y1, y); });
   let best = null, bd = -1, sx = (x1 - x0), sy = (y1 - y0);
@@ -29571,14 +29707,14 @@ function _msrOznakaMarker(lat, lng, html, boja, ugao, pomak, klasa) {
   });
 }
 // Vraća niz markera za mjerenje (živo ili sačuvano). Prazan niz kad nema šta pokazati.
-function _msrOznake(pts, mode, boja) {
+function _msrOznake(pts, mode, boja, rupe) {
   const out = [];
   if (!pts || pts.length < 2 || typeof L === 'undefined') return out;
   boja = boja || '#fbbf24';
   if (mode === 'area') {
     if (pts.length < 3) return out;
-    const c = _msrLblPoligon(pts);
-    out.push(_msrOznakaMarker(c[0], c[1], _msrHaTxt(_msrPoligonPovrsina(pts)), boja, 0, 0, 'ha'));
+    const c = _msrLblPoligon(pts, rupe);
+    out.push(_msrOznakaMarker(c[0], c[1], _msrHaTxt(rupe?.length ? _msrNeto(pts, rupe) : _msrPoligonPovrsina(pts)), boja, 0, 0, 'ha'));
     return out;
   }
   if (mode === 'nagib') {
@@ -29669,7 +29805,7 @@ function _msrDrawAllSaved() {
       layer.setPopupContent(buildPopup()).openPopup(e.latlng);
     };
     if (mode === 'area' && latlngs.length >= 3) {
-      const poly = L.polygon(latlngs, {
+      const poly = L.polygon(m.rupe?.length ? [latlngs, ...m.rupe.map(x => x.map(p => [p.lat, p.lng]))] : latlngs, {
         color: color, weight: gw, dashArray: gd,
         fillColor: color, fillOpacity: m.fillOpacity ?? ((_lineStyle.msrFillOp ?? 18) / 100),
         opacity: 0.9, interactive: true, pane: 'tragMsrLines'
@@ -29677,7 +29813,7 @@ function _msrDrawAllSaved() {
       poly.bindPopup(buildPopup, {maxWidth: 260});
       poly.on('click', _msrOpenPopup(poly));
       _msrSavedLayer.addLayer(poly);
-      _msrOznake(m.pts, 'area', color).forEach(mk => _msrSavedLayer.addLayer(mk));
+      _msrOznake(m.pts, 'area', color, m.rupe).forEach(mk => _msrSavedLayer.addLayer(mk));
     } else {
       const drawLL = mode === 'area' ? [...latlngs, latlngs[0]] : latlngs;
       const hit = L.polyline(drawLL, {color:'#000', weight:28, opacity:0.001, lineCap:'round', lineJoin:'round', interactive:true, pane:'tragMsrLines'});
@@ -30082,10 +30218,6 @@ var _stp = null;   // stanje otvorenog pregleda; null = zatvoren
 // Ručno, ne toLocaleString('bs'): WebView bez bs lokala tiho pada na en-US
 // ("10,000"), a na karti se mjerilo piše "1 : 10 000".
 function _stpBroj(n) { return String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0'); }
-function _stpDatum(d) {
-  const z = x => String(x).padStart(2, '0');
-  return z(d.getDate()) + '.' + z(d.getMonth() + 1) + '.' + d.getFullYear() + '.';
-}
 
 function _stpZoomZaMjerilo(mj, lat) {
   return Math.log2(156543.03392 * Math.cos(lat * Math.PI / 180) / (mj * _STP_M_PO_PX_PAPIRA));
@@ -30122,7 +30254,7 @@ function _stpPostavkeUcitaj() {
 function _stpPostavkeSacuvaj() {
   if (!_stp) return;
   try {
-    localStorage.setItem(_STP_KEY, JSON.stringify({ fmt: _stp.fmt, naslov: _stp.naslov, legenda: _stp.legenda,
+    localStorage.setItem(_STP_KEY, JSON.stringify({ fmt: _stp.fmt, naslov: _stp.naslov, legenda: _stp.legenda, cb: _stp.cb, cbPod: _stp.cbPod,
       leg: [..._stp.leg], custom: _stp.custom, opis: _stp.opis, opisLegende: _stp.opisLegende, legLabels: _stp.legLabels }));
   } catch (e) { /* UI postavka — gubitak je bezopasan */ }
 }
@@ -30159,6 +30291,61 @@ function _stpSlojevi() {
   try { if (_dozBoundaryLayer && map.hasLayer(_dozBoundaryLayer)) add('doz-granica','Odjel doznake','gr_odjela',_stpPutanje(_dozBoundaryLayer)); } catch(e) {}
   return out;
 }
+// ── Crno-bijela štampa ───────────────────────────────────────────────────────
+// Boje na sivom papiru postaju ista siva, pa se vrste linija razlikuju debljinom i crticama, vlake
+// dobiju bijeli omot, a podloga se posvijetli (zelena šuma → skoro bijela, izohipse i natpisi ostaju).
+const _STP_CB = {
+  vlaka:     { color:'#000000', weight:3,   dashArray:'10 4', lineCap:'butt', opacity:1, vlakaOutline:true, vlakaOmot:4 },
+  krak:      { color:'#000000', weight:2.2, dashArray:'4 3',  lineCap:'butt', opacity:1, vlakaOutline:true, vlakaOmot:4 },
+  kamput:    { color:'#555555', weight:4.5, dashArray:null,   opacity:1, fill:false, vlakaOutline:true, vlakaOmot:3 },
+  gr_odjela: { color:'#000000', weight:2,   dashArray:'14 4 2 4', lineCap:'butt', opacity:1, fill:false },
+  gr_odsjeka:{ color:'#333333', weight:1.2, dashArray:'2 3',  lineCap:'butt', opacity:1, fill:false },
+  potok:     { color:'#777777', weight:1.6, dashArray:null,   opacity:1, fill:false },
+  gr_privat: { color:'#000000', weight:2.4, dashArray:'14 3 2 3 2 3', lineCap:'butt', opacity:1, fill:false }
+};
+const _STP_CB_POD = { svijetla:.97, srednja:.86, tamna:.72 };   // na koju svjetlinu ide pozadina podloge
+// Tabela za feComponentTransfer: pozadina (m) → cilj, sve tamnije od nje se dodatno potamni.
+function _stpCbTabela(m, cilj) {
+  m = Math.min(.95, Math.max(.15, m));
+  const g = m > .5 ? 2.3 : 1.5, o = [];   // satelit je taman i nema linija: blaže
+  for (let i = 0; i <= 20; i++) { const l = i / 20; o.push((l < m ? cilj * Math.pow(l / m, g) : cilj + (1 - cilj) * (l - m) / (1 - m)).toFixed(3)); }
+  return o.join(' ');
+}
+// Svjetlina pozadine se mjeri iz pločica na listu, pa radi i na topo karti i na satelitu.
+function _stpCbSvjetlina() {
+  const sve = [];
+  try {
+    const c = document.createElement('canvas'); c.width = c.height = 24;
+    const x = c.getContext('2d', { willReadFrequently: true });
+    const pl = [...document.querySelectorAll('#map .leaflet-tile-pane .leaflet-tile')].filter(t => t.tagName === 'CANVAS' || (t.complete && t.naturalWidth));
+    for (let i = 0, k = Math.max(1, Math.floor(pl.length / 12)); i < pl.length; i += k) {
+      try {
+        x.clearRect(0, 0, 24, 24); x.drawImage(pl[i], 0, 0, 24, 24);
+        const d = x.getImageData(0, 0, 24, 24).data;
+        for (let j = 0; j < d.length; j += 4) if (d[j + 3] > 200) sve.push((d[j] * .2126 + d[j + 1] * .7152 + d[j + 2] * .0722) / 255);
+      } catch (e) { c.width = 24; }   // pločica sa drugog servera se ne može čitati
+    }
+  } catch (e) {}
+  if (sve.length < 200) return .78;
+  sve.sort((a, b) => a - b);
+  return sve[Math.floor(sve.length * .4)];
+}
+function _stpCbPrimijeni() {
+  if (!_stp) return;
+  document.body.classList.toggle('stampa-cb', !!_stp.cb);
+  if (!_stp.cb) return;
+  const t = _stpCbTabela(_stpCbSvjetlina(), _STP_CB_POD[_stp.cbPod] || .97);
+  document.querySelectorAll('#stp-cb-filter feFuncR,#stp-cb-filter feFuncG,#stp-cb-filter feFuncB').forEach(f => { if (f.getAttribute('tableValues') !== t) f.setAttribute('tableValues', t); });
+}
+function _stpCb(on) {
+  if (!_stp) return;
+  _stpStilVrati(); _stp.cb = !!on;
+  _stpPostavkeSacuvaj(); _stpStilPrimijeni(); _stpCbPrimijeni(); _stpKontroleRender(); _stpRaspored();
+}
+function _stpCbPod(v) {
+  if (!_stp || !_STP_CB_POD[v]) return;
+  _stp.cbPod = v; _stpPostavkeSacuvaj(); _stpCbPrimijeni();
+}
 function _stpStilVrati() {
   if (!_stp?.originalStyles) return;
   for (const [l,style] of _stp.originalStyles) l.setStyle(style);
@@ -30169,7 +30356,8 @@ function _stpStilPrimijeni() {
   for (const row of _stpSlojevi()) {
     const edit = _stp.styles[row.id] || {};
     const route = row.role === 'vlaka' || row.role === 'krak';
-    const style = row.role === 'gr_privat' ? {...edit,color:'#ff0000',dashArray:null,opacity:1} : route ? {weight:row.role==='krak'?1.2:1.4,dashArray:'6 4',lineCap:'butt',...edit,vlakaOutline:false} : edit;
+    const { color, ...bezBoje } = edit;
+    const style = _stp.cb ? { ...(_STP_CB[row.role] || { color:'#333333', opacity:1, fill:false }), ...bezBoje } : row.role === 'gr_privat' ? {...edit,color:'#ff0000',dashArray:null,opacity:1} : route ? {weight:row.role==='krak'?1.2:1.4,dashArray:'6 4',lineCap:'butt',...edit,vlakaOutline:false} : edit;
     if (!Object.keys(style).length) continue;
     for (const l of row.layers) {
       const original = _stp.originalStyles.get(l) || {};
@@ -30217,6 +30405,7 @@ function _stpSimboli() {
   };
   const bv = typeof getBojaVlake === 'function' ? getBojaVlake() : '#60a5fa';
   const bk = typeof getBojaKraka === 'function' ? getBojaKraka() : '#f87171';
+  const cb = _stp?.cb ? k => { const o = _STP_CB[k]; return ln(o.color, o.weight, o.dashArray, o.lineCap || 'round'); } : null;
   const sim = {
     vlaka:{svg:ln(bv,1.4,'6 4','butt'),label:'Traktorska vlaka'}, krak:{svg:ln(bk,1.2,'6 4','butt'),label:'Krak'},
     lager:{svg:_stpLagerSvg(),label:'Lager'}, kamput:{svg:ln('#f97316',3.5),label:'Kamionski put'},
@@ -30227,6 +30416,7 @@ function _stpSimboli() {
     konture:{svg:ln('rgba(120,72,0,0.9)',1.2),label:'Izohipse (20 m)'},
     nagib:{svg:'<svg viewBox="0 0 50 10"><polygon points="8,7 12,1 35,1 43,5 37,9 15,9" fill="#dc2626" fill-opacity=".6"/></svg>',label:'Nagib preko 30 %'}
   };
+  if (cb) for (const k of Object.keys(_STP_CB)) sim[k].svg = cb(k);
   const groups = new Map();
   for (const row of _stpSlojevi()) {
     if (!sim[row.role] || row.role === 'gr_privat') continue;
@@ -30269,8 +30459,7 @@ function _stpOverlays() {
     const ima = _stp.naslov && !!(t || _stp.opis);
     nasl.classList.toggle('stp-prazno', !ima);
     if (ima) {
-      const dat = _stpDatum(new Date());
-      nasl.innerHTML = `${t ? `<div class="pn-1">${_escHtml(t)}</div>` : ''}${_stp.opis ? `<div class="pn-opis">${_escHtml(_stp.opis)}</div>` : ''}<div class="pn-2">${_escHtml(dat)}</div>`;
+      nasl.innerHTML = `${t ? `<div class="pn-1">${_escHtml(t)}</div>` : ''}${_stp.opis ? `<div class="pn-opis">${_escHtml(_stp.opis)}</div>` : ''}`;
     } else nasl.innerHTML = '';
   }
   const leg = document.getElementById('print-legend');
@@ -30335,7 +30524,7 @@ function _stpVlakeBounds() {
   } catch (e) { return null; }
 }
 // Naslov stoji preko vrha lista: okvir se računa bez te trake, a sredina pomjeri nagore
-function _stpNaslovMm() { return _stp && _stp.naslov ? (_stp.opis ? 28 : 20) : 0; }
+function _stpNaslovMm() { return _stp && _stp.naslov ? (_stp.opis ? 24 : 16) : 0; }
 function _stpUkadriraj(b) {
   _stp.mjerilo = _stpMjeriloZaOkvir(b, _stp.fmt, _stpNaslovMm());
   const c = b.getCenter(), lat = c.lat + _stpNaslovMm() / 2 * _stp.mjerilo / 1000 / 111320;
@@ -30381,6 +30570,7 @@ function stampaOtvori() {
     fmt: _STP_FORMATI[post.fmt] ? post.fmt : 'A4L',
     naslov: post.naslov !== false,
     legenda: post.legenda !== false,
+    cb: post.cb === true, cbPod: _STP_CB_POD[post.cbPod] ? post.cbPod : 'svijetla',
     leg: Array.isArray(post.leg) ? new Set(post.leg) : _stpLegendaPodrazumijevano(),
     custom: Array.isArray(post.custom) ? post.custom.filter(x => typeof x === 'string').slice(0, 12) : [],
     opis: typeof post.opis === 'string' ? post.opis.slice(0,300) : '',
@@ -30397,6 +30587,7 @@ function stampaOtvori() {
   };
   _stpStilPrimijeni();
   document.body.classList.add('stampa-on');
+  _stpCbPrimijeni();
   if(typeof PrintSlope!=='undefined')PrintSlope.start();
   map.options.zoomSnap = 0;
   // Mjerilo bira korisnik dugmadima — pinch bi ga tiho pokvario.
@@ -30418,6 +30609,7 @@ function stampaOtvori() {
   }
   _stpKontroleRender();
   _stpRaspored();
+  if (_stp.cb) _stpCekajPlocice(6000).then(_stpCbPrimijeni);
   window.addEventListener('resize', _stpRaspored);
   // Android "Nazad" zatvara pregled (MainActivity zove webView.goBack()).
   try { history.pushState({ stampa: 1 }, ''); _stp.historija = true; } catch (e) {}
@@ -30509,7 +30701,7 @@ function _stpZatvoriInterno() {
   if(typeof PrintSlope!=='undefined')PrintSlope.stop();
   _stp = null;
   window.removeEventListener('resize', _stpRaspored);
-  document.body.classList.remove('stampa-on');
+  document.body.classList.remove('stampa-on', 'stampa-cb');
   const el = document.getElementById('map');
   if (el) ['width', 'height', 'left', 'top', 'transform'].forEach(k => { el.style[k] = ''; });
   map.options.zoomSnap = p.snap;
@@ -30631,7 +30823,7 @@ function _stpKontroleRender() {
       <h5 class="stk-gr">Naslov</h5>
       <div class="stk-polja">
         <label>Odjel<input type="text" value="${_escHtml(_stp.odjel)}" oninput="_stpPolje('odjel',this.value)" placeholder="npr. 14"></label>
-        <label>Gospodarska jedinica<input type="text" value="${_escHtml(_stp.gj)}" oninput="_stpPolje('gj',this.value)" placeholder="npr. Una"></label>
+        <label>Gospodarska jedinica<input type="text" value="${_escHtml(_stp.gj)}" oninput="_stpPolje('gj',this.value)"></label>
       </div>
       <label class="stk-tekst">Opis ispod naslova<textarea maxlength="300" rows="2" oninput="_stpPolje('opis',this.value)" placeholder="npr. Plan traktorskih vlaka · Radilište 2026">${_escHtml(_stp.opis || '')}</textarea></label>
       <h5 class="stk-gr">Legenda</h5>
@@ -30646,6 +30838,7 @@ function _stpKontroleRender() {
       </div>
       <label class="stk-tekst">Opis legende<textarea maxlength="300" rows="2" oninput="_stpPolje('opisLegende',this.value)" placeholder="Napomena uz simbole i linije…">${_escHtml(_stp.opisLegende || '')}</textarea></label>
       <h5 class="stk-gr">Izgled i mjerilo</h5>
+      ${_stp.cb ? `<div class="stk-polja"><label>Podloga u crno-bijeloj štampi<select aria-label="Podloga u crno-bijeloj štampi" onchange="_stpCbPod(this.value)">${[['svijetla','Svijetla — vlake se najbolje vide'],['srednja','Srednja'],['tamna','Tamna — više detalja karte']].map(([k, t]) => `<option value="${k}" ${_stp.cbPod === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label></div>` : ''}
       <details class="stk-leg-nazivi"><summary>Izgled linija u štampi</summary>
         <p class="stk-hint">Početni izgled prati kartu. Izmjene vrijede za ovaj pregled i PDF. Privatna granica je uvijek crvena puna linija.</p>
         ${_stpSlojevi().map((r,i)=>{const o=r.layers[0].options,priv=r.role==='gr_privat';return `<div class="stk-print-layer"><b>${_escHtml(r.name)}</b><div class="stk-polja">
@@ -30665,8 +30858,9 @@ function _stpKontroleRender() {
     <div class="stk-red stk-papir" role="group" aria-label="Papir">${papir}</div>
     <div class="stk-red stk-mjr" role="group" aria-label="Mjerilo">${mj}</div>
     <div class="stk-red stk-sadr">
-      <label class="stk-chip prek"><input type="checkbox" ${_stp.naslov ? 'checked' : ''} onchange="_stpPrekidac('naslov',this.checked)">Naslov</label>
-      <label class="stk-chip prek"><input type="checkbox" ${_stp.legenda ? 'checked' : ''} onchange="_stpPrekidac('legenda',this.checked)">Legenda</label>
+      <label class="stk-chip prek${_stp.naslov ? ' sel' : ''}"><input type="checkbox" ${_stp.naslov ? 'checked' : ''} onchange="_stpPrekidac('naslov',this.checked);this.parentNode.classList.toggle('sel',this.checked)">Naslov</label>
+      <label class="stk-chip prek${_stp.legenda ? ' sel' : ''}"><input type="checkbox" ${_stp.legenda ? 'checked' : ''} onchange="_stpPrekidac('legenda',this.checked);this.parentNode.classList.toggle('sel',this.checked)">Legenda</label>
+      <label class="stk-chip prek${_stp.cb ? ' sel' : ''}" title="Crno-bijela štampa: podloga svjetlija, vlake crne i deblje"><input type="checkbox" ${_stp.cb ? 'checked' : ''} onchange="_stpCb(this.checked)">Bez boje</label>
       <button type="button" class="stk-chip${_stp.uredi ? ' sel' : ''}" onclick="_stpUredi()">${_stp.uredi ? 'Gotovo ▴' : 'Uredi ▾'}</button>
     </div>
     ${uredi}`}
@@ -30705,6 +30899,7 @@ async function stampaStampaj() {
     await _stpCekajPlocice(8000);
     if(typeof PrintSlope!=='undefined')await PrintSlope.ready();
     if (!_stp) return;
+    _stpCbPrimijeni();
     const ime = (_stpNaslovTekst() || 'Karta').replace(/[\\/:*?"<>|]+/g, '-');
     if (window.AndroidPrint && typeof window.AndroidPrint.print === 'function') {
       window.AndroidPrint.print(ime, _stp.fmt);
@@ -30720,7 +30915,7 @@ async function stampaStampaj() {
 let _stpMapFrame = null;
 map.on('moveend zoomend', () => {
   if (!_stp || _stpMapFrame!==null) return;
-  _stpMapFrame=requestAnimationFrame(()=>{_stpMapFrame=null;if(!_stp)return;_stpStilPrimijeni();_stpOverlays();if(typeof PrintSlope!=='undefined')PrintSlope.refresh();});
+  _stpMapFrame=requestAnimationFrame(()=>{_stpMapFrame=null;if(!_stp)return;_stpStilPrimijeni();_stpCbPrimijeni();_stpOverlays();if(typeof PrintSlope!=='undefined')PrintSlope.refresh();});
 });
 
 // Bijela tačka centra (#map-center-dot) je iznad svih Leaflet slojeva, pa i popupa — stajala je preko
@@ -40468,7 +40663,7 @@ function _msrToKml(m) {
   const pts = (m.pts || []).filter(p => Number.isFinite(p.lat) && Number.isFinite(p.lng));
   const area = m.mode === 'area' && pts.length >= 3;
   const co = (area ? pts.concat([pts[0]]) : pts).map(p => `${p.lng},${p.lat},0`).join(' ');
-  const geom = area ? `<Polygon><outerBoundaryIs><LinearRing><coordinates>${co}</coordinates></LinearRing></outerBoundaryIs></Polygon>` : `<LineString><coordinates>${co}</coordinates></LineString>`;
+  const geom = area ? `<Polygon><outerBoundaryIs><LinearRing><coordinates>${co}</coordinates></LinearRing></outerBoundaryIs>${(m.rupe || []).map(x => `<innerBoundaryIs><LinearRing><coordinates>${x.concat([x[0]]).map(p => `${p.lng},${p.lat},0`).join(' ')}</coordinates></LinearRing></innerBoundaryIs>`).join('')}</Polygon>` : `<LineString><coordinates>${co}</coordinates></LineString>`;
   const col = _hexToKmlColor(m.color || '#f97316');
   return `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${_escXml(m.name || 'Mjerenje')}</name><Placemark><name>${_escXml(m.name || 'Mjerenje')}</name><Style><LineStyle><color>${col}</color><width>3</width></LineStyle><PolyStyle><color>40${col.slice(2)}</color></PolyStyle></Style>${geom}</Placemark></Document></kml>`;
 }
