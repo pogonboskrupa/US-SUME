@@ -43,6 +43,7 @@ PARALELNO=(
   tests/browser/explorer-full-239.py
   tests/browser/explorer-glide.py
   tests/browser/explorer-lite.py
+  tests/browser/explorer-643.py
   tests/browser/explorer-okret.py
   tests/browser/nalog-modal.py
   tests/browser/explorer-239.py

@@ -46,12 +46,12 @@ async def main():
   assert await page.evaluate('(()=>{const e=document.getElementById("dlg-sheet");return e.getClientRects().length>0&&getComputedStyle(e).visibility!=="hidden"&&e.getBoundingClientRect().top>=innerHeight-1})()')
   await page.evaluate('vodiMeDoTacke(0)');await page.wait_for_function('!!document.querySelector(".ex-world")',timeout=2000)
   assert await page.locator('#ex-fab').is_visible()
-  assert 'ČEKAM GPS' in await page.locator('#ex-mode').inner_text()
+  assert 'GPS' in await page.locator('#ex-gps').inner_text()
   assert await page.locator('#tnp-air').inner_text()=='—';assert not await page.locator('#explorer-you').is_visible()
   assert 'rotateX(48deg)' in await page.locator('.ex-world').get_attribute('style')
   await page.screenshot(path=str(out/'explorer-239-cijela-app-ceka-gps.png'))
   for w,h in [(390,800),(320,568),(568,320),(800,600)]:
-   await page.set_viewport_size({'width':w,'height':h});await page.evaluate('lastP={la:44.9,lo:16,ac:6,al:510};tick(35)');await page.wait_for_timeout(350)
+   await page.set_viewport_size({'width':w,'height':h});await page.evaluate('lastP={la:44.9,lo:16,ac:6,al:510};tick(35)');await page.wait_for_timeout(800)
    assert await page.locator('#ex-fab').is_visible()
    rect=await page.locator('#ex-fab').bounding_box();assert rect['x']>=0 and rect['x']+rect['width']<=w+1 and rect['y']>=0 and rect['y']+rect['height']<=h+1,rect
    assert await page.locator('#ex-follow').is_checked()

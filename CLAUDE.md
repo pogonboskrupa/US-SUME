@@ -5914,3 +5914,12 @@ Povod: snimci kolege sa terena (T4.1, T4.1.2, T5/T5.2) i zahtjev za provjeru sni
 - Visina ne smije rasti (izričit zahtjev): traka ≤ 63, kartica 78/97/107 px. Pravila su jača od EDITORA jer su to stanja. Trake van snimanja nisu dirane.
 - `#ab-loc-wrap` je `static` i u ovim modovima — inače se prozor „Moja lokacija" sklopi na širinu dugmeta (isto kao v6.1.6).
 - Test: `tests/browser/snimanje-boje-642.py` (320/360/412, noć/dan, širok font, naziv T14.12.1). Na telefonu nije gledano.
+
+### Explorer brži i mirniji, čitka slova u "Moja lokacija" (v6.4.3)
+- **Mutna slova**: prozor je dijete `#action-bar`, a pravila koja mu vraćaju boje i skidaju tamnu sjenu važila su samo uz `.teren-traka`, dakle ne tokom snimanja. Sad važe u svakom modu (`#action-bar:not(#a):not(#b) #ab-loc-popup`). Novo pravilo za dugmad tog prozora pisati tako.
+- **Zašto je Explorer kočio** (izmjereno, CPU 4×, kompas 30×/s): svaki otkucaj kompasa je računao raspored cijele stranice, skrivena oznaka lokacije (`.loc-puls`) je pulsirala, a svi canvas slojevi su se brisali i crtali na svaki `moveend`. JS 125 → 35 ms/s, slaganje stranice 17 → 3×/s, dugi zastoji 4,4 → 1,5 s u 5 s.
+  - `naSmjer` ne računa češće od `interval()`; `layout()` pamti rezultat (`layDirty`); upis u DOM samo kroz `ui/attr/skrij/css`. Isti upisan atribut ponovo tjera račun stila.
+  - `rendPrilagodi` u 3D-u mijenja `_update` canvas renderera: crta se tek kad pomak pojede nacrtani rub (10 %), u gustoći 1,5 (lite 1) umjesto 2. `stop()` vraća original.
+  - `moveend` je na 1,5 s, ranije samo poslije 90 px. Okret kompasa klizi do sljedećeg otkucaja (ranije trzaj 4×/s); okret prstima je trenutan.
+- **Izgled**: u traci je naziv cilja, GPS i brzina; nagib i reljef su u `#ex-alati` desno ispod trake; cilj ima uspravnu zastavicu (`#ex-cilj`).
+- Test: `tests/browser/explorer-643.py`. Na telefonu nije gledano.

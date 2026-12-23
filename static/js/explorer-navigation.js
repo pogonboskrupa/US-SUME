@@ -20,9 +20,30 @@ function camera(map,hooks){
   depth=Math.max(900,size.y*((lite()?3.5:2.8)+Math.max(0,pitchDeg-48)*.12));
   const corners=[[-size.x/2,-size.y/2],[size.x/2,-size.y/2],[-size.x/2,size.y/2],[size.x/2,size.y/2]];
   side=Math.ceil(2*Math.max(...corners.map(([x,y])=>{const p=unperspective({x,y},pitch,depth);return Math.hypot(p.x,p.y);}))+32);revision++;if(world){world.style.width=world.style.height=side+'px';world.style.left=(size.x-side)/2+'px';world.style.top=(size.y-side)/2+'px';transform();}}
- let endT=null,endLast=0,bufs=[];
- function moveEndOdmah(){if(endT){root.clearTimeout(endT);endT=null;}endLast=Date.now();changing=true;try{map.fire('moveend');}finally{changing=false;}}
- function moveEndZakazi(){if(endT)return;const wait=Math.max(150,700-(Date.now()-endLast));endT=root.setTimeout(()=>{endT=null;if(world)moveEndOdmah();},wait);}
+ let endT=null,endLast=0,endPx=0,bufs=[],rends=[];
+ function moveEndOdmah(){if(endT){root.clearTimeout(endT.id);endT=null;}endLast=Date.now();endPx=0;changing=true;try{map.fire('moveend');}finally{changing=false;}}
+ // 'moveend' (pločice online slojeva, oznake, spremanje prikaza) ide na 1,5 s, a ranije samo kad se karta stvarno pomjerila > 90 px.
+ function moveEndZakazi(px){endPx+=px||0;const brzo=endPx>90;if(endT){if(!brzo||endT.brzo)return;root.clearTimeout(endT.id);}const wait=brzo?150:Math.max(150,1500-(Date.now()-endLast));endT={brzo,id:root.setTimeout(()=>{endT=null;if(world)moveEndOdmah();},wait)};}
+ /* Canvas slojevi (vlake, tragovi, granice) su u 3D-u veliki kao cijeli 'svijet' (~1500 px, na telefonu ×2 = ~35 MB po
+  * sloju), a Leaflet ih na SVAKI moveend briše i crta ispočetka. Ovdje se crtaju tek kad pomak pojede rub koji
+  * je već nacrtan (10 % sa svake strane), i u manjoj gustoći jer ih nagib ionako smanjuje. */
+ function rendRub(r){const c=r._center&&map._getCenterOffset(r._center);return !!c&&Math.max(Math.abs(c.x),Math.abs(c.y))<=side*(r.options.padding||0)*.85;}
+ function rendPrilagodi(r){
+  if(!world||!root.L.Canvas||!(r instanceof root.L.Canvas)||!r._ctx||rends.some(x=>x.r===r))return;
+  const staro=r._update,omjer=lite()||!root.L.Browser.retina?1:1.5;let zum=null,sir=0,org=null;
+  const nova=function(){
+   const m=this._map;if(!m||!this._container||(m._animatingZoom&&this._bounds))return;
+   if(this._bounds&&zum===m.getZoom()&&sir===side&&org===m._pixelOrigin&&rendRub(this))return;
+   zum=m.getZoom();sir=side;org=m._pixelOrigin;
+   root.L.Renderer.prototype._update.call(this);
+   const b=this._bounds,s=b.getSize(),k=this._container;root.L.DomUtil.setPosition(k,b.min);
+   k.width=Math.round(omjer*s.x);k.height=Math.round(omjer*s.y);k.style.width=s.x+'px';k.style.height=s.y+'px';
+   this._ctx.scale(omjer,omjer);this._ctx.translate(-b.min.x,-b.min.y);this.fire('update');
+  };
+  map.off('moveend',staro,r);r._update=nova;map.on('moveend',nova,r);rends.push({r,staro,nova});
+ }
+ function rendVrati(){rends.forEach(({r,staro,nova})=>{map.off('moveend',nova,r);delete r._update;if(r._map)map.on('moveend',staro,r);});rends=[];}
+ function rendNov(e){const l=e.layer;if(root.L.Canvas&&l instanceof root.L.Canvas){rendPrilagodi(l);if(l._update&&l._map)l._update();}}
  function block(e){if(e.target!==container&&!world?.contains(e.target))return;e.stopImmediatePropagation();if(e.cancelable)e.preventDefault();}
  // Okret prstima (samo lijevo/desno): jedan prst povlači vodoravno, ili dva prsta uvijaju.
  // Pinch/dvostruki dodir NE zumiraju — zum je samo preko +/− (map.touchZoom je isključen).
@@ -60,6 +81,7 @@ get changing(){return changing;},get angle(){return angle;},get revision(){retur
    gestHandlers=[['touchstart',gestStart],['touchmove',gestMove],['touchend',gestEnd],['touchcancel',gestEnd]];
    gestHandlers.forEach(([n,f])=>container.addEventListener(n,f,{capture:true,passive:false}));
    events.forEach(e=>container.addEventListener(e,block,{capture:true,passive:false}));
+   map.eachLayer(rendPrilagodi);map.on('layeradd',rendNov);
    changing=true;try{map.setView(center,map.getZoom(),{animate:false,reset:true});}finally{changing=false;}
   },
   update(pos,heading,y,glideMs){
@@ -75,7 +97,7 @@ get changing(){return changing;},get angle(){return angle;},get revision(){retur
     // Lagano pomjeranje: samo 'move' (pločice se učitavaju kroz Leaflet), a težak 'moveend' (spremanje prikaza, oznake,
     // visina, sqlite…) ide najviše jednom u ~700 ms. Svaki setView je ranije okidao sve to 4+ puta u sekundi.
     const off=map._getCenterOffset(to)._trunc();
-    if(map.getSize().contains(off)){if(off.x||off.y){map._rawPanBy(off);map.fire('move');}moveEndZakazi();}
+    if(map.getSize().contains(off)){if(off.x||off.y){map._rawPanBy(off);map.fire('move');rends.forEach(({r,nova})=>{if(r._map&&!rendRub(r))nova.call(r);});moveEndZakazi(Math.hypot(off.x,off.y));}}
     else map.setView(to,map.getZoom(),{animate:false});
    }finally{changing=false;}
   },
@@ -83,7 +105,7 @@ get changing(){return changing;},get angle(){return angle;},get revision(){retur
   screenPoint(ll){const p=map.latLngToContainerPoint(ll);if(!world)return p;const v=perspective(rotate({x:p.x-side/2,y:p.y-side/2},-angle*Math.PI/180),pitch,depth);return root.L.point(v.x+size.x/2,v.y+size.y/2);},
   stop(){
    if(!world)return;
-   if(endT){root.clearTimeout(endT);endT=null;}
+   if(endT){root.clearTimeout(endT.id);endT=null;}map.off('layeradd',rendNov);rendVrati();
    bufs.forEach(([l,k])=>{try{l.options.keepBuffer=k;}catch(e){}});bufs=[];
    const center=map.getCenter();map.stop();map.getSize=originalSize;map.mouseEventToContainerPoint=originalMouse;
    anchor.parentNode.insertBefore(map._mapPane,anchor);anchor.remove();world.remove();world=null;angle=0;dispAngle=0;
@@ -96,7 +118,8 @@ get changing(){return changing;},get angle(){return angle;},get revision(){retur
 function create(options){
  const map=options.map,g=id=>document.getElementById(id);
  let yaw=0,baseAngle=0,baseInit=false;
- const view=camera(map,{turn:d=>{yaw=norm(yaw+d);lastView=0;schedule();},lite:()=>isLite()});
+ let okret=false,lastRender=0,layDirty=true,layT=0,layY=0,mapRect=null;
+ const view=camera(map,{turn:d=>{yaw=norm(yaw+d);okret=true;lastView=0;schedule();},lite:()=>isLite()});
  let target=null,follow=true,visible=true,timer=null,goal=null,course=null,previous=null,lastView=0,lastCamera=null,lastPosT=0,lastPosEnd=0,lastGlide=0,pending=null,deferred=null,session=0,blocked=false,chrome=null,fieldRoom=0,overlays=[];
  const preferenceKey='tvlake_explorer_view_v1',tiltKey='tvlake_explorer_tilt_v1',TILTS_FULL=[32,48,56],TILTS_LITE=[28,36,42];
  // Automatski laki profil (v5.3.8): Explorer sam mjeri trajanje frameova dok prati; ako je prikaz trajno sporiji
@@ -106,7 +129,7 @@ function create(options){
  let autoLite=(()=>{try{const t=+root.localStorage.getItem(autoKey);return t>0&&Date.now()-t<7*864e5;}catch(e){return false;}})();
  function isLite(){let o=false;try{o=!!options.isLite?.();}catch(e){}return autoLite||o;}
  let fm=null;
- function frameStop(){if(fm){if(fm.raf)root.cancelAnimationFrame(fm.raf);fm=null;}}
+ function frameStop(){if(fm){if(fm.raf)root.cancelAnimationFrame(fm.raf);if(fm.pauza)root.clearTimeout(fm.pauza);fm=null;}}
  function frameStart(){
   if(fm||isLite()||typeof root.requestAnimationFrame!=='function')return;
   fm={raf:0,last:0,t0:0,n:0,sum:0,strikes:0};
@@ -117,7 +140,9 @@ function create(options){
    fm.last=t;if(!fm.t0)fm.t0=t;
    if(t-fm.t0>=4000){
     const avg=fm.n>20?fm.sum/fm.n:0;fm.strikes=avg>30?fm.strikes+1:0;fm.t0=t;fm.n=0;fm.sum=0;
-    if(fm.strikes>=2)engageLite(avg);
+    if(fm.strikes>=2){engageLite(avg);return;}
+    // Prozor je bio gladak: mjerenje se odmara (stalni rAF drži glavnu nit budnom i troši bateriju).
+    if(!fm.strikes){root.cancelAnimationFrame(fm.raf);fm.raf=0;fm.last=0;fm.t0=0;fm.pauza=root.setTimeout(()=>{if(fm){fm.pauza=0;fm.raf=root.requestAnimationFrame(tick);}},45000);}
    }
   };
   fm.raf=root.requestAnimationFrame(tick);
@@ -133,6 +158,9 @@ function create(options){
  function savedTilt(){const max=isLite()?42:56,def=isLite()?36:48;try{const v=+root.localStorage.getItem(tiltKey);return v>=20?Math.min(max,v):def;}catch(e){return def;}}
  function interval(){return isLite()?450:250;}
  function preference(){try{return root.localStorage.getItem(preferenceKey)!=='false';}catch(e){return true;}}
+ // Upis samo kad se vrijednost promijeni: i isti atribut ponovo upisan tjera novi račun stila cijele stranice.
+ const attr=(id,k,v)=>{const el=g(id);if(el&&el.getAttribute(k)!==v)el.setAttribute(k,v);},skrij=(id,h)=>{const el=g(id);if(el&&el.hidden!==h)el.hidden=h;};
+ const css=(el,k,v)=>{if(el&&el.__ex?.[k]!==v){(el.__ex=el.__ex||{})[k]=v;el.style[k]=v;}};
  const ui=(id,text)=>{const el=g(id);if(el&&el.textContent!==String(text))el.textContent=text;};
  let hoda=false;
  // Pri hodanju vodi smjer kretanja (telefon u ruci se stalno okreće, smjer hoda je stabilan); kompas je za stajanje i sporo kretanje. Histereza: ulaz ≥1,0 m/s, izlaz <0,5 m/s ili kurs stariji od 4 s.
@@ -156,11 +184,11 @@ function create(options){
   document.body.classList.toggle('explorer-follow',show&&follow);document.body.classList.toggle('explorer-chrome',show);
   if(!show)view.stop();
   if(g('explorer-top'))g('explorer-top').hidden=!show;
-  if(!show&&g('explorer-you'))g('explorer-you').hidden=true;
+  if(!show){skrij('explorer-you',true);skrij('ex-cilj',true);}
  }
  function syncOverlays(){
   const was=blocked;blocked=overlays.some(shown)||!!map._popup?.isOpen();
-  paint();if(was!==blocked){lastView=0;lastCamera=null;}schedule();
+  paint();layDirty=true;if(was!==blocked){lastView=0;lastCamera=null;}schedule();
  }
  function watchChrome(){
   const reserve=reserveIds.map(g).filter(Boolean),watched=new Set();
@@ -178,47 +206,57 @@ function create(options){
   if(root.MutationObserver)new root.MutationObserver(discover).observe(document.body,{childList:true});
   // Zatvaranje transform animacijom ne mijenja atribute kad konačno izađe iz ekrana.
   for(const event of ['transitionend','transitioncancel'])document.addEventListener(event,e=>{if(watched.has(e.target))syncOverlays();});
-  if(root.ResizeObserver){const observer=new root.ResizeObserver(()=>{if(target)schedule();});reserve.forEach(el=>observer.observe(el));}
+  if(root.ResizeObserver){const observer=new root.ResizeObserver(()=>{layDirty=true;if(target)schedule();});reserve.forEach(el=>observer.observe(el));}
  }
- function layout(){
-  const r=map.getContainer().getBoundingClientRect(),top=g('explorer-top'),fab=g('ex-fab');
+ // Mjerenje rasporeda tjera preglednik da odmah složi cijelu stranicu — samo kad se nešto promijenilo, inače 1×/s.
+ function layout(){const t=Date.now();if(!layDirty&&mapRect&&t-layT<950)return layY;layDirty=false;layT=t;return layY=layoutMjeri();}
+ function layoutMjeri(){
+  const r=mapRect=map.getContainer().getBoundingClientRect(),top=g('explorer-top'),fab=g('ex-fab'),alati=g('ex-alati');
   let edge=Math.min(r.bottom,root.innerHeight);
   for(const id of reserveIds){const el=g(id);if(!shown(el))continue;const b=el.getBoundingClientRect();if(b.bottom>r.top&&b.top<edge&&b.right>r.left&&b.left<r.right)edge=Math.max(r.top,b.top);}
   const crowded=edge-r.top<(root.innerHeight<=480?200:300);if(document.body.classList.contains('explorer-crowded')!==crowded)document.body.classList.toggle('explorer-crowded',crowded);
   if(top){top.style.top=(r.top+(crowded?4:8))+'px';top.style.left=(r.left+8)+'px';top.style.width=Math.max(0,r.width-16)+'px';top.hidden=false;}
+  if(alati){alati.style.top=(r.top+(crowded?4:8)+(top?.offsetHeight||44)+8)+'px';alati.style.right=Math.max(8,root.innerWidth-r.right+10)+'px';}
   // Upravljanje (pregled, 3D, +/−) je u donjem desnom uglu karte, iznad traka snimanja.
   if(fab){fab.style.bottom=Math.max(8,root.innerHeight-edge+10)+'px';fab.style.right=Math.max(8,root.innerWidth-r.right+10)+'px';}
   const min=(top?.offsetHeight||44)+20,max=edge-r.top-24;
   fieldRoom=max-min;
   return Math.max(20,Math.min(r.height-20,min+Math.max(0,max-min)*.78));
  }
+ // Oznaka preko karte se pomjera transformom (radi ga grafički procesor), ne left/top koji traže novi raspored stranice.
+ function stavi(el,vidi,gdje,prelaz,pomak){
+  if(!el)return;const p=vidi?gdje():null,h=!p||!mapRect;
+  if(el.hidden!==h)el.hidden=h;if(h){el.__exNov=true;return;}
+  css(el,'transition',el.__exNov===false?prelaz:'none');el.__exNov=false;
+  css(el,'transform','translate3d('+(mapRect.left+p.x).toFixed(1)+'px,'+(mapRect.top+p.y).toFixed(1)+'px,0) '+pomak);
+ }
  function render(){
   pending=null;if(!target)return;
-  const now=Date.now(),pos=options.getPosition(),gps=options.isGpsOn(),fresh=pos&&finite(pos.ts)&&now-pos.ts>=0&&now-pos.ts<20000;
+  const now=lastRender=Date.now(),pos=options.getPosition(),gps=options.isGpsOn(),fresh=pos&&finite(pos.ts)&&now-pos.ts>=0&&now-pos.ts<20000;
   const ac=pos&&finite(pos.ac)&&pos.ac>=0?pos.ac:null,valid=pos&&finite(pos.la)&&finite(pos.lo);
   const free=!!target.free,h=heading(now),dist=valid&&!free?distance(pos,target):null,arrived=!free&&gps&&fresh&&now-pos.ts<5000&&ac!=null&&ac<=15&&dist<=15;
   const status=!gps?'GPS isključen':!valid?'Tražim GPS signal':!fresh?'GPS pozicija zastarjela':ac==null?'GPS preciznost nepoznata':ac>35?'Slab GPS · ±'+Math.round(ac)+' m':'GPS ±'+Math.round(ac)+' m';
-  ui('ex-gps',status+(gps&&fresh&&now-pos.ts>=5000?' · prije '+Math.floor((now-pos.ts)/1000)+' s':''));g('ex-gps')?.setAttribute('data-state',gps&&fresh&&ac!=null&&ac<=35?'ok':'warn');
+  const br=course&&now-course.ts<4000&&finite(course.speed)?course.speed*3.6:0;
+  ui('ex-gps',status+(gps&&fresh&&now-pos.ts>=5000?' · prije '+Math.floor((now-pos.ts)/1000)+' s':gps&&fresh&&br>=1?' · '+Math.round(br)+' km/h':''));attr('ex-gps','data-state',gps&&fresh&&ac!=null&&ac<=35?'ok':'warn');
   ui('tnp-name',target.name||'Odabrana lokacija');
   const airTxt=arrived?'Stigao si':gps&&fresh&&dist!=null?(dist>=1000?(dist/1000).toFixed(2)+' km':Math.round(dist)+' m'):'—';
   ui('tnp-air',airTxt);ui('ex-top-air',free?'':airTxt);
-  if(g('ex-chip'))g('ex-chip').hidden=free;
+  skrij('ex-chip',free);
   ui('ex-distance-label',arrived?'U krugu od 15 m · provjeri cilj':'Do cilja · zračna udaljenost');
   ui('ex-heading',h?h.source+' · '+Math.round(h.value)+'°':'Smjer nije dostupan');
   const arrow=g('ex-direction-arrow'),arrowTop=g('ex-top-arrow');
-  if(free){if(arrow)arrow.style.opacity='0';if(arrowTop)arrowTop.style.opacity='0';ui('ex-instruction',!gps?'Uključi GPS za praćenje':!fresh?'Čekam novu GPS poziciju':h?'3D prikaz · karta prati tvoj smjer':'Okreni telefon ili kreni za smjer');}
+  if(free){if(arrow)css(arrow,'opacity','0');if(arrowTop)css(arrowTop,'opacity','0');ui('ex-instruction',!gps?'Uključi GPS za praćenje':!fresh?'Čekam novu GPS poziciju':h?'3D prikaz · karta prati tvoj smjer':'Okreni telefon ili kreni za smjer');}
   else if(valid&&h&&gps&&fresh){
    const b=bearing(pos,target),rel=(b-h.value+540)%360-180;
-   if(arrow){arrow.style.transform='rotate('+rel+'deg)';arrow.style.opacity='1';}
+   if(arrow){css(arrow,'transform','rotate('+Math.round(rel)+'deg)');css(arrow,'opacity','1');}
    // Na ekranu je gore smjer kamere (kretanje + okret prstima), pa strelica u traci ide prema njemu.
-   if(arrowTop){arrowTop.style.transform='rotate('+((b-norm(h.value+yaw)+540)%360-180)+'deg)';arrowTop.style.opacity='1';}
+   if(arrowTop){css(arrowTop,'transform','rotate('+Math.round(((b-norm(h.value+yaw)+540)%360-180)/3)*3+'deg)');css(arrowTop,'opacity','1');}
    ui('ex-instruction',arrived?'Odredište je blizu':Math.abs(rel)<20?'Cilj je ispred tebe':Math.abs(rel)>150?'Cilj je iza tebe':rel<0?'Cilj je lijevo od tebe':'Cilj je desno od tebe');
    options.onBearing?.(b);
-  }else{if(arrow)arrow.style.opacity='.25';if(arrowTop)arrowTop.style.opacity='.3';ui('ex-instruction',!gps?'Uključi GPS za praćenje':!fresh?'Čekam novu GPS poziciju':'Okreni telefon ili kreni za smjer');}
-  if(g('ex-follow'))g('ex-follow').checked=follow;
-  const rel=g('ex-relief');if(rel){let on=false;try{on=!!options.isRelief?.();}catch(e){}rel.setAttribute('aria-pressed',on?'true':'false');}
-  ui('ex-mode',follow?(gps&&fresh&&valid?'EXPLORER 3D · PRATI ME':'EXPLORER 3D · ČEKAM GPS'):'NAVIGACIJA · PREGLED KARTE');
-  const start=g('ex-gps-start');if(start)start.hidden=gps;
+  }else{if(arrow)css(arrow,'opacity','.25');if(arrowTop)css(arrowTop,'opacity','.3');ui('ex-instruction',!gps?'Uključi GPS za praćenje':!fresh?'Čekam novu GPS poziciju':'Okreni telefon ili kreni za smjer');}
+  {const f=g('ex-follow');if(f&&f.checked!==follow)f.checked=follow;}
+  {let on=false;try{on=!!options.isRelief?.();}catch(e){}attr('ex-relief','aria-pressed',on?'true':'false');}
+  ui('ex-mode',free?(follow?'3D prikaz':'Pregled karte'):target.name||'Odabrana lokacija');skrij('ex-gps-start',!!gps);
   const usable=visible&&!blocked,y=usable?layout():0;
   // Checkbox uključuje perspektivu odmah, i dok se čeka prvi GPS fix.
   // Tada je kamera na trenutnoj karti; nema lažnog markera/udaljenosti/dolaska.
@@ -232,25 +270,36 @@ function create(options){
    if(changed){
     const dm=lastCamera?distance(cameraPos,lastCamera):0,sameView=view.active&&lastCamera&&lastCamera.revision===view.revision&&lastCamera.zoom===map.getZoom()&&Math.abs(lastCamera.y-y)<=1;
     // Pomak pozicije: klizi onoliko koliko je trajao interval između fiksova (kamera stiže baš kad stigne sljedeći fiks).
-    // Samo okret: završava zajedno sa klizanjem koje je u toku. Veliki skokovi (>80 m), zum i resize ostaju trenutni.
+    // Samo okret (kompas): klizi do sljedećeg otkucaja, inače se karta trza 4× u sekundi. Okret prstima prati prst odmah.
+    // Veliki skokovi (>80 m), zum i resize ostaju trenutni.
     let glide=0;
-    if(sameView&&dm<80)glide=dm>=1?Math.max(300,Math.min(1500,now-lastPosT)):(lastPosEnd>now?lastPosEnd-now:0);
+    if(sameView&&dm<80)glide=okret?0:dm>=1?Math.max(300,Math.min(1500,now-lastPosT)):Math.max(interval()+40,lastPosEnd-now);
     if(dm>=1||!lastCamera){lastPosT=now;lastPosEnd=now+glide;}
-    if(!view.active)view.start();view.update(cameraPos,angle,y,glide);lastGlide=glide;lastCamera={la:cameraPos.la,lo:cameraPos.lo,angle,y,zoom:map.getZoom(),revision:view.revision};}
+    if(!view.active)view.start();view.update(cameraPos,angle,y,glide);okret=false;lastGlide=glide;lastCamera={la:cameraPos.la,lo:cameraPos.lo,angle,y,zoom:map.getZoom(),revision:view.revision};}
   }else if(usable&&follow&&deferred==null){
    deferred=root.setTimeout(()=>{deferred=null;render();},Math.max(1,interval()-(now-lastView)));
   }
-  const you=g('explorer-you');if(you){you.hidden=!(usable&&fieldRoom>=20&&follow&&fresh&&valid&&gps&&view.active);if(!you.hidden){const p=view.screenPoint([pos.la,pos.lo]),r=map.getContainer().getBoundingClientRect();you.style.transition=lastGlide>0?'left '+Math.round(lastGlide)+'ms linear,top '+Math.round(lastGlide)+'ms linear':'none';you.style.left=(r.left+p.x)+'px';you.style.top=(r.top+p.y)+'px';you.dataset.heading=h?'known':'none';}}
-  if(g('ex-north')){g('ex-north').style.transform='rotate('+(-view.angle)+'deg)';g('ex-north').parentElement?.classList.toggle('ex-yaw',yaw!==0);}
+  const vidi=usable&&fieldRoom>=20&&follow&&view.active,prelaz=lastGlide>0?'transform '+Math.round(lastGlide)+'ms linear':'none';
+  stavi(g('explorer-you'),vidi&&fresh&&valid&&gps,()=>view.screenPoint([pos.la,pos.lo]),prelaz,'translate(-50%,-50%)');
+  attr('explorer-you','data-heading',h?'known':'none');
+  // Cilj je uspravna zastavica iznad karte (kružić na nagnutoj karti se u daljini ne vidi). Van ekrana: strelica u traci.
+  const zast=g('ex-cilj');if(zast&&!free)ui('ex-cilj-nm',target.name||'Cilj');
+  stavi(zast,vidi&&!free,()=>{const p=view.screenPoint([target.la,target.lo]),r=mapRect;return r&&p.x>24&&p.x<r.width-24&&p.y>r.height*.12&&p.y<r.height-10?p:null;},prelaz,'translate(-50%,-100%)');
+  const sj=g('ex-north');if(sj){css(sj,'transform','rotate('+Math.round(-view.angle)+'deg)');const p=sj.parentElement;if(p&&p.classList.contains('ex-yaw')!==(yaw!==0))p.classList.toggle('ex-yaw',yaw!==0);}
   ui('ex-tilt-val',view.pitchDeg+'°');
  }
  function schedule(){if(target&&pending==null)pending=root.requestAnimationFrame(render);}
+ // Kompas javlja 30–60× u sekundi; kamera se ionako pomjera najviše 4×, pa se češće i ne računa.
+ function naSmjer(){
+  if(!target||pending!=null||deferred!=null)return;const w=interval()-(Date.now()-lastRender);
+  if(w<=0)schedule();else deferred=root.setTimeout(()=>{deferred=null;render();},w);
+ }
  function stop(){
-  session++;frameStop();document.body.classList.remove('explorer-lite');if(timer)root.clearInterval(timer);timer=null;if(pending!=null)root.cancelAnimationFrame(pending);pending=null;if(deferred!=null)root.clearTimeout(deferred);deferred=null;
+  session++;okret=false;layDirty=true;mapRect=null;frameStop();document.body.classList.remove('explorer-lite');if(timer)root.clearInterval(timer);timer=null;if(pending!=null)root.cancelAnimationFrame(pending);pending=null;if(deferred!=null)root.clearTimeout(deferred);deferred=null;
   view.stop();lastCamera=null;yaw=0;baseAngle=0;baseInit=false;if(goal){map.removeLayer(goal);goal=null;}target=null;course=null;hoda=false;previous=null;
   document.body.classList.remove('explorer-follow','explorer-chrome','explorer-nav','explorer-crowded','explorer-free');chrome=null;
   if(g('explorer-top'))g('explorer-top').hidden=true;
-  if(g('explorer-you'))g('explorer-you').hidden=true;
+  skrij('explorer-you',true);skrij('ex-cilj',true);
   try{options.onStop?.();}catch(e){}
  }
  function inspect(){if(!target)return;follow=false;view.stop();paint();render();}
@@ -274,7 +323,7 @@ function create(options){
    if(!target)return;if(!on){inspect();return;}follow=true;lastCamera=null;lastView=0;paint();render();
   },
   toggleFollow(){api.setExplorerEnabled(!follow);},
-  onHeading:schedule,
+  onHeading:naSmjer,
   onFix(p){
    if(!target)return;
    const now=Date.now(),ts=finite(p.ts)?p.ts:now;
@@ -296,9 +345,9 @@ function create(options){
   overview(){if(target.free){inspect();return;}inspect();const p=options.getPosition();if(p&&finite(p.la)&&finite(p.lo))map.fitBounds(root.L.latLngBounds([[p.la,p.lo],[target.la,target.lo]]),{padding:[40,80],maxZoom:17});else map.setView([target.la,target.lo],17);},
   refresh:render
  };
- root.addEventListener('resize',()=>{if(target){view.resize();lastView=0;schedule();}});
+ root.addEventListener('resize',()=>{layDirty=true;if(target){view.resize();lastView=0;schedule();}});
  map.on('moveend',()=>{if(target&&follow&&visible&&!blocked&&view.active&&!view.changing){lastCamera=null;schedule();}});
- if(root.ResizeObserver){const observer=new root.ResizeObserver(()=>{if(target&&visible){view.resize();lastView=0;schedule();}});observer.observe(map.getContainer());}
+ if(root.ResizeObserver){const observer=new root.ResizeObserver(()=>{layDirty=true;if(target&&visible){view.resize();lastView=0;schedule();}});observer.observe(map.getContainer());}
  document.addEventListener('visibilitychange',()=>{if(!document.hidden&&target){lastView=0;schedule();}});
  map.on('popupopen popupclose',syncOverlays);
  if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',watchChrome,{once:true});else watchChrome();

@@ -22,7 +22,7 @@ async def main():
   await page.evaluate('vodiMeDoTacke(0)');await page.wait_for_function('!!document.querySelector(".ex-world")',timeout=8000)
   info='(()=>{const w=document.querySelector(".ex-world");return {glide:w.classList.contains("ex-glide"),dur:parseFloat(w.style.getPropertyValue("--ex-dur")),tw:getComputedStyle(w).transitionDuration,tp:getComputedStyle(w.querySelector(".leaflet-map-pane")).transitionDuration,rot:parseFloat(/rotate\\((-?[0-9.]+)deg\\)\\s*$/.exec(w.style.transform)[1])}})()'
   await page.evaluate('lastP={la:44.9,lo:16,ac:6,al:510};tick(35)');await page.wait_for_timeout(400)
-  a=await page.evaluate(info);assert not a['glide'],a  # prvo postavljanje kamere je trenutno
+  a=await page.evaluate(info);assert not a['glide'] or a['dur']<300,a  # prvo postavljanje je trenutno; kratko klizi samo okret kompasa (<300 ms)
   await page.wait_for_timeout(900)
   await page.evaluate('lastP={...lastP,la:44.9001,ts:Date.now()};tick(35)');await page.wait_for_timeout(350)
   b=await page.evaluate(info);assert b['glide'] and 300<=b['dur']<=1500,b  # ~11 m pomaka klizi cijeli interval
@@ -33,7 +33,7 @@ async def main():
   assert abs(r2-r1)<40,(r1,r2)
   # Veliki skok (>80 m): trenutno, bez klizanja preko cijele karte
   await page.wait_for_timeout(500);await page.evaluate('lastP={...lastP,la:44.95,ts:Date.now()};tick(35)');await page.wait_for_timeout(350)
-  c=await page.evaluate(info);assert not c['glide'],c
+  c=await page.evaluate(info);assert not c['glide'] or c['dur']<300,c
   assert not errors,errors
   await browser.close();print('Explorer glide: prvo postavljanje trenutno, pomak klizi, okret bez 360° skoka, veliki skok trenutan — OK')
 if __name__=='__main__':asyncio.run(main())

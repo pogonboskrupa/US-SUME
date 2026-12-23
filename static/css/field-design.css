@@ -3045,16 +3045,16 @@ html #ab-loc-popup .abp-hb:not(.prati):not(.centrirano){border-style:dashed}
 html[data-field-theme=day] #ab-loc-popup .abp-donji .abp-chip.on{background:#dcfce7;border-color:#16a34a;color:#14532d}
 html[data-field-theme=day] #ab-loc-popup .abp-donji .abp-chip::after{border-color:#94a3b8}
 html[data-field-theme=day] #ab-loc-popup .abp-donji .abp-chip.on::after{border-color:#15803d}
-/* Popup lokacije je DIJETE #action-bar.teren-traka, pa pravila za dugmad trake (staklo, !important) gaze i njegova dugmad — ovdje se vraćaju boje (noćna tema) */
-html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc-popup button{text-shadow:none!important}
-html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc-popup #ab-loc-trag{background:#c2410c!important;border:1.5px solid #fdba74!important;box-shadow:0 3px 10px rgba(194,65,12,.5)!important}
-html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc-popup #ab-loc-trag.on{background:#b91c1c!important;border-color:#fca5a5!important}
-html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc-popup #ab-loc-foto{background:#0369a1!important;border:1.5px solid #7dd3fc!important;box-shadow:0 3px 9px rgba(3,105,161,.5)!important}
-html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc-popup #ab-loc-tacka{background:#6d28d9!important;border:1.5px solid #c4b5fd!important;box-shadow:0 3px 9px rgba(109,40,217,.45)!important}
-html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc-popup .abp-donji .abp-chip:not(.on),html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc-popup .abp-hb:not(.prati):not(.centrirano){background:rgba(15,23,42,.55)!important;border:1.5px dashed rgba(148,163,184,.85)!important;box-shadow:none!important;color:#cbd5e1!important}
-html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc-popup .abp-donji .abp-chip.on{background:rgba(34,197,94,.28)!important;border:1.5px solid #4ade80!important;box-shadow:none!important;color:#fff!important}
-html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc-popup .abp-hb.prati{background:#c9961f!important;border:1.5px solid #fde68a!important;box-shadow:none!important;color:#fff!important}
-html:not([data-field-theme=day]) #action-bar.teren-traka #ab-loc-popup .abp-hb.centrirano{background:#0d9488!important;border:1.5px solid #5eead4!important;box-shadow:none!important;color:#fff!important}
+/* Popup lokacije je DIJETE #action-bar, pa pravila za dugmad trake (staklo, !important) gaze i njegova dugmad — ovdje se vraćaju boje (noćna tema), u SVAKOM modu trake. Do v6.4.2 je važilo samo uz .teren-traka, pa su tokom snimanja slova imala tamnu sjenu i bila mutna. */
+html:not([data-field-theme=day]) #action-bar:not(#a):not(#b) #ab-loc-popup button{text-shadow:none!important}
+html:not([data-field-theme=day]) #action-bar:not(#a):not(#b) #ab-loc-popup #ab-loc-trag{background:#c2410c!important;border:1.5px solid #fdba74!important;box-shadow:0 3px 10px rgba(194,65,12,.5)!important}
+html:not([data-field-theme=day]) #action-bar:not(#a):not(#b) #ab-loc-popup #ab-loc-trag.on{background:#b91c1c!important;border-color:#fca5a5!important}
+html:not([data-field-theme=day]) #action-bar:not(#a):not(#b) #ab-loc-popup #ab-loc-foto{background:#0369a1!important;border:1.5px solid #7dd3fc!important;box-shadow:0 3px 9px rgba(3,105,161,.5)!important}
+html:not([data-field-theme=day]) #action-bar:not(#a):not(#b) #ab-loc-popup #ab-loc-tacka{background:#6d28d9!important;border:1.5px solid #c4b5fd!important;box-shadow:0 3px 9px rgba(109,40,217,.45)!important}
+html:not([data-field-theme=day]) #action-bar:not(#a):not(#b) #ab-loc-popup .abp-donji .abp-chip:not(.on),html:not([data-field-theme=day]) #action-bar:not(#a):not(#b) #ab-loc-popup .abp-hb:not(.prati):not(.centrirano){background:rgba(15,23,42,.55)!important;border:1.5px dashed rgba(148,163,184,.85)!important;box-shadow:none!important;color:#f1f5f9!important}
+html:not([data-field-theme=day]) #action-bar:not(#a):not(#b) #ab-loc-popup .abp-donji .abp-chip.on{background:rgba(34,197,94,.28)!important;border:1.5px solid #4ade80!important;box-shadow:none!important;color:#fff!important}
+html:not([data-field-theme=day]) #action-bar:not(#a):not(#b) #ab-loc-popup .abp-hb.prati{background:#c9961f!important;border:1.5px solid #fde68a!important;box-shadow:none!important;color:#fff!important}
+html:not([data-field-theme=day]) #action-bar:not(#a):not(#b) #ab-loc-popup .abp-hb.centrirano{background:#0d9488!important;border:1.5px solid #5eead4!important;box-shadow:none!important;color:#fff!important}
 
 /* EDITOR izgleda (v6.1.0/1): panel stoji IZMEĐU gornje i donje trake da se izmjena vidi uživo. */
 #uie-bg{--u-bg:#151a20;--u-pov:#1f262e;--u-pov2:#2a323c;--u-rub:#3b4551;--u-txt:#e9e6dc;--u-tih:#a3adb8;--u-nag:#d8b25c;--u-nagt:#1b1509;position:fixed;inset:0;z-index:999800;pointer-events:none}
@@ -4126,3 +4126,21 @@ html :is(.vpick-krak--l,#rsb-l,.rb.krak-l):not(#x){background:var(--krak-l)!impo
 html :is(.vpick-krak--d,#rsb-d,.rb.krak-d):not(#x){background:var(--krak-d)!important;color:var(--krak-d-t)!important;border-color:var(--krak-d-r)!important}
 html #rec-status-bar:not(.paused) #rsb-pause:not(#x){background:var(--pauza)!important;color:var(--pauza-t)!important;border-color:#a16207!important;font-weight:800}
 html body #action-bar.rec-mode:not(#a):not(#b):not(#c):not(#d):not(#e) :is(#ab-krak-l,#ab-krak-d)>span.dugo:not(.ab-ico){font-size:9px!important;letter-spacing:-.5px}
+
+/* Explorer (v6.4.3) */
+body.explorer-follow #loc-svg{display:none!important} /* skrivena oznaka je i dalje pulsirala i tjerala novo slaganje karte u svakom frejmu */
+#explorer-you{left:0;top:0;will-change:transform}
+#ex-mode{font:800 13px/1.25 system-ui;letter-spacing:0;color:var(--field-ink)}
+html #explorer-top>button{color:var(--field-ink)}
+html #explorer-top>button:last-child{color:#f87171}
+#ex-alati{position:fixed;z-index:1800;display:none;flex-direction:column;gap:8px}
+body.explorer-chrome #ex-alati{display:flex}
+body:not(.explorer-follow) #ex-alati,body.explorer-crowded #ex-alati{display:none}
+#ex-alati button{width:44px;height:40px;padding:0;border-radius:13px;border:1px solid var(--field-border);background:var(--field-card);color:var(--field-ink);box-shadow:0 3px 12px #02061755;font:700 13px system-ui;cursor:pointer}
+#ex-alati #ex-relief{font-size:18px}
+#ex-alati #ex-relief[aria-pressed=true]{background:#0369a1;color:#fff;border-color:#38bdf8}
+#ex-alati button:focus-visible{outline:3px solid #38bdf8;outline-offset:-3px}
+#ex-cilj{position:fixed;left:0;top:0;z-index:1789;pointer-events:none;display:flex;flex-direction:column;align-items:center;will-change:transform}
+#ex-cilj[hidden]{display:none}
+#ex-cilj b{max-width:150px;padding:4px 9px;border-radius:9px;background:#15803d;color:#fff;border:1.5px solid #fff;font:700 12px/1.3 system-ui;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 2px 8px #0006}
+#ex-cilj i{width:3px;height:26px;background:#fff;box-shadow:0 0 0 1px #15803d;border-radius:0 0 2px 2px}

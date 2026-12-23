@@ -13120,6 +13120,7 @@ try { const v = +localStorage.getItem('tvlake_ex_vert'); if (_EX_VERT_IZBOR.incl
 function _exVertTxt(v) { return (v === 1.5 ? '1,5' : String(v)) + '×'; }
 function _exVertUi() {
   const b = document.getElementById('ex-vert'); if (!b) return;
+  const kljuc = _exReljefOn + '|' + _exVert; if (b.dataset.k === kljuc) return; b.dataset.k = kljuc;
   b.style.display = _exReljefOn ? '' : 'none';
   b.textContent = _exVertTxt(_exVert);
   b.title = 'Vertikalno uvećanje reljefa: ' + _exVertTxt(_exVert) + (_exVert === 1 ? ' (stvarno)' : '');
@@ -17618,7 +17619,10 @@ function _angContinuity(prevAccum, targetDeg) {
 function _updCompassOnMarker(heading) {
   if (typeof window !== 'undefined') window.Explorer?.onHeading();
   if (_activeTab === 'teren') terenUpdCompass();
-  if (_tackaNavIdx !== null) _updateNavArrows();  // strelica prati okretanje telefona uživo
+  // Explorer ima svoj (prigušen) put za smjer; obična oznaka lokacije je tada skrivena pa je ne treba okretati.
+  const exp = typeof window !== 'undefined' && window.Explorer;
+  if (_tackaNavIdx !== null && !exp?.active) _updateNavArrows();  // strelica prati okretanje telefona uživo
+  if (exp?.following) return;
   if (!posMk) return;
   const el = posMk.getElement();
   if (!el) return;
