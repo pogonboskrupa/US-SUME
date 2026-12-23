@@ -19,7 +19,7 @@ async def main():
                 await page.wait_for_timeout(350)
                 if SNIMI: await page.screenshot(path=f'{SNIMI}/t657-{w}-{n}.png')
                 m = await page.evaluate(MJERE, sel)
-                assert m['h'] <= h + (15 if SIROK else 0) and not m['van'] and not m['niska'] and not m['sece'], (w, n, m)
+                assert m['h'] <= h and not m['van'] and not m['niska'] and not m['sece'], (w, n, m)
             await page.evaluate("_izmjeriPick('tacka')")
             await mjeri('#tacka-modal', 164, 'modal')
             assert await page.locator('#tacka-modal input').count() == 1, 'modal bez izbora sistema'

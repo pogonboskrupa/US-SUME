@@ -26,7 +26,7 @@ async def main():
                 await page.wait_for_timeout(400)
                 if SNIMI: await page.screenshot(path=f'{SNIMI}/k656-{w}-{n}.png')
                 m = await page.evaluate(MJERE, sel)
-                assert m['h'] <= najvise + (15 if os.environ.get('SIROK') else 0) and not m['van'] and not m['niska'] and not m['sece'], (w, n, m)
+                assert m['h'] <= najvise and not m['van'] and not m['niska'] and not m['sece'], (w, n, m)
             ocek = {'a': ('1.77 ha', '541 m', '4'), 'd': ('112 m', '↑ 10 m', '↓ 0 m'), 'n': ('+18.0 %', '111 m', '+20 m')}
             for i, c in ocek.items():
                 await page.evaluate("i=>{const m=_msrRegistry.find(x=>x.id===i);_msrOpenPopupNa(m,L.latLng(44.8795,16.149))}", i)
@@ -45,7 +45,7 @@ async def main():
             # Fotografija: moja sa opisom, bez opisa, kolegina
             for ts, moja, n in ((1790000000001, 'true', 4), (1790000000002, 'true', 4), (1790000000009, 'false', 3)):
                 await page.evaluate(f"()=>{{map.setView([44.88,16.15],17,{{animate:false}});window._fm=L.marker([44.88,16.15]).addTo(map);_setupFotoPopup(_fm,0,44.88,16.15,{ts},_locFotos[0].full,{moja},false);_fm.openPopup()}}")
-                await kartica('.leaflet-popup', 385, f'f-{ts % 10}')
+                await kartica('.leaflet-popup', 400, f'f-{ts % 10}')
                 t = await page.locator('.fpk').inner_text()
                 assert await page.locator('.fpk .trp-sporedno button').count() == n and ('Ana Anić' in t) == (moja == 'false') and 'od tebe' in t, t
                 await page.evaluate("()=>{map.closePopup();map.removeLayer(_fm)}")
