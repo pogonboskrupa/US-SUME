@@ -33,6 +33,7 @@ PARALELNO=(
   tests/browser/foto-odjel.py
   tests/browser/vlake-lista.py
   tests/browser/vlaka-snimanje-615.py
+  tests/browser/snimanje-boje-642.py
   tests/browser/pm-pogledi.py
   tests/browser/primljene-fotografije.py
   tests/browser/kml-lijeno.py

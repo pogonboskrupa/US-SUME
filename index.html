@@ -5757,7 +5757,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
           <span id="rec-signal" style="display:none;font-size:10px;font-weight:700;padding:1px 5px;border-radius:4px;white-space:nowrap;font-family:monospace;"></span>
           <div id="rec-slope" style="display:none;font-size:12px;font-weight:bold;font-family:monospace;"></div>
         </div>
-        <div id="rec-pause-row"><span style="font-size:15px;">⏸</span><span id="rec-pause-txt">Pauzirano — GPS tačke se ne bilježe. <b>Nastavi</b> ili <b>Završi</b> dolje.</span></div>
+        <div id="rec-pause-row"><span style="font-size:15px;">⏸</span><span id="rec-pause-txt">Pauza — kretanje se ne snima</span></div>
         <div id="bg-warning" style="display:none;background:#7c2d12;padding:4px 13px;font-size:11px;color:#fed7aa;text-align:center;">
           ⚠ App u pozadini — GPS može biti pauziran
         </div>
@@ -5904,7 +5904,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.4.1';
+const APP_VER = 'v6.4.2';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -7874,11 +7874,11 @@ function _loadLocalVlake() {
     <span id="ab-nazad-nm">Nazad</span>
   </button>
   <button id="ab-krak-l" onclick="noviKrakStrana('L')" title="Novi lijevi krak" style="display:none;">
-    <span class="ab-ico"><svg class="ic"><use href="#ic-dodaj"/></svg></span>
+    <span class="ab-ico"><b>L</b><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13 21V11L6 4M6 10V4h6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
     <span id="ab-krak-l-nm">Lijevi krak</span>
   </button>
   <button id="ab-krak-d" onclick="noviKrakStrana('D')" title="Novi desni krak" style="display:none;">
-    <span class="ab-ico"><svg class="ic"><use href="#ic-dodaj"/></svg></span>
+    <span class="ab-ico"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M11 21V11l7-7M12 4h6v6" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/></svg><b>D</b></span>
     <span id="ab-krak-d-nm">Desni krak</span>
   </button>
   <button id="rec-direction-split" type="button" hidden onclick="VlakaDirection.markRecording()" title="Dva izlaza na put — označi dvosmjer na zadnjoj GPS tački">
@@ -7917,7 +7917,7 @@ function _loadLocalVlake() {
   <div id="ab-loc-wrap" style="position:relative;display:flex;align-items:center;justify-content:center;">
     <button id="ab-loc" onclick="_toggleLocPopup()" title="Moja lokacija">
       <span class="ab-ico"><svg class="dm-action-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-location"/></svg><span class="ab-acc" id="ab-loc-acc"></span></span>
-      <span>Lokacija</span>
+      <span id="ab-loc-nm">Lokacija</span>
       <small class="ab-sub" id="ab-loc-sub">isključena</small>
     </button>
     <div id="ab-loc-popup" class="ab-pop" style="display:none;">

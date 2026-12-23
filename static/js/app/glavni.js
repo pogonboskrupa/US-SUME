@@ -15503,7 +15503,7 @@ function _appendVlakaRows(list, isTrag) {
       btnHtml = `<button class="vpick-rec" onclick="event.stopPropagation();_pickVlakaForTrag(${i})"><svg class="ic"><use href="#ic-snimaj"/></svg> Trag</button>`;
       clickFn = () => _pickVlakaForTrag(i);
     } else {
-      const krakBtn = v.pts.length > 0 ? ['L', 'D'].map(st => `<button class="vpick-krak" title="Novi ${st === 'L' ? 'lijevi' : 'desni'} krak ${_escHtml(_nextKrakNm(v.nm, st))}" onclick="event.stopPropagation();_pickVlakaKrak(${i},'${st}')">${st}</button>`).join('') : '';
+      const krakBtn = v.pts.length > 0 ? ['L', 'D'].map(st => `<button class="vpick-krak vpick-krak--${st.toLowerCase()}" title="Novi ${st === 'L' ? 'lijevi' : 'desni'} krak ${_escHtml(_nextKrakNm(v.nm, st))}" onclick="event.stopPropagation();_pickVlakaKrak(${i},'${st}')">${st}</button>`).join('') : '';
       btnHtml = krakBtn + `<button class="vpick-rec" onclick="event.stopPropagation();_pickVlaka(${i})"><svg class="ic"><use href="#ic-pocni"/></svg> Nastavi</button>`;
       clickFn = () => _pickVlaka(i);
     }
@@ -16137,8 +16137,9 @@ function _updKrakBtns() {
   // na dugmetu" ranije nije imala broj na dugmetu).
   const al = document.getElementById('ab-krak-l-nm');
   const ad = document.getElementById('ab-krak-d-nm');
-  if (al) al.textContent = 'L · ' + _nextKrakNm(nm, 'L');
-  if (ad) ad.textContent = 'D · ' + _nextKrakNm(nm, 'D');
+  if (al) al.textContent = _nextKrakNm(nm, 'L');
+  if (ad) ad.textContent = _nextKrakNm(nm, 'D');
+  [al, ad].forEach(e => e?.classList?.toggle('dugo', e.textContent.length > 7));   // T14.12.1 mora stati cijelo
 }
 
 function _updBanner() {
@@ -16161,10 +16162,11 @@ function _updBanner() {
     document.getElementById('rec-parent-label').textContent = strand + ' · ' + v.nm;
     document.getElementById('rec-parent-nm').textContent = par.nm;
     parentRow.style.display = 'flex';
+    parentRow.dataset.strana = v.strana || '';   // boja kao na dugmetu L / D
     btnNazad.style.display = '';
     btnNazad.innerHTML = '<svg class="ic"><use href="#ic-vrati"/></svg> Vrati na ' + _escHtml(par.nm);
     if (abNazad)   abNazad.style.display = '';
-    if (abNazadNm) abNazadNm.textContent = 'Nazad na ' + par.nm;
+    if (abNazadNm) abNazadNm.textContent = 'na ' + par.nm;
   } else {
     parentRow.style.display = 'none';
     btnNazad.style.display = 'none';
@@ -18514,7 +18516,7 @@ function _recPauzaCrtaj(la, lo) {
   const txt = typeof document !== 'undefined' ? document.getElementById('rec-pause-txt') : null;
   if (!m) {
     if (_recPauzaSloj) { try { map.removeLayer(_recPauzaSloj); } catch (e) {} _recPauzaSloj = null; }
-    if (txt) txt.innerHTML = 'Pauzirano — GPS tačke se ne bilježe. <b>Nastavi</b> ili <b>Završi</b> dolje.';
+    if (txt) txt.innerHTML = 'Pauza — kretanje se ne snima';
     return;
   }
   const poz = (la != null && lo != null) ? { la, lo } : lastP;
@@ -18527,8 +18529,8 @@ function _recPauzaCrtaj(la, lo) {
   if (txt) {
     const d = poz ? dst(m.la, m.lo, poz.la, poz.lo) : null;
     txt.innerHTML = d != null && d >= 5
-      ? 'Pauzirano — mjesto pauze je <b>' + Math.round(d) + ' m ' + _vlSmjerTxt(poz.la, poz.lo, m.la, m.lo) + '</b> od tebe (narandžasta tačka).'
-      : 'Pauzirano — na mjestu pauze. <b>Nastavi</b> ili <b>Završi</b> dolje.';
+      ? 'Mjesto pauze: <b>' + Math.round(d) + ' m ' + _vlSmjerTxt(poz.la, poz.lo, m.la, m.lo) + '</b> od tebe'
+      : 'Pauza — kretanje se ne snima';
   }
 }
 // Strana tačke u odnosu na liniju (smjer snimanja): 'L' lijevo, 'D' desno.

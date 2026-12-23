@@ -5907,3 +5907,10 @@ Povod: snimci kolege sa terena (T4.1, T4.1.2, T5/T5.2) i zahtjev za provjeru sni
 ### Automatsko brisanje praznih projekata uklonjeno (v6.4.1)
 - Na zahtjev: projekti se više NE brišu sami poslije 14 dana (bilo samo u v6.4.0). Ne vraćati bez novog zahtjeva. Klijentski kod i migracija `20261222_prazni_projekti.sql` su obrisani.
 - `20261223_ukloni_brisanje_praznih.sql` (**ručno u SQL Editoru, samo ako je 20261222 pokrenuta**; inače ne mijenja ništa) vraća arhivirane projekte pa briše funkcije, trigere, arhivu i kolonu `zadnji_rad`. `created_at` ostaje (mogla je postojati ranije). Telefoni na v6.4.0 bez tih funkcija ne brišu ništa. SQL test: `tests/sql/ukloni-brisanje-praznih.sql`.
+
+### Snimanje vlake — boje strana i velika Pauza (v6.4.2)
+- Odobreno po slici: u modovima `.rec-mode`/`.paused-mode` donja traka ima redoslijed (CSS `order`) Nazad · L · PAUZA · D · Dvosmjer · Lokacija. Lijevi krak je tirkizan (`--krak-l`), desni ljubičast (`--krak-d`), Pauza žuta i najveća (`--pauza`); u pauzi je Nastavi zelen NA MJESTU Pauze, a Završi desno od njega (dupli dodir ga ne smije pogoditi).
+- Iste boje strane: red kraka u kartici (`#rec-parent-row[data-strana]`), L/D u „Snimi vlaku" (`.vpick-krak--l/--d`), dugmad u tabu Vlake. Novo dugme za krak uzima iste varijable.
+- Visina ne smije rasti (izričit zahtjev): traka ≤ 63, kartica 78/97/107 px. Pravila su jača od EDITORA jer su to stanja. Trake van snimanja nisu dirane.
+- `#ab-loc-wrap` je `static` i u ovim modovima — inače se prozor „Moja lokacija" sklopi na širinu dugmeta (isto kao v6.1.6).
+- Test: `tests/browser/snimanje-boje-642.py` (320/360/412, noć/dan, širok font, naziv T14.12.1). Na telefonu nije gledano.
