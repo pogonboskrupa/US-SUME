@@ -1212,12 +1212,13 @@ html.render-lite :is(#rb-dot,#ab-trag-stats .ab-ts-lbl,.trn-rec,.live-dot,.btn.r
 #rec-banner.paused .rec-stanje { background:rgba(245,158,11,0.18); color:#fcd34d; }
 #rec-banner.paused .rec-stanje .st-snima { display:none; }
 #rec-banner.paused .rec-stanje .st-pauza { display:inline; }
-.rec-stanje :is(.st-gps,.st-brzo,.st-slab) { display:none; }
+.rec-stanje :is(.st-gps,.st-brzo,.st-slab,.st-miruje) { display:none; }
 #rec-banner:is(.ceka-gps,.prebrzo,.slab-gps):not(.paused) { border-color:#facc15; }
 #rec-banner:is(.ceka-gps,.prebrzo,.slab-gps):not(.paused) .rec-stanje { background:#facc15; color:#1c1400; }
 #rec-banner:is(.ceka-gps,.prebrzo,.slab-gps):not(.paused) .rec-stanje .rdot { background:#1c1400; }
-#rec-banner:is(.ceka-gps,.prebrzo,.slab-gps):not(.paused) .rec-stanje .st-snima { display:none; }
-#rec-banner.ceka-gps:not(.paused) .rec-stanje .st-gps, #rec-banner.prebrzo:not(.paused) .rec-stanje .st-brzo, #rec-banner.slab-gps:not(.paused) .rec-stanje .st-slab { display:inline; }
+#rec-banner:is(.ceka-gps,.prebrzo,.slab-gps,.miruje):not(.paused) .rec-stanje .st-snima { display:none; }
+#rec-banner.miruje:not(.paused) .rec-stanje { background:#475569; color:#fff; }
+#rec-banner.ceka-gps:not(.paused) .rec-stanje .st-gps, #rec-banner.prebrzo:not(.paused) .rec-stanje .st-brzo, #rec-banner.slab-gps:not(.paused) .rec-stanje .st-slab, #rec-banner.miruje:not(.paused) .rec-stanje .st-miruje { display:inline; }
 #rec-nm-btn { min-width:0; }
 #rec-boja { width:10px; height:10px; border-radius:3px; flex-shrink:0; background:#fbbf24; }
 #rec-nm { font-size:17px; }
@@ -5493,7 +5494,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
       <!-- ═══ GPS SNIMANJE BANNER ═══ -->
       <div id="rec-banner">
         <div id="rec-row1">
-          <span class="rec-stanje"><span class="rdot"></span><span class="st-snima">SNIMA</span><span class="st-pauza">PAUZA</span><span class="st-gps">ČEKA GPS</span><span class="st-slab">SLAB GPS</span><span class="st-brzo">PREBRZO</span></span>
+          <span class="rec-stanje"><span class="rdot"></span><span class="st-snima">SNIMA</span><span class="st-pauza">PAUZA</span><span class="st-gps">ČEKA GPS</span><span class="st-slab">SLAB GPS</span><span class="st-miruje">STOJIŠ</span><span class="st-brzo">PREBRZO</span></span>
           <button id="rec-nm-btn" onclick="_recPromijeniVlaku()" title="Promijeni vlaku" style="background:none;border:none;cursor:pointer;padding:0;display:flex;align-items:center;gap:6px;">
             <span id="rec-boja"></span>
             <div id="rec-nm">T1</div>
@@ -5654,7 +5655,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.4.8';
+const APP_VER = 'v6.4.9';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -7123,11 +7124,14 @@ function _loadLocalVlake() {
     <button class="vp-x" onclick="closeVlakaPopup()" aria-label="Zatvori"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
   </div>
   <div id="vp-info"></div>
-  <div class="vp-view-actions"><button onclick="vpZoom()">Približi</button><button id="vp-buffer" onclick="vpBuffer()">Prikaži bafer</button><button class="vp-lbl-btn" onclick="vpLabele()" title="Pomjeri oznaku duž vlake, zaokreni je ili dodaj novu">Oznake</button></div>
-  <div class="vp-btns" id="vlaka-popup-btns">
-    <button class="vp-b-edit" onclick="vpEdit()"><svg class="ic"><use href="#ic-alat"/></svg> Edituj</button>
-    <button class="vp-b-lager" onclick="vpLager()"><svg class="ic"><use href="#ic-oznaka"/></svg> Lager</button>
-    <button class="vp-b-del" onclick="vpDelete()" aria-label="Obriši vlaku">Obriši</button>
+  <div class="vp-nast" id="vp-nast" hidden></div>
+  <div class="vp-alat">
+    <div class="vp-view-actions"><button onclick="vpZoom()"><svg class="ic"><use href="#ic-meta"/></svg>Približi</button><button id="vp-buffer" onclick="vpBuffer()"><svg class="ic"><use href="#ic-buffer"/></svg><span>Bafer</span></button><button class="vp-lbl-btn" onclick="vpLabele()" title="Pomjeri oznaku duž vlake, zaokreni je ili dodaj novu"><svg class="ic"><use href="#ic-pomjeri"/></svg>Oznake</button></div>
+    <div class="vp-btns" id="vlaka-popup-btns">
+      <button class="vp-b-edit" onclick="vpEdit()"><svg class="ic"><use href="#ic-alat"/></svg>Uredi</button>
+      <button class="vp-b-lager" onclick="vpLager()"><svg class="ic"><use href="#ic-oznaka"/></svg>Lager</button>
+      <button class="vp-b-del" onclick="vpDelete()" aria-label="Obriši vlaku"><svg class="ic"><use href="#ic-obrisi"/></svg>Obriši</button>
+    </div>
   </div>
 </div>
         <!-- IZMJERI PANEL -->

@@ -4124,3 +4124,20 @@ body:not(.tb-karta) #dsn-bar,body.stampa-on #dsn-bar,body.t3-otvoren #dsn-bar{di
 .adm-ime{min-height:32px;margin:-6px 0;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:#60a5fa;text-underline-offset:3px}
 .adm-proj{flex:1;padding:8px 11px;background:#1e3a5f;border:1px solid #3b82f6;border-radius:6px;color:#bfdbfe;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
 html[data-field-theme=day] .adm-proj{background:#dbeafe;color:#1e3a8a;border-color:#2563eb}
+/* Popup vlake (v6.4.9): nastavak snimanja i krak su prvi red, šest alata je jedan red — visina ista */
+#vlaka-popup .vp-nast{display:flex;gap:6px;margin-top:8px}
+#vlaka-popup .vp-nast[hidden]{display:none}
+#vlaka-popup .vp-nast button{flex:0 0 58px;min-width:0;min-height:46px;padding:2px 4px;border:0;border-radius:11px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;cursor:pointer;font-family:system-ui}
+#vlaka-popup .vp-nast .vp-n-go{flex:1 1 0;background:#c2410c;color:#fff}
+#vlaka-popup .vp-nast .vp-n-l{background:var(--krak-l);color:var(--krak-l-t)}
+#vlaka-popup .vp-nast .vp-n-d{background:var(--krak-d);color:var(--krak-d-t)}
+#vlaka-popup .vp-nast b{font-size:15px;font-weight:800;line-height:1.15;white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+#vlaka-popup .vp-nast small{font-size:11px;font-weight:600;line-height:1.2;white-space:nowrap}
+#vlaka-popup .vp-alat{display:flex;gap:4px;margin-top:6px}
+html #vlaka-popup .vp-alat :is(.vp-view-actions,.vp-btns){flex:1 1 0;display:flex;gap:4px;margin:0;min-width:0}
+html #vlaka-popup .vp-alat button{flex:1 1 0;min-width:0;min-height:46px;padding:2px 0;border:1px solid var(--field-border,#334155)!important;border-radius:9px;background:var(--field-bg,#18283e)!important;color:var(--field-ink,#eef4ff)!important;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:600 10.5px/1.1 system-ui}
+html #vlaka-popup .vp-alat button .ic{width:18px;height:18px;margin:0}
+html #vlaka-popup .vp-alat #vp-buffer[aria-pressed=true]{border-color:#3b82f6!important;background:#1d4ed8!important;color:#fff!important}
+html #vlaka-popup .vp-alat .vp-b-del{color:#f87171!important}
+html[data-field-theme=day] #vlaka-popup .vp-alat .vp-b-del{color:#b91c1c!important}
+#vlaka-popup.snima :is(.vp-direction,.vp-naputu,.vp-alat,.vp-meta){display:none}
