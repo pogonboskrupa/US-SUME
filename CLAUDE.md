@@ -5898,9 +5898,12 @@ Povod: snimci kolege sa terena (T4.1, T4.1.2, T5/T5.2) i zahtjev za provjeru sni
 - KML izvoz vlaka: nazivi su bili u `<n>` umjesto `<name>`, boja sa `#`, a fajl je nosio i vlake drugih odjela (`_kmlVlake`).
 - Pamćenje izbora pri punoj memoriji ne smije prekinuti radnju (`try` oko `setItem`); dnevnik ide kroz `_localSetKriticno`. `todayStr` je lokalni datum (bio UTC). Test: `tests/browser/pregled-632.py`.
 
-### Desktop alati, Doznaka tab, prazni projekti (v6.4.0)
+### Desktop alati, Doznaka tab (v6.4.0)
 - **Desktop** (`static/js/desktop.js` + kraj `desktop.css`): elementi se prave SAMO kad važi isti media upit kao za `desktop.css`, na telefonu ih nema. Ctrl+K (`stavke`: tabovi, projekti, vlake, granice, stavke Menija, GK/WGS koordinate), tabela vlaka (B; izvor `_projektVlakeRows`, osvježava se kroz omotan `rndList`), statusna traka (`#dsk-st`, zamjenjuje `#nv-badge`), desni klik, prevlačenje fajlova, širina panela (`--pw`, `tvlake_dsk_pw`). Prečice miruju dok je aktivan alat, modal ili polje za unos. Visina dna je `--dno`; novi element pri dnu karte na desktopu je mora uračunati.
 - Tab Projekat je na desktopu bio razbijen (dvokolonski grid iz v6.2.0 uz širinu iz `desktop.css`); sad je jedna kolona širine `--pw` kao ostali.
 - **Doznaka**: `#doz-panel-detail[data-t]` = `rad|zone|vlake|vise`, dijelovi nose `data-dt`; `dozGoSection(key)` bira tab. Novi dio odjela MORA nositi `data-dt`. Bio je 2689 px, sad Rad staje na jedan ekran. Pokrivenost za listu se pamti u `tvlake_doz_pct` (računa se samo pri otvaranju odjela).
-- **Prazni projekti** (zahtjev: 14 dana bez vlake i izmjene → brišu se): migracija `20261222_prazni_projekti.sql`, **ručno u SQL Editoru**. Slanje je ručno, pa `_prazniProjekti` prvo javi projekte sa neposlanim vlakama (`projekt_rad`), a obrisani idu u `projekti_arhiva` i vraćaju se istim pozivom. Bez potvrde `projekt_rad` brisanje se ne traži. SQL test `tests/sql/prazni-projekti.sql` (CI).
-- Testovi: `desktop-640.py`, `doznaka-640.py`, `prazni-projekti.test.js`. Na telefonu nije gledano.
+- Testovi: `desktop-640.py`, `doznaka-640.py`. Na telefonu nije gledano.
+
+### Automatsko brisanje praznih projekata uklonjeno (v6.4.1)
+- Na zahtjev: projekti se više NE brišu sami poslije 14 dana (bilo samo u v6.4.0). Ne vraćati bez novog zahtjeva. Klijentski kod i migracija `20261222_prazni_projekti.sql` su obrisani.
+- `20261223_ukloni_brisanje_praznih.sql` (**ručno u SQL Editoru, samo ako je 20261222 pokrenuta**; inače ne mijenja ništa) vraća arhivirane projekte pa briše funkcije, trigere, arhivu i kolonu `zadnji_rad`. `created_at` ostaje (mogla je postojati ranije). Telefoni na v6.4.0 bez tih funkcija ne brišu ništa. SQL test: `tests/sql/ukloni-brisanje-praznih.sql`.
