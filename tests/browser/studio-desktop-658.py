@@ -17,6 +17,13 @@ async def main():
             await ev("()=>{vlakeStudioOpen();_vsdSelect(vlake.findIndex(v=>v.nm==='T1'),false)}")
             await page.wait_for_function("StudioD.stanje().stanje==='ok'")
             px = lambda la, lo: ev("([a,b])=>{const c=map.latLngToContainerPoint([a,b]),r=map.getContainer().getBoundingClientRect();return [c.x+r.left,c.y+r.top]}", [la, lo])
+            async def mis(la, lo, dx=0, dy=0):   # preglednik pomak miša isporučuje sa sljedećom slikom; tipka zna stići prije njega
+                for i in range(60):
+                    x, y = await px(la, lo); await page.mouse.move(x + dx + i % 2, y + dy); await page.wait_for_timeout(60)
+                    q = await ev("([x,y])=>{const r=map.getContainer().getBoundingClientRect(),q=window.__mis;return [!!q&&Math.hypot(q.x+r.left-x,q.y+r.top-y)<3&&!_vsdOkvir,q,_vsdOkvir]}", [x + dx, y + dy])
+                    if q[0]: return x + dx, y + dy
+                raise AssertionError(('miš nije stigao', x + dx, y + dy, q))
+            await ev("()=>{map.on('mousemove',e=>{window.__mis=e.containerPoint})}")
             async def slika(n):
                 await page.wait_for_timeout(300)
                 if SNIMI: await page.screenshot(path=f'{SNIMI}/s658-{tema}-{n}.png')
@@ -32,10 +39,10 @@ async def main():
             # Paralelna: 80 m desno od T1, bez petlji; upisan broj pobjeđuje miša; Esc ne ostavlja ništa
             await ev("()=>{map.setView([44.9022,16.002],17,{animate:false})}"); await page.wait_for_timeout(400)
             n = await ev('vlake.length'); await page.keyboard.press('p')
-            x, y = await px(44.902, 16.0012); await page.mouse.move(x, y, steps=3); await page.wait_for_timeout(150)
+            x, y = await mis(44.902, 16.0012)
             assert ' m od T1' in await page.locator('.vsd-kur').inner_text()
             await page.keyboard.press('Escape'); assert await ev('_vsdOn&&!StudioD.radi()&&vlake.length') == n
-            await page.keyboard.press('p'); await page.mouse.move(x + 1, y, steps=2); await page.keyboard.type('80'); await slika('paralelna')
+            await page.keyboard.press('p'); await mis(44.902, 16.0012, 1); await page.keyboard.type('80'); await slika('paralelna')
             await page.mouse.click(x, y); await page.locator('#dlg-ok').click(); await page.wait_for_timeout(300)
             r = await ev("()=>{const v=vlake.at(-1),t=vlake.find(q=>q.nm==='T1'),l=turf.lineString(t.pts.map(p=>[p.lo,p.la]));const d=v.pts.map(p=>turf.pointToLineDistance([p.lo,p.la],l,{units:'meters'}));return [v.nm,Math.min(...d),Math.max(...d),v.pts[0].lo>16,calcL(v.pts),vlake[_vsdSel]===v]}")
             assert r[0] == 'T3' and abs(r[1] - 80) < 1.5 and abs(r[2] - 80) < 1.5 and r[3] and 480 < r[4] < 510 and r[5], r
@@ -45,11 +52,11 @@ async def main():
             assert await ev(q) == [44.9045, 1, True], await ev(q)
             await page.keyboard.press('Control+z'); assert await ev(q) == [44.9, 2, True], await ev(q)
             # Upisana dužina: 50 pa Enter u smjeru miša
-            await page.keyboard.press('c'); x, y = await px(44.9049, 16.0); await page.mouse.move(x, y - 1, steps=3); await page.keyboard.type('50'); await page.wait_for_function("document.querySelector('.vsd-kur')?.innerText.includes('50 m')",timeout=8000)
+            await page.keyboard.press('c'); await mis(44.9049, 16.0, 0, -1); await page.keyboard.type('50'); await page.wait_for_function("document.querySelector('.vsd-kur')?.innerText.includes('50 m')",timeout=8000)
             assert '50 m' in await page.locator('.vsd-kur').inner_text(); await page.keyboard.press('Enter')
             assert await ev("()=>{const p=vlake[_vsdSel].pts,n=p.length;return n===5&&Math.abs(dst(p[n-1].la,p[n-1].lo,p[n-2].la,p[n-2].lo)-50)<.5}")
             # Strmina preko granice se vidi prije klika
-            await ev("()=>{_vsdVisina=(la,lo)=>400+(la-44.9)*111195*.35}"); x, y = await px(44.9034, 16.0022); await page.mouse.move(x, y, steps=3); await page.locator('.vsd-kur.strmo').wait_for(state='attached',timeout=8000)
+            await ev("()=>{_vsdVisina=(la,lo)=>400+(la-44.9)*111195*.35}"); await mis(44.9034, 16.0022); await page.locator('.vsd-kur.strmo').wait_for(state='attached',timeout=8000)
             assert await page.locator('.vsd-kur.strmo').count() == 1 and 'preko granice' in await page.locator('.vsd-kur').inner_text(); await slika('strmo')
             await page.keyboard.press('Escape'); await page.keyboard.press('i'); assert await ev('_ovlState.kont')
             await ev("()=>{vlakeStudioClose()}"); assert not await ev('_ovlState.kont'), 'sloj upaljen u Studiju se gasi'

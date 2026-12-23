@@ -79,7 +79,7 @@ async def main():
                 for q in ((44.8800, 16.1500), (44.8814, 16.1504), (44.8816, 16.1526), (44.8803, 16.1530)):
                     await dodaj(*q)
                 st = await page.locator('#msr-st').inner_text()
-                assert 'Obim' in st and 'Zatvara' in st and ' ha' in await page.locator('#msr-main-val').inner_text(), st
+                assert 'Obim' not in st and 'Zatvara' in st and ' ha' in await page.locator('#msr-main-val').inner_text(), st
                 await mjeri('#mjtrg-panel', 118, t('povrsina'))
                 await page.locator('.msr-x').click()
                 await page.locator('#dlg-cancel').click()
@@ -87,12 +87,14 @@ async def main():
                 await page.wait_for_timeout(350)
                 await page.locator('#btn-msr-start').click()
                 assert await page.locator('#mjtrg-panel').is_hidden()
-                assert await page.locator('#mqm-mjesto').inner_text() == 'Odj. 105 · GRMEČ JASENICA'
+                assert await page.locator('#mqm-mjesto').inner_text() == '+ Odjel', 'odjel se ne nudi sam (v6.6.0)'
                 assert ' ha' in await page.locator('#mqm-title').inner_text()
                 await mjeri('#msr-quick-meta', 170, t('spremi'))
                 await page.locator('#mqm-vise-btn').click()
                 await mjeri('#msr-quick-meta', 400, t('spremi-vise'))
                 await page.fill('#mqm-odjel', '105a')
+                await page.evaluate("()=>{const s=document.getElementById('mqm-gj-sel');s.value='CUSTOM';_gjSelChange('mqm');const c=document.getElementById('mqm-gj-cust');c.value='GRMEČ JASENICA';_mqmMjesto()}")
+                assert await page.locator('#mqm-mjesto').inner_text() == 'Odj. 105a · GRMEČ JASENICA'
                 await page.locator('#mqm-boje .mqm-boja').nth(2).click()
                 await page.fill('#mqm-name', 'Sječina')
                 await page.locator('.mqm-ok').click()

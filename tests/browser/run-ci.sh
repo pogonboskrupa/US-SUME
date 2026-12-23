@@ -57,6 +57,7 @@ PARALELNO=(
   tests/browser/studio-desktop-658.py
   tests/browser/login-659.py
   tests/browser/explorer-brda-659.py
+  tests/browser/bez-dodira-660.py
   tests/browser/vlake-studio.py
   tests/browser/explorer-okret.py
   tests/browser/nalog-modal.py

@@ -1,4 +1,4 @@
-"""v6.5.6: kartica sačuvanog mjerenja i fotografije na karti, slika preko ekrana, tačka mjerenja sa GPS-a."""
+"""v6.5.6: kartica sačuvanog mjerenja i fotografije na karti, slika preko ekrana."""
 import asyncio, os, runpy
 from pathlib import Path
 from playwright.async_api import async_playwright
@@ -27,15 +27,14 @@ async def main():
                 if SNIMI: await page.screenshot(path=f'{SNIMI}/k656-{w}-{n}.png')
                 m = await page.evaluate(MJERE, sel)
                 assert m['h'] <= najvise and not m['van'] and not m['niska'] and not m['sece'], (w, n, m)
-            ocek = {'a': ('1.77 ha', '541 m', '4'), 'd': ('112 m', '↑ 10 m', '↓ 0 m'), 'n': ('+18.0 %', '111 m', '+20 m')}
+            ocek = {'a': ('1.77 ha',), 'd': ('112 m', '↑ 10 m', '↓ 0 m'), 'n': ('+18.0 %', '111 m', '+20 m')}
             for i, c in ocek.items():
                 await page.evaluate("i=>{const m=_msrRegistry.find(x=>x.id===i);_msrOpenPopupNa(m,L.latLng(44.8795,16.149))}", i)
                 await kartica('.leaflet-popup', 280, 'm-' + i)
                 assert tuple(await page.locator('.trp-c b').all_inner_texts()) == c, await page.locator('.trp-c b').all_inner_texts()
                 assert await page.locator('.trp-sporedno button').count() == (3 if i == 'a' else 4)
-            # Vodi me ide do najbliže tačke mjerenja; brisanje pita
-            await page.locator('.trp-vodi').click()
-            assert await page.evaluate('Explorer.active&&Math.abs(Explorer.destination.la-44.8805)<1e-6'); await page.evaluate('stopTackaNav()')
+                assert await page.locator('.trp-vodi').count() == 0 and 'ačaka' not in await page.locator('.trp').inner_text(), 'bez Vodi me i broja tačaka (v6.6.0)'
+            # Brisanje pita
             await page.evaluate("()=>{_msrAskDelete('d')}"); await page.locator('#dlg-cancel').click()
             assert await page.evaluate("_msrRegistry.length") == 3
             await page.wait_for_timeout(500)
@@ -58,13 +57,6 @@ async def main():
             await page.locator('#foto-fullscreen-akcije button', has_text='Opis').click(); await page.locator('#fop-bg').wait_for()
             await page.evaluate("document.getElementById('fop-bg').remove()")
 
-            # Tačka tamo gdje stojim: tačno na GPS poziciji, stara pozicija se odbija
-            await page.evaluate("()=>{_izmjeriPick('area')}")
-            if w < 900:
-                await page.locator('#btn-msr-gps').click()
-                assert await page.evaluate("_msrPts.length===1&&_msrPts[0].lat===44.881&&_msrPts[0].lng===16.152")
-                await page.evaluate("()=>{_lastGpsFixTime=Date.now()-9e4}"); await page.locator('#btn-msr-gps').click()
-                assert await page.evaluate("_msrPts.length") == 1
             assert not err, err
             await b.close()
     print('OK kartice mjerenja i fotografije')

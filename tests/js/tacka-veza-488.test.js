@@ -52,12 +52,12 @@ const OK = (t = Date.now()) => ({ ok: true, ms: 120, vrsta: 'ok', t }), PAO = (v
     assert.strictEqual(vm.runInContext('_tackaStrana(0)', c), 'S'); assert.strictEqual(vm.runInContext('_tackaStrana(135)', c), 'JI');
     assert.strictEqual(vm.runInContext('_tackaStrana(359)', c), 'S'); assert.strictEqual(vm.runInContext('_tackaStrana(-90)', c), 'Z');
   });
-  await t('popup tačke: naziv se escape-uje, bez GPS-a piše GPS isključen, Vodi me i Obriši sa potvrdom', () => {
+  await t('popup tačke: naziv se escape-uje, bez GPS-a piše GPS isključen, bez Vodi me, Obriši sa potvrdom', () => {
     const c = vm.createContext({ lastP: null, _tacke: [], wgsToMGI: () => ({ y: '6356534', x: '4958516' }), _escHtml: s => String(s).replace(/</g, '&lt;'), _nvDemSync: () => 584, _fmtDist: m => m + ' m', _haversine: () => 100, _bearing: () => 90 });
     vm.runInContext("var _TK_STRANE=['S','SI','I','JI','J','JZ','Z','SZ'];" + [fn('_tackaStrana'), fn('_tackaKoordTxt'), fn('_tackaPopupHtml')].join('\n'), c);
     const h = vm.runInContext('_tackaPopupHtml(2, 44.9, 16.1, Date.now(), "<b>Izvor</b>")', c);
     assert.ok(h.includes('&lt;b>Izvor') && !h.includes('<b>Izvor</b>'));
-    assert.ok(h.includes('GPS isključen') && h.includes('584 m') && h.includes('vodiMeDoTacke(2)') && h.includes('_tackaObrisiPitaj(2)') && h.includes('6356534'));
+    assert.ok(h.includes('GPS isključen') && h.includes('584 m') && !h.includes('vodiMe') && h.includes('_tackaObrisiPitaj(2)') && h.includes('6356534'));
     assert.ok(!/onclick="deleteTacka/.test(h), 'brisanje mora kroz potvrdu');
     vm.runInContext('lastP = { la: 44.9, lo: 16.1 }', c);
     const g = vm.runInContext('_tackaPopupHtml(0, 44.91, 16.1, Date.now(), "")', c);

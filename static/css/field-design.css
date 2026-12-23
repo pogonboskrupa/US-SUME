@@ -4170,7 +4170,7 @@ html[data-field-theme=day] .fpk-m small,html[data-field-theme=day] .trp-nap{colo
 html #foto-fullscreen .fz-nav:disabled{background:rgba(15,23,42,.55)!important;color:#fff!important;border:0!important}
 /* Šest radnji u redu mjerenja mora stati i na 320 px */
 #mjtrg-panel .msr-b-ik,#mjtrg-panel .msr-draw{flex-basis:40px}#mjtrg-panel .msr-draw span{width:40px}
-#mjtrg-panel #btn-msr-gps{color:#38bdf8}html[data-field-theme=day] #mjtrg-panel #btn-msr-gps{color:#0369a1}
+
 @media(max-width:400px){#mjtrg-panel .msr-btns{gap:5px}#mjtrg-panel .msr-b:not(.msr-b-ik) .ic{display:none}}
 @media(max-width:350px){#mjtrg-panel .msr-b-ik,#mjtrg-panel .msr-draw{flex-basis:37px}#mjtrg-panel .msr-draw span{width:37px}}
 
@@ -4186,3 +4186,4 @@ html #foto-fullscreen .fz-nav:disabled{background:rgba(15,23,42,.55)!important;c
 .ext-oz{position:absolute;inset:0;pointer-events:none}.ext-oz>div{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
 #map.ext-on>.leaflet-pane,#map.ext-on>.leaflet-control-container{visibility:hidden!important}
 body.explorer-follow #map.ext-on:after{display:none}
+.msrk .trp-c:only-child{grid-column:1/-1}

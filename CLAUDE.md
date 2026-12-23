@@ -6042,3 +6042,12 @@ Podjela je za PREGLED, fajlovi nisu cijepani: **1** = snimanje, GPS, spremanje, 
 - ⛰ uključuje/isključuje brda (`tvlake_ex_brda`, zadano uključeno), uvećanje visina zadano 1,5×.
 - **Prijava**: svijetla polja, slova ≥ 11,5 px i kontrast ≥ 4,5, ime i prezime u jednom redu; uz tastaturu dugme Prijava staje bez skrolanja. Bez animirane pozadine. Skrivanje loga tokom prijave ostaje (izričit zahtjev).
 - Testovi: `explorer-brda-659.py`, `login-659.py`. **Brzina na grafičkom procesoru telefona nije mjerena**: sandbox ga nema.
+
+### Izmjeri — manje u prozorima (v6.6.0)
+- v6.5.8 i v6.5.9 nisu objavljene (testovi, ne aplikacija); sadržaj je ovdje. **CI nema Pillow**, a poslije `mouse.move` tipka može stići prije pomaka miša.
+- Izričit zahtjev, ne vraćati: kartice mjerenja i tačke su **bez „Vodi me"**, a mjerenje **bez broja tačaka, obima i dugmeta „tačka gdje stojim"**. Do sačuvane tačke se i dalje vodi iz Meni → Vodi me i iz Terena.
+- **GJ i odjel se kod novog mjerenja ne popunjavaju sami** (ranije iz aktivnog projekta ili granice ispod mjerenja); polje počinje kao „+ Odjel". Mjerenje i dalje pripada aktivnom projektu (`projektId`).
+- **Bez dodira aplikacija radi dalje** (izričit zahtjev, najmanje 30 min): kad se NE snima, a ekran se ugasi ili se otvori druga aplikacija, `GpsService` akcija `cuvaj` drži aplikaciju sat vremena (`CUVAJ_MS`; bez GPS-a i wake lock-a, obavijest „Dendro Map je spremna"), `pusti` je pri povratku. Dijeljenje kretanja (`AndroidGps.radiUPozadini`) radi i s ugašenim ekranom dok se ne isključi. Servis bez snimanja (`!snima`) se gasi kad korisnik zatvori aplikaciju.
+- Prekinuto snimanje mlađe od 30 min se bez odgovora nastavlja samo za 15 s (`_crashCheck`).
+- **Ispravljeno**: `debug-snimak.js` je omotačem gubio stanje na funkciji (`_addTragPoint.kret`), pa trag nastavljen odmah po pokretanju više nije upisivao nijedan fiks. Omotač mora prenijeti svojstva funkcije.
+- Testovi: `bez-dodira-660.py` (40 min, ubrzan sat), `bez-dodira-660.test.js`. Ponašanje pojedinih telefona sa ugašenim ekranom nije provjereno.

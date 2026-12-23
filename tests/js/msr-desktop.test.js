@@ -101,7 +101,7 @@ console.log('OK msr desktop');
   assert(/#mjtrg-panel #mjtrg-sec-msr\{padding:8px 9px 9px!important/.test(css), 'kompaktan panel');
   assert(/id="msr-keys"/.test(html) && /data-mode="dist"/.test(html));
   assert(/pts\.length >= 3 && _msrMode === 'area'/.test(src), 'poligon se crta samo u modu površine');
-  assert(/'Obim'[\s\S]{0,60}'Zatvara'/.test(src), 'površina pokazuje obim i zatvaranje, ne uspon');
+  assert(!/'Obim', _msrFmt|'Tačaka', n/.test(src) && !/_msrVodi|msrAddGps/.test(src + html), 'mjerenje bez obima, broja tačaka, Vodi me i Moje lokacije (v6.6.0)');
   console.log('OK msr panel v5.2.5');
 }
 {

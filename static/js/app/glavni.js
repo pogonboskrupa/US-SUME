@@ -8069,8 +8069,7 @@ function _tackaPopupHtml(idx, la, lo, ts, nm) {
     '<div class="trp-red">' + cel('Od tebe', ima ? _fmtDist(_haversine(lastP.la, lastP.lo, la, lo)) : '—') +
       cel('Smjer', ima ? (b => _tackaStrana(b) + ' ' + Math.round(b) + '°')(_bearing(lastP.la, lastP.lo, la, lo)) : '—') + cel('N.V.', nv, 'tk-nv-' + idx) + '</div>' +
     '<div class="ks-koo"><span><i>' + k.oy + '</i> ' + k.y + '</span><span><i>' + k.ox + '</i> ' + k.x + '</span></div>' +
-    '<div class="trp-glavno"><button type="button" class="trp-posalji" onclick="_tackaPosalji(' + idx + ')">' + ico('ic-posalji') + 'Pošalji</button>' +
-      '<button type="button" class="trp-vodi" onclick="vodiMeDoTacke(' + idx + ')">' + ico('ic-kompas') + 'Vodi me</button></div>' +
+    '<div class="trp-glavno jedno"><button type="button" class="trp-posalji" onclick="_tackaPosalji(' + idx + ')">' + ico('ic-posalji') + 'Pošalji</button></div>' +
     '<div class="trp-sporedno tri">' + btn('_tackaKopiraj', 'ic-kopiraj', 'Kopiraj') + btn('_renameTacka', 'ic-crtaj', 'Preimenuj') + btn('_tackaObrisiPitaj', 'ic-obrisi', 'Obriši', 'trp-del') + '</div></div>';
 }
 function _tackaPosalji(idx) {
@@ -9391,6 +9390,7 @@ function _shareNoviSid() {
 }
 function _shareSync() {
   _shareLiveOn = _shareKolegeOn || _shareKodOn;
+  try { window.AndroidGps?.radiUPozadini?.(_shareLiveOn); } catch (e) {}   // dijeli se i sa ugašenim ekranom
   if (_shareLiveOn && !_shareLiveTimer) {
     _shareLiveTimer = setInterval(_sendLivePos, 5000);
     _sendLivePos();
@@ -11726,7 +11726,12 @@ async function _crashCheck() {
   if (snapD) msg += `• Pojas doznake — ${(snapD.pts || []).length} tač. (${age(snapD)} ago)\n`;
   msg += '\nŽeliš li oporaviti?';
 
+  // Prekid usred rada (Android je ponovo pokrenuo prikaz): bez dodira se nastavlja samo, da telefon u džepu ne čeka.
+  const svjeze = Date.now() - Math.max(...[snapV, snapT, snapD].map(s => s?.ts || 0)) < 30 * 60000;
+  if (svjeze) msg += '\n\nBez odgovora nastavlja se samo za 15 s.';
+  const samo = svjeze && setTimeout(() => document.getElementById('dlg-ok')?.click(), 15000);
   const ok = await _dlgConfirm(msg, { okLabel: 'Oporavi', cancelLabel: 'Odbaci' });
+  clearTimeout(samo);
 
   // Native GPS bafer se OVDJE mora povući, a ne samo na visibilitychange
   // (v3.115.0). Kad OEM battery manager ubije cijeli proces usred snimanja,
@@ -19549,8 +19554,8 @@ function _tvMsrVrijednost(m) {
   const pts = m.pts || [];
   const lenM = _msrPts2Len(pts);
   if (mode === 'area') {
-    if (pts.length < 3) return { v: '—', sub: pts.length + ' tač.' };
-    return { v: fmtHa((m.rupe?.length ? _msrNeto(pts, m.rupe) : _msrPoligonPovrsina(pts)) / 10000), sub: (m.rupe?.length ? 'bez rupe · ' : '') + 'obim ' + _msrFmt(lenM) };
+    if (pts.length < 3) return { v: '—', sub: '' };
+    return { v: fmtHa((m.rupe?.length ? _msrNeto(pts, m.rupe) : _msrPoligonPovrsina(pts)) / 10000), sub: m.rupe?.length ? 'bez rupe' : '' };
   }
   if (mode === 'nagib') {
     const a = pts[0], z = pts[pts.length - 1];
@@ -19561,7 +19566,7 @@ function _tvMsrVrijednost(m) {
     const pct = dh / d * 100;
     return { v: (pct > 0 ? '+' : '') + pct.toFixed(1) + ' %', sub: 'dužina ' + _msrFmt(d) };
   }
-  return { v: _msrFmt(lenM), sub: pts.length + ' tač.' };
+  return { v: _msrFmt(lenM), sub: '' };
 }
 var _TV_MSR_MOD = {
   dist:  { lbl: 'Dužina', ico: 'ic-duzina', cls: 'dist' },
@@ -20701,7 +20706,7 @@ function _addTragPoint(la, lo, ac, al, sp, nowOverride, bypassPauzu) {
   //    hoda) leže na istoj krivini — krug Ø 6 m se ne izobličuje.
   let _kretNe = false;   // v6.4.9: telefon miruje, a pozicija je otišla (vidi _kretSudi)
   if (typeof _kretSudi === 'function') {
-    if (!_tragBuf.length || bypassPauzu) _addTragPoint.kret = {};
+    if (!_tragBuf.length || bypassPauzu || !_addTragPoint.kret) _addTragPoint.kret = {};
     if (!bypassPauzu && !(sp >= 2)) {   // u vozilu presuđuje brzina, ne koraci
       const kr = _tragPts[_tragPts.length - 1], S = _addTragPoint.kret;
       _kretNe = !!_kretSudi(S, la, lo, ac, now, kr && { la: kr[0], lo: kr[1] }, !(sp < 1)) && _tragPts.length > 0;
@@ -28521,16 +28526,6 @@ function _msrDesktopIskljuci() {
   _msrGumUkloni();
 }
 
-// Obilazak pješice: ugao parcele se uzima sa mjesta na kojem stojiš
-function msrAddGps() {
-  if (!_msrOn) return;
-  if (!gpsOn) { startGPS(); showToast('Uključujem GPS — pritisni ponovo kad uhvati poziciju'); return; }
-  const staro = _gpsStaroTxt();
-  if (!lastP || staro) { showToast(staro ? 'Pozicija je stara ' + staro + ' — sačekaj svjež signal' : 'Tražim GPS poziciju…'); return; }
-  if (lastP.ac > 15) showToast('⚠ Slab GPS (±' + Math.round(lastP.ac) + ' m) — tačka je dodana, mjera je približna');
-  _msrAddPoint(L.latLng(lastP.la, lastP.lo), true);
-  map.panTo([lastP.la, lastP.lo], { animate: false });
-}
 function msrAddCenter() {
   if (!_msrOn) return;
   _msrAddPoint(map.getCenter());
@@ -28857,13 +28852,6 @@ function _msrRedraw() {
   }
 }
 
-// "1 tačka / 2 tačke / 5 tačaka"
-function _msrBrojTacaka(n) {
-  const d = n % 10, dd = n % 100;
-  if (d === 1 && dd !== 11) return n + ' tačka';
-  if (d >= 2 && d <= 4 && (dd < 12 || dd > 14)) return n + ' tačke';
-  return n + ' tačaka';
-}
 // Glavni rezultat na vrhu panela — ranije je bio u polju ispod ruba panela
 // (visokog 15vh), pa se tokom mjerenja uopšte nije vidjelo koliko je izmjereno.
 function _msrUpdGlavni() {
@@ -28873,16 +28861,16 @@ function _msrUpdGlavni() {
   const pts = _msrPts, n = pts.length;
   let len = 0;
   for (let i = 0; i < n - 1; i++) len += _msrHaversine(pts[i].lat, pts[i].lng, pts[i+1].lat, pts[i+1].lng);
-  let v = '—', sub = _msrBrojTacaka(n);
+  let v = '—', sub = '';
   if (typeof _msrRupa !== 'undefined' && _msrRupa) {
     const stare = _msrZapis()?.rupe || [];
     v = fmtHa(_msrNeto(_msrRupa.van, n >= 3 ? [...stare, pts] : stare) / 10000);
-    sub = 'umanjena površina · rupa ' + _msrBrojTacaka(n);
+    sub = 'umanjena površina';
   } else if (_msrMode === 'area') {
     const rupe = typeof _msrZapis === 'function' && _msrZapis()?.rupe;
-    if (rupe && n >= 3) { const a = _msrNeto(pts, rupe); v = fmtHa(a / 10000); sub += ' · bez rupe ' + fmtHa(_msrPoligonPovrsina(pts) / 10000); }
-    else if (n >= 3) { v = fmtHa(_msrPoligonPovrsina(pts) / 10000); sub += ' · ' + Math.round(_msrPoligonPovrsina(pts)).toLocaleString('bs') + ' m²'; }
-    else sub += ' · za površinu trebaju bar 3';
+    if (rupe && n >= 3) { const a = _msrNeto(pts, rupe); v = fmtHa(a / 10000); sub = 'bez rupe ' + fmtHa(_msrPoligonPovrsina(pts) / 10000); }
+    else if (n >= 3) { v = fmtHa(_msrPoligonPovrsina(pts) / 10000); sub = Math.round(_msrPoligonPovrsina(pts)).toLocaleString('bs') + ' m²'; }
+    else sub = 'Za površinu trebaju bar 3 tačke';
   } else if (_msrMode === 'nagib') {
     if (n >= 2) {
       const a = pts[0], z = pts[n - 1];
@@ -28893,7 +28881,7 @@ function _msrUpdGlavni() {
         v = (pct > 0 ? '+' : '') + pct.toFixed(1) + ' %';
         sub = 'dužina ' + _msrFmt(d) + ' · visinska razlika ' + (dh > 0 ? '+' : '') + Math.round(dh) + ' m';
       } else { v = '…'; sub = 'dužina ' + _msrFmt(d) + ' · čitam visinu'; }
-    } else sub += ' · nagib računam iz 2 tačke';
+    } else sub = 'Nagib računam iz 2 tačke';
   } else if (n >= 2) {
     v = _msrFmt(len);
   }
@@ -28917,7 +28905,7 @@ function _msrStat() {
   }
   let h = '', pct = null;
   if (_msrMode === 'area') {
-    if (n >= 3) { const z = d(p[n - 1], p[0]); h = red(...(typeof _msrRupa !== 'undefined' && _msrRupa ? ['Rupa', _msrHaTxt(_msrPoligonPovrsina(p))] : ['Obim', _msrFmt(duz + z)])) + red('Zatvara', _msrFmt(z)); }
+    if (n >= 3) { const z = d(p[n - 1], p[0]); h = (typeof _msrRupa !== 'undefined' && _msrRupa ? red('Rupa', _msrHaTxt(_msrPoligonPovrsina(p))) : '') + red('Zatvara', _msrFmt(z)); }
   } else if (_msrMode === 'nagib') {
     if (n >= 2) {
       const L = d(p[0], p[n - 1]), dh = p[0].elev != null && p[n - 1].elev != null ? p[n - 1].elev - p[0].elev : null;
@@ -28928,7 +28916,7 @@ function _msrStat() {
     const krizic = _msrOn && !_msrMis && !_msrDrawOn;
     // Bez ijedne poznate visine crtica: „0 m“ bi se čitalo kao izmjerena nula.
     h = '<span>' + (vis ? '↑ <b>' + Math.round(up) + '</b> ↓ <b>' + Math.round(dn) + ' m</b>' : 'Uspon <b>—</b>') + '</span>'
-      + (krizic ? red('Do križića', '+' + _msrFmt(d(p[n - 1], map.getCenter()))) : red('Tačaka', n));
+      + (krizic ? red('Do križića', '+' + _msrFmt(d(p[n - 1], map.getCenter()))) : '');
   }
   if (el._h !== h) { el._h = h; el.innerHTML = h; }
   const sk = document.getElementById('msr-skala');
@@ -28940,7 +28928,6 @@ function _msrStat() {
     }
   }
   const add = document.getElementById('btn-msr-add'); if (add) add.hidden = _msrMode === 'nagib' && n >= 2;
-  const gps = document.getElementById('btn-msr-gps'); if (gps) gps.hidden = !!(add && add.hidden);
 }
 // Crveni X: izlaz bez čuvanja. Kod više tačaka se pita, jer se nacrtano ne može vratiti.
 async function _msrIzlaz() {
@@ -29258,16 +29245,13 @@ function msrActivateIfNeeded() {
 // ── Quick meta prompt po završetku mjerenja ───────────────────────────
 let _mqmId = null;
 function _mqmOpen() {
-  const aktP = _aktivniProjektId ? _projekti.find(p => p.id === _aktivniProjektId) : null;
   const now  = new Date();
-  const mj = aktP ? {} : _mqmMjestoIzGranica(_msrPts);
   const entry = {
     id: 'mr_' + Date.now(),
     projektId:_aktivniProjektId || null,
     name: ({ area: 'Površina ', nagib: 'Nagib ' }[_msrMode] || 'Dužina ') + fmtDateShort(now.toISOString()),
     date: now.toISOString(),
-    gj: aktP?.gj || mj.gj || '',
-    odjel: aktP?.odjel || mj.odjel || '',
+    gj: '', odjel: '',   // upisuje korisnik; ništa se ne nudi samo (izričit zahtjev)
     pts: _msrPts.slice(),
     color: _msrColor,
     mode: _msrMode,
@@ -29344,15 +29328,6 @@ function _mqmMjesto() {
   const od = (document.getElementById('mqm-odjel')?.value || '').trim();
   const t = [od && 'Odj. ' + od, _gjGetValue('mqm')].filter(Boolean).join(' · ');
   b.textContent = t || '+ Odjel'; b.classList.toggle('prazno', !t);
-}
-// GJ i odjel iz učitanih granica, prema sredini mjerenja (samo kad nema aktivnog projekta).
-function _mqmMjestoIzGranica(pts) {
-  try {
-    const la = pts.reduce((s, p) => s + p.lat, 0) / pts.length, lo = pts.reduce((s, p) => s + p.lng, 0) / pts.length;
-    const r = window.GraniceTrazi?.mjesto(la, lo) || {};
-    const gj = r.gj && _gjOpcije().find(x => String(x).toLowerCase() === String(r.gj).toLowerCase());
-    return { gj: gj || r.gj || '', odjel: r.odjel || '' };
-  } catch (e) { return {}; }
 }
 function _mqmStil(k, v) {
   const m = _mqmId && _msrRegistry.find(x => x.id === _mqmId); if (!m) return;
@@ -29461,8 +29436,7 @@ function _msrPopupHtml(m) {
   } else if (mode === 'area' && n >= 3) {
     const cijela = _msrPoligonPovrsina(p), a = m.rupe?.length ? _msrNeto(p, m.rupe) : cijela;
     vrsta = 'Površina';
-    // Obim zatvara poligon: bez zadnje stranice bio je kraći nego u kartici mjerenja
-    c = [['Površina', _msrHaTxt(a)], ['Obim', _msrFmt(duz + _msrHaversine(p[n - 1].lat, p[n - 1].lng, p[0].lat, p[0].lng))], ['Tačaka', n]];
+    c = [['Površina', _msrHaTxt(a)]];
     if (m.rupe?.length) napomena = 'Cijela ' + _msrHaTxt(cijela) + ' − rupa ' + _msrHaTxt(cijela - a);
   }
   const pod = [vrsta, m.odjel ? 'Odj. ' + m.odjel : '', m.gj, m.date ? fmtDateShort(m.date) : ''].filter(Boolean).join(' · ');
@@ -29472,17 +29446,10 @@ function _msrPopupHtml(m) {
       '<button type="button" class="trp-x" aria-label="Zatvori popup" onclick="map.closePopup()">✕</button></div>' +
     '<div class="trp-red">' + c.map(([k, v]) => '<div class="trp-c"><small>' + k + '</small><b>' + v + '</b></div>').join('') + '</div>' +
     (napomena ? '<div class="trp-nap">' + napomena + '</div>' : '') +
-    '<div class="trp-glavno"><button type="button" class="trp-posalji" onclick="_msrPosalji(\'' + id + '\')">' + ico('ic-posalji') + 'Pošalji</button>' +
-      '<button type="button" class="trp-vodi" onclick="_msrVodi(\'' + id + '\')">' + ico('ic-kompas') + 'Vodi me</button></div>' +
+    '<div class="trp-glavno jedno"><button type="button" class="trp-posalji" onclick="_msrPosalji(\'' + id + '\')">' + ico('ic-posalji') + 'Pošalji</button></div>' +
     '<div class="trp-sporedno' + (mode === 'area' ? ' tri' : '') + '">' + btn("_msrRegZoom('" + id + "')", 'ic-crtaj', 'Uredi') +
       (mode === 'area' ? '' : btn("_msrRegProfil('" + id + "')", 'ic-visina', 'Profil')) +
       btn("_msrKopiraj('" + id + "')", 'ic-kopiraj', 'Kopiraj') + btn("_msrAskDelete('" + id + "')", 'ic-obrisi', 'Obriši', 'trp-del') + '</div></div>';
-}
-function _msrVodi(id) {
-  const m = _msrRegistry.find(x => x.id === id); if (!m?.pts?.length) return;
-  let c = m.pts[0];
-  if (lastP) { const d = q => _haversine(lastP.la, lastP.lo, q.lat, q.lng); c = m.pts.reduce((a, b) => d(b) < d(a) ? b : a); }
-  _vodiDo(c.lat, c.lng, m.name || 'Mjerenje');
 }
 function _msrKopiraj(id) {
   const m = _msrRegistry.find(x => x.id === id); if (!m) return;
@@ -29857,7 +29824,7 @@ function _msrRegRender() {
   el.innerHTML = _renderGrouped(_msrRegistry, _msrGrpBy, m => {
     const dt = fmtDateShort(m.date);
     const lenM = _msrPts2Len(m.pts);
-    const meta = [dt, _msrFmt(lenM), m.pts.length+' tač.', m.gj?'GJ: <b>'+_escHtml(m.gj)+'</b>':'', m.odjel?'Odj: <b>'+_escHtml(m.odjel)+'</b>':''].filter(Boolean).join(' · ');
+    const meta = [dt, _msrFmt(lenM), m.gj?'GJ: <b>'+_escHtml(m.gj)+'</b>':'', m.odjel?'Odj: <b>'+_escHtml(m.odjel)+'</b>':''].filter(Boolean).join(' · ');
     return `<div class="treg-row" style="border-left:3px solid ${m.color||'#fbbf24'};">
       <div class="treg-name" onclick="_msrRegZoom('${m.id}')">${_escHtml(m.name)}</div>
       <div class="treg-meta">${meta}</div>

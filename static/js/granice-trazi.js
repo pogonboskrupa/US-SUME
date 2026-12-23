@@ -83,7 +83,6 @@
     } catch (e) {}
     return { name: String(broj), bounds, ring };
   }
-  function mjesto(la, lo) { const c = na(la, lo, true); return c ? dijelovi(c) : null; }
   function render() {
     const el = document.getElementById('granice-trazi-rez');
     if (!el) return;
@@ -146,5 +145,5 @@
     }
     return naj;
   }
-  root.GraniceTrazi = { search, odjel, na, mjesto, render, open, clear, score, label };
+  root.GraniceTrazi = { search, odjel, na, render, open, clear, score, label };
 })(typeof window !== 'undefined' ? window : globalThis);

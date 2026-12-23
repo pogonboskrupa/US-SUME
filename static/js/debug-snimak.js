@@ -80,6 +80,7 @@ const DebugSnimak = (() => {
         try { poslije && poslije(arguments, p, r); } catch (e) {}
         return r;
       };
+      Object.assign(window[ime], f);   // funkcija čuva stanje na sebi (npr. .kret); snimanje može već teći
     };
     const kas = t => t ? Math.max(0, Math.round((Date.now() - t) / 100) / 10) : 0, z = (x, n) => Math.round(x * n) / n;
     omot('_vlakaProcessGpsPoint', () => { const ide = recOn && actI !== null; if (ide) _vlIshod = ''; return ide; }, (a, ide) => {

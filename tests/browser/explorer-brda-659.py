@@ -1,26 +1,27 @@
 """v6.5.9: Explorer crta pravi teren (WebGL) — brdo se izdiže na slici, linije i oznake su na terenu, u mirovanju nema crtanja,
 bez visina ostaje nagnuta ravna karta, a kraj navigacije vraća običnu kartu i memoriju."""
-import asyncio, io, math, runpy
+import asyncio, base64, math, runpy, struct, zlib
 from pathlib import Path
-from PIL import Image, ImageDraw
 from playwright.async_api import async_playwright
 U = runpy.run_path(str(Path(__file__).with_name('ui-editor.py')), run_name='x')
 LA, LO = 44.9, 16.13
 def visina(la, lo):   # brdo 110 m visoko, 900 m sjeverno
     x, y = (lo - LO) * 78900, (la - LA) * 111195; return 400 + 110 * math.exp(-((x / 350) ** 2 + ((y - 900) / 300) ** 2))
 KES = {}
+def png(v):   # 256×256 RGB bez dodatne biblioteke (CI nema Pillow); v[y][x] = (r,g,b)
+    d = zlib.compress(b''.join(b'\0' + bytes(c for t in red for c in t) for red in v), 1); k = lambda n, b: struct.pack('>I', len(b)) + n + b + struct.pack('>I', zlib.crc32(n + b))
+    return b'\x89PNG\r\n\x1a\n' + k(b'IHDR', struct.pack('>IIBBBBB', 256, 256, 8, 2, 0, 0, 0)) + k(b'IDAT', d) + k(b'IEND', b'')
 def teren(z, x, y):
     if (z, x, y) not in KES:
-        n, im = 2 ** z, Image.new('RGB', (64, 64)); q = im.load()
-        for j in range(64):
-            la = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * (y + (j + .5) / 64) / n))))
-            for i in range(64):
-                v = visina(la, (x + (i + .5) / 64) / n * 360 - 180) + 32768; q[i, j] = (int(v) // 256, int(v) % 256, int(v % 1 * 256))
-        # glatko na 256: razdvojeno se ne smije miješati, pa se visina interpolira cijela
-        g = Image.new('F', (64, 64)); g.putdata([a * 256 + b_ + c / 256 for a, b_, c in im.getdata()]); g = g.resize((256, 256), Image.BICUBIC); o = Image.new('RGB', (256, 256)); o.putdata([(int(v) // 256, int(v) % 256, int(v % 1 * 256)) for v in g.getdata()])
-        b = io.BytesIO(); o.save(b, 'PNG'); KES[z, x, y] = b.getvalue()
+        n, out = 2 ** z, []
+        for j in range(256):
+            la, red = math.degrees(math.atan(math.sinh(math.pi * (1 - 2 * (y + (j + .5) / 256) / n)))), []
+            for i in range(256):
+                v = visina(la, (x + (i + .5) / 256) / n * 360 - 180) + 32768; red.append((int(v) // 256, int(v) % 256, int(v % 1 * 256)))
+            out.append(red)
+        KES[z, x, y] = png(out)
     return KES[z, x, y]
-PLOC = io.BytesIO(); Image.new('RGB', (256, 256), (200, 90, 200)).save(PLOC, 'PNG')
+PLOC = png([[(200, 90, 200)] * 256] * 256)
 PRIP = """()=>{switchTab('karta');_mrezaProbaj=()=>true;_fetchT=(u,m,o)=>fetch(u,o);map.eachLayer(l=>{if(l instanceof L.GridLayer)map.removeLayer(l)});L.tileLayer('https://kk.test/{z}/{x}/{y}',{maxNativeZoom:17,maxZoom:22,crossOrigin:'anonymous'}).addTo(map);
  map.setView([44.9,16.13],17,{animate:false});L.polyline([[44.8995,16.1302],[44.903,16.1302],[44.9065,16.131]],{renderer:_vlakeRenderer,color:'#00ff00',weight:5}).addTo(map);_createTacka(44.9015,16.1306,'Izvor');gpsOn=true;_compassHeading=0;_compassLastUpdT=Date.now()+1e6;}"""
 FIX = "la=>onP({timestamp:Date.now(),coords:{latitude:la,longitude:16.13,altitude:410,accuracy:6,speed:1.2,heading:0}})"
@@ -30,13 +31,18 @@ async def main():
         async def rt(r):
             if not dem[0]: await r.fulfill(status=404, body='', headers={'Access-Control-Allow-Origin': '*'}); return
             z, x, y = map(int, r.request.url.split('.png')[0].split('/')[-3:]); await r.fulfill(content_type='image/png', headers={'Access-Control-Allow-Origin': '*'}, body=teren(z, x, y))
-        await pg.context.route('**/terrarium/**', rt); await pg.context.route('**/kk.test/**', lambda r: r.fulfill(content_type='image/png', headers={'Access-Control-Allow-Origin': '*'}, body=PLOC.getvalue()))
+        await pg.context.route('**/terrarium/**', rt); await pg.context.route('**/kk.test/**', lambda r: r.fulfill(content_type='image/png', headers={'Access-Control-Allow-Origin': '*'}, body=PLOC))
         async def start(): await ev("()=>{Explorer.start({la:44.9085,lo:16.13,name:'Lager'});Explorer.setExplorerEnabled(true)}"); await ev(FIX, LA)
         await ev(PRIP); await ev(FIX, LA); await start()
         await pg.wait_for_function('()=>Explorer.teren&&!Explorer.teren.ceka&&Explorer.teren.cam', timeout=25000); await pg.wait_for_timeout(1500)
         t = await ev('()=>Explorer.teren'); assert min(t['plocica']) > 8 and t['linija'][0] > 0 and t['oznaka'] == 1 and abs(t['H0'] - 400) < 4, t
         # karta je na terenu (boja pločice), zelena linija se vidi, brdo prelazi preko horizonta
-        async def slika(): return Image.open(io.BytesIO(await pg.screenshot())).convert('RGB')
+        class Slika:
+            def __init__(s, w, d): s.w, s.d = w, d
+            def getpixel(s, t): i = (t[1] * s.w + t[0]) * 4; return tuple(s.d[i:i + 3])
+        async def slika():   # piksele čita sam preglednik
+            w, d = await ev("async u=>{const b=await createImageBitmap(await(await fetch(u)).blob()),c=new OffscreenCanvas(b.width,b.height),g=c.getContext('2d');g.drawImage(b,0,0);const a=g.getImageData(0,0,b.width,b.height).data;let s='';for(let i=0;i<a.length;i+=32768)s+=String.fromCharCode(...a.subarray(i,i+32768));return [b.width,btoa(s)]}", 'data:image/png;base64,' + base64.b64encode(await pg.screenshot()).decode())
+            return Slika(w, base64.b64decode(d))
         im = await slika(); r, g, bl = im.getpixel((120, 560)); assert r > 110 and g < r * .75, (r, g, bl)
         assert sum(1 for x in range(0, 390, 2) for y in range(100, 600, 2) if (lambda c: c[1] > 200 and c[0] < 90)(im.getpixel((x, y)))) > 20, 'linije nema'
         nebo = lambda im, x: next(y for y in range(60, 700) if (lambda c: not (c[2] >= c[1] >= c[0] - 6))(im.getpixel((x, y))))
