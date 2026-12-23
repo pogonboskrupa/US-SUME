@@ -6349,6 +6349,7 @@ function _vsdSnimi() {
   vlakeStudioClose();
   const z = v.pts[v.pts.length - 1], i = vlake.indexOf(v);
   selI(i); showVlakaPopup(i, L.latLng(z.la, z.lo));
+  _vpMjesto = null;   // prozor stoji na kraju vlake, ali to nije korisnikov izbor mjesta
 }
 function vlakeStudioClose() {
   if (!_vsdOn) return;
@@ -15218,29 +15219,11 @@ function _openVlakaPicker(mode) {
   };
   list.appendChild(novBtn);
 
-  // ── Sekcija 2: Nastavi vlaku/krak (samo u rec modu, ako postoje vlake s tačkama) ──
-  // Samo vlake aktivnog projekta — ranije su se nudile i vlake drugih odjela.
-  const _pidN = (typeof _aktivniProjektId !== 'undefined') ? _aktivniProjektId : null;
-  const nastavive = vlake.filter(v => v.pts.length > 0 && (!_pidN || v.projektId === _pidN));
-  if (!isTrag && nastavive.length > 0) {
-    const nastaviBtn = document.createElement('button');
-    nastaviBtn.className = 'vpick-action vpick-action--nastavi';
-    nastaviBtn.innerHTML = `<span class="vpick-action-ico"><svg class="ic" style="margin:0"><use href="#ic-ponovi"/></svg></span><div class="vpick-action-txt"><b>Nastavi vlaku / krak</b><span>Odaberi tačku odakle nastavljaš</span></div>`;
-    nastaviBtn.onclick = () => {
-      // Prebaci listu u nastavi mod
-      _vpickerMode = 'nastavi';
-      const titleEl2 = document.getElementById('vpick-title');
-      if (titleEl2) titleEl2.innerHTML = '↪ Nastavi vlaku';
-      _renderVlakaList();
-    };
-    list.appendChild(nastaviBtn);
-  }
-
-  // ── Sekcija 3: Postojeće vlake ──
+  // ── Sekcija 2: Postojeće vlake — Nastavi ide od kraja, L/D bira mjesto kraka ──
   if (vlake.length > 0) {
     const sep = document.createElement('div');
     sep.className = 'vpick-sep-label';
-    sep.textContent = isTrag ? 'Ili snimi trag na postojećoj' : 'Postojeće vlake';
+    sep.textContent = isTrag ? 'Ili snimi trag na postojećoj' : 'Nastavi vlaku · L / D = novi krak';
     list.appendChild(sep);
     _appendVlakaRows(list, isTrag);
   }
@@ -15256,47 +15239,22 @@ function _openVlakaPicker(mode) {
   if (inp) { inp.value = ''; _vpickFilter(); }   // brojčanik se otvara tek na dodir polja (onfocus)
 }
 
-function _renderVlakaList() {
-  const list = document.getElementById('vpicker-list');
-  list.innerHTML = '';
-  const isNastavi = _vpickerMode === 'nastavi';
-
-  if (isNastavi) {
-    const backBtn = document.createElement('button');
-    backBtn.className = 'vpick-action vpick-action--back';
-    backBtn.innerHTML = `<span class="vpick-action-ico">‹</span><div class="vpick-action-txt"><b>Nazad</b></div>`;
-    backBtn.onclick = () => { _vpickerMode = 'rec'; _openVlakaPicker('rec'); };
-    list.appendChild(backBtn);
-
-    const sep = document.createElement('div');
-    sep.className = 'vpick-sep-label';
-    sep.textContent = 'Odaberi vlaku za nastavak';
-    list.appendChild(sep);
-  }
-
-  _appendVlakaRows(list, false);
-}
 
 function _appendVlakaRows(list, isTrag) {
-  const isNastavi = _vpickerMode === 'nastavi';
   // Po stablu (krak ispod svoje vlake), ne redom nastanka — isti indeks i ostaje.
   _vlRedoslijed(vlake, _aktivniProjektId).forEach(({ i, depth }) => {
     const v = vlake[i];
-    if (isNastavi && v.pts.length === 0) return;
     const row = document.createElement('div');
     row.className = 'vpick-row' + (depth ? ' krak' : '');
     row.dataset.nm = v.nm;
     const d = fmtL(calcL(v.pts));
     const elv = _elevHtml(v.pts);
     let btnHtml, clickFn;
-    if (isNastavi) {
-      btnHtml = `<button class="vpick-rec vpick-rec--nastavi" onclick="event.stopPropagation();_pickNastaviVlaka(${i})"><svg class="ic"><use href="#ic-ponovi"/></svg> Nastavi</button>`;
-      clickFn = () => _pickNastaviVlaka(i);
-    } else if (isTrag) {
+    if (isTrag) {
       btnHtml = `<button class="vpick-rec" onclick="event.stopPropagation();_pickVlakaForTrag(${i})"><svg class="ic"><use href="#ic-snimaj"/></svg> Trag</button>`;
       clickFn = () => _pickVlakaForTrag(i);
     } else {
-      const krakBtn = v.pts.length > 0 ? ['L', 'D'].map(st => `<button class="vpick-krak vpick-krak--${st.toLowerCase()}" title="Novi ${st === 'L' ? 'lijevi' : 'desni'} krak ${_escHtml(_nextKrakNm(v.nm, st))}" onclick="event.stopPropagation();_pickVlakaKrak(${i},'${st}')">${st}</button>`).join('') : '';
+      const krakBtn = v.pts.length > 0 ? ['L', 'D'].map(st => `<button class="vpick-krak vpick-krak--${st.toLowerCase()}" title="Novi ${st === 'L' ? 'lijevi' : 'desni'} krak ${_escHtml(_nextKrakNm(v.nm, st))}" onclick="event.stopPropagation();_pickVlaka(${i},'${st}')">${st}</button>`).join('') : '';
       btnHtml = krakBtn + `<button class="vpick-rec" onclick="event.stopPropagation();_pickVlaka(${i})"><svg class="ic"><use href="#ic-pocni"/></svg> Nastavi</button>`;
       clickFn = () => _pickVlaka(i);
     }
@@ -15322,32 +15280,13 @@ function _closeVlakaPicker() {
 
 // Dodir na red nastavlja tu vlaku odmah; krak se bira malim L/D dugmadima u redu.
 // Izbor kraka (_showKrakIzbor) ostaje kao rezerva i ne otvara se više iz picker-a.
-function _pickVlaka(i) {
+function _pickVlaka(i, strana) {
   _closeVlakaPicker();
   const v = vlake[i];
   setTimeout(() => {
-    // Između dodira i ovoga se spisak zna promijeniti (prazna vlaka se sama odbaci),
-    // pa se vlaka traži ponovo — stari redni broj bi snimao u pogrešnu.
-    i = v ? vlake.indexOf(v) : -1;
-    if (i < 0) { showToast('Ta vlaka više nije na spisku — izaberi ponovo.'); return; }
-    selI(i);
-    switchTab('karta');
-    togRec();
-  }, 260);
-}
-
-function _pickVlakaKrak(i, strana) {
-  _closeVlakaPicker();
-  const v = vlake[i];
-  setTimeout(() => {
-    // Između dodira i ovoga se spisak zna promijeniti (prazna vlaka se sama odbaci),
-    // pa se vlaka traži ponovo — stari redni broj bi snimao u pogrešnu.
-    i = v ? vlake.indexOf(v) : -1;
-    if (i < 0) { showToast('Ta vlaka više nije na spisku — izaberi ponovo.'); return; }
-    selI(i);
-    switchTab('karta');
-    togRec();
-    setTimeout(() => noviKrakStrana(strana), 200);
+    // Između dodira i ovoga se spisak zna promijeniti (prazna vlaka se sama odbaci).
+    if (!v || vlake.indexOf(v) < 0) { showToast('Ta vlaka više nije na spisku — izaberi ponovo.'); return; }
+    if (strana) _vlKrakMjesto(v, strana); else _vlNastaviNa(v);
   }, 260);
 }
 
@@ -15417,12 +15356,7 @@ async function _vpickGo() {
   // Pronađi postojeću
   const existing = vlake.findIndex(v => v.nm === p.nm && v.projektId === _aktivniProjektId);
   if (existing !== -1) {
-    if (_vpickerMode === 'nastavi') { _pickNastaviVlaka(existing); return; }
-    _closeVlakaPicker();
-    setTimeout(() => {
-      if (_vpickerMode === 'trag') { selI(existing); switchTab('karta'); fabSnimTrag(); }
-      else { selI(existing); switchTab('karta'); togRec(); }
-    }, 260);
+    if (_vpickerMode === 'trag') _pickVlakaForTrag(existing); else _pickVlaka(existing);
     return;
   }
   // Kreiraj novu
@@ -15441,6 +15375,11 @@ async function _vpickGo() {
     const parts = p.nm.split('.');
     const parentNm = parts.slice(0, -1).join('.');
     let parIdx = vlake.findIndex(v => v.nm === parentNm && v.projektId === _aktivniProjektId);
+    if (parIdx >= 0 && vlake[parIdx].pts.length && _vpickerMode !== 'trag') {
+      const rod = vlake[parIdx], n = parseInt(parts[parts.length - 1], 10);
+      setTimeout(() => _vlKrakMjesto(rod, n % 2 ? 'L' : 'D', null, p.nm), 260);
+      return;
+    }
     if (parIdx < 0) {
       const parParts = parentNm.replace(/^T/,'').split('.');
       const parBr = parseInt(parParts[0]);
@@ -15459,105 +15398,6 @@ async function _vpickGo() {
   }
 }
 
-// ─── Nastavi vlaku — odabir vlake i nastavak od tačke na karti ───────────────
-let _nastaviMarkers = [];
-let _nastaviVlakaIdx = null;
-
-function _pickNastaviVlaka(i) {
-  _closeVlakaPicker();
-  const v = vlake[i];
-  if (!v || v.pts.length === 0) { showToast('Vlaka nema tačaka'); return; }
-  _nastaviVlakaIdx = i;
-  selI(i);
-  switchTab('karta');
-
-  _clearNastaviMarkers();
-  const pts = v.pts;
-  map.fitBounds(v.poly.getBounds().pad(0.15));
-
-  pts.forEach((p, pi) => {
-    const isFirst = pi === 0;
-    const isLast = pi === pts.length - 1;
-    const radius = (isFirst || isLast) ? 8 : 5;
-    const color = isLast ? '#22c55e' : (isFirst ? '#3b82f6' : v.color);
-    const mk = L.circleMarker([p.la, p.lo], {
-      radius, color, fillColor: color, fillOpacity: 0.85, weight: 2, className: 'nastavi-pt'
-    }).addTo(map);
-    mk.bindTooltip(isLast ? `${v.nm} kraj — klikni za nastavak` : (isFirst ? `${v.nm} početak` : `tač. ${pi+1}`),
-      { permanent: isLast, direction: 'top', className: 'nastavi-tooltip' });
-    mk.on('click', () => _nastaviOdTacke(i, pi));
-    _nastaviMarkers.push(mk);
-  });
-
-  showToast('Klikni na tačku vlake odakle želiš nastaviti snimanje');
-}
-
-async function _nastaviOdTacke(vIdx, ptIdx) {
-  _clearNastaviMarkers();
-  const v = vlake[vIdx];
-  if (!v) return;
-  // Krakovi iza reza bi ostali da vise u zraku.
-  const iza = ptIdx < v.pts.length - 1 ? vlake.filter(x => x !== v && x.pts && x.pts.length && _parentOf(x) === vIdx &&
-    (typeof x.junctionOnParent === 'number' ? x.junctionOnParent : _findJunctionIdx(v.pts, x.pts[0])) > ptIdx) : [];
-  if (iza.length) {
-    const ok = await _dlgConfirm('Iza te tačke počinju krakovi: ' + iza.map(x => x.nm).join(', ') +
-      '.\n\nAko nastaviš odavde, ' + v.nm + ' se skraćuje i ti krakovi više neće biti spojeni s njom. Za novo grananje je bolji krak (L/D).',
-      { okLabel: 'Ipak skrati', cancelLabel: 'Odustani', danger: true });
-    if (!ok || recOn) return;
-    vIdx = vlake.indexOf(v);
-    if (vIdx < 0 || ptIdx >= v.pts.length) return;
-  }
-
-  if (ptIdx < v.pts.length - 1) {
-    // Odsječene tačke se čuvaju da se može vratiti (v5.4.6) — nastavak od sredine
-    // vlake ranije je trajno brisao ostatak bez ikakvog traga.
-    _nastaviUndo = { v, odsjeceno: v.pts.slice(ptIdx + 1), ptIdx, krakovi: iza.map(x => [x, x.junctionOnParent]) };
-    iza.forEach(x => { delete x.junctionOnParent; });   // stari indeks bi pokazivao na nove tačke
-    v.pts = v.pts.slice(0, ptIdx + 1);
-    v.poly.setLatLngs(v.pts.map(p => [p.la, p.lo]));
-    scheduleVlakaSave(vIdx);
-  } else {
-    _nastaviUndo = null;
-  }
-
-  selI(vIdx);
-  togRec();
-  if (_nastaviUndo) {
-    _undoSnack(`Odsječeno ${_nastaviUndo.odsjeceno.length} tač. vlake ${v.nm}`, 'Vrati', _nastaviVrati);
-  } else {
-    showToast(`▶ Nastavljam snimanje ${v.nm} od tačke ${ptIdx + 1}`);
-  }
-}
-
-let _nastaviUndo = null;
-// Vraća odsječeni kraj vlake. Moguće samo dok snimanje nije dodalo nove tačke —
-// inače bi se redoslijed tačaka pomiješao.
-function _nastaviVrati() {
-  const u = _nastaviUndo; _nastaviUndo = null;
-  if (!u || !u.v || vlake.indexOf(u.v) < 0) return;
-  const v = u.v;
-  if (v.pts.length !== u.ptIdx + 1) { showToast('Već je snimljeno dalje — odsječeno se ne može vratiti'); return; }
-  v.pts = v.pts.concat(u.odsjeceno);
-  (u.krakovi || []).forEach(([x, j]) => { if (j !== undefined) x.junctionOnParent = j; });
-  v.poly.setLatLngs(v.pts.map(p => [p.la, p.lo]));
-  scheduleVlakaSave(vlake.indexOf(v));
-  try { _updBl2(); } catch (e) {}
-  showToast('↩ Vraćeno ' + u.odsjeceno.length + ' tač.');
-}
-
-// Mala traka sa akcijom (showToast nema dugme). Nestaje sama poslije 8 s.
-let _undoSnackT = null;
-function _undoSnack(msg, label, fn) {
-  let el = document.getElementById('undo-snack');
-  if (!el) { el = document.createElement('div'); el.id = 'undo-snack'; document.body.appendChild(el); }
-  el.innerHTML = '<span></span><button type="button"></button>';
-  el.firstChild.textContent = msg;
-  const b = el.querySelector('button'); b.textContent = '↩ ' + label;
-  b.onclick = () => { el.style.display = 'none'; try { fn(); } catch (e) {} };
-  el.style.display = 'flex';
-  clearTimeout(_undoSnackT);
-  _undoSnackT = setTimeout(() => { el.style.display = 'none'; }, 8000);
-}
 
 // Naziv u baneru više ne zaustavlja snimanje jednim dodirom — traži potvrdu.
 async function _recPromijeniVlaku() {
@@ -15568,11 +15408,6 @@ async function _recPromijeniVlaku() {
   _openVlakaPicker('rec');
 }
 
-function _clearNastaviMarkers() {
-  _nastaviMarkers.forEach(mk => map.removeLayer(mk));
-  _nastaviMarkers = [];
-  _nastaviVlakaIdx = null;
-}
 
 
 // Primarna akcija: kreiraj vlaku i odmah pokreni GPS snimanje
@@ -16274,7 +16109,7 @@ function _recTimeRender() {
 
 function _togRecBegin() {
     if (actI === null || !vlake[actI]) { actI = null; showToast('⚠ Vlaka više ne postoji — izaberi je ponovo.'); return; }
-    _clearNastaviMarkers();
+    _vlKrakCeka = null;
     recOn = true; recPaused = false; _recParentIdx = null;
     _recUpis.br = 0; _recUpis.razlog = ''; _recUpisPostavi(''); _vlAccPrag.dobar = 0; _vlOdlazakKorak.s = null;
     _pauziResetuj(_recPauseWin);   // zaostala pauza prethodne sesije ne smije suditi novim tačkama
@@ -16423,8 +16258,8 @@ function toggleRecPause(bezProvjere) {
   if (!recOn) return;
   if (recPaused && typeof _vlKrakCeka !== 'undefined' && _vlKrakCeka) {
     const c = _vlKrakCeka;
-    if (vlake[actI] !== c.v) _vlKrakCeka = null;
-    else if (!_vlDalekoOd(c.v, true)) { _vlKrakCeka = null; toggleRecPause(true); noviKrakStrana(c.strana); return; }
+    if (vlake[actI] !== c.v || !c.strana) _vlKrakCeka = null;
+    else { _vlKrakStigao(c); return; }
   }
   // v5.7.4: nastavak daleko od mjesta pauze (izviđanje) — pitaj šta dalje.
   if (recPaused && bezProvjere !== true && _recNastavakDaleko()) { _recNastavakPitaj(); return; }
@@ -16651,7 +16486,7 @@ function noviKrakStrana(strana, overrideNm, spoj) {
     junctionPt = parentV.pts[parentV.pts.length - 1];
   }
   if (!junctionPt) { showToast('Greška pri pronalasku spoja!'); return; }
-  const snapDistM = ref ? Math.round(dst(ref.la, ref.lo, junctionPt.la, junctionPt.lo)) : null;
+  const snapDistM = ref && !spoj ? Math.round(dst(ref.la, ref.lo, junctionPt.la, junctionPt.lo)) : null;
 
   const krakNm = overrideNm || _nextKrakNm(parentV.nm, strana);
   const color  = parentV.color;
@@ -21593,6 +21428,7 @@ function _delConfirm() {
 }
 
 // === VLAKA POPUP ===
+let _vpMjesto = null;   // gdje je vlaka dodirnuta — prijedlog za početak kraka
 let _vpIdx = null, _vpJustOpened = false, _vpSharedKey = null, _vpBufferId = null;
 
 // Pixel-space distance from point p to segment p1-p2
@@ -21669,7 +21505,7 @@ function showVlakaPopup(i, latlng) {
   closeVlakaPopup();
   const v = vlake[i];
   if (!v) return;
-  _vpIdx = i;
+  _vpIdx = i; _vpMjesto = latlng;
   _vpJustOpened = true;
   setTimeout(() => { _vpJustOpened = false; }, 80);
   const len = calcL(v.pts);
@@ -21723,7 +21559,7 @@ function showKolegeVlakaInfo(key, latlng) {
   const kv = kolegeVlakeMap[key];
   if (!kv) return;
   closeVlakaPopup();
-  _vpSharedKey = key;
+  _vpSharedKey = key; _vpMjesto = latlng;
   _vpJustOpened = true;
   setTimeout(() => { _vpJustOpened = false; }, 80);
   const nm = kv.nm || key.split('::').slice(1).join('::');
@@ -21780,9 +21616,11 @@ function _vpNastaviCrtaj(v, kolegina) {
 }
 function vpNastavi(strana) {
   const v = _vpIdx !== null ? vlake[_vpIdx] : null, k = !v && _vpSharedKey ? kolegeVlakeMap[_vpSharedKey] : null;
+  const mjesto = _vpMjesto;
   closeVlakaPopup();
-  if (v) _vlNastaviNa(v, strana);
-  else if (k) _vlOdKolege(k, strana);
+  if (strana && (v || k)) _vlKrakMjesto(v || k, strana, mjesto);
+  else if (v) _vlNastaviNa(v);
+  else if (k) _vlOdKolege(k);
 }
 // Vlaka je u drugom odjelu: ponudi da se on aktivira, umjesto da korisnik sam traži projekat.
 async function _vlOdjelAktivan(v) {
@@ -21794,14 +21632,13 @@ async function _vlOdjelAktivan(v) {
   return _aktivniProjektId === p.id;
 }
 // Kolegina vlaka (npr. nacrtana u kancelariji) se ne može mijenjati, pa se nastavak/krak snima kao
-// MOJA vlaka koja počinje tačno na njoj: krak na najbližem mjestu, nastavak na njenom kraju.
-async function _vlOdKolege(k, strana) {
+// MOJA vlaka koja počinje tačno na njoj: krak na izabranom mjestu, nastavak na njenom kraju.
+async function _vlOdKolege(k, strana, mjesto) {
   if (isReadOnly() || !k.pts?.length || !await _vlOdjelAktivan(k)) return;
   const nm = strana ? _nextKrakNm(k.nm, strana) : k.nm;
   let v = vlake.find(x => x.nm === nm && x.projektId === _aktivniProjektId);
   if (!v) {
-    const svjez = lastP && Date.now() - _lastGpsFixTime < 60000;
-    const q = strana && svjez ? _snapToNearestPtOnLine(k.pts, lastP.la, lastP.lo) : k.pts[k.pts.length - 1];
+    const q = strana && mjesto ? mjesto : k.pts[k.pts.length - 1];
     const dio = nm.split('.'), kr = dio.length - 1, i = _vsdKreiraj(nm, parseInt(dio[0].replace(/\D/g, ''), 10) || 0, kr, strana || k.strana || null, k.color || getBojaVlake(), -1);
     v = vlake[i];
     v.projektId = _aktivniProjektId;
@@ -21812,34 +21649,119 @@ async function _vlOdKolege(k, strana) {
   _vlNastaviNa(v);
 }
 // Nastavak vlake v ili novi krak na njoj, bez obzira snima li se već nešto drugo.
-function _vlNastaviNa(v, strana) {
+// Bez strane: snimanje se nastavlja od KRAJA vlake. Sa stranom: krak kreće sa mjesta koje je korisnik izabrao.
+function _vlNastaviNa(v, strana, mjesto, nm) {
   if (isReadOnly()) return;
-  if (v.projektId && v.projektId !== _aktivniProjektId) { _vlOdjelAktivan(v).then(ok => { if (ok) _vlNastaviNa(v, strana); }); return; }
+  if (v.projektId && v.projektId !== _aktivniProjektId) { _vlOdjelAktivan(v).then(ok => { if (ok) _vlNastaviNa(v, strana, mjesto, nm); }); return; }
   _vlKrakCeka = null;
   if (recOn) {
     if (vlake[actI] !== v && !_vlPrebaciNa(v)) return;
     if (recPaused) toggleRecPause(true);
   } else {
-    if (typeof _nastaviUndo !== 'undefined') _nastaviUndo = null;
     selI(vlake.indexOf(v)); switchTab('karta'); togRec();
   }
-  setTimeout(() => {
-    if (!recOn || vlake[actI] !== v) return;
-    const m = _vlDalekoOd(v, strana);
-    if (strana && !m) { noviKrakStrana(strana); return; }
-    if (!m) { showToast('▶ Snimaš ' + v.nm); return; }
-    // Daleko od vlake: hod do nje ne smije ući u trasu.
-    if (!recPaused) toggleRecPause();
-    if (strana) _vlKrakCeka = { v, strana };
-    showToast('⏸ Do ' + v.nm + ' je ' + Math.round(m.d) + ' m ' + m.smjer + ' — kad stigneš, pritisni Nastavi' + (strana ? ' i kreće krak ' + _nextKrakNm(v.nm, strana) : ''));
-  }, recOn ? 60 : 250);
+  setTimeout(() => _vlKreni(v, strana, mjesto, nm), recOn ? 60 : 250);
 }
-var _vlKrakCeka = null;   // krak tražen daleko od vlake: počinje kad korisnik stigne i pritisne Nastavi
-function _vlDalekoOd(v, krak) {
-  if (!lastP || Date.now() - _lastGpsFixTime > 30000 || !v.pts.length) return null;
-  const q = _snapToNearestPtOnLine(v.pts, lastP.la, lastP.lo), z = krak ? q : v.pts[v.pts.length - 1];   // krak kreće sa najbližeg mjesta, nastavak sa kraja
-  return dst(q.la, q.lo, lastP.la, lastP.lo) > _recNastavakPrag(lastP.ac)
-    ? { d: dst(z.la, z.lo, lastP.la, lastP.lo), smjer: _vlSmjerTxt(lastP.la, lastP.lo, z.la, z.lo) } : null;
+var _vlKrakCeka = null;   // { v, strana, mjesto, nm }: čeka se da korisnik stigne na početak, ili prvi GPS
+function _vlKreni(v, strana, mjesto, nm) {
+  if (!recOn || vlake[actI] !== v) return;
+  if (!v.pts.length) { showToast('▶ Snimaš ' + v.nm); return; }
+  const kraj = v.pts[v.pts.length - 1], z = strana ? mjesto || kraj : kraj;
+  const gps = lastP && Date.now() - _lastGpsFixTime < 30000, m = gps ? _vlDalekoOd(v, z) : null;
+  if (gps && !m) {
+    if (strana) noviKrakStrana(strana, nm, z); else showToast('▶ Snimaš ' + v.nm + ' od kraja');
+    return;
+  }
+  // Daleko ili bez pozicije: hod do početka ne smije ući u trasu.
+  if (!recPaused) toggleRecPause();
+  const c = _vlKrakCeka = { v, strana, mjesto: z, nm };
+  _recPauzaMjesto = { la: z.la, lo: z.lo, idx: actI }; _recPauzaCrtaj();
+  const sta = strana ? 'početka kraka ' + (nm || _nextKrakNm(v.nm, strana)) : v.nm;
+  if (m) { showToast('⏸ Do ' + sta + ' je ' + Math.round(m.d) + ' m ' + m.smjer + ' — kad stigneš, pritisni Nastavi' + (strana ? ' i krak kreće' : '')); return; }
+  showToast('⏸ Čekam GPS — ' + (strana ? 'krak' : 'snimanje') + ' kreće kad te nađe');
+  const t = setInterval(() => {
+    if (_vlKrakCeka !== c || !recOn || !recPaused || vlake[actI] !== v) { clearInterval(t); return; }
+    if (!lastP || Date.now() - _lastGpsFixTime >= 30000) return;
+    clearInterval(t); _vlKrakCeka = null;
+    if (!_vlDalekoOd(v, z)) toggleRecPause(true);
+    _vlKreni(v, strana, z, nm);
+  }, 700);
+}
+// „Nastavi" dok krak čeka: na mjestu kreće odmah, dalje od njega pita.
+async function _vlKrakStigao(c) {
+  const m = _vlDalekoOd(c.v, c.mjesto);
+  const kodMene = m && await _dlgConfirm('Do izabranog početka kraka je još ' + Math.round(m.d) + ' m ' + m.smjer + '.', { title: 'Krak ' + (c.nm || _nextKrakNm(c.v.nm, c.strana)), okLabel: 'Počni gdje stojim', cancelLabel: 'Idem do njega' });
+  if ((m && !kodMene) || _vlKrakCeka !== c || !recOn || !recPaused || vlake[actI] !== c.v) return;
+  _vlKrakCeka = null;
+  toggleRecPause(true);
+  noviKrakStrana(c.strana, c.nm, m ? null : c.mjesto);
+}
+// Udaljenost do početka, samo kad je preko praga; null = na mjestu si (ili nema svježe pozicije).
+function _vlDalekoOd(v, z) {
+  if (!lastP || Date.now() - _lastGpsFixTime > 30000) return null;
+  const d = dst(z.la, z.lo, lastP.la, lastP.lo);
+  return d > _recNastavakPrag(lastP.ac) ? { d, smjer: _vlSmjerTxt(lastP.la, lastP.lo, z.la, z.lo) } : null;
+}
+
+// ── Izbor mjesta na vlaci gdje počinje krak (v6.5.1) ──
+var _vlMj = null;   // { v, strana, nm, q, mk, klik }
+async function _vlKrakMjesto(v, strana, dodir, nm) {
+  if (isReadOnly() || !v.pts?.length || !await _vlOdjelAktivan(v)) return;
+  _vlMjZatvori();
+  if (_activeTab !== 'karta') switchTab('karta');
+  const ja = lastP && Date.now() - _lastGpsFixTime < 60000 ? _snapToNearestPtOnLine(v.pts, lastP.la, lastP.lo) : null;
+  const dod = dodir ? _snapToNearestPtOnLine(v.pts, dodir.lat, dodir.lng) : null, sred = v.pts[v.pts.length >> 1];
+  const jaD = ja ? dst(ja.la, ja.lo, lastP.la, lastP.lo) : Infinity;
+  // Ko stoji na vlaci blizu dodira počinje tačno kod sebe — prst je grublji od GPS-a.
+  const q = ja && jaD <= _recNastavakPrag(lastP.ac) && (!dod || dst(ja.la, ja.lo, dod.la, dod.lo) <= 25) ? ja : dod || (jaD < 300 ? ja : sred);
+  const mk = L.marker([q.la, q.lo], { draggable: true, zIndexOffset: 3000, icon: L.divIcon({ className: 'vl-mj-ico vl-mj-ico--' + strana.toLowerCase(), html: '<i>' + strana + '</i>', iconSize: [44, 44], iconAnchor: [22, 22] }) }).addTo(map);
+  mk.on('drag dragend', () => { const p = mk.getLatLng(); _vlMjPostavi(p.lat, p.lng); });
+  // Hvata dodir prije svih slojeva karte, da dodir na vlaku ili KML ne otvori svoj prozor.
+  const klik = e => {
+    if (!e.target.closest('.leaflet-map-pane') && e.target !== map.getContainer()) return;
+    e.stopImmediatePropagation();
+    if (e.target.closest('.vl-mj-ico') || map.dragging.moved()) return;
+    const p = map.mouseEventToLatLng(e); _vlMjPostavi(p.lat, p.lng);
+  };
+  map.getContainer().addEventListener('click', klik, true);
+  _vlMj = { v, strana, nm, q, mk, klik };
+  let el = document.getElementById('vl-mj');
+  if (!el) { el = document.createElement('div'); el.id = 'vl-mj'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', 'Početak kraka'); document.body.appendChild(el); }
+  el.dataset.strana = strana;
+  el.innerHTML = `<div class="vl-mj-t"><b>Gdje počinje krak ${_escHtml(nm || _nextKrakNm(v.nm, strana))}?</b><small></small></div><button type="button" class="vl-mj-x" onclick="_vlMjZatvori()" aria-label="Zatvori izbor mjesta">✕</button>
+    <button type="button" class="vl-mj-ja" onclick="_vlMjKodMene()">Kod mene</button><button type="button" class="vl-mj-ok" onclick="_vlMjPocni()">▶ Počni ovdje</button>`;
+  el.style.display = 'grid';
+  document.body.classList.add('vl-mj-on');
+  _vlMjPostavi(q.la, q.lo);
+  const t = map.latLngToContainerPoint([q.la, q.lo]), vel = map.getSize();
+  if (t.x < 40 || t.x > vel.x - 60 || t.y < 90 || t.y > vel.y - 230) map.setView([q.la, q.lo], Math.max(map.getZoom(), 16), { animate: false });
+}
+function _vlMjPostavi(la, lo) {
+  const m = _vlMj; if (!m) return;
+  const q = m.q = m.v.pts.length > 1 ? _snapToNearestPtOnLine(m.v.pts, la, lo) : m.v.pts[0];
+  m.mk.setLatLng([q.la, q.lo]);
+  let d = 0, naj = Infinity, od = 0;
+  for (let i = 1; i < m.v.pts.length; i++) {
+    const a = m.v.pts[i - 1], b = m.v.pts[i], n = _snapToNearestPtOnLine([a, b], q.la, q.lo), x = dst(n.la, n.lo, q.la, q.lo);
+    if (x < naj - 0.01) { naj = x; od = d + dst(a.la, a.lo, n.la, n.lo); }
+    d += dst(a.la, a.lo, b.la, b.lo);
+  }
+  const svj = lastP && Date.now() - _lastGpsFixTime < 60000, ja = svj ? dst(q.la, q.lo, lastP.la, lastP.lo) : null;
+  document.querySelector('#vl-mj small').textContent = 'Dodirni vlaku · ' + fmtL(od) + ' od početka' + (ja == null ? '' : ' · ' + fmtL(ja) + ' od tebe');
+  document.querySelector('#vl-mj .vl-mj-ja').disabled = !svj;
+}
+function _vlMjKodMene() { if (lastP) { _vlMjPostavi(lastP.la, lastP.lo); if (_vlMj) map.panTo(_vlMj.mk.getLatLng()); } }
+function _vlMjZatvori() {
+  const m = _vlMj; _vlMj = null;
+  if (!m) return;
+  map.removeLayer(m.mk); map.getContainer().removeEventListener('click', m.klik, true);
+  document.getElementById('vl-mj').style.display = 'none';
+  document.body.classList.remove('vl-mj-on');
+}
+function _vlMjPocni() {
+  const m = _vlMj; if (!m) return;
+  _vlMjZatvori();
+  if (vlake.indexOf(m.v) >= 0) _vlNastaviNa(m.v, m.strana, m.q, m.nm); else _vlOdKolege(m.v, m.strana, m.q);
 }
 // Usred snimanja prelazi na drugu vlaku; dosadašnja se zatvara i sprema, prazna se odbacuje.
 function _vlPrebaciNa(v) {
@@ -28261,6 +28183,7 @@ function switchTab(tab) {
   if(tab==='postavke')tab='teren'; // stari sačuvani odabir Obavještenja otvara Teren
   if(tab!=='karta'&&typeof VlakaDirection!=='undefined')VlakaDirection.cancelPick();
   if(tab!=='karta'&&typeof VlakaLager!=='undefined')VlakaLager.cancelPick();
+  if (tab !== 'karta' && typeof _vlMj !== 'undefined' && _vlMj) _vlMjZatvori();
   if (tab !== 'karta' && typeof closeRefKartaPanel === 'function') closeRefKartaPanel();
   if (tab === 'debug' && !sbProfile?.is_admin) return;
   const prev = _activeTab;
@@ -35122,7 +35045,7 @@ function _showVersionBanner(latest, isAPK) {
 function _toastDno() {
   let dno = 70;
   const vis = window.innerHeight || 0;
-  for (const id of ['rec-banner', 'sto-dalje-sheet', 'lager-dlg', 'trag-ured', 'action-bar', 'rec-bar', 'ab-loc-popup', 'ab-izmjeri-menu', 'mjtrg-panel', 'msr-quick-meta', 'tacka-modal', 'dsk-prof', 'dsk-tab']) {
+  for (const id of ['rec-banner', 'sto-dalje-sheet', 'lager-dlg', 'trag-ured', 'action-bar', 'rec-bar', 'ab-loc-popup', 'ab-izmjeri-menu', 'mjtrg-panel', 'msr-quick-meta', 'tacka-modal', 'vl-mj', 'dsk-prof', 'dsk-tab']) {
     const el = document.getElementById(id);
     if (!el || getComputedStyle(el).display === 'none') continue;
     const r = el.getBoundingClientRect();

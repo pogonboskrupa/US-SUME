@@ -19,11 +19,11 @@ async def main():
           vlakeStudioOpen();_vsdSelect(0,false);const d=document.querySelector('.vsd-snimi');d.click();await W(200);return [_vsdOn,nast().hidden,nast().innerText]""")
         assert r[0] is False and r[1] is False and 'Nastavi T1' in r[2] and 'T1.2' in r[2], r
         # krak daleko od vlake: ne povlači liniju, čeka u pauzi i kreće kad se stigne
-        r = await ev("gps(150,50);vpNastavi('L');await W(450);const a=[recOn,recPaused,vlake.length,__T.at(-1)];gps(3,40);toggleRecPause();await W(80);const k=vlake[actI];a.push(k.nm,recPaused,k.pts.length,Math.round(map.distance([k.pts[0].la,k.pts[0].lo],LL(0,40))));stopRec();return a")
-        assert r[:3] == [True, True, 1] and 'kreće krak T1.1' in r[3] and r[4:7] == ['T1.1', False, 1] and r[7] <= 1, r
+        r = await ev("gps(150,50);vpNastavi('L');await W(60);_vlMjPostavi(LL(0,40).lat,LL(0,40).lng);_vlMjPocni();await W(450);const a=[recOn,recPaused,vlake.length,__T.at(-1)];gps(3,40);toggleRecPause();await W(80);const k=vlake[actI];a.push(k.nm,recPaused,k.pts.length,Math.round(map.distance([k.pts[0].la,k.pts[0].lo],LL(0,40))));stopRec();return a")
+        assert r[:3] == [True, True, 1] and 'kraka T1.1' in r[3] and r[4:7] == ['T1.1', False, 1] and r[7] <= 1, r
         # 2: vlaka kolege: krak i nastavak se snimaju kao moja, kolegina ostaje kakva je
         KOL = "vlake.length=0;actI=null;const kp=lin(0,0,0,100);kolegeVlakeMap={'d::T4':{nm:'T4',korisnikId:'d',sbId:'z',pts:kp,poly:L.polyline(kp.map(p=>[p.la,p.lo])).addTo(map),projektId:'p1',ime:'Dino'}};"
-        r = await ev(KOL + "gps(2,60);showKolegeVlakaInfo('d::T4',LL(0,50));const t=nast().innerText;vpNastavi('D');await W(450);const v=vlake[actI];const a=[t,recOn,recPaused,v.nm,v.kr,v.projektId,Math.round(map.distance([v.pts[0].la,v.pts[0].lo],LL(0,60))),kp.length,_nextKrakNm('T4','D')];stopRec();return a")
+        r = await ev(KOL + "gps(2,60);showKolegeVlakaInfo('d::T4',LL(0,50));const t=nast().innerText;vpNastavi('D');await W(60);_vlMjKodMene();_vlMjPocni();await W(450);const v=vlake[actI];const a=[t,recOn,recPaused,v.nm,v.kr,v.projektId,Math.round(map.distance([v.pts[0].la,v.pts[0].lo],LL(0,60))),kp.length,_nextKrakNm('T4','D')];stopRec();return a")
         assert 'Nastavi T4' in r[0] and 'kao tvoja' in r[0] and r[1:] == [True, False, 'T4.2', 1, 'p1', 0, 11, 'T4.4'], r
         r = await ev(KOL + "gps(1,99);showKolegeVlakaInfo('d::T4',LL(0,50));vpNastavi();await W(450);const v=vlake[actI];const a=[v.nm,v.kr,recPaused,Math.round(map.distance([v.pts[0].la,v.pts[0].lo],LL(0,100)))];stopRec();closeVlakaPopup();kolegeVlakeMap={};return a")
         assert r == ['T4', 0, False, 0], r

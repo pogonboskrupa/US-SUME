@@ -40,3 +40,5 @@ Provjereno simulacijom hoda sa GPS šumom nad stvarnim kodom (`tests/browser/vla
 Izgled: traka bez broja tačaka i sa većom dužinom, mjerilo iznad trake (`--rb-h`), brojčanik u izboru vlake tek na dodir polja, poruka „✓ T4 sačuvana · 140 m”.
 
 Nije mijenjano: tok Snimi → Pauza → Završi, L/D/Nazad, filteri hoda i granica od 9 km/h.
+
+**v6.5.1**: nastavak od tačke (redovi 1b i „tiho odsiječe") je uklonjen — nastavak uvijek ide od kraja vlake, a mjesto se bira samo za krak.

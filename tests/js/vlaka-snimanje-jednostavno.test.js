@@ -15,25 +15,9 @@ t('1: natpis u baneru više ne zaustavlja snimanje direktno', () => {
   assert.ok(/id="rec-nm-btn" onclick="_recPromijeniVlaku\(\)"/.test(SRC));
   assert.ok(fn('_recPromijeniVlaku').includes('_dlgConfirm'));
 });
-t('1: _nastaviOdTacke čuva odsječene tačke i nudi vraćanje', () => {
-  const b = fn('_nastaviOdTacke');
-  assert.ok(b.includes('_nastaviUndo') && b.includes('_undoSnack'));
-});
-t('1: vraćanje vraća tačke, ali samo dok nije snimljeno dalje', () => {
-  const v = { pts: [1, 2, 3], poly: { setLatLngs() {} } };
-  const toasts = [];
-  const mk = () => new Function('vlake', 'scheduleVlakaSave', 'showToast', '_updBl2',
-    'let _nastaviUndo=null;' + fn('_nastaviVrati') + 'return {set u(x){_nastaviUndo=x}, go:_nastaviVrati};');
-  const env = mk()([v], () => {}, m => toasts.push(m), () => {});
-  v.pts = v.pts.slice(0, 2).map(x => ({ la: x, lo: x }));
-  env.u = { v, odsjeceno: [{ la: 9, lo: 9 }], ptIdx: 1 };
-  env.go();
-  assert.strictEqual(v.pts.length, 3);
-  v.pts = [{ la: 1, lo: 1 }, { la: 2, lo: 2 }, { la: 5, lo: 5 }];
-  env.u = { v, odsjeceno: [{ la: 9, lo: 9 }], ptIdx: 1 };
-  env.go();
-  assert.strictEqual(v.pts.length, 3, 'nije vraćeno jer je snimljeno dalje');
-  assert.ok(toasts.some(m => /ne može vratiti/.test(m)));
+t('1: nastavak vlake ide od kraja — nijedan put ne odsijeca snimljeno (v6.5.1)', () => {
+  assert.ok(!/_nastaviOdTacke|_pickNastaviVlaka/.test(SRC));
+  assert.ok(fn('_pickVlaka').includes('_vlKrakMjesto(v, strana)') && fn('_pickVlaka').includes('_vlNastaviNa(v)'));
 });
 t('2: stopRec i start snimanja više ne otvaraju lager dijalog', () => {
   assert.ok(!/_showLagerDlg\(actI\);\s*\n\s*_updFabVisibility/.test(fn('stopRec')));
@@ -72,7 +56,7 @@ t('4: sažetak ima glavnu radnju "Snimi T{n}", lager red i sklopljenu listu', ()
 });
 t('5: red u izborniku nastavlja odmah; L/D krak su dugmad u redu', () => {
   assert.ok(!fn('_pickVlaka').includes('_showKrakIzbor'));
-  assert.ok(fn('_pickVlaka').includes('togRec()'));
-  assert.ok(fn('_appendVlakaRows').includes('_pickVlakaKrak'));
+  assert.ok(fn('_vlNastaviNa').includes('togRec()'));
+  assert.ok(fn('_appendVlakaRows').includes("_pickVlaka(${i},'${st}')"));
 });
 console.log(ok + ' prošlo');

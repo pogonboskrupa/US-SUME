@@ -41,10 +41,6 @@ async def main():
         # krak sa snimljenim tačkama ostaje, i pauza pri povratku kao i do sada
         r=await ev("const v=__nova();__walk([[0,0],[0,60]]);noviKrakStrana('D');const k=vlake[actI];__walk([[40,70]]);vratiSeNaRoditelja();const p=recPaused;__walk([[0,60]]);toggleRecPause(true);__walk([[0,120]]);stopRec();return [vlake.includes(k),p,Math.round(calcL(v.pts))]")
         assert r[0] and r[1] and 112<=r[2]<=128,r
-        # 5: rez preko kraka pita; Odustani ne mijenja ništa; Vrati vraća i spoj kraka
-        r=await ev("""const v=__nova();__walk([[0,0],[30,40],[0,80],[30,120]]);noviKrakStrana('L');const k=vlake[actI];__walk([[0,140]]);stopRec();const i=vlake.indexOf(v),n=v.pts.length,j=k.junctionOnParent;__D.length=0;
-          __odg=false;await _nastaviOdTacke(i,1);const o={pit:__D[0]||'',nm:k.nm,isto:v.pts.length===n&&!recOn};__odg=true;await _nastaviOdTacke(i,1);o.skr=v.pts.length;o.rec=recOn;_nastaviVrati();o.vr=v.pts.length===n&&k.junctionOnParent===j;stopRec();return o""")
-        assert r['nm'] in r['pit'] and r['isto'] and r['skr']==2 and r['rec'] and r['vr'],r
         # 6: traka kaže istinu
         ST="const s=()=>[...document.querySelectorAll('#rec-banner .rec-stanje span:not(.rdot)')].filter(e=>getComputedStyle(e).display!=='none').map(e=>e.textContent).join();"
         r=await ev(ST+"""const v=__nova();__walk([[0,0],[0,40]],{sad:1});const o=[s()];__vib=0;__walk([[0,43]],{sad:1,ac:20});__walk([[0,60]],{sad:1,ac:20});o.push(s(),__vib);__walk([[0,64]],{sad:1});o.push(s());

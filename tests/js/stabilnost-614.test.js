@@ -61,8 +61,8 @@ t('jedan neispravan trag ne sakrije ostale; koordinate na 7 decimala', () => {
 t('izbor vlake: ako se spisak promijeni prije početka, snima se prava vlaka ili nijedna', () => {
   for (const [ukloni, ocek] of [[0, 1], [2, null]]) {
     const vl = [{ nm: 'A' }, { nm: 'B' }, { nm: 'C' }], izabrano = [], red = [];
-    new Function('vlake', 'setTimeout', 'selI', 'switchTab', 'togRec', 'showToast', '_closeVlakaPicker', fn('_pickVlaka') + '_pickVlaka(2);')(
-      vl, f => red.push(f), i => izabrano.push(vl[i].nm), () => {}, () => {}, () => {}, () => {});
+    new Function('vlake', 'setTimeout', '_vlNastaviNa', 'showToast', '_closeVlakaPicker', fn('_pickVlaka') + '_pickVlaka(2);')(
+      vl, f => red.push(f), v => izabrano.push(v.nm), () => {}, () => {});
     vl.splice(ukloni, 1); red[0]();
     assert.deepEqual(izabrano, ocek ? ['C'] : []);
   }

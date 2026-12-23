@@ -2438,14 +2438,11 @@ html[data-field-theme=day] #vsd-panel .vsd-tabs{background:#e2e8f0}
 #action-bar.proj-mode:not(.rec-mode):not(.paused-mode) #brec-izbor { display:block; }
 .rec-lager { border:1.5px solid #fbbf24; background:transparent; color:#fbbf24; border-radius:999px; font:800 12px/1 inherit; padding:5px 10px; min-height:30px; cursor:pointer; white-space:nowrap; }
 .rec-lager.ima { background:#fbbf24; color:#1c1917; }
-#undo-snack { position:fixed; left:12px; right:12px; bottom:calc(var(--ab-h,64px) + 14px); z-index:999940; display:none; align-items:center; gap:10px; justify-content:space-between; background:#0f172a; color:#e2e8f0; border:1px solid #334155; border-radius:12px; padding:10px 12px; font-size:13px; box-shadow:0 6px 24px rgba(0,0,0,.45); }
-#undo-snack button { min-height:40px; padding:0 14px; border-radius:10px; border:none; background:#f59e0b; color:#1c1917; font-weight:800; font-size:13px; }
 .vpick-krak { min-width:36px; min-height:36px; margin-right:6px; border-radius:8px; border:1.5px solid #f59e0b; background:transparent; color:#fbbf24; font-weight:800; font-size:13px; cursor:pointer; }
 .sdl-sljedeca { width:100%; min-height:54px; font-size:17px; margin-top:10px; }
 .sdl-lager { margin-top:10px; width:100%; min-height:44px; border-radius:10px; border:1.5px dashed #fbbf24; background:transparent; color:#fbbf24; font-weight:800; font-size:14px; }
 .sdl-ostalo { margin-top:10px; }
 .sdl-ostalo summary { cursor:pointer; min-height:40px; display:flex; align-items:center; color:#94a3b8; font-size:13px; font-weight:700; }
-html[data-field-theme=day] #undo-snack { background:#fff; color:#102033; border-color:#cbd5e1; }
 html[data-field-theme=day] .rec-lager { color:#92400e; border-color:#b45309; }
 html[data-field-theme=day] .rec-lager.ima { background:#b45309; color:#fff; }
 /* Listovi snimanja su tamni i u dnevnom modu — tekst mora ostati svijetao (v6.1.5). */
@@ -4156,3 +4153,19 @@ html body.stampa-on #stampa-kontrole .stk-sadr .prek:focus-within{outline:3px so
 #msr-quick-meta .mqm-red #mqm-boje{flex:1;min-width:0}
 #msr-quick-meta .mqm-rupa{flex:none;display:flex;gap:6px}#msr-quick-meta .mqm-rupa[hidden]{display:none}
 #msr-quick-meta .mqm-rupa button{min-height:40px;padding:4px 9px;background:var(--field-bg);font:600 13px system-ui,sans-serif;white-space:nowrap}
+
+/* v6.5.1 — izbor mjesta na vlaci gdje počinje krak */
+#vl-mj{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:3200;display:none;grid-template-columns:1fr 1.4fr;gap:8px;padding:10px;box-sizing:border-box;max-width:460px;margin:0 auto;border-radius:16px;background:var(--field-card);color:var(--field-ink);border:1px solid var(--field-border);box-shadow:0 8px 28px rgba(0,0,0,.45)}
+#vl-mj .vl-mj-t{grid-column:1/-1;padding-right:46px;min-width:0}
+#vl-mj .vl-mj-t b{display:block;font-size:15px;line-height:1.25}
+#vl-mj .vl-mj-t small{display:block;margin-top:2px;font-size:12px;line-height:1.3;color:var(--field-ink);opacity:.85}
+#vl-mj button{min-height:46px;border-radius:12px;border:1px solid var(--field-border);background:transparent;color:var(--field-ink);font-size:14px;font-weight:700;cursor:pointer;white-space:nowrap}
+#vl-mj button:disabled{opacity:.45}
+#vl-mj .vl-mj-x{position:absolute;top:6px;right:6px;width:40px;min-height:40px;border:0;color:#f87171;font-size:18px}
+html[data-field-theme=day] #vl-mj .vl-mj-x{color:#b91c1c}
+#vl-mj .vl-mj-ok{border:0;background:var(--krak-l);color:var(--krak-l-t)}
+#vl-mj[data-strana=D] .vl-mj-ok{background:var(--krak-d);color:var(--krak-d-t)}
+.vl-mj-ico{display:grid;place-items:center}
+.vl-mj-ico i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font:800 14px system-ui;border:3px solid #fff;box-shadow:0 0 0 2px #0b1220,0 2px 8px rgba(0,0,0,.6);background:var(--krak-l);color:var(--krak-l-t)}
+.vl-mj-ico--d i{background:var(--krak-d);color:var(--krak-d-t)}
+html body.vl-mj-on:not(#d):not(#e):not(#f) #action-bar{display:none!important}

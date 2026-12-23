@@ -932,11 +932,6 @@ html.render-lite :is(#rb-dot,#ab-trag-stats .ab-ts-lbl,.trn-rec,.live-dot,.btn.r
 .vpick-action--new { border-color:#ea580c; }
 .vpick-action--new .vpick-action-ico { background:#431407;color:#fb923c; }
 .vpick-action--new:hover { border-color:#f97316;background:#1c1008; }
-.vpick-action--nastavi { border-color:#d97706; }
-.vpick-action--nastavi .vpick-action-ico { background:#451a03;color:#fbbf24; }
-.vpick-action--nastavi:hover { border-color:#fbbf24;background:#1a1303; }
-.vpick-action--back { border-color:#475569;padding:8px 14px; }
-.vpick-action--back .vpick-action-ico { width:28px;height:28px;font-size:20px;font-weight:bold;color:#94a3b8;background:none; }
 /* Section label */
 .vpick-sep-label { padding:6px 4px 2px;font-size:10px;color:#475569;text-transform:uppercase;letter-spacing:0.06em;font-weight:600; }
 /* Vlaka row */
@@ -950,8 +945,6 @@ html.render-lite :is(#rb-dot,#ab-trag-stats .ab-ts-lbl,.trn-rec,.live-dot,.btn.r
 .vpick-rec { background:#059669;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;transition:all 0.12s; }
 .vpick-rec:hover { background:#047857; }
 .vpick-rec:active { transform:scale(0.92); }
-.vpick-rec--nastavi { background:#92400e;color:#fbbf24; }
-.vpick-rec--nastavi:hover { background:#78350f; }
 /* Search row */
 .vpick-search-row { padding:0 16px 8px;flex-shrink:0;display:flex;gap:6px;align-items:center; }
 .vpick-search-row input { flex:1;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:9px 12px;font-size:14px;font-family:monospace;outline:none;transition:border-color 0.15s; }
@@ -5658,7 +5651,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.5.0';
+const APP_VER = 'v6.5.1';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -6352,13 +6345,13 @@ function _loadLocalVlake() {
 <li data-n="3.">Hodaj krakom. Možeš napraviti i krak s kraka: npr. T4.2.1 je lijevi krak s T4.2.</li>
 <li data-n="4.">Kada završiš krak i želiš nastaviti glavnu trasu, pritisni <b>Vrati na roditelja (↩)</b>. Roditelj je vlaka/krak s kojeg si se odvojio.</li>
 <li data-n="5.">Snimanje je tada pauzirano. Vrati se do roditeljske trase pa pritisni <b>Nastavi</b>. Povratno hodanje ne treba snimati kao novi dio vlake.</li>
-</ol><div class="help-diagram"><b>Primjer</b><p>Snimaš T4, odvojiš T4.1 i završiš ga. Pritisni ↩, vrati se do spoja i nastavi T4. Ako pritisneš Stop, završavaš snimanje; za kasniji rad koristi Nastavi vlaku / krak.</p></div>
+</ol><div class="help-diagram"><b>Primjer</b><p>Snimaš T4, odvojiš T4.1 i završiš ga. Pritisni ↩, vrati se do spoja i nastavi T4. Ako pritisneš Stop, završavaš snimanje; za kasniji rad dodirni vlaku na karti i pritisni Nastavi.</p></div>
 </div></section>
 <section class="help-sec"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Nastavi ranije snimljenu vlaku</button><div class="help-sec-body">
 <ol class="help-steps">
-<li data-n="1.">Otvori <b>Snimi vlaku → Nastavi vlaku / krak</b>.</li>
-<li data-n="2.">Izaberi svoju vlaku ili krak i tačku odakle želiš nastaviti. Provjeri označeni položaj na karti.</li>
-<li data-n="3.">Dođi do izabrane tačke i potvrdi nastavak. Za novi bočni ogranak izaberi lijevi ili desni krak.</li>
+<li data-n="1.">Dodirni vlaku na karti (ili je nađi u <b>Snimi vlaku</b>).</li>
+<li data-n="2."><b>Nastavi</b> snima dalje od kraja te vlake. <b>L</b> ili <b>D</b> je novi krak: dodirom na vlaku izaberi gdje počinje, pa pritisni <b>Počni ovdje</b>.</li>
+<li data-n="3.">Ako si dalje od tog mjesta, snimanje čeka u pauzi. Dođi do njega i pritisni Nastavi.</li>
 <li data-n="4.">Prije završetka pregledaj spoj s ranijom trasom.</li>
 </ol>
 </div></section>

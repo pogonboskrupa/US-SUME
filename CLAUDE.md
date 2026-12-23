@@ -5970,3 +5970,9 @@ Povod: snimci kolege sa terena (T4.1, T4.1.2, T5/T5.2) i zahtjev za provjeru sni
 - **Štampa „Bez boje"** (`_stp.cb`): stilovi `_STP_CB` (debljina i crtice, bijeli omot `vlakaOmot`), a podloga ide kroz SVG filter po pločici (`#stp-cb-filter`; pane nema veličinu pa filter na njemu ne radi), tabela se računa iz izmjerene svjetline pločica. Filter mora biti unutar `#map` jer `@media print` krije ostalo. Datum ispod naslova je uklonjen.
 - **Preglednik KML oznaka**: odjel se kuca u samom redu (`_libraryDodijeli`), bez liste; „Na karti" je dodir na tekst reda. „Radi ovdje" je „Aktiviraj projekat".
 - Testovi: `izdanje-650.py`, `vlaka-isto-ime.test.js`. Na telefonu i štampaču nije provjereno.
+
+### Nastavi ide od kraja vlake, za krak se bira mjesto (v6.5.1)
+- Izričit zahtjev: **vlaka se uvijek nastavlja od KRAJA, a za krak korisnik bira gdje počinje**. „Nastavi vlaku / krak" u izborniku (tražio tačku i vlaci odsijecao ostatak) je uklonjen sa `_nastaviOdTacke`; ne vraćati. Skraćivanje vlake ide kroz Studio.
+- L/D iz prozora vlake, izbornika i upisa broja (npr. 1.6) vode na `_vlKrakMjesto`: oznaka na vlaci (dodir ili povlačenje), „Kod mene", „Počni ovdje". Prijedlog: moja pozicija ako stojim na vlaci uz dodirnuto mjesto, inače dodirnuto mjesto, nikad kraj sam od sebe. Dodir se hvata u capture fazi, da vlaka ili KML ne otvore svoj prozor. **L/D u traci dok se već snima ostaje bez pitanja** — krak kreće gdje korisnik stoji.
+- **Krak sa kraja vlake je nastajao i bez GPS-a**: `noviKrakStrana` bez pozicije uzima zadnju tačku. Sad `_vlKreni` čeka u pauzi (`_vlKrakCeka`: daleko od početka ili nema svježe pozicije) i bez GPS-a kreće sam kad pozicija stigne na mjestu. `_togRecBegin` briše zaostalo čekanje.
+- Test: `tests/browser/krak-mjesto-651.py`. Na telefonu nije gledano.
