@@ -16,8 +16,11 @@ async def main():
         await ev("window._baterija=1;switchTab('karta');map.setView([44.9005,16.13],18,{animate:false})")
         T1 = "if(recOn)stopRec();_vlMjZatvori();vlake.length=0;actI=null;_gpsStabPending=false;_applyVlakeRows([{nm:'T1',br:1,kr:0,projekt_id:'p1',korisnik_id:sbUser.id,pts:lin(0,0,0,100)}]);const naY=q=>Math.round((q.la-44.9)/st);map.setView(LL(0,50),18,{animate:false});"
         # dodir na vlaku na 30 m, GPS na kraju: prijedlog je dodirnuto mjesto, ne kraj
-        r = await ev(T1 + "gps(0,99);showVlakaPopup(0,LL(1,30));vpNastavi('L');await W(500);return [naY(_vlMj.q),recOn,document.getElementById('vl-mj').innerText]")
-        assert 29 <= r[0] <= 31 and r[1] is False and 'T1.1' in r[2] and '30 m od početka' in r[2], r
+        r = await ev(T1 + "gps(0,60);showVlakaPopup(0,LL(1,30));vpNastavi('L');await W(500);return [naY(_vlMj.q),recOn,document.getElementById('vl-mj').innerText]")
+        assert 29 <= r[0] <= 31 and r[1] is False and 'T1.1' in r[2] and '30 m od početka' in r[2] and 'žuti dio' in r[2], r
+        # nudi se samo 50 m oko mene; dodir dalje od toga ostaje na rubu, kraj vlake se ne može izabrati slučajno
+        r = await ev("gps(0,20);_vlMjZatvori();showVlakaPopup(0,LL(0,95));vpNastavi('L');await W(400);const a=[naY(_vlMj.q)];_vlMjPostavi(LL(0,100).lat,LL(0,100).lng);a.push(naY(_vlMj.q));_vlMjZatvori();gps(0,60);showVlakaPopup(0,LL(0,30));vpNastavi('L');await W(400);return a".replace('naY(','((q)=>Math.round((q.la-44.9)/st))('))
+        assert r == [20, 70], r
         # pravi dodir na kartu (i preko same vlake) pomjera početak, ne otvara prozor vlake
         q = await ev("const r=map.getContainer().getBoundingClientRect(),p=map.latLngToContainerPoint(LL(0,60));return [r.left+p.x,r.top+p.y]")
         await page.mouse.click(q[0], q[1]); await page.wait_for_timeout(120)
@@ -32,7 +35,7 @@ async def main():
         r = await ev("_vlMjPostavi(LL(0,50).lat,LL(0,50).lng);gps(2,50);_vlMjPocni();await W(450);const k=vlake[actI],v=vlake[0];const a=[k.nm,recPaused,Math.round((k.pts[0].la-44.9)/st),Math.round(calcL(v.pts)),Math.round((v.pts[k.junctionOnParent].la-44.9)/st),document.getElementById('vl-mj').style.display];stopRec();return a")
         assert r == ['T1.1', False, 50, 100, 50, 'none'], r
         # daleko si: čeka u pauzi; pritisak prerano pita, na mjestu kreće sa izabranog mjesta
-        r = await ev(T1 + "gps(0,95);const D=_dlgConfirm;let pit='';_dlgConfirm=async m=>{pit=m;return false};showVlakaPopup(0,LL(0,20));vpNastavi('D');await W(80);_vlMjPocni();await W(450);const a=[recPaused,vlake.length];toggleRecPause();await W(60);a.push(recPaused,vlake.length,pit);gps(3,20);toggleRecPause();await W(80);const k=vlake[actI];a.push(k.nm,recPaused,naY(k.pts[0]));_dlgConfirm=D;stopRec();return a")
+        r = await ev(T1 + "gps(75,20);const D=_dlgConfirm;let pit='';_dlgConfirm=async m=>{pit=m;return false};showVlakaPopup(0,LL(0,20));vpNastavi('D');await W(80);_vlMjPocni();await W(450);const a=[recPaused,vlake.length];toggleRecPause();await W(60);a.push(recPaused,vlake.length,pit);gps(3,20);toggleRecPause();await W(80);const k=vlake[actI];a.push(k.nm,recPaused,naY(k.pts[0]));_dlgConfirm=D;stopRec();return a")
         assert r[:4] == [True, 1, True, 1] and '75 m' in r[4] and r[5:] == ['T1.2', False, 20], r
         # bez GPS-a: krak ne skače na kraj, sam kreće sa izabranog mjesta kad GPS stigne
         r = await ev(T1 + "lastP=null;_lastGpsFixTime=0;showVlakaPopup(0,LL(0,40));vpNastavi('L');await W(80);const g=document.querySelector('.vl-mj-ja').disabled;_vlMjPocni();await W(450);const a=[g,recOn,recPaused,vlake.length];gps(2,41);await W(1000);const k=vlake[actI];a.push(k.nm,recPaused,naY(k.pts[0]));stopRec();return a")
@@ -47,6 +50,12 @@ async def main():
             assert r[0] <= 150 and r[1] and not r[2] and r[3], (w, r)
             if SNIMI: await page.screenshot(path=f'{SNIMI}-{w}.png')
         await ev("switchTab('teren');return 1"); assert await ev("return document.getElementById('vl-mj').style.display") == 'none'
+        # krak se nikad ne otvara sam: 40 m od vlake se ne snima i to piše na traci
+        r = await ev(T1 + "const v=__nova();__walk([[0,0],[0,60]],{sad:1});__walk([[0,60],[0,25]],{sad:1});__walk([[0,25],[40,25]],{sad:1});const e=document.querySelector('.st-van'),a=[vlake.filter(x=>x.br===v.br).length,getComputedStyle(e).display!=='none',Math.round(calcL(v.pts))];stopRec();return a")
+        assert r[:2] == [1, True] and 55 <= r[2] <= 66, r
+        # ista vlaka dva projektanta: jedan red, zbir dužine, oba imena; nepovezane ostaju dvije
+        r = await ev(T1 + "vlake[0].pts=lin(0,100,0,150);const kp=lin(0,0,0,100);const K=p=>({'d::T1':{nm:'T1',korisnikId:'d',sbId:'z',pts:p,poly:L.polyline(p.map(q=>[q.la,q.lo])),projektId:'p1',ime:'Dino',kr:0,br:1}});kolegeVlakeMap=K(kp);const a=_projektVlakeRows('p1').filter(x=>x.nm==='T1');kolegeVlakeMap=K(lin(80,0,80,60));const b=_projektVlakeRows('p1').filter(x=>x.nm==='T1');kolegeVlakeMap={};const h=_vlakeStatsSecsHtml(1,[{nm:'T1',kr:0,pts:kp,projektant_ime:'Dino'},{nm:'T1',kr:0,pts:lin(0,100,0,150),projektant_ime:'Ana'}]);return [a.length,Math.round(calcL(a[0].pts)),a[0].ime,b.length,h.includes('Dino + Ana'),h.includes('1 + 0')]")
+        assert r[0] == 1 and r[1] == 150 and r[2].startswith('Dino + ') and r[3:] == [2, True, True], r
         assert not err, err
         await b.close(); print('krak-mjesto OK')
 asyncio.run(main())

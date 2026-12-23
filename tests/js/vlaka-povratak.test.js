@@ -182,7 +182,7 @@ t('pravi oštar ugao od 90° ostaje (nije povratak)', () => {
   assert.strictEqual(e.toasts.length, 0);
 });
 
-t('dug povratak pa skretanje sa SREDINE linije → vlaka ostaje na vrhu, skretanje je nov krak (nema tetive)', () => {
+t('dug povratak pa skretanje sa SREDINE linije → vlaka ostaje na vrhu, skretanje se ne snima dok se ne pritisne krak (nema tetive)', () => {
   const r = rnd(9);
   const e = env();
   e.pusti([{ x: 0, y: 0 }].concat(hod(0, 0, 40, 0, 1, 0.5, r)));
@@ -190,10 +190,8 @@ t('dug povratak pa skretanje sa SREDINE linije → vlaka ostaje na vrhu, skretan
   e.pusti(hod(15, 0, 15, 25, 1, 0.5, r));
   const xy = mjere(e.v).xy;
   assert.ok(Math.abs(xy[xy.length - 1].x - 40) < 3 && xy.every(p => Math.abs(p.y) < 4), 'vlaka mora ostati na svom vrhu');
-  assert.strictEqual(e.vlake.length, 2, 'skretanje je nov krak');
-  const k = mjere(e.vlake[1]).xy;
-  assert.ok(Math.abs(k[0].x - 15) < 4 && Math.abs(k[0].y) < 3, 'krak počinje na liniji, gdje se sišlo');
-  assert.ok(k.length >= 3 && k[k.length - 1].y > 20 && k[1].y < 14, 'krak ima i tačke skupljene prije nego je počeo');
+  assert.strictEqual(e.vlake.length, 1, 'krak nastaje samo ručno (v6.5.2)');
+  assert.strictEqual(e.toasts.filter(x => /ne snima se/.test(x)).length, 1, e.toasts.join('|'));
 });
 
 t('duži povratak javlja ZAŠTO linija čeka (jednom), kratak okret ne smeta porukom', () => {

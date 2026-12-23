@@ -5976,3 +5976,12 @@ Povod: snimci kolege sa terena (T4.1, T4.1.2, T5/T5.2) i zahtjev za provjeru sni
 - L/D iz prozora vlake, izbornika i upisa broja (npr. 1.6) vode na `_vlKrakMjesto`: oznaka na vlaci (dodir ili povlačenje), „Kod mene", „Počni ovdje". Prijedlog: moja pozicija ako stojim na vlaci uz dodirnuto mjesto, inače dodirnuto mjesto, nikad kraj sam od sebe. Dodir se hvata u capture fazi, da vlaka ili KML ne otvore svoj prozor. **L/D u traci dok se već snima ostaje bez pitanja** — krak kreće gdje korisnik stoji.
 - **Krak sa kraja vlake je nastajao i bez GPS-a**: `noviKrakStrana` bez pozicije uzima zadnju tačku. Sad `_vlKreni` čeka u pauzi (`_vlKrakCeka`: daleko od početka ili nema svježe pozicije) i bez GPS-a kreće sam kad pozicija stigne na mjestu. `_togRecBegin` briše zaostalo čekanje.
 - Test: `tests/browser/krak-mjesto-651.py`. Na telefonu nije gledano.
+
+### Odluke korisnika o vlakama: ručni krak, 50 m, spojena vlaka (v6.5.2)
+Odgovori na postavljena pitanja, dakle izričite odluke — ne mijenjati bez novog zahtjeva:
+- **Krak nastaje SAMO ručno.** Automatski krak poslije 20 m (v6.2.4) je uklonjen. Kad korisnik poslije povratka siđe sa snimljene vlake, ništa se ne upisuje, a traka piše „NE SNIMA" (`_recUpis` stanje `van`, uz vibraciju).
+- **Izbor mjesta za krak nudi samo dio vlake do 50 m od korisnika** (`_VL_MJ_M`, žuto; `_vlMjSuzi`). Bez GPS-a ili dalje od 300 m (kancelarija) bira se po cijeloj vlaci, a kad pozicija stigne izbor se sam suzi. L/D u traci dok se snima kreće odmah gdje korisnik stoji.
+- **Nazad na matičnu ostaje u pauzi** dok korisnik ne pritisne Nastavi.
+- **Preuzeta tuđa vlaka** ostaje isto ime i zaseban zapis, ali se u spisku projekta, desktop tabeli i izvještajima prikazuje kao jedna (`_vlSpoji`: isto ime, drugi projektant, početak do 15 m od tuđeg kraja; oba imena, zbir dužine). „Rekap po projektantu" i dalje broji svakom njegov dio. Dvije vlake istog imena koje se ne nastavljaju ostaju dvije. Broj vlaka na karticama u Upravljanju projektima dolazi sa servera i broji zapise.
+- `_recUpisJavi('')` se zove na svaki prihvaćen fiks, pa novo stanje koje nastaje kasnije u `_vlakaProcessGpsPoint` mora spriječiti to brisanje.
+- Na telefonu nije gledano.
