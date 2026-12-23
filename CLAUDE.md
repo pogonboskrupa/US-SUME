@@ -5946,3 +5946,4 @@ Povod: snimci kolege sa terena (T4.1, T4.1.2, T5/T5.2) i zahtjev za provjeru sni
 - **Svaki novi rani izlaz u `_vlakaProcessGpsPoint` mora postaviti `_vlIshod`** — inače Debug kaže da je pozicija upisana. Poslan snimak se pušta kroz sadašnji kod: `tests/perf/ponovi-snimak.py`.
 - **Ispravljeno**: upozorenje „čeka se bolji GPS" za trag nije se vidjelo (element ne postoji); sigurnosna kopija se nije mogla vratiti (`vratiKopiju`); visine za analizu nagiba prvo iz preuzetog terena; bijela slova u dnevnom modu; „Stabiliziram GPS" ostajao poslije kraja snimanja.
 - Kanal je i dalje `admin`. Na telefonu nije gledano.
+- **Obrisano iz repoa (na zahtjev, 2026-12-23)**: Flutter `doznaka/` + `build.yml`, Python server (`main.py`, `geo/`, `static/map.html`, `requirements.txt` i njegovi testovi `tests/test_*.py`), tri neiskorištene slike. Stariji dokumenti ih još spominju; sadržaj je u git historiji do 542b9a2.
