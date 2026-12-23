@@ -36071,12 +36071,12 @@ async function _checkLatestVersion() {
     const isAPK = location.hostname === 'appassets.androidplatform.net';
     let latest;
     if (isAPK) {
-      const r = await _fetchT('https://api.github.com/repos/pogonboskrupa/US-SUME/releases?per_page=1', 10000, {cache:'no-store'});
+      const r = await _fetchT('https://api.github.com/repos/pogonboskrupa/US-SUME/releases?per_page=10', 10000, {cache:'no-store'});
       if(!r.ok)return;
-      const release = (await r.json())?.[0];
-      if(!release || release.draft || !release.assets?.some(a => /\.apk$/i.test(a.name) && a.state === 'uploaded'))return;
-      latest = String(release.tag_name || '').replace(/^v/,'');
-      if(!/^\d+\.\d+\.\d+$/.test(latest))return;
+      // Najviša javna verzija; admin-apk (objava samo za admina) nema broj pa se preskače.
+      latest = ((await r.json()) || []).filter(x => !x.draft && /^v?\d+\.\d+\.\d+$/.test(x.tag_name || '') && x.assets?.some(a => /\.apk$/i.test(a.name) && a.state === 'uploaded'))
+        .map(x => x.tag_name.replace(/^v/, '')).sort(_verCmp).pop();
+      if (!latest) return;
     } else {
       const r = await _fetchT('./sw.js?_v=' + Date.now(), 10000, { cache: 'no-store' });
       if (!r.ok) return;

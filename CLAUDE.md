@@ -5932,3 +5932,9 @@ Povod: snimci kolege sa terena (T4.1, T4.1.2, T5/T5.2) i zahtjev za provjeru sni
 - **Desktop**: uzdužni profil (V, `#dsk-prof`; `--dno` = traka + `--tab-h` + `--prof-h`), desni klik na vlaku, lager dvoklikom u tabeli, zajednički izbor tabele i Studija, prethodni/sljedeći prikaz (Alt ← →). U Studiju lista stoji ispod crtanja.
 - **Zamka**: tabela se na prvi klik ponovo crta, pa `dblclick` ne stigne do reda; dvoklik se čita iz `click` (`e.detail === 2`). `ondblclick` iz v6.4.0 zato nije radio.
 - Test: `tests/browser/studio-desktop-644.py`. Dodir na „+" nije proban na telefonu.
+
+### EDITOR — više šablona; APK samo za admina (v6.4.5)
+- 12 cijelih šablona (`SABLONI`, filter Svi/Tamni/Svijetli) i izbor na šta šablon ide (`DIJELOVI`, `_ed.dio`): sve, trake, gornja, donja, dugmad na karti ili Meni — ostali dijelovi ostaju. 12 šablona za trake i dugmad (`TRAKE_SABLONI`, idu na označene ciljeve; `zaCilj` dugmadima na karti daje podlogu trake) i 12 za Meni (novi rasporedi `velike`, `zbijene`).
+- Otvoreni tab: `aktivniStil` ispuna/crta/obris + boja `linija`. **`aktivna` mora ostati čitka kao ispuna**: verzije do v6.4.4 ne znaju za `aktivniStil` i uvijek je koriste kao podlogu. Isto važi za svako novo polje — postavke su zajedničke za sve verzije na telefonima.
+- „Popravi" uz upozorenje mijenja slova samo tamo gdje se slabo vide. Test prolazi SVAKI šablon na pravoj karti i mjeri kontrast; novi šablon se dodaje samo u listu.
+- **Kanal objave** `android/objava-kanal.txt`: `svi` = redovna objava, `admin` = isti build i testovi, ali APK ide u prerelease `admin-apk` (link `…/releases/download/admin-apk/app-debug.apk`) i telefoni ga ne nude. **Oznaka ne smije imati broj** — `UpdateBridge` iz nje čita brojeve. Prije objave za sve: vratiti `svi` I podići verziju (admin već ima ovu). Web verzija nema kanal, dobijaju je svi.

@@ -4153,3 +4153,13 @@ body:not(.explorer-follow) #ex-alati,body.explorer-crowded #ex-alati{display:non
 @media(pointer:coarse){.vsd-m::before,.vsd-h::before{content:"";position:absolute;inset:-10px}}
 .vsd-kur div{position:absolute;left:16px;top:14px;padding:4px 8px;border-radius:8px;background:rgba(15,23,42,.92);color:#fff;white-space:nowrap;font:600 12px/1.35 system-ui;font-variant-numeric:tabular-nums;pointer-events:none}
 .vsd-kur b,.vsd-kur span{display:block}.vsd-kur span{color:#cbd5e1;font-weight:500;font-size:11px}
+
+/* EDITOR: više šablona, šablon po dijelu, izgled otvorenog taba (v6.4.5) */
+#uie-bg .uie-chips:is([data-chips=dio],[data-chips=ton],[data-chips=izgled],[data-chips=aktivniStil]){grid-template-columns:repeat(3,minmax(0,1fr))}
+#uie-bg .uie-chips button{min-width:0;padding:0 4px;line-height:1.15}
+#uie-bg .uie-chips[data-chips=ton]{margin-bottom:10px}
+#uie-bg .uie-prvi{margin-top:0}
+#uie-bg .uie-tm{min-height:54px;justify-content:center}
+#uie-bg .uie-upoz button{display:block;min-height:40px;margin-top:8px;padding:0 14px;border-radius:9px;border:1px solid var(--u-nag);background:var(--u-nag);color:var(--u-nagt);font-size:13px;font-weight:700}
+[data-izgled=velike] .uie-ms{grid-template-columns:1fr 1fr}[data-izgled=velike] .uie-ms i{height:32px}[data-izgled=velike] .uie-ms b{width:16px;height:16px;border-radius:5px}
+[data-izgled=zbijene] .uie-ms{grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}[data-izgled=zbijene] .uie-ms i{height:15px;gap:1px}[data-izgled=zbijene] .uie-ms b{width:7px;height:7px}

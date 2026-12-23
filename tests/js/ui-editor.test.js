@@ -122,4 +122,25 @@ t('popup Lokacije/Izmjeri ne zavisi od backdrop-filtera', () => {
   assert.ok(css.includes('#ab-izmjeri-menu{position:absolute;bottom:calc(100% + 5px)'));
 });
 
+t('v6.4.5: oznaka otvorenog taba i novi rasporedi Menija', () => {
+  const { U } = okolina();
+  assert.ok(U.css({ gornja: { aktivniStil: 'crta', linija: '#ffe14d' } }).includes('inset 0 -4px 0 #ffe14d'));
+  assert.ok(U.css({ gornja: { aktivniStil: 'obris', linija: '#ffe14d' } }).includes('border:3px solid #ffe14d'));
+  assert.strictEqual(U.normalizuj({ gornja: { aktivniStil: '}x{' } }).gornja.aktivniStil, 'ispuna');
+  assert.ok(U.css({ meni: { izgled: 'zbijene' } }).includes('repeat(4,'));
+  const cijeli = {}; ['gornja', 'donja', 'karta', 'meni'].forEach(k => { cijeli[k] = {}; });
+  assert.ok(JSON.stringify(U.normalizuj(cijeli)).length < 8000, 'staje u ograničenje servera');
+});
+
+t('objava samo za admina: oznaka bez broja, nikad "latest"', () => {
+  const y = fs.readFileSync(path.join(ROOT, '.github/workflows/codex-webview.yml'), 'utf8');
+  const kanal = fs.readFileSync(path.join(ROOT, 'android/objava-kanal.txt'), 'utf8').trim();
+  assert.ok(['svi', 'admin'].includes(kanal), kanal);
+  const adm = y.slice(y.indexOf('- name: Objavi APK samo za admina'), y.indexOf('- name: Analiza brzine'));
+  const tag = /tag_name: (\S+)/.exec(adm)[1];
+  assert.ok(!/\d/.test(tag), 'UpdateBridge čita brojeve iz oznake — broj bi ponudio verziju svima');
+  assert.ok(/prerelease: true/.test(adm) && /make_latest: "false"/.test(adm));
+  assert.strictEqual((y.match(/steps\.kanal\.outputs\.kanal == '(svi|admin)'/g) || []).length, 2);
+});
+
 console.log(n + ' testova prošlo');
