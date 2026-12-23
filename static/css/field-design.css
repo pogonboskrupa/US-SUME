@@ -1944,33 +1944,8 @@ html button[aria-label^="Zatvori"],html button.nalog-x,html button.mdrop-x,html 
 html[data-field-theme=day] button[aria-label^="Zatvori"],html[data-field-theme=day] button.nalog-x,html[data-field-theme=day] button.mdrop-x,html[data-field-theme=day] button.tiz-x,html[data-field-theme=day] button.por-x,html[data-field-theme=day] button.ozr-x,html[data-field-theme=day] button.rs-x,html[data-field-theme=day] button.stl-x{background-color:rgba(185,28,28,.07)!important;border-color:rgba(185,28,28,.4)!important}
 
 /* ── Tačka: kartica popupa i modal nove tačke (v4.8.8) ── */
-.tk-popup .leaflet-popup-content-wrapper{background:var(--field-card,#0f172a);color:var(--field-ink,#f1f5f9);border:1px solid var(--field-border,#475569);border-radius:15px;box-shadow:0 8px 26px rgba(0,0,0,.45);padding:0}
-.tk-popup .leaflet-popup-content{margin:0;width:auto!important}
-.tk-popup .leaflet-popup-tip{background:var(--field-card,#0f172a);border:1px solid var(--field-border,#475569)}
-.tk-popup a.leaflet-popup-close-button{display:none}
-.tk-pop{box-sizing:border-box;min-width:230px;padding:11px 12px 12px;font-family:system-ui,sans-serif;color:var(--field-ink,#f1f5f9)}
-.tk-h{display:flex;align-items:center;gap:10px;margin-bottom:9px}
 .tk-br{flex:0 0 auto;display:grid;place-items:center;width:34px;height:34px;border-radius:50%;background:#fbbf24;color:#451a03;font-weight:900;font-size:15px;box-shadow:0 0 0 3px rgba(251,191,36,.25)}
-.tk-t{min-width:0}.tk-t b{display:block;font-size:15px;line-height:1.2;overflow-wrap:anywhere}.tk-t small{display:block;margin-top:2px;font-size:11px;color:var(--field-muted,#b0bfd2)}
-.tk-koo{display:flex;align-items:center;gap:10px;width:100%;box-sizing:border-box;margin:0 0 8px;padding:8px 10px;border-radius:10px;border:1px solid var(--field-border,#475569);background:rgba(148,163,184,.12);color:inherit;font:inherit;font-size:12.5px;text-align:left;cursor:pointer}
-.tk-koo span{flex:1 1 auto;font-variant-numeric:tabular-nums;font-weight:700;white-space:nowrap}.tk-koo i{font-style:normal;font-weight:600;color:var(--field-muted,#b0bfd2);margin-right:2px}
-.tk-koo .ic{flex:0 0 auto;width:16px;height:16px;opacity:.8}
-.tk-red{display:grid;grid-template-columns:repeat(auto-fit,minmax(64px,1fr));gap:6px;margin-bottom:10px}
-.tk-c{padding:6px 8px;border-radius:9px;background:rgba(148,163,184,.12);min-width:0}.tk-c small{display:block;font-size:10px;font-weight:700;text-transform:uppercase;letter-spacing:.4px;color:var(--field-muted,#b0bfd2)}.tk-c b{display:block;margin-top:1px;font-size:14px;font-weight:800;font-variant-numeric:tabular-nums}
-.tk-nema{font-size:11px;font-weight:600;color:var(--field-muted,#b0bfd2)}
-.tk-akc{display:flex;gap:7px}
-.tk-vodi,.tk-ik{min-height:44px;border:0;border-radius:11px;font:inherit;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:7px}
-.tk-vodi{flex:1;background:#2563eb;color:#fff;font-size:14px}.tk-ik{flex:0 0 46px;background:rgba(148,163,184,.18);color:inherit;border:1px solid var(--field-border,#475569)}
-.tk-ik.tk-del{color:#fca5a5;border-color:rgba(248,113,113,.5);background:rgba(248,113,113,.12)}
-.tk-vodi:active,.tk-ik:active,.tk-koo:active{opacity:.75}
-.tk-vodi .ic,.tk-ik .ic{width:18px;height:18px}
-html[data-field-theme=day] .tk-popup .leaflet-popup-content-wrapper,html[data-field-theme=day] .tk-popup .leaflet-popup-tip{background:#fff;color:#102033;border-color:#64748b}
 html[data-field-theme=day] .tk-br{background:#f59e0b;color:#451a03}
-html[data-field-theme=day] .tk-koo,html[data-field-theme=day] .tk-c{background:#f1f5f9}
-html[data-field-theme=day] .tk-t small,html[data-field-theme=day] .tk-c small,html[data-field-theme=day] .tk-koo i,html[data-field-theme=day] .tk-nema{color:#334155}
-html[data-field-theme=day] .tk-vodi{background:#1d4ed8}
-html[data-field-theme=day] .tk-ik{background:#f1f5f9;color:#102033}
-html[data-field-theme=day] .tk-ik.tk-del{color:#b91c1c;background:#fee2e2;border-color:#b91c1c}
 
 
 /* Popup vlake (v4.8.9): zaglavlje sa bojom vlake, pločice podataka, jedna istaknuta radnja za oznake. */
@@ -3871,7 +3846,6 @@ html #msr-quick-meta .mqm-red select{flex:0 0 96px;width:96px;padding:0 6px}.mqm
 html #tacka-modal{padding:8px 9px 9px;transform:none}
 html #tacka-modal-bg{background:rgba(0,0,0,.12)}
 #tacka-modal .tkm-h{display:flex;align-items:center;gap:8px}
-#tacka-modal .tkm-ik{flex:none;width:36px;height:36px;display:grid;place-items:center;border-radius:11px;border:1px solid var(--field-border);background:var(--field-bg);color:var(--iz-tacka)}
 #tacka-modal .ic{width:20px;height:20px;margin:0;flex:none}
 html #tacka-modal #tacka-nm-input{flex:1;min-width:0;width:auto;height:44px;min-height:0;box-sizing:border-box;margin:0;padding:0 11px;border:1px solid var(--field-border);border-radius:11px;background:var(--field-bg);color:var(--field-ink);font:600 15px system-ui}
 #tacka-modal #tacka-nm-input::placeholder{color:var(--field-muted);opacity:1;font-weight:500}
@@ -4199,3 +4173,9 @@ html #foto-fullscreen .fz-nav:disabled{background:rgba(15,23,42,.55)!important;c
 #mjtrg-panel #btn-msr-gps{color:#38bdf8}html[data-field-theme=day] #mjtrg-panel #btn-msr-gps{color:#0369a1}
 @media(max-width:400px){#mjtrg-panel .msr-btns{gap:5px}#mjtrg-panel .msr-b:not(.msr-b-ik) .ic{display:none}}
 @media(max-width:350px){#mjtrg-panel .msr-b-ik,#mjtrg-panel .msr-draw{flex-basis:37px}#mjtrg-panel .msr-draw span{width:37px}}
+
+/* Tačka: koordinate u izabranom sistemu (v6.5.7) */
+.ks-koo{display:flex;justify-content:space-around;gap:8px;margin:0 0 10px;padding:7px 4px;border-radius:9px;background:rgba(148,163,184,.12);font:700 14px system-ui;font-variant-numeric:tabular-nums;user-select:text;-webkit-user-select:text}
+.ks-koo i{font-style:normal;font-weight:600;color:var(--field-muted,#b0bfd2)}html[data-field-theme=day] .ks-koo i{color:#334155}html[data-field-theme=day] .ks-koo{background:#f1f5f9}
+.msrk .trp-red{grid-template-columns:repeat(3,minmax(max-content,1fr));gap:5px}.msrk .trp-c{padding:6px 7px}.msrk .trp-c b{font-size:13.5px}.msrk .trp-c small{letter-spacing:0}
+.msrk .trp-glavno,.fpk .trp-glavno{grid-template-columns:1fr 1fr}.msrk .trp-glavno.jedno,.fpk .trp-glavno.jedno{grid-template-columns:1fr}

@@ -57,7 +57,7 @@ const OK = (t = Date.now()) => ({ ok: true, ms: 120, vrsta: 'ok', t }), PAO = (v
     vm.runInContext("var _TK_STRANE=['S','SI','I','JI','J','JZ','Z','SZ'];" + [fn('_tackaStrana'), fn('_tackaKoordTxt'), fn('_tackaPopupHtml')].join('\n'), c);
     const h = vm.runInContext('_tackaPopupHtml(2, 44.9, 16.1, Date.now(), "<b>Izvor</b>")', c);
     assert.ok(h.includes('&lt;b>Izvor') && !h.includes('<b>Izvor</b>'));
-    assert.ok(h.includes('GPS isključen') && h.includes('584 m') && h.includes('vodiMeDoTacke(2)') && h.includes('_tackaObrisiPitaj(2)'));
+    assert.ok(h.includes('GPS isključen') && h.includes('584 m') && h.includes('vodiMeDoTacke(2)') && h.includes('_tackaObrisiPitaj(2)') && h.includes('6356534'));
     assert.ok(!/onclick="deleteTacka/.test(h), 'brisanje mora kroz potvrdu');
     vm.runInContext('lastP = { la: 44.9, lo: 16.1 }', c);
     const g = vm.runInContext('_tackaPopupHtml(0, 44.91, 16.1, Date.now(), "")', c);

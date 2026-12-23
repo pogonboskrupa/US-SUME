@@ -20,12 +20,13 @@ async def main():
         for w, tema in ((320, 'night'), (360, 'day'), (1366, 'day')):
             b, page, err = await g['pokreni'](p, {'is_admin': False, 'sumarija': 'Bosanska Krupa'})
             await page.set_viewport_size({'width': w, 'height': 740})
+            if os.environ.get('SIROK'): await page.add_style_tag(content='*{font-family:"DejaVu Sans"!important}')
             await page.evaluate(SEED); await page.evaluate(f"document.documentElement.dataset.fieldTheme='{tema}'")
             async def kartica(sel, najvise, n):
                 await page.wait_for_timeout(400)
                 if SNIMI: await page.screenshot(path=f'{SNIMI}/k656-{w}-{n}.png')
                 m = await page.evaluate(MJERE, sel)
-                assert m['h'] <= najvise and not m['van'] and not m['niska'] and not m['sece'], (w, n, m)
+                assert m['h'] <= najvise + (15 if os.environ.get('SIROK') else 0) and not m['van'] and not m['niska'] and not m['sece'], (w, n, m)
             ocek = {'a': ('1.77 ha', '541 m', '4'), 'd': ('112 m', '↑ 10 m', '↓ 0 m'), 'n': ('+18.0 %', '111 m', '+20 m')}
             for i, c in ocek.items():
                 await page.evaluate("i=>{const m=_msrRegistry.find(x=>x.id===i);_msrOpenPopupNa(m,L.latLng(44.8795,16.149))}", i)
@@ -67,4 +68,5 @@ async def main():
             assert not err, err
             await b.close()
     print('OK kartice mjerenja i fotografije')
-asyncio.run(main())
+if __name__ == '__main__':
+    asyncio.run(main())

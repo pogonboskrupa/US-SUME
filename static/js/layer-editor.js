@@ -116,6 +116,7 @@ function _layerMjere(layer) {
   try{
     if(layer._kmlIsPoint&&layer.getLatLng){const p=layer.getLatLng(),gk=typeof wgsToMGI==='function'?wgsToMGI(p.lat,p.lng):null;
       // Jedan red: Y/X (MGI, isto kao traka koordinata na karti); bez MGI pretvorbe geografske koordinate.
+      if(typeof _koordSis==='function'&&_koordSis()!=='z6'){out.push(['Koordinate',_tackaKoordTxt(p.lat,p.lng).txt]);return out;}
       out.push(['Koordinate',gk?'Y '+gk.y+'  ·  X '+gk.x:p.lat.toFixed(6)+', '+p.lng.toFixed(6)]);return out;}
     if(typeof turf==='undefined')return out;
     const f=layer.toGeoJSON(),m=turf.length(f,{units:'kilometers'})*1000,len=m>=1000?(m/1000).toFixed(2).replace('.',',')+' km':Math.round(m)+' m';

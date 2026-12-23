@@ -488,7 +488,7 @@ t('procesor reda čita red JEDNOM po stavci (ranije dva puta)', async () => {
 t('koordinate na karti bez toLocaleString (prvi Intl poziv pri pokretanju)', () => {
   const src = extractFn('updMGI').split('\n').filter(r => !/^\s*\/\//.test(r)).join('\n');
   assert.ok(!/toLocale/.test(src));
-  assert.ok(/_stpBroj\(c\.y\)/.test(src));
+  assert.ok(/_koordKratko\(k\.y\)/.test(src) && /_stpBroj/.test(extractFn("_koordKratko")));
 });
 
 sekcija('\nv1.9.5 — odjava i podsjetnik:');

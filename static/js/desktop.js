@@ -166,8 +166,8 @@
   // ── Statusna traka ─────────────────────────────────────────────────────────
   let mis = null, okvir = 0;
   function status() {
-    okvir = 0; const c = mis || map.getCenter(), g = wgsToMGI(c.lat, c.lng); if (!$('dsk-xy')) return;
-    $('dsk-xy').textContent = g ? 'Y ' + _stpBroj(g.y) + '  X ' + _stpBroj(g.x) : '—';
+    okvir = 0; const c = mis || map.getCenter(), g = _tackaKoordTxt(c.lat, c.lng); if (!$('dsk-xy')) return;
+    $('dsk-xy').textContent = g.oy + ' ' + _koordKratko(g.y) + '  ' + g.ox + ' ' + _koordKratko(g.x);
     let h = null; try { h = _nvDemSync(c.lat, c.lng); } catch (e) {}
     $('dsk-nv').textContent = Number.isFinite(h) ? Math.round(h) + ' m n.v.' : '';
   }
@@ -185,7 +185,7 @@
   function meni(e) {
     if (!mq.matches || zauzeto()) return;
     L.DomEvent.preventDefault(e.originalEvent || e);
-    const { lat, lng } = e.latlng, g = wgsToMGI(lat, lng), m = $('dsk-ctx'); let od = ''; try { const n = root.GraniceTrazi.na(lat, lng, true); od = n ? root.GraniceTrazi.label(n) || n.l._kmlName || '' : ''; } catch (x) {}
+    const { lat, lng } = e.latlng, g = _tackaKoordTxt(lat, lng), m = $('dsk-ctx'); let od = ''; try { const n = root.GraniceTrazi.na(lat, lng, true); od = n ? root.GraniceTrazi.label(n) || n.l._kmlName || '' : ''; } catch (x) {}
     const st = [], hit = _aktivniProjektId ? _vsdSnapTo({ la: lat, lo: lng }, vlake.map((v, i) => ({ i, v, pts: v.pts })).filter(x => x.v.projektId === _aktivniProjektId && x.pts.length > 1 && x.v.poly && map.hasLayer(x.v.poly)), _vsdProj(), 10) : null;
     if (hit) {
       const v = vlake[hit.i]; st.push(['<b>' + esc(v.nm) + '</b> · ' + fmtL(calcL(v.pts)) + (v.lager ? ' · lager ' + esc(v.lager) : ''), null]);
@@ -194,7 +194,8 @@
       if (!isReadOnly() && lagerMoze(v)) st.push(['Upiši lager', async () => { const t = await _dlgPrompt('Broj lagera za ' + v.nm + ':', v.lager || '', { title: 'Lager' }); if (t != null) lagerUpisi(v, t); }]);
     }
     if (od) st.push(['<b>' + esc(od) + '</b>', null]);
-    st.push(['Kopiraj Y ' + _stpBroj(g.y) + ' X ' + _stpBroj(g.x), () => kopiraj('Y ' + g.y + ' X ' + g.x)], ['Kopiraj ' + lat.toFixed(6) + ', ' + lng.toFixed(6), () => kopiraj(lat.toFixed(6) + ', ' + lng.toFixed(6))],
+    if (g.oy === 'Y') st.push(['Kopiraj Y ' + _koordKratko(g.y) + ' X ' + _koordKratko(g.x), () => kopiraj('Y ' + g.y + ' X ' + g.x)]);
+    st.push(['Kopiraj ' + lat.toFixed(6) + ', ' + lng.toFixed(6), () => kopiraj(lat.toFixed(6) + ', ' + lng.toFixed(6))],
       ['Dodaj tačku ovdje', async () => { const n = await _dlgPrompt('Naziv tačke:', '', { title: 'Nova tačka' }); if (n != null) _createTacka(lat, lng, n.trim()); }],
       ['Mjeri udaljenost odavde', () => { _izmjeriPick('dist'); setTimeout(() => _msrAddPoint({ lat, lng }), 60); }], ['Mjeri površinu odavde', () => { _izmjeriPick('area'); setTimeout(() => _msrAddPoint({ lat, lng }), 60); }],
       ['Centriraj kartu ovdje', () => map.panTo([lat, lng])]);

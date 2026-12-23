@@ -2062,7 +2062,7 @@ function _startupRestore() {
     korak('tabbar',    () => { _tbSync(); _tbInit(); });
     // _primijeniUlogeUI zna se izvršiti prije nego je markup Menija parsiran (offline-first ulaz),
     // pa se adminske stavke Menija ovdje, poslije DOM-a, usklade još jednom.
-    korak('uiIzgled',  () => { try { _pregledMeniSync(); } catch (e) {} if (typeof UiEditor !== 'undefined') { UiEditor.primijeni(); return UiEditor.ucitaj(); } });
+    korak('uiIzgled',  () => { try { _koordSisNatpis(); _pregledMeniSync(); } catch (e) {} if (typeof UiEditor !== 'undefined') { UiEditor.primijeni(); return UiEditor.ucitaj(); } });
     korak('msrReg',    () => _msrRegLoad());
     korak('refRepo',   () => _refRepoLoad());
     korak('tacke',     () => _restoreTacke());
@@ -8017,27 +8017,55 @@ function _createTacka(la, lo, nm) {
 var _TK_STRANE = ['S', 'SI', 'I', 'JI', 'J', 'JZ', 'Z', 'SZ'];
 function _tackaStrana(b) { return _TK_STRANE[Math.round((((b % 360) + 360) % 360) / 45) % 8]; }
 function _tackaKoordTxt(la, lo) {
-  const gk = wgsToMGI(la, lo);
-  return gk ? { y: String(gk.y), x: String(gk.x), txt: 'Y ' + gk.y + '  X ' + gk.x } : { y: la.toFixed(6), x: lo.toFixed(6), txt: la.toFixed(6) + ', ' + lo.toFixed(6) };
+  const z5 = typeof _koordSis === 'function' && _koordSis();
+  let gk = null;
+  if (z5 === 'wgs') { /* stepeni */ }
+  else if (z5 === 'z5') { try { const [y, x] = proj4('EPSG:4326', 'EPSG:31275', [lo, la]); gk = { y: Math.round(y), x: Math.round(x) }; } catch (e) {} }
+  else gk = wgsToMGI(la, lo);
+  return gk ? { y: String(gk.y), x: String(gk.x), oy: 'Y', ox: 'X', txt: 'Y ' + gk.y + '  X ' + gk.x } : { y: la.toFixed(6), x: lo.toFixed(6), oy: 'Š', ox: 'D', txt: la.toFixed(6) + ', ' + lo.toFixed(6) };
 }
+// Koordinatni sistem za CIJELU aplikaciju (Meni → Izgled → Koordinatni sistem): traka na karti, Teren, tačke, slike, kopiranje.
+const _KOORD_SIS = { z5: 'MGI zona 5', z6: 'MGI zona 6', wgs: 'WGS 84' };
+function _koordSis() {
+  if (!_koordSis.k) { let k = null; try { k = localStorage.getItem('tvlake_koord_sistem'); } catch (e) {} _koordSis.k = _KOORD_SIS[k] ? k : 'z6'; }
+  return _koordSis.k;   // čita se pri svakom pomaku karte, zato je zapamćeno
+}
+function _koordSisSet(k) {
+  if (!_KOORD_SIS[k]) return;
+  _koordSis.k = k; try { localStorage.setItem('tvlake_koord_sistem', k); } catch (e) {}
+  _koordSisNatpis(); map.closePopup();
+  const c = map.getCenter(); updMGI(c.lat, c.lng); _trnPozicijaRender(); map.fire('move');
+}
+function _koordSisNatpis() { const e = document.getElementById('menu-koord-sis'); if (e) e.textContent = _KOORD_SIS[_koordSis()]; }
+async function koordSisOtvori() {
+  const k = Object.keys(_KOORD_SIS), i = await _dlgActions('Koordinatni sistem', k.map(x => ({ label: (x === _koordSis() ? '✓ ' : '') + _KOORD_SIS[x] })));
+  if (k[i]) { _koordSisSet(k[i]); showToast('Koordinate su sada u sistemu ' + _KOORD_SIS[k[i]]); }
+}
+// Kraći zapis za ekran: hiljade razdvojene, stepeni na 5 decimala (≈1 m)
+function _koordKratko(v) { return v.includes('.') ? (+v).toFixed(5) : _stpBroj(+v); }
+
 function _tackaPopupHtml(idx, la, lo, ts, nm) {
-  const title = nm || ('Tačka ' + (idx + 1));
-  const dt = new Date(ts).toLocaleString('hr', { day: '2-digit', month: '2-digit', year: 'numeric', hour: '2-digit', minute: '2-digit' });
-  const k = _tackaKoordTxt(la, lo);
-  const ima = typeof lastP !== 'undefined' && lastP;
-  const cel = (naziv, vrijednost, id) => '<div class="tk-c"><small>' + naziv + '</small><b' + (id ? ' id="' + id + '"' : '') + '>' + vrijednost + '</b></div>';
+  const ico = n => '<svg class="ic" aria-hidden="true"><use href="#' + n + '"/></svg>', d = new Date(ts), p = n => String(n).padStart(2, '0');
+  const dt = p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear() + '. ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  const ima = typeof lastP !== 'undefined' && lastP, k = _tackaKoordTxt(la, lo);
+  const cel = (naziv, vrijednost, id) => '<div class="trp-c"><small>' + naziv + '</small><b' + (id ? ' id="' + id + '"' : '') + '>' + vrijednost + '</b></div>';
+  const btn = (sta, ik, tx, kl) => '<button type="button"' + (kl ? ' class="' + kl + '"' : '') + ' onclick="' + sta + '(' + idx + ')">' + ico(ik) + '<span>' + tx + '</span></button>';
   let nv = '—';
   try { const v = _nvDemSync(la, lo); if (typeof v === 'number') nv = Math.round(v) + ' m'; } catch (e) {}
-  const red = (ima
-    ? cel('Od tebe', _fmtDist(_haversine(lastP.la, lastP.lo, la, lo))) + cel('Smjer', (b => _tackaStrana(b) + ' ' + Math.round(b) + '°')(_bearing(lastP.la, lastP.lo, la, lo)))
-    : cel('Od tebe', '<span class="tk-nema">GPS isključen</span>')) + cel('N.V.', nv, 'tk-nv-' + idx);
-  return '<div class="tk-pop">' +
-    '<div class="tk-h"><span class="tk-br">' + (idx + 1) + '</span><div class="tk-t"><b>' + _escHtml(title) + '</b><small>' + dt + '</small></div></div>' +
-    '<button type="button" class="tk-koo" onclick="_tackaKopiraj(' + idx + ')" aria-label="Kopiraj koordinate"><span><i>Y</i> ' + _escHtml(k.y) + '</span><span><i>X</i> ' + _escHtml(k.x) + '</span><svg class="ic"><use href="#ic-kopiraj"/></svg></button>' +
-    '<div class="tk-red">' + red + '</div>' +
-    '<div class="tk-akc"><button type="button" class="tk-vodi" onclick="vodiMeDoTacke(' + idx + ')"><svg class="ic"><use href="#ic-kompas"/></svg> Vodi me</button>' +
-    '<button type="button" class="tk-ik" onclick="_renameTacka(' + idx + ')" aria-label="Preimenuj"><svg class="ic"><use href="#ic-crtaj"/></svg></button>' +
-    '<button type="button" class="tk-ik tk-del" onclick="_tackaObrisiPitaj(' + idx + ')" aria-label="Obriši"><svg class="ic"><use href="#ic-obrisi"/></svg></button></div></div>';
+  return '<div class="trp msrk tkk"><div class="trp-h"><span class="tk-br">' + (idx + 1) + '</span>' +
+      '<div class="trp-t"><b>' + _escHtml(nm || ('Tačka ' + (idx + 1))) + '</b><small>' + dt + (ima ? '' : ' · GPS isključen') + '</small></div>' +
+      '<button type="button" class="trp-x" aria-label="Zatvori popup" onclick="map.closePopup()">✕</button></div>' +
+    '<div class="trp-red">' + cel('Od tebe', ima ? _fmtDist(_haversine(lastP.la, lastP.lo, la, lo)) : '—') +
+      cel('Smjer', ima ? (b => _tackaStrana(b) + ' ' + Math.round(b) + '°')(_bearing(lastP.la, lastP.lo, la, lo)) : '—') + cel('N.V.', nv, 'tk-nv-' + idx) + '</div>' +
+    '<div class="ks-koo"><span><i>' + k.oy + '</i> ' + k.y + '</span><span><i>' + k.ox + '</i> ' + k.x + '</span></div>' +
+    '<div class="trp-glavno"><button type="button" class="trp-posalji" onclick="_tackaPosalji(' + idx + ')">' + ico('ic-posalji') + 'Pošalji</button>' +
+      '<button type="button" class="trp-vodi" onclick="vodiMeDoTacke(' + idx + ')">' + ico('ic-kompas') + 'Vodi me</button></div>' +
+    '<div class="trp-sporedno tri">' + btn('_tackaKopiraj', 'ic-kopiraj', 'Kopiraj') + btn('_renameTacka', 'ic-crtaj', 'Preimenuj') + btn('_tackaObrisiPitaj', 'ic-obrisi', 'Obriši', 'trp-del') + '</div></div>';
+}
+function _tackaPosalji(idx) {
+  const t = _tacke[idx]; if (!t) return;
+  const ime = t.nm || 'Tačka ' + (idx + 1); map.closePopup();
+  podaciPosalji('kml', ime, '<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>' + _escXml(ime) + '</name><Placemark><name>' + _escXml(ime) + '</name><Point><coordinates>' + t.lo + ',' + t.la + ',0</coordinates></Point></Placemark></Document></kml>');
 }
 function _tackaKopiraj(idx) {
   const t = _tacke[idx]; if (!t) return;
@@ -8058,7 +8086,7 @@ function _setupTackaPopup(m, idx, la, lo, ts, nm) {
       }).catch(() => {});
     } catch (e) {}
     return _tackaPopupHtml(idx, la, lo, ts, nm);
-  }, { className: 'tk-popup', minWidth: 230, maxWidth: 290, autoPanPaddingTopLeft: [70, 84], autoPanPaddingBottomRight: [16, 96] });
+  }, _popupKarta());
 }
 
 // ── Road routing (Dijkstra on putevi.geojson graph) ──
@@ -10124,7 +10152,7 @@ async function _nvKopirajKoord() {
   const y = (document.getElementById('omgi-y')?.textContent || '').trim();
   const x = (document.getElementById('omgi-x')?.textContent || '').trim();
   if (!y || y === '—') { showToast('Koordinate još nisu poznate'); return; }
-  const txt = 'Y ' + y + '  X ' + x;
+  const txt = y.includes('.') ? y + ', ' + x : 'Y ' + y + '  X ' + x;
   try {
     if (navigator.clipboard && navigator.clipboard.writeText) await navigator.clipboard.writeText(txt);
     else {
@@ -10137,14 +10165,9 @@ async function _nvKopirajKoord() {
 }
 
 function updMGI(lat, lon) {
-  const c = wgsToMGI(lat, lon);
-  if (c) {
-    // _stpBroj, ne toLocaleString('bs'): ovo je PRVI Intl poziv pri pokretanju
-    // (učitavanje lokalnih podataka, ~35 ms na srednjem telefonu), a WebView bez
-    // bs lokala ionako tiho daje "6,354,662" — ista zamka kao u štampi (v1.8.0).
-    document.getElementById('omgi-y').textContent = _stpBroj(c.y);
-    document.getElementById('omgi-x').textContent = _stpBroj(c.x);
-  }
+  const k = _tackaKoordTxt(lat, lon), y = document.getElementById('omgi-y'), x = document.getElementById('omgi-x');
+  y.textContent = _koordKratko(k.y); x.textContent = _koordKratko(k.x);
+  if (y.previousElementSibling) { y.previousElementSibling.textContent = k.oy; x.previousElementSibling.textContent = k.ox; }
 }
 
 // ═══ TEREN PANEL (ŠPD US ŠUME terenski korisnici) ═══════════════════════════
@@ -10222,9 +10245,10 @@ function _trnPozicijaRender() {
   if (!g('trn-y')) return;
   const bar = g('trn-accbar');
   if (lastP) {
-    const c = wgsToMGI(lastP.la, lastP.lo);
-    g('trn-y').textContent = c ? _stpBroj(c.y) : '—';
-    g('trn-x').textContent = c ? _stpBroj(c.x) : '—';
+    const k = _tackaKoordTxt(lastP.la, lastP.lo), z = { z5: ' (GK 5)', z6: ' (GK 6)', wgs: 'irina' }[_koordSis()];
+    g('trn-y').textContent = _koordKratko(k.y); g('trn-x').textContent = _koordKratko(k.x);
+    g('trn-y').previousElementSibling.textContent = k.oy + z;
+    g('trn-x').previousElementSibling.textContent = k.ox === 'D' ? 'Dužina' : k.ox + z;
     const nv = _trnNv(lastP.la, lastP.lo, lastP.al);
     g('trn-alt').textContent = nv.txt;
     const lbl = g('trn-alt-lbl');
@@ -10600,10 +10624,10 @@ function _terenUpdShareUI() {
 // ── Teren: pošalji poziciju van aplikacije (SMS/Viber/WhatsApp...) ───────────
 function terenSendPos() {
   if (!lastP) { showToast('Nema GPS signala'); return; }
-  const c = wgsToMGI(lastP.la, lastP.lo);
+  const c = _koordSis() !== 'wgs';   // u WGS 84 koordinate su već u linku
   const nv = _trnNv(lastP.la, lastP.lo, lastP.al).txt;
   const txt = 'Moja pozicija: https://maps.google.com/?q=' + lastP.la.toFixed(6) + ',' + lastP.lo.toFixed(6)
-    + (c ? `\nGK Y: ${c.y}  X: ${c.x}` : '') + (nv !== '— m' ? ` · Visina: ${nv}` : '');
+    + (c ? '\n' + _KOORD_SIS[_koordSis()] + ' ' + _tackaKoordTxt(lastP.la, lastP.lo).txt : '') + (nv !== '— m' ? ` · Visina: ${nv}` : '');
   // WebView nema navigator.share: bez ovoga je dugme u APK-u samo kopiralo tekst.
   if (window.AndroidShare?.shareText) { try { AndroidShare.shareText('Moja pozicija', txt); return; } catch (e) {} }
   if (navigator.share) {
@@ -10712,10 +10736,7 @@ async function terenMarkHere() {
 
 function terenCopyCoords() {
   if (!lastP) { showToast('Nema GPS signala'); return; }
-  const c = wgsToMGI(lastP.la, lastP.lo);
-  const txt = c
-    ? `Y: ${c.y}  X: ${c.x}\nVisina: ${_trnNv(lastP.la, lastP.lo, lastP.al).txt}`
-    : `Lat: ${lastP.la.toFixed(6)}, Lon: ${lastP.lo.toFixed(6)}`;
+  const txt = `${_tackaKoordTxt(lastP.la, lastP.lo).txt}\nVisina: ${_trnNv(lastP.la, lastP.lo, lastP.al).txt}`;
   if (navigator.clipboard) {
     navigator.clipboard.writeText(txt).then(
       () => showToast('📋 Koordinate kopirane'),
@@ -10800,8 +10821,7 @@ function terenShareTacka(i) {
   const t = _tacke[i];
   if (!t) return;
   const nm = t.nm || ('Tačka ' + (i + 1));
-  const c = wgsToMGI(t.la, t.lo);
-  const coordLine = c ? `GK Y: ${c.y}  X: ${c.x}` : `${t.la.toFixed(6)}, ${t.lo.toFixed(6)}`;
+  const coordLine = _KOORD_SIS[_koordSis()] + ' ' + _tackaKoordTxt(t.la, t.lo).txt;
   const txt = `📍 ${nm}\n${coordLine}\nhttps://www.google.com/maps?q=${t.la.toFixed(6)},${t.lo.toFixed(6)}`;
   if (navigator.share) {
     navigator.share({ title: nm, text: txt }).catch(() => _copyAndToast(txt, nm));
@@ -28348,7 +28368,7 @@ let _msrPts   = [];
 let _msrLayer = null;
 let _msrSavedLayer = null;
 let _msrElevCache = {};
-let _msrColor = '#5eead4';
+let _msrColor = '#fcd34d';   // svijetlo zlatna
 let _msrMode  = 'dist'; // 'dist' | 'area' | 'nagib'
 
 function _msrSetMode(m) {
@@ -29264,7 +29284,7 @@ function _mqmOpen() {
 }
 // Izgled mjerenja u panelu za uređivanje: boja, debljina, vrsta linije, ispuna. Piše se odmah u mjerenje i
 // vidi se na karti uživo (preview = _msrRedraw); popup/lista/štampa čitaju iste vrijednosti.
-const _MQM_BOJE = ['#5eead4', '#fbbf24', '#f97316', '#ef4444', '#ec4899', '#a855f7', '#3b82f6', '#06b6d4', '#22c55e', '#ffffff', '#111827'];
+const _MQM_BOJE = ['#fcd34d', '#5eead4', '#f97316', '#ef4444', '#ec4899', '#a855f7', '#3b82f6', '#06b6d4', '#22c55e', '#ffffff', '#111827'];
 function _mqmIzgledOsvjezi() {
   const m = _mqmId && _msrRegistry.find(x => x.id === _mqmId); if (!m) return;
   const box = document.getElementById('mqm-boje');
@@ -29276,8 +29296,8 @@ function _mqmIzgledOsvjezi() {
   const t1 = document.getElementById('mqm-deb-v'); if (t1) t1.textContent = w;
   const t2 = document.getElementById('mqm-fill-v'); if (t2) t2.textContent = f;
   const fr = document.getElementById('mqm-fill-red'); if (fr) fr.style.display = (m.mode || 'dist') === 'area' ? '' : 'none';
-  const izb = (m.color || '#5eead4').toLowerCase(), brze = document.getElementById('mqm-brze');
-  if (brze) brze.innerHTML = [izb].concat(['#5eead4', '#fbbf24', '#ef4444'].filter(c => c !== izb)).slice(0, 2)
+  const izb = (m.color || '#fcd34d').toLowerCase(), brze = document.getElementById('mqm-brze');
+  if (brze) brze.innerHTML = [izb].concat(['#fcd34d', '#5eead4', '#ef4444'].filter(c => c !== izb)).slice(0, 2)
     .map((c, i) => `<button type="button" class="mqm-boja${i ? '' : ' on'}" style="background:${_escHtml(c)}" aria-label="Boja ${_escHtml(c)}" onclick="_mqmStil('color','${_escHtml(c)}')"></button>`).join('');
   const rr = document.getElementById('mqm-rupa');
   if (rr) {
@@ -29758,7 +29778,7 @@ function _msrRegZoom(id) {
   // Učitaj mjerenje u aktivno stanje
   if (!_msrLayer) _msrLayer = L.layerGroup().addTo(map);
   _msrPts   = m.pts.map(p => ({...p}));
-  _msrColor = m.color || '#5eead4';
+  _msrColor = m.color || '#fcd34d';
   _msrMode  = m.mode  || 'dist';
   _msrSetMode(_msrMode);
   _msrRedraw();

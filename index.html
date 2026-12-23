@@ -5449,7 +5449,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
       <div id="nv-badge">
         <span id="nv-net" aria-hidden="true"></span>
         <span class="nv-cell nv-cell-nv" title="Nadmorska visina"><span class="nv-ic">⛰</span><span id="nv-val">— m</span></span>
-        <span class="nv-cell nv-cell-xy" id="nv-koord" onclick="_nvKopirajKoord()" title="MGI koordinate — dodirni za kopiranje" role="button" aria-label="Kopiraj koordinate">
+        <span class="nv-cell nv-cell-xy" id="nv-koord" onclick="_nvKopirajKoord()" title="Koordinate — dodirni za kopiranje" role="button" aria-label="Kopiraj koordinate">
           <span class="nv-lbl">Y</span><span id="omgi-y" class="nv-coord">—</span><span class="nv-lbl">X</span><span id="omgi-x" class="nv-coord">—</span>
         </span>
         <span id="map-scale-click" class="nv-cell" onclick="toggleScaleMenu(event)" title="Odaberi razmjeru">
@@ -5644,7 +5644,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.5.6';
+const APP_VER = 'v6.5.7';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -5917,6 +5917,7 @@ function _loadLocalVlake() {
   <button type="button" class="mdrop-item" id="menu-ozr" data-kw="razmjera zum vidljivost" onclick="closeMenuDropdown();ozrOtvori()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-scale"/></svg></span><span class="mdrop-lbl">Prikaz oznaka u razmjeri</span></button>
   <button type="button" class="mdrop-item" data-kw="boja debljina linija trag" onclick="closeMenuDropdown();openStilLinija()"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-lines"/></svg></span><span class="mdrop-lbl">Stil linija</span></button>
   <button type="button" class="mdrop-item" data-kw="lager strelice boja" onclick="closeMenuDropdown();openVlakaStyle()"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-vlaka-style"/></svg></span><span class="mdrop-lbl">Stil i boja vlaka</span></button>
+  <button type="button" class="mdrop-item mdrop-siroka" id="menu-koord" data-kw="koordinate mgi wgs zona gauss gps postavke" onclick="closeMenuDropdown();koordSisOtvori()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-location"/></svg></span><span class="mdrop-lbl">Koordinatni sistem · <span id="menu-koord-sis">MGI zona 6</span></span></button>
   <button type="button" class="mdrop-item mdrop-siroka" id="menu-editor-item" data-kw="editor izgled traka dugmad boja providnost profil" style="display:none;" onclick="closeMenuDropdown();UiEditor.otvori()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-editor"/></svg></span><span class="mdrop-lbl">EDITOR — trake i dugmad<small>Izgled po profilu (samo admin)</small></span></button>
   </section><details class="mdrop-section mdrop-sek-rac" id="menu-racun" data-sek="rac" ontoggle="_menuSekRacun(this)">
   <summary class="mdrop-hdr"><svg class="dm-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-users"/></svg>Račun i pomoć<span class="mdrop-rac-n" id="menu-racun-n"></span></summary><div class="mdrop-rac-g">
@@ -7708,7 +7709,6 @@ function _loadLocalVlake() {
 <div id="tacka-modal-bg" onclick="_tackaCancelModal()"></div>
 <div id="tacka-modal" role="dialog" aria-modal="true" aria-label="Nova tačka">
   <div class="tkm-h">
-    <span class="tkm-ik"><svg class="ic" aria-hidden="true"><use href="#ic-pozicija"/></svg></span>
     <input id="tacka-nm-input" type="text" aria-label="Naziv tačke" placeholder="Naziv (nije obavezan)" autocomplete="off" maxlength="40"
       oninput="_tackaBrziOsvjezi()" onkeydown="if(event.key==='Enter'){_tackaConfirm();}">
     <button type="button" class="tkm-x" onclick="_tackaCancelModal()" aria-label="Zatvori"><svg class="ic" aria-hidden="true"><use href="#ic-zatvori"/></svg></button>

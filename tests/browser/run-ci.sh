@@ -14,6 +14,7 @@ PARALELNO=(
   tests/browser/teren-629.py
   tests/browser/izmjeri-630.py
   tests/browser/kartice-karta-656.py
+  tests/browser/tacka-657.py
   tests/browser/vlake-631.py
   tests/browser/pregled-632.py
   tests/browser/doznaka-640.py

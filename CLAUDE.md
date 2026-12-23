@@ -6018,3 +6018,10 @@ Podjela je za PREGLED, fajlovi nisu cijepani: **1** = snimanje, GPS, spremanje, 
 - **Tačka gdje stojiš** (`msrAddGps`, `#btn-msr-gps`): za obilazak pješice; ne lijepi se na KML, poziciju stariju od 30 s odbija.
 - Opis fotografije ostaje naslov IZNAD slike (dogovor iz v5.5.9), slika u kartici je izrezana na 136 px. Preko ekrana: podaci i radnje su u toku ispod slike, brojač gore lijevo. Navođenje do slike/mjerenja ide kroz `_vodiDo`.
 - Test: `tests/browser/kartice-karta-656.py`. Na telefonu nije gledano.
+
+### Koordinatni sistem u Meniju, kartica tačke, zlatna boja mjerenja (v6.5.7)
+- v6.5.6 nema APK (CI: „+18.0 %" odsječen uz širi font); sadržaj je u ovom izdanju. Kartice na karti provjeriti i sa `SIROK=1` (DejaVu Sans) — neki telefoni imaju širi font.
+- **Meni → Izgled → Koordinatni sistem** (`koordSisOtvori`, `tvlake_koord_sistem`): MGI zona 5, MGI zona 6 (zadano), WGS 84. Izričit zahtjev: izbor je SAMO tu, modali se ne opterećuju. Vrijedi za traku na karti, Teren, kartice, kopiranje i desktop. Prikaz koordinata ide kroz `_tackaKoordTxt` (kratko: `_koordKratko`), nikad direktno kroz `wgsToMGI`.
+- Kartica tačke ima isti izgled kao trag, mjerenje i fotografija (`.trp`), sa Pošalji (`_tackaPosalji`, KML tačka). Modal nove tačke je bez ikone lijevo, visina ista.
+- **Zadana boja mjerenja je svijetlo zlatna `#fcd34d`** (bila tirkizna). Sačuvana mjerenja zadržavaju svoju boju.
+- Test: `tests/browser/tacka-657.py`. Na telefonu nije gledano.
