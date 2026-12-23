@@ -2,7 +2,7 @@
    i tablet ostaju netaknuti. Navigacija je uspravna traka lijevo, svi paneli imaju istu širinu uz kartu,
    a donji listovi su dijalozi. `html body:not(#d):not(#e)` je tu zbog starih !important pravila traka. */
 html{--rail:92px;--pw:430px;--dno:30px}
-body.dsk-tab-on{--dno:calc(30px + min(280px,36vh))}
+body.dsk-tab-on{--tab-h:min(280px,36vh)}body.dsk-prof-on{--prof-h:158px}body:is(.dsk-tab-on,.dsk-prof-on){--dno:calc(30px + var(--tab-h,0px) + var(--prof-h,0px))}
 body.stampa-on,body.t3-otvoren,body.explorer-follow{--dno:0px}
 body.tb-skrivena,body.stampa-on,body.t3-otvoren{--rail:0px}
 body.tb-karta:not(.tb-skrivena){--tb-off:0px}
@@ -46,7 +46,21 @@ html body #menu-dropdown{left:calc(var(--rail) + 8px)!important;top:10px!importa
 html body #primljeni-panel{left:auto;width:540px;max-width:60vw;border-left:1px solid var(--field-border,#1e3a5f);box-shadow:-18px 0 50px rgba(0,0,0,.45)}
 html body #mjtrg-panel{left:calc(var(--rail) + 66px);right:auto;margin:0;top:10px;bottom:auto;width:360px;max-height:calc(100vh - 110px)!important;border:1px solid var(--field-border,#1e3a5f);border-radius:16px;box-shadow:0 14px 40px rgba(0,0,0,.4)}
 
-html body #vsd-panel{left:calc(var(--rail) + 66px);top:10px;right:auto}
+html body #vsd-panel{left:calc(var(--rail) + 66px);top:10px;right:auto;bottom:calc(var(--dno) + 10px);width:350px}
+/* Studio: crtanje i lista zajedno (visine ima), tamna podloga u noćnom modu */
+html body #vsd-panel .vsd-tabbtn[onclick*=lista]{display:none}html body #vsd-panel .vsd-tabs{grid-template-columns:1fr 1fr}
+html body #vsd-panel[data-tab=crtaj] .vsd-tl{display:flex;flex:1 0 auto;min-height:0}html body #vsd-panel .vsd-list{max-height:none}
+html body #vsd-panel .vsd-li{min-height:34px}
+html:not([data-field-theme=day]) body #vsd-panel{background:#101a29;color:#e8eef7;border-color:#26364d}
+html:not([data-field-theme=day]) #vsd-panel :is(.vsd-cur,.vsd-tabs,.vsd-kpi,.vsd-list,.vsd-dir,.vsd-baf){background:#16233a;border-color:#2b3d58}
+html:not([data-field-theme=day]) #vsd-panel .vsd-cur.pen{background:#0f2e29;border-color:#2f7d6d}
+html:not([data-field-theme=day]) #vsd-panel :is(.vsd-sub,.vsd-st,.meta,.vsd-help,.vsd-help b,.vsd-dir-n,.vsd-dir-pl,.vsd-dir label,.vsd-dir summary small,.vsd-auto,.vsd-sec,.vsd-sec small,.vsd-kpi span,.vsd-rod,.vsd-empty,.vsd-tot){color:#b3c1d4}
+html:not([data-field-theme=day]) #vsd-panel :is(.vsd-li,.vsd-nm,.vsd-kpi b,.vsd-dir summary,.vsd-sec span){color:#eef3fa}
+html:not([data-field-theme=day]) #vsd-panel :is(.vsd-st.pen,#vsd-seg){color:#7ee2c6!important}
+html:not([data-field-theme=day]) #vsd-panel .vsd-li{border-color:#22324a}html:not([data-field-theme=day]) #vsd-panel .vsd-li:hover{background:#1d2d47}html:not([data-field-theme=day]) #vsd-panel .vsd-li.act{background:#17406a}
+html:not([data-field-theme=day]) #vsd-panel :is(.vsd-b,.vsd-rb,.vsd-chip,.vsd-tg):not(.pri):not(.ok):not(.war):not(.act):not(.vsd-lgbtn){background:#22324b;color:#e8eef7;border-color:#364b6b}
+html:not([data-field-theme=day]) #vsd-panel .vsd-tabbtn:not(.on){color:#c3d0e2}
+html:not([data-field-theme=day]) #vsd-panel :is(select,input:not([type=checkbox]):not([type=color]):not([type=range])){background:#0b1422;color:#eef3fa;border-color:#364b6b}
 
 /* Donji listovi → dijalozi na sredini */
 html body #vlaka-picker{left:0;right:0;margin:0 auto;width:560px;bottom:auto;top:50%;max-height:80vh;border-radius:18px;transform:translateY(calc(-50% + 24px));opacity:0;visibility:hidden;transition:transform .18s ease,opacity .18s ease,visibility .18s}
@@ -78,6 +92,12 @@ body:is(.stampa-on,.t3-otvoren,.rep-on,.explorer-follow) #dsk{display:none}body:
 #dsk kbd{padding:1px 6px;border:1px solid var(--b);border-bottom-width:2px;border-radius:5px;background:var(--field-bg,#0b1424);font:600 11.5px ui-monospace,monospace;color:var(--m)}
 #dsk-vuci{position:fixed;top:0;bottom:30px;left:calc(var(--rail) + min(var(--pw),55vw) - 4px);width:8px;z-index:1400;cursor:col-resize;touch-action:none}#dsk-vuci:hover,#dsk-vuci.on{background:rgba(94,234,212,.45)}
 body:is(.tb-karta) #dsk-vuci{display:none}
+#dsk-prof{position:fixed;left:var(--rail);right:0;bottom:calc(30px + var(--tab-h,0px));height:158px;z-index:1450;display:flex;flex-direction:column;background:var(--k);border-top:1px solid var(--b)}
+#dsk-prof[hidden]{display:none}#dsk-prof .dt-h{height:34px}#dsk-prof-t{flex:1;color:var(--m);font-variant-numeric:tabular-nums}#dsk-prof-g{flex:1;min-height:0;cursor:crosshair}#dsk-prof-g p{margin:0;padding:26px 14px;color:var(--m)}
+#dsk-prof svg{display:block}#dsk-prof line{stroke:var(--b)}#dsk-prof text{fill:var(--m);font:11px system-ui}#dsk-prof polygon{fill:var(--m);opacity:.16}#dsk-prof polyline{fill:none;stroke:var(--t);stroke-width:2;stroke-linejoin:round}#dsk-prof #dsk-prof-k{stroke:var(--t)}#dsk-prof-k[hidden]{display:none}
+.dsk-pt{border-radius:50%;background:#fff;border:4px solid #0f172a;box-sizing:border-box;box-shadow:0 0 0 2px #fff}
+#dsk-tab-t td input{width:90px;height:23px;padding:0 6px;border:1px solid #5eead4;border-radius:5px;background:var(--field-bg,#0b1424);color:var(--t);font:inherit}
+#dsk-st button:disabled{opacity:.4}
 #dsk-tab{position:fixed;left:var(--rail);right:0;bottom:30px;height:min(280px,36vh);z-index:1450;display:flex;flex-direction:column;background:var(--k);border-top:1px solid var(--b)}
 .dt-h{display:flex;align-items:center;gap:10px;height:42px;padding:0 10px 0 14px;border-bottom:1px solid var(--b)}.dt-h b{font-size:14.5px}#dsk-tab-s{flex:1;color:var(--m);font-variant-numeric:tabular-nums}
 .dt-h input{width:190px;height:30px;padding:0 10px;border:1px solid var(--b);border-radius:8px;background:var(--field-bg,#0b1424);color:inherit;font:13px system-ui}
@@ -98,3 +118,5 @@ body:is(.tb-karta) #dsk-vuci{display:none}
 #dsk-cmd-l button[aria-selected=true]{background:#134e4a;color:#fff}#dsk-cmd-l button[aria-selected=true] small{color:#d5f5ef}#dsk-cmd-l button:hover{background:var(--field-bg,#0b1424)}#dsk-cmd-l button[aria-selected=true]:hover{background:#134e4a}
 #dsk-pom>div{width:440px;padding:18px 22px}#dsk-pom b{font-size:17px}#dsk-pom dl{display:grid;grid-template-columns:auto 1fr;gap:9px 18px;margin:12px 0 0;align-items:center}#dsk-pom dd{margin:0;color:var(--m)}#dsk-pom dt{white-space:nowrap}
 @media print{#dsk{display:none!important}}
+/* Nišan u centru je za dodir; u Studiju se tačka bira mišem */
+body:has(#vsd-panel) #map-center-dot{visibility:hidden!important}

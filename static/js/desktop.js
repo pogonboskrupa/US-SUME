@@ -27,6 +27,7 @@
     if (k) r.push({ g: 'Karta', n: 'Idi na koordinate', o: k.la.toFixed(5) + ', ' + k.lo.toFixed(5), f: () => karta(() => map.setView([k.la, k.lo], Math.max(map.getZoom(), 16))) });
     document.querySelectorAll('#tab-bar .tab-btn').forEach(b => { const n = b.textContent.trim(); if (b.offsetParent && n !== 'Meni' && ima(n)) r.push({ g: 'Otvori', n, f: () => b.click() }); });
     if (!t || ima('tabela vlaka')) if (_aktivniProjektId) r.push({ g: 'Otvori', n: 'Tabela vlaka', o: 'B', f: () => tabela(true) });
+    if ((!t || ima('uzduzni profil vlake nagib visina')) && _aktivniProjektId) r.push({ g: 'Otvori', n: 'Uzdužni profil', o: 'V', f: () => profil(true) });
     if (t) {
       (_projekti || []).filter(p => ima('odjel ' + p.odjel + ' ' + (p.gj || ''))).slice(0, 8).forEach(p => r.push({ g: 'Projekti', n: 'Odjel ' + (p.odjel || '—'), o: p.gj, f: () => { switchTab('projekat'); showProjektDetalji(p.id); } }));
       vlake.map((v, i) => [v, i]).filter(([v]) => (!_aktivniProjektId || v.projektId === _aktivniProjektId) && ima('vlaka ' + v.nm + ' ' + (v.lager || ''))).slice(0, 8)
@@ -98,6 +99,70 @@
     setTimeout(() => URL.revokeObjectURL(a.href), 4000);
   }
 
+  // Lager se upisuje i direktno u tabeli i iz menija na vlaci; čuvanje je isto kao u popisu lagera Studija.
+  const lagerMoze = v => !!v && v.pts.length >= 2 && (v.kr === 0 || v.naPutu);
+  function lagerUpisi(v, t) {
+    t = String(t ?? '').trim().slice(0, 12); const i = vlake.indexOf(v); if (i < 0 || t === (v.lager || '')) return;
+    v.lager = t; updateVlakaLabel(i); sbFlushVlaka(i); _saveLocalVlake(); rndList(); if (_vsdOn) _vsdRender();
+  }
+  function lagerPolje(td, v) {
+    const u = document.createElement('input'); let kraj = false; u.value = v.lager || ''; u.maxLength = 12; u.setAttribute('aria-label', 'Lager vlake ' + v.nm); td.textContent = ''; td.append(u); u.focus(); u.select();
+    const z = ok => { if (kraj) return; kraj = true; const t = u.value; u.remove(); if (ok) lagerUpisi(v, t); crtajTabelu(); };
+    u.onkeydown = e => { e.stopPropagation(); if (e.key === 'Enter') z(true); else if (e.key === 'Escape') z(false); }; u.onblur = () => z(true);
+  }
+
+  // ── Uzdužni profil ─────────────────────────────────────────────────────────
+  let prof = null, profTacka = null;
+  function profVlaka() {
+    if (_vsdOn) return _vsdSel !== null ? vlake[_vsdSel] : null;
+    const x = tSel.size === 1 && !$('dsk-tab').hidden ? tRed.find(r => tSel.has(r.id)) : null;
+    return x ? x.v || { nm: x.nm, pts: x.pts, projektId: _aktivniProjektId } : actI !== null ? vlake[actI] : null;
+  }
+  function profTackaSkloni() { if (profTacka) { map.removeLayer(profTacka); profTacka = null; } }
+  function crtajProfil() {
+    const k = $('dsk-prof'); if (!k || k.hidden) return;
+    const v = profVlaka(), g = $('dsk-prof-g'), t = $('dsk-prof-t'); prof = null; profTackaSkloni();
+    const p = v && v.pts.length > 1 ? _vlProfilZa(v.pts) : null;
+    $('dsk-prof-n').textContent = v ? v.nm : 'Profil';
+    if (!p) { t.textContent = ''; g.innerHTML = '<p>' + (!v ? 'Izaberi vlaku na karti, u listi ili u tabeli.' : v.pts.length < 2 ? 'Vlaka još nema dvije tačke.' : 'Visine terena se učitavaju. Bez interneta profil radi samo gdje je teren preuzet.') + '</p>'; return; }
+    const W = Math.max(300, g.clientWidth), H = Math.max(60, g.clientHeight), L0 = 46, D = 18, L = p.s[p.s.length - 1], a = Math.min(...p.h), b = Math.max(...p.h), r = Math.max(b - a, 10), m = (a + b) / 2;
+    const x = s => L0 + (W - L0 - 12) * s / L, y = h => 8 + (H - D - 8) * (1 - (h - m + r / 2) / r);
+    let up = 0, dn = 0; for (let i = 1; i < p.h.length; i++) { const d = p.h[i] - p.h[i - 1]; d > 0 ? up += d : dn -= d; }
+    const n = _vlNagib(v, calcL(v.pts)), kor = [50, 100, 200, 250, 500, 1000, 2000].find(q => L / q <= 9) || 5000, lin = p.s.map((s, i) => x(s).toFixed(1) + ',' + y(p.h[i]).toFixed(1)).join(' ');
+    let o = ''; for (let s = 0; s <= L; s += kor) o += '<line x1="' + x(s) + '" x2="' + x(s) + '" y1="8" y2="' + (H - D) + '"/><text x="' + x(s) + '" y="' + (H - 5) + '" text-anchor="' + (s ? 'middle' : 'start') + '">' + Math.round(s) + '</text>';
+    g.innerHTML = '<svg width="' + W + '" height="' + H + '" role="img" aria-label="Profil ' + esc(v.nm) + '">' + o + '<text x="' + (L0 - 6) + '" y="' + (y(b) + 4) + '" text-anchor="end">' + Math.round(b) + ' m</text><text x="' + (L0 - 6) + '" y="' + (y(a) + 4) + '" text-anchor="end">' + Math.round(a) + ' m</text>' +
+      '<polygon points="' + x(0) + ',' + (H - D) + ' ' + lin + ' ' + x(L) + ',' + (H - D) + '"/><polyline points="' + lin + '"/><line id="dsk-prof-k" y1="8" y2="' + (H - D) + '" hidden/></svg>';
+    const opis = fmtL(L) + ' · uspon ' + Math.round(up) + ' m · pad ' + Math.round(dn) + ' m' + (n ? ' · prosjek ' + Math.round(n.avg) + ' % · najveći ' + n.max + ' %' : '');
+    t.textContent = opis; prof = { p, uz: _vlPreuzorkuj(v.pts, 10), L0, W, L, opis };
+  }
+  function profMis(e) {
+    if (!prof) return; const r = $('dsk-prof-g').getBoundingClientRect(), s = Math.max(0, Math.min(1, (e.clientX - r.left - prof.L0) / (prof.W - prof.L0 - 12))) * prof.L;
+    let i = 0; prof.p.s.forEach((q, j) => { if (Math.abs(q - s) < Math.abs(prof.p.s[i] - s)) i = j; });
+    const u = prof.uz[i], k = $('dsk-prof-k'), px = prof.L0 + (prof.W - prof.L0 - 12) * prof.p.s[i] / prof.L; if (!u) return;
+    k.removeAttribute('hidden'); k.setAttribute('x1', px); k.setAttribute('x2', px);
+    $('dsk-prof-t').textContent = Math.round(prof.p.s[i]) + ' m od početka · ' + Math.round(prof.p.h[i]) + ' m n.v.' + (prof.p.g[i] >= 0 ? ' · nagib ' + Math.round(prof.p.g[i]) + ' %' : '');
+    if (!profTacka) profTacka = root.L.marker([u.la, u.lo], { interactive: false, keyboard: false, zIndexOffset: 950, icon: root.L.divIcon({ className: 'dsk-pt', iconSize: [14, 14], iconAnchor: [7, 7] }) }).addTo(map); else profTacka.setLatLng([u.la, u.lo]);
+    return u;
+  }
+  function profil(on) {
+    const k = $('dsk-prof'); if (!k) return; if (on === undefined) on = k.hidden;
+    k.hidden = !on; document.body.classList.toggle('dsk-prof-on', !!on); cuvaj('tvlake_dsk_prof', on ? '1' : '0'); $('dsk-prof-b')?.setAttribute('aria-pressed', String(!!on));
+    if (on) crtajProfil(); else profTackaSkloni();
+    setTimeout(() => { map.invalidateSize({ pan: false }); crtajProfil(); }, 30);
+  }
+
+  // ── Prethodni / sljedeći prikaz karte ──────────────────────────────────────
+  let pog = [], pogI = -1, pogT = 0, pogIde = false;
+  function pogPamti() {
+    clearTimeout(pogT); pogT = setTimeout(() => {
+      if (pogIde) { pogIde = false; return; } if (document.body.matches('.explorer-follow,.stampa-on')) return;
+      const c = map.getCenter(), z = map.getZoom(), p = pog[pogI]; if (p && p.z === z && map.latLngToContainerPoint(p.c).distanceTo(map.getSize().divideBy(2)) < 40) return;
+      pog = pog.slice(Math.max(0, pogI - 48), pogI + 1); pog.push({ c, z }); pogI = pog.length - 1; pogDugmad();
+    }, 350);
+  }
+  function pogDugmad() { if ($('dsk-pn')) { $('dsk-pn').disabled = pogI < 1; $('dsk-pd').disabled = pogI >= pog.length - 1; } }
+  function pogled(d) { const p = pog[pogI + d]; if (!p) return; pogI += d; pogIde = true; map.setView(p.c, p.z, { animate: false }); pogDugmad(); }
+
   // ── Statusna traka ─────────────────────────────────────────────────────────
   let mis = null, okvir = 0;
   function status() {
@@ -121,7 +186,13 @@
     if (!mq.matches || zauzeto()) return;
     L.DomEvent.preventDefault(e.originalEvent || e);
     const { lat, lng } = e.latlng, g = wgsToMGI(lat, lng), m = $('dsk-ctx'); let od = ''; try { const n = root.GraniceTrazi.na(lat, lng, true); od = n ? root.GraniceTrazi.label(n) || n.l._kmlName || '' : ''; } catch (x) {}
-    const st = [];
+    const st = [], hit = _aktivniProjektId ? _vsdSnapTo({ la: lat, lo: lng }, vlake.map((v, i) => ({ i, v, pts: v.pts })).filter(x => x.v.projektId === _aktivniProjektId && x.pts.length > 1 && x.v.poly && map.hasLayer(x.v.poly)), _vsdProj(), 10) : null;
+    if (hit) {
+      const v = vlake[hit.i]; st.push(['<b>' + esc(v.nm) + '</b> · ' + fmtL(calcL(v.pts)) + (v.lager ? ' · lager ' + esc(v.lager) : ''), null]);
+      if (!isReadOnly()) st.push(['Uredi u Studiju', () => { vlakeStudioOpen(); const i = vlake.indexOf(v); if (_vsdOn && i >= 0) _vsdSelect(i, false); }]);
+      st.push(['Uzdužni profil', () => { actI = vlake.indexOf(v); tSel.clear(); crtajTabelu(); profil(true); crtajProfil(); }]);
+      if (!isReadOnly() && lagerMoze(v)) st.push(['Upiši lager', async () => { const t = await _dlgPrompt('Broj lagera za ' + v.nm + ':', v.lager || '', { title: 'Lager' }); if (t != null) lagerUpisi(v, t); }]);
+    }
     if (od) st.push(['<b>' + esc(od) + '</b>', null]);
     st.push(['Kopiraj Y ' + _stpBroj(g.y) + ' X ' + _stpBroj(g.x), () => kopiraj('Y ' + g.y + ' X ' + g.x)], ['Kopiraj ' + lat.toFixed(6) + ', ' + lng.toFixed(6), () => kopiraj(lat.toFixed(6) + ', ' + lng.toFixed(6))],
       ['Dodaj tačku ovdje', async () => { const n = await _dlgPrompt('Naziv tačke:', '', { title: 'Nova tačka' }); if (n != null) _createTacka(lat, lng, n.trim()); }],
@@ -146,18 +217,19 @@
   }
 
   // ── Prečice ────────────────────────────────────────────────────────────────
-  const PREC = [['Ctrl K', 'traži odjel, vlaku, alat ili koordinate'], ['1 – 9', 'tab po redu'], ['B', 'tabela vlaka'], ['D  P  N  T', 'udaljenost, površina, nagib, tačka'], ['S', 'Studio vlaka'], ['+  −', 'uvećaj, umanji'], ['Desni klik', 'meni na karti'], ['Esc', 'zatvori ili prekini'], ['?', 'ova lista']];
+  const PREC = [['Ctrl K', 'traži odjel, vlaku, alat ili koordinate'], ['1 – 9', 'tab po redu'], ['B', 'tabela vlaka'], ['D  P  N  T', 'udaljenost, površina, nagib, tačka'], ['V', 'uzdužni profil vlake'], ['S', 'Studio vlaka'], ['Alt ←  Alt →', 'prethodni, sljedeći prikaz karte'], ['+  −', 'uvećaj, umanji'], ['Desni klik', 'meni na karti'], ['Esc', 'zatvori ili prekini'], ['?', 'ova lista']];
   function tipke(e) {
     if (!mq.matches) return;
     if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'k') { if (!sbUser) return; e.preventDefault(); cmd($('dsk-cmd').hidden); return; }
     if (e.key === 'Escape') { for (const i of ['dsk-ctx', 'dsk-cmd', 'dsk-pom']) if (!$(i).hidden) { $(i).hidden = true; e.stopPropagation(); return; } return; }
+    if (e.altKey && !e.ctrlKey && /^Arrow(Left|Right)$/.test(e.key) && sbUser && _activeTab !== undefined) { if (document.activeElement && /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return; e.preventDefault(); pogled(e.key === 'ArrowLeft' ? -1 : 1); return; }
     if (e.ctrlKey || e.metaKey || e.altKey || e.repeat || !sbUser) return;
     const a = document.activeElement; if (a && (/INPUT|TEXTAREA|SELECT/.test(a.tagName) || a.isContentEditable)) return;
     const otvoren = x => x.id !== 'dlg-sheet' && x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden';
     if (!$('dsk-cmd').hidden || document.querySelector('#dlg-sheet.show') || [...document.querySelectorAll('[aria-modal=true]')].some(otvoren)) return;
     if (document.body.matches('.stampa-on,.t3-otvoren,.rep-on,.explorer-follow') || zauzeto()) return;
     const k = e.key.toLowerCase(), f = /^[1-9]$/.test(k) ? () => [...document.querySelectorAll('#tab-bar .tab-btn')].filter(b => b.offsetParent && !b.id.includes('menu'))[+k - 1]?.click()
-      : { b: () => tabela($('dsk-tab').hidden), d: () => _izmjeriPick('dist'), p: () => _izmjeriPick('area'), n: () => _izmjeriPick('nagib'), t: () => _izmjeriPick('tacka'), s: () => vlakeStudioOpen(), '+': () => map.zoomIn(), '-': () => map.zoomOut(), '?': () => { $('dsk-pom').hidden = false; } }[k];
+      : { b: () => tabela($('dsk-tab').hidden), v: () => profil(), d: () => _izmjeriPick('dist'), p: () => _izmjeriPick('area'), n: () => _izmjeriPick('nagib'), t: () => _izmjeriPick('tacka'), s: () => vlakeStudioOpen(), '+': () => map.zoomIn(), '-': () => map.zoomOut(), '?': () => { $('dsk-pom').hidden = false; } }[k];
     if (f) { e.preventDefault(); f(); }
   }
 
@@ -174,7 +246,8 @@
     const d = document.createElement('div'); d.id = 'dsk';
     d.innerHTML = '<div id="dsk-vuci" title="Povuci za širinu, dupli klik vraća zadanu"></div>' +
       '<div id="dsk-tab" hidden><div class="dt-h"><b>Vlake</b><span id="dsk-tab-s"></span><input id="dsk-tab-q" type="search" placeholder="Filtriraj…" aria-label="Filtriraj tabelu vlaka"><button type="button" id="dsk-tab-z">Prikaži na karti</button><button type="button" id="dsk-tab-c">Izvezi za Excel</button><button type="button" class="dt-x" aria-label="Zatvori tabelu vlaka">✕</button></div><div class="dt-b"><table id="dsk-tab-t"></table></div></div>' +
-      '<div id="dsk-st"><span id="dsk-xy" title="GK koordinate kursora"></span><span id="dsk-nv"></span><button type="button" id="dsk-raz" title="Promijeni razmjeru"></button><span id="dsk-pr"></span><i></i><button type="button" id="dsk-tab-b" aria-pressed="false">Tabela vlaka</button><button type="button" id="dsk-k">Traži <kbd>Ctrl K</kbd></button><button type="button" id="dsk-p" aria-label="Prečice na tastaturi">?</button></div>' +
+      '<div id="dsk-prof" hidden><div class="dt-h"><b id="dsk-prof-n"></b><span id="dsk-prof-t"></span><button type="button" class="dt-x" aria-label="Zatvori profil">✕</button></div><div id="dsk-prof-g"></div></div>' +
+      '<div id="dsk-st"><button type="button" id="dsk-pn" disabled aria-label="Prethodni prikaz karte" title="Prethodni prikaz (Alt ←)">‹</button><button type="button" id="dsk-pd" disabled aria-label="Sljedeći prikaz karte" title="Sljedeći prikaz (Alt →)">›</button><span id="dsk-xy" title="GK koordinate kursora"></span><span id="dsk-nv"></span><button type="button" id="dsk-raz" title="Promijeni razmjeru"></button><span id="dsk-pr"></span><i></i><button type="button" id="dsk-prof-b" aria-pressed="false">Profil</button><button type="button" id="dsk-tab-b" aria-pressed="false">Tabela vlaka</button><button type="button" id="dsk-k">Traži <kbd>Ctrl K</kbd></button><button type="button" id="dsk-p" aria-label="Prečice na tastaturi">?</button></div>' +
       '<div id="dsk-ctx" role="menu" hidden></div><div id="dsk-pad" hidden><b>Pusti fajl da ga dodaš na kartu</b><span>KML, KMZ, SHP, MBTiles, SQLiteDB</span></div>' +
       '<div id="dsk-cmd" hidden><div role="dialog" aria-label="Traži"><input id="dsk-cmd-q" type="text" autocomplete="off" spellcheck="false" placeholder="Odjel, vlaka, alat ili koordinate…" aria-label="Traži odjel, vlaku, alat ili koordinate"><div id="dsk-cmd-l" role="listbox"></div></div></div>' +
       '<div id="dsk-pom" hidden><div role="dialog" aria-label="Prečice na tastaturi"><b>Prečice</b><dl>' + PREC.map(p => '<dt>' + p[0].split('  ').map(x => '<kbd>' + x + '</kbd>').join(' ') + '</dt><dd>' + p[1] + '</dd>').join('') + '</dl></div></div>';
@@ -186,17 +259,28 @@
     $('dsk-cmd-q').oninput = () => { sel = 0; crtajCmd(); };
     $('dsk-cmd-q').onkeydown = e => { const n = { ArrowDown: 1, ArrowUp: -1 }[e.key]; if (n) { e.preventDefault(); sel = (sel + n + lista.length) % Math.max(1, lista.length); crtajCmd(); } else if (e.key === 'Enter') { e.preventDefault(); pokreni(sel); } };
     $('dsk-cmd-l').onclick = e => { const b = e.target.closest('button'); if (b) pokreni(+b.dataset.i); };
-    const t = $('dsk-tab-t'); $('dsk-tab-q').oninput = crtajTabelu; d.querySelector('.dt-x').onclick = () => tabela(false); $('dsk-tab-c').onclick = csv;
+    const t = $('dsk-tab-t'); $('dsk-tab-q').oninput = crtajTabelu; d.querySelector('#dsk-tab .dt-x').onclick = () => tabela(false); d.querySelector('#dsk-prof .dt-x').onclick = () => profil(false); $('dsk-prof-b').onclick = () => profil();
+    $('dsk-pn').onclick = () => pogled(-1); $('dsk-pd').onclick = () => pogled(1); const pg = $('dsk-prof-g'); pg.onmousemove = profMis; pg.onclick = e => { const u = profMis(e); if (u) map.panTo([u.la, u.lo]); };
+    pg.onmouseleave = () => { profTackaSkloni(); if (prof) { $('dsk-prof-t').textContent = prof.opis; $('dsk-prof-k')?.setAttribute('hidden', ''); } }; addEventListener('resize', () => { clearTimeout(pg._t); pg._t = setTimeout(crtajProfil, 150); });
+    $('dsk-tab-c').onclick = csv;
     $('dsk-tab-z').onclick = () => { const p = (tSel.size ? tRed.filter(x => tSel.has(x.id)) : tRed).flatMap(x => x.pts.map(q => [q.la, q.lo])); if (p.length) map.fitBounds(p, { padding: [50, 50] }); };
     t.onclick = e => {
+      // Prvi klik ponovo crta tabelu, pa preglednik 'dblclick' ne pošalje redu — zato se broji ovdje.
+      if (e.detail === 2 && !e.target.closest('th')) { dvoklik(e); return; }
       const k = e.target.closest('th button')?.dataset.k, r = e.target.closest('tr[data-i]');
       if (k) { tSort = [k, tSort[0] === k ? -tSort[1] : KOL.find(c => c[0] === k)[2] ? -1 : 1]; crtajTabelu(); return; } if (!r) return;
       const i = +r.dataset.i, id = tRed[i].id;
       if (e.shiftKey && zadnjiRed >= 0) for (let j = Math.min(i, zadnjiRed); j <= Math.max(i, zadnjiRed); j++) tRed[j] && tSel.add(tRed[j].id);
       else if (e.ctrlKey || e.metaKey) tSel.has(id) ? tSel.delete(id) : tSel.add(id); else { const samo = tSel.size === 1 && tSel.has(id); tSel.clear(); if (!samo) tSel.add(id); }
       zadnjiRed = i; crtajTabelu();
+      // Studio i tabela dijele izbor.
+      if (_vsdOn && !_vsdPen && tSel.size === 1 && tRed[i].v && tSel.has(id)) _vsdSelect(vlake.indexOf(tRed[i].v), false);
+      crtajProfil();
     };
-    t.ondblclick = e => { const r = e.target.closest('tr[data-i]'); if (r) { const p = tRed[+r.dataset.i].pts.map(q => [q.la, q.lo]); if (p.length) map.fitBounds(p, { padding: [60, 60] }); } };
+    const dvoklik = e => {
+      const r = e.target.closest('tr[data-i]'), td = e.target.closest('td'), x = r && tRed[+r.dataset.i];
+      if (x && td.cellIndex === KOL.findIndex(c => c[0] === 'lager') && !isReadOnly()) { if (lagerMoze(x.v)) lagerPolje(td, x.v); else showToast(x.v ? 'Krak dobija lager samo kad izlazi na put' : 'Lager mijenja samo vlasnik vlake'); return; }
+      if (r) { const p = tRed[+r.dataset.i].pts.map(q => [q.la, q.lo]); if (p.length) map.fitBounds(p, { padding: [60, 60] }); } };
     t.onmouseover = e => { const r = e.target.closest('tr[data-i]'); istakni(r ? tRed[+r.dataset.i] : null); }; t.onmouseleave = () => istakni(null);
     map.on('mousemove', e => { mis = e.latlng; statusUskoro(); }); map.on('mouseout', () => { mis = null; statusUskoro(); }); map.on('move', () => { if (!mis) statusUskoro(); }); map.on('zoomend moveend', stanje);
     map.on('contextmenu', meni); document.addEventListener('pointerdown', e => { if (!$('dsk-ctx').hidden && !e.target.closest('#dsk-ctx')) $('dsk-ctx').hidden = true; }, true); map.on('movestart', () => { $('dsk-ctx').hidden = true; });
@@ -205,10 +289,11 @@
     addEventListener('dragover', e => { if (nosi(e)) e.preventDefault(); }); addEventListener('drop', e => { if (!nosi(e)) return; e.preventDefault(); dub = 0; $('dsk-pad').hidden = true; fajlovi([...e.dataTransfer.files]).catch(x => showToast('Uvoz nije uspio: ' + x.message)); });
     document.addEventListener('keydown', tipke, true);
     // Tabela i traka prate podatke kroz postojeća crtanja, bez vlastitih upita.
-    const o = root.rndList; root.rndList = function () { const r = o.apply(this, arguments); stanje(); clearTimeout(o._t); o._t = setTimeout(crtajTabelu, 250); return r; };
-    status(); stanje(); if (citaj('tvlake_dsk_tab') === '1') tabela(true); map.invalidateSize({ pan: false });
+    const o = root.rndList; root.rndList = function () { const r = o.apply(this, arguments); stanje(); clearTimeout(o._t); o._t = setTimeout(() => { if (!$('dsk-tab-t').querySelector('input')) crtajTabelu(); crtajProfil(); }, 250); return r; };
+    map.on('moveend', pogPamti); pogPamti();
+    status(); stanje(); if (citaj('tvlake_dsk_tab') === '1') tabela(true); if (citaj('tvlake_dsk_prof') === '1') profil(true); map.invalidateSize({ pan: false });
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', napravi); else napravi();
   mq.addEventListener?.('change', napravi);
-  root.Desktop = { aktivan: () => gotovo && mq.matches, tabela, cmd, koordinate, stavke };
+  root.Desktop = { aktivan: () => gotovo && mq.matches, tabela, cmd, koordinate, stavke, profil, osvjezi: () => { if (gotovo && mq.matches) crtajProfil(); } };
 })(window);

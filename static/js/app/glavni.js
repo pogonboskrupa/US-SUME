@@ -5399,7 +5399,8 @@ var _vsdOn = false, _vsdSel = null, _vsdPen = false, _vsdPenBase = 0, _vsdPid = 
 var _vsdPrev = null, _vsdAutoNext = true, _vsdHandles = [];
 // Historija izmjena JEDNE vlake (zadnje uređivane): svaka tačka, pomjeranje i brisanje
 // se može vratiti — i kad je olovka gore (ranije je Poništi radio samo za nove tačke).
-var _vsdIst = [], _vsdIstV = null;
+var _vsdIst = [], _vsdIstV = null, _vsdNap = [];   // _vsdNap: poništeno, za Ctrl+Y
+var _vsdMids = [], _vsdVuce = false, _vsdOkvir = 0, _vsdKur = null;
 var _vsdPitam = false;                 // otvoren je dijalog za naziv nove vlake/kraka
 var _vsdRodLayer = null, _vsdRodZa = null; // istaknuta roditeljska vlaka izabranog kraka
 var _vsdLagerMod = false, _vsdLagerForma = new Map();
@@ -5447,11 +5448,16 @@ function _vsdSnapTo(cur, lines, proj, tolPx) {
 function _vsdProj() { return (la, lo) => map.latLngToContainerPoint([la, lo]); }
 
 // Linije vlaka aktivnog projekta za hvatanje/odabir (bez izuzete).
-function _vsdLines(exclI) {
+function _vsdLines(exclI, cur, tolPx) {
   const out = [];
+  // Vlaka čiji je okvir dalje od tolerancije ne može biti pogođena — ne projektuje se (na svaki pomak miša to su hiljade tačaka).
+  let o = null;
+  if (cur) { try { const c = map.latLngToContainerPoint([cur.la, cur.lo]), a = map.containerPointToLatLng([c.x - tolPx, c.y - tolPx]), b = map.containerPointToLatLng([c.x + tolPx, c.y + tolPx]); o = [b.lat, a.lat, a.lng, b.lng]; } catch (e) {} }
+  const blizu = pts => { let a = 90, b = -90, c = 180, d = -180; for (const p of pts) { if (p.la < a) a = p.la; if (p.la > b) b = p.la; if (p.lo < c) c = p.lo; if (p.lo > d) d = p.lo; } return b >= o[0] && a <= o[1] && d >= o[2] && c <= o[3]; };
   vlake.forEach((v, i) => {
     if (i === exclI || !v || !v.pts || !v.pts.length) return;
     if ((v.projektId || null) !== (_vsdPid || null)) return;
+    if (o && !blizu(v.pts)) return;
     out.push({ i, pts: v.pts });
   });
   return out;
@@ -5470,7 +5476,7 @@ function _vsdResolve(latlng, shift) {
   }
   if (shift) return { la: cur.la, lo: cur.lo, al: 0, snap: null };
   let snap = null;
-  if (!snap) snap = _vsdSnapTo(cur, _vsdLines(_vsdSel), _vsdProj(), _VSD_SNAP_PX);
+  if (!snap) snap = _vsdSnapTo(cur, _vsdLines(_vsdSel, cur, _VSD_SNAP_PX), _vsdProj(), _VSD_SNAP_PX);
   return snap ? { la: snap.la, lo: snap.lo, al: snap.al || 0, snap } : { la: cur.la, lo: cur.lo, al: 0, snap: null };
 }
 
@@ -5481,11 +5487,33 @@ function _vsdKrakPocetak(v, cur) {
 }
 
 function _vsdClearPreview() {
+  if (_vsdOkvir) { cancelAnimationFrame(_vsdOkvir); _vsdOkvir = 0; }
+  if (_vsdKur) { try { map.removeLayer(_vsdKur); } catch(e) {} _vsdKur = null; }
   if (_vsdPrev) { try { map.removeLayer(_vsdPrev); } catch(e) {} _vsdPrev = null; }
   hideSnapRing(); snapTarget = null;
 }
 
+// Visina terena bez čekanja: iz već učitane DEM pločice; ako je nema, učita se za sljedeći pomak.
+var _vsdVisT = 0;
+function _vsdVisina(la, lo) {
+  if (typeof _msrDemTiles === 'undefined' || typeof _nvDemOcitaj !== 'function') return null;
+  const fx = _termLon2x(lo, 14), fy = _termLat2y(la, 14), tx = Math.floor(fx), ty = Math.floor(fy), t = _msrDemTiles.get(tx + '/' + ty);
+  if (t) { const h = _nvDemOcitaj(t, fx, fy, tx, ty); return Number.isFinite(h) ? h : null; }
+  if (Date.now() - _vsdVisT > 1500) { _vsdVisT = Date.now(); _msrDemElevTacka(la, lo).catch(() => {}); }
+  return null;
+}
+// Natpis uz kursor: dužina segmenta, uspon i ukupno. Nagib tek od 20 m — kraće je ispod tačnosti modela terena.
+function _vsdSegTekst(a, b, d, uk) {
+  let n = '';
+  if (d >= 20) { const h1 = _vsdVisina(a.la, a.lo), h2 = _vsdVisina(b.la, b.lo); if (h1 !== null && h2 !== null) { const p = Math.round((h2 - h1) / d * 100); n = ' · ' + (p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(p) + ' %'; } }
+  return { seg: fmtL(d) + n, uk: 'ukupno ' + fmtL(uk + d) };
+}
 function _vsdMove(e) {
+  if (!_vsdOn || !_vsdPen || _vsdSel === null || !vlake[_vsdSel]) return;
+  _vsdMove.e = e;
+  if (!_vsdOkvir) _vsdOkvir = requestAnimationFrame(() => { _vsdOkvir = 0; _vsdMoveCrtaj(_vsdMove.e); });
+}
+function _vsdMoveCrtaj(e) {
   if (!_vsdOn || !_vsdPen || _vsdSel === null || !vlake[_vsdSel]) return;
   const r = _vsdResolve(e.latlng, e.originalEvent && e.originalEvent.shiftKey);
   if (r.snap) showSnapRing(r); else hideSnapRing();
@@ -5496,7 +5524,11 @@ function _vsdMove(e) {
   const ll = [[last.la, last.lo], [r.la, r.lo]];
   if (!_vsdPrev) _vsdPrev = L.polyline(ll, { color: v.color, weight: 2, opacity: 0.7, dashArray: '8,6', interactive: false }).addTo(map);
   else _vsdPrev.setLatLngs(ll);
-  if (segEl) segEl.textContent = '+ ' + fmtL(dst(last.la, last.lo, r.la, r.lo));
+  const d = dst(last.la, last.lo, r.la, r.lo), t = _vsdSegTekst(last, r, d, calcL(v.pts));
+  if (segEl) segEl.textContent = '+ ' + fmtL(d);
+  if (!_vsdKur) _vsdKur = L.marker([r.la, r.lo], { interactive: false, keyboard: false, zIndexOffset: 900, icon: L.divIcon({ className: 'vsd-kur', iconSize: [0, 0], html: '<div><b></b><span></span></div>' }) }).addTo(map);
+  else _vsdKur.setLatLng([r.la, r.lo]);
+  const k = _vsdKur.getElement(); if (k) { k.querySelector('b').textContent = t.seg; k.querySelector('span').textContent = t.uk; }
 }
 
 // Dodir na dugme panela na telefonu zna stići i do karte (panel je bio dijete #map-a,
@@ -5512,8 +5544,26 @@ function _vsdIzPanela(e) {
 function _vsdZapamti(v) {
   if (!v) return;
   if (_vsdIstV !== v) { _vsdIst = []; _vsdIstV = v; }
-  _vsdIst.push({ pts: v.pts.map(p => Object.assign({}, p)), jp: v.junctionOnParent });
+  _vsdIst.push(_vsdSnimak(v)); _vsdNap = [];
   if (_vsdIst.length > _VSD_IST_MAX) _vsdIst.shift();
+}
+// Snimak nosi i krakove: pomjeranje čvorišta pomjera njihov početak, a umetnuta/obrisana tačka njihov indeks na roditelju.
+function _vsdDjeca(v) { const i = vlake.indexOf(v); return vlake.filter(x => x && x !== v && x.kr > 0 && x.pts && _parentOf(x) === i); }
+function _vsdSnimak(v) {
+  return { pts: v.pts.map(p => Object.assign({}, p)), jp: v.junctionOnParent,
+    djeca: _vsdDjeca(v).map(x => ({ x, jp: x.junctionOnParent, p0: x.pts[0] ? Object.assign({}, x.pts[0]) : null })) };
+}
+function _vsdVratiSnimak(v, s) {
+  v.pts = s.pts;
+  if (s.jp === undefined) delete v.junctionOnParent; else v.junctionOnParent = s.jp;
+  (s.djeca || []).forEach(({ x, jp, p0 }) => {
+    const i = vlake.indexOf(x); if (i < 0) return;
+    const pomak = p0 && x.pts[0] && (x.pts[0].la !== p0.la || x.pts[0].lo !== p0.lo);
+    if (!pomak && x.junctionOnParent === jp) return;
+    if (jp === undefined) delete x.junctionOnParent; else x.junctionOnParent = jp;
+    if (pomak) { x.pts[0] = Object.assign({}, p0); x.poly.setLatLngs(x.pts.map(q => [q.la, q.lo])); updateVlakaLabel(i); }
+    scheduleVlakaSave(i);
+  });
 }
 function _vsdImaIst(v) { return !!v && _vsdIstV === v && _vsdIst.length > 0; }
 
@@ -5590,39 +5640,98 @@ function _vsdImaKrakove(i) {
 }
 
 function _vsdHandlesClear() {
-  _vsdHandles.forEach(m => { try { map.removeLayer(m); } catch(e) {} });
-  _vsdHandles = [];
+  _vsdHandles.concat(_vsdMids).forEach(m => { try { map.removeLayer(m); } catch(e) {} });
+  _vsdHandles = []; _vsdMids = [];
+}
+
+// Koje tačke dobijaju ručku: samo u prikazu i na razmaku ≥ 15 px (GPS vlaka je inače neprekinuta traka ručki);
+// krajevi i čvorišta krakova uvijek. Zumiranje otkriva ostale. Čista funkcija.
+function _vsdRuckeIzbor(Q, uvijek, okvir) {
+  const van = q => q.x < okvir[0] || q.y < okvir[1] || q.x > okvir[2] || q.y > okvir[3], out = [];
+  let z = null;
+  Q.forEach((q, k) => {
+    if (van(q)) return;
+    const mora = k === 0 || k === Q.length - 1 || uvijek.has(k);
+    if (!mora && z && Math.hypot(q.x - z.x, q.y - z.y) < 15) return;
+    out.push(k); z = q;
+  });
+  return out;
+}
+
+function _vsdPoslijeIzmjene(v) {
+  v.poly.setLatLngs(v.pts.map(q => [q.la, q.lo]));
+  scheduleVlakaSave(_vsdSel); updateVlakaLabel(_vsdSel); updOvl(); rndList(); updProjStats();
+}
+
+// Povlačenje tačke k; krakovi koji počinju u njoj idu s njom (ranije su ostajali odvojeni od matične).
+function _vsdVucaTacke(v, m, indeks) {
+  let djeca = [];
+  const pratnja = () => { const t = v.pts[indeks()]; djeca.forEach(x => { x.pts[0].la = t.la; x.pts[0].lo = t.lo; x.poly.setLatLngs(x.pts.map(q => [q.la, q.lo])); }); };
+  return {
+    start() { _vsdVuce = true; const t = v.pts[indeks()]; djeca = t ? _vsdDjeca(v).filter(x => x.pts[0] && dst(x.pts[0].la, x.pts[0].lo, t.la, t.lo) < 1) : []; },
+    drag() {
+      const ll = m.getLatLng(), t = v.pts[indeks()]; if (!t) return;
+      t.la = ll.lat; t.lo = ll.lng;
+      v.poly.setLatLngs(v.pts.map(q => [q.la, q.lo])); pratnja();
+    },
+    kraj() {
+      _vsdVuce = false;
+      const k = indeks(), t = v.pts[k]; if (!t) return;
+      const ll = m.getLatLng(), cur = { la: ll.lat, lo: ll.lng };
+      const pocetakKraka = k === 0 && v.kr > 0 && _parentOf(v) >= 0;
+      const moja = new Set(djeca.map(x => vlake.indexOf(x)));
+      const sn = pocetakKraka ? _vsdKrakPocetak(v, cur)
+        : _vsdSnapTo(cur, _vsdLines(_vsdSel, cur, _VSD_SNAP_PX).filter(l => !moja.has(l.i)), _vsdProj(), _VSD_SNAP_PX);
+      if (sn) { t.la = sn.la; t.lo = sn.lo; }
+      if (pocetakKraka) v.junctionOnParent = _findJunctionIdx(vlake[_parentOf(v)].pts, v.pts[0]);
+      pratnja();
+      djeca.forEach(x => { const i = vlake.indexOf(x); x.junctionOnParent = k; scheduleVlakaSave(i); updateVlakaLabel(i); });
+      _vsdPoslijeIzmjene(v);
+      _vsdRender();
+    }
+  };
+}
+
+// Nova tačka između k-1 i k. Krakovi iza nje pomjeraju indeks svog početka.
+function _vsdUmetni(v, k, la, lo) {
+  _vsdZapamti(v);
+  const a = v.pts[k - 1], b = v.pts[k];
+  _vsdDjeca(v).forEach(x => { if (typeof x.junctionOnParent === 'number' && x.junctionOnParent >= k) { x.junctionOnParent++; scheduleVlakaSave(vlake.indexOf(x)); } });
+  v.pts.splice(k, 0, { la, lo, al: a.al != null && b.al != null ? (a.al + b.al) / 2 : (a.al ?? b.al ?? 0) });
 }
 
 function _vsdHandlesBuild() {
+  if (_vsdVuce) return;
   _vsdHandlesClear();
   const v = _vsdOn && !_vsdPen && _vsdSel !== null ? vlake[_vsdSel] : null;
-  if (!v || !v.poly || v.pts.length < 2 || v.pts.length > _VSD_HANDLE_MAX) return;
+  if (!v || !v.poly || v.pts.length < 2) return;
   const icon = L.divIcon({ className: 'vsd-h', iconSize: [14, 14], iconAnchor: [7, 7] });
   const iconStart = L.divIcon({ className: 'vsd-h vsd-h-start', iconSize: [18, 18], iconAnchor: [9, 9] });
-  v.pts.forEach((p, k) => {
+  const iconMid = L.divIcon({ className: 'vsd-m', html: '+', iconSize: [16, 16], iconAnchor: [8, 8] });
+  const proj = _vsdProj(), Q = v.pts.map(p => proj(p.la, p.lo)), vel = map.getSize();
+  const izbor = _vsdRuckeIzbor(Q, new Set(_vsdDjeca(v).map(x => x.junctionOnParent)), [-60, -60, vel.x + 60, vel.y + 60]).slice(0, _VSD_HANDLE_MAX);
+  izbor.forEach(k => {
+    const p = v.pts[k];
     const m = L.marker([p.la, p.lo], { icon: k === 0 && v.kr > 0 ? iconStart : icon, draggable: true, keyboard: false, zIndexOffset: 800, title: 'Povuci da pomjeriš · desni klik briše' }).addTo(map);
     _vsdHandles.push(m);
-    m.on('dragstart', () => _vsdZapamti(v));
-    m.on('drag', () => {
-      const ll = m.getLatLng(), t = v.pts[k]; if (!t) return;
-      t.la = ll.lat; t.lo = ll.lng;
-      v.poly.setLatLngs(v.pts.map(q => [q.la, q.lo]));
-    });
-    m.on('dragend', ev => {
-      const t = v.pts[k]; if (!t) return;
-      const ll = m.getLatLng();
-      const pocetakKraka = k === 0 && v.kr > 0 && _parentOf(v) >= 0;
-      const sn = pocetakKraka ? _vsdKrakPocetak(v, { la: ll.lat, lo: ll.lng })
-        : _vsdSnapTo({ la: ll.lat, lo: ll.lng }, _vsdLines(_vsdSel), _vsdProj(), _VSD_SNAP_PX);
-      if (sn) { t.la = sn.la; t.lo = sn.lo; m.setLatLng([sn.la, sn.lo]); }
-      if (pocetakKraka) v.junctionOnParent = _findJunctionIdx(vlake[_parentOf(v)].pts, v.pts[0]);
-      v.poly.setLatLngs(v.pts.map(q => [q.la, q.lo]));
-      scheduleVlakaSave(_vsdSel); updateVlakaLabel(_vsdSel); updOvl(); rndList(); updProjStats();
-      _vsdRender();
-    });
+    const vuca = _vsdVucaTacke(v, m, () => k);
+    m.on('dragstart', () => { _vsdZapamti(v); vuca.start(); });
+    m.on('drag', vuca.drag); m.on('dragend', vuca.kraj);
     m.on('contextmenu', ev => { L.DomEvent.stop(ev); _vsdBrisiTacku(k); });
   });
+  // "+" na sredini vidljivog segmenta: povuci ili dodirni da umetneš tačku (ranije se linija mogla samo produžiti).
+  for (let k = 1; k < Q.length; k++) {
+    if (Math.hypot(Q[k].x - Q[k - 1].x, Q[k].y - Q[k - 1].y) < 44) continue;
+    const x = (Q[k].x + Q[k - 1].x) / 2, y = (Q[k].y + Q[k - 1].y) / 2;
+    if (x < 0 || y < 0 || x > vel.x || y > vel.y || _vsdMids.length > 200) continue;
+    const a = v.pts[k - 1], b = v.pts[k];
+    const m = L.marker([(a.la + b.la) / 2, (a.lo + b.lo) / 2], { icon: iconMid, draggable: true, keyboard: false, zIndexOffset: 700, title: 'Povuci ili klikni da dodaš tačku' }).addTo(map);
+    _vsdMids.push(m);
+    const vuca = _vsdVucaTacke(v, m, () => k);
+    m.on('dragstart', () => { const ll = m.getLatLng(); _vsdUmetni(v, k, ll.lat, ll.lng); vuca.start(); });
+    m.on('drag', vuca.drag); m.on('dragend', vuca.kraj);
+    m.on('click', ev => { L.DomEvent.stop(ev); const ll = m.getLatLng(); _vsdUmetni(v, k, ll.lat, ll.lng); _vsdPoslijeIzmjene(v); _vsdRender(); });
+  }
 }
 
 function _vsdBrisiTacku(k) {
@@ -5688,6 +5797,7 @@ function _vsdTipka(e) {
   let done = true;
   if (k === 'Escape') { if (_vsdPen) vlakeStudioFinish(); else vlakeStudioClose(); }
   else if (k === 'Enter') { if (_vsdPen) vlakeStudioFinish(); else done = false; }
+  else if (ctrl && (k === 'y' || k === 'Y' || (e.shiftKey && (k === 'z' || k === 'Z')))) _vsdPonovi();
   else if (k === 'Backspace' || (ctrl && (k === 'z' || k === 'Z'))) _vsdUndo();
   else if (ctrl || e.altKey) done = false;
   else if (k === 'n' || k === 'N') _vsdNova();
@@ -5696,6 +5806,7 @@ function _vsdTipka(e) {
   else if (k === 'c' || k === 'C') _vsdPenDown();
   else if (k === 'f' || k === 'F') _vsdZoomSel();
   else if (k === 'b' || k === 'B') _vsdBufToggle();
+  else if ((k === 'v' || k === 'V') && window.Desktop?.aktivan()) window.Desktop.profil();
   else if ((k === 'g' || k === 'G') && _vsdPen) _vsdTackaGps();
   else if (k === 'F2') _vsdPreimenuj();
   else if (k === 'Delete') _vsdObrisi();
@@ -5734,26 +5845,37 @@ function _vsdPenDown() {
 function _vsdZoomSel() {
   const v = _vsdSel !== null ? vlake[_vsdSel] : null;
   if (!v || !v.pts.length) return;
-  map.fitBounds(L.latLngBounds(v.pts.map(p => [p.la, p.lo])), { padding: [60, 60], maxZoom: 18 });
+  // Na širokom ekranu panel stoji preko karte — vlaka se smješta desno od njega.
+  const pn = innerWidth > 1000 ? document.getElementById('vsd-panel') : null, lijevo = pn ? Math.max(60, pn.getBoundingClientRect().right - map.getContainer().getBoundingClientRect().left + 40) : 60;
+  map.fitBounds(L.latLngBounds(v.pts.map(p => [p.la, p.lo])), { paddingTopLeft: [lijevo, 60], paddingBottomRight: [60, 60], maxZoom: 18 });
 }
 
 function _vsdUndo() {
   const v = _vsdSel !== null ? vlake[_vsdSel] : null;
   if (!_vsdOn || !v) { showToast('Nema šta poništiti'); return; }
   if (_vsdImaIst(v)) {
-    const s = _vsdIst.pop();
-    v.pts = s.pts;
-    if (s.jp === undefined) delete v.junctionOnParent; else v.junctionOnParent = s.jp;
+    _vsdNap.push(_vsdSnimak(v));
+    _vsdVratiSnimak(v, _vsdIst.pop());
     if (_vsdPen && v.pts.length < _vsdPenBase) _vsdPenBase = v.pts.length;
   } else if (_vsdPen && v.pts.length > _vsdPenBase) {
     v.pts.pop();
   } else { showToast('Nema šta poništiti'); return; }
+  _vsdPoslijeVracanja(v);
+}
+function _vsdPoslijeVracanja(v) {
   v.poly.setLatLngs(v.pts.map(p => [p.la, p.lo]));
   scheduleVlakaSave(_vsdSel);
   if (v.pts.length >= 2) updateVlakaLabel(_vsdSel);
   _vsdClearPreview();
   updOvl(); rndList(); updProjStats();
   _vsdRender();
+}
+function _vsdPonovi() {
+  const v = _vsdSel !== null ? vlake[_vsdSel] : null;
+  if (!_vsdOn || !v || _vsdIstV !== v || !_vsdNap.length) { showToast('Nema šta ponoviti'); return; }
+  _vsdIst.push(_vsdSnimak(v));
+  _vsdVratiSnimak(v, _vsdNap.pop());
+  _vsdPoslijeVracanja(v);
 }
 
 // Pravi praznu vlaku/krak istog oblika kao ručno crtanje (_routeToVlaka obrazac).
@@ -5987,7 +6109,8 @@ function _vsdFinishInterno(selektuj) {
 function vlakeStudioFinish() {
   if (!_vsdOn || _vsdSel === null) return;
   const v = vlake[_vsdSel];
-  const bio = v ? { glavna: v.kr === 0, nm: v.nm, tacke: v.pts.length } : null;
+  // Sljedeća se nudi samo poslije NOVE vlake; nastavak postojeće nije razlog da iskoči pitanje za novu.
+  const bio = v ? { glavna: v.kr === 0 && _vsdPenBase === 0, nm: v.nm, tacke: v.pts.length } : null;
   const ostala = _vsdFinishInterno(true);
   if (bio && ostala) showToast('✓ ' + bio.nm + ' sačuvana');
   if (_vsdAutoNext && ostala && bio && bio.glavna && bio.tacke >= 2) _vsdNova();
@@ -6093,6 +6216,12 @@ function _vsdPregledHtml(pg) {
   </div>`;
 }
 
+// Nagib izabrane vlake kao običan tekst (izvor: teren + GPS, isti kao u tabu Vlake).
+function _vsdNagibTxt(v) {
+  if (!v || v.pts.length < 2 || typeof _vlNagib !== 'function') return '';
+  let n = null; try { n = _vlNagib(v, calcL(v.pts)); } catch (e) {}
+  return n ? 'Nagib ' + Math.round(n.avg) + ' % · najveći ' + n.max + ' %' + (n.prekoM ? ' · ' + n.prekoM + ' m preko ' + n.limit + ' %' : '') : '';
+}
 function _vsdLagerZnak(x) {
   if (!(x.kr === 0 || x.naPutu) || x.pts.length < 2) return '';
   return x.lager ? `<span class="vsd-lgz">${_escHtml(x.lager)}</span>` : '<span class="vsd-lgz no" title="Nema broja lagera">bez lagera</span>';
@@ -6140,7 +6269,7 @@ function _vsdRender() {
     : _vsdPen && v.kr > 0 && !v.pts.length ? '📍 ' + tapni + ' mjesto na ' + _escHtml(rod ? rod.nm : 'roditelju') + ' gdje krak počinje'
     : _vsdPen ? '✏ ' + tapni + ' kartu za sljedeću tačku'
     : v.kr > 0 ? 'Izabran krak — povuci zelenu ručku da pomjeriš njegov početak'
-    : 'Izabrana — ▶ Nastavi crtanje ili dodaj krak';
+    : 'Izabrana — povuci tačku ili „+“ između dvije, ▶ Nastavi, ili dodaj krak';
   const lblOn = typeof _lblEdit !== 'undefined' && _lblEdit;
   const glavni = _vsdPen ? `
       <button type="button" class="vsd-b" onclick="_vsdUndo()" ${v && (v.pts.length > _vsdPenBase || _vsdImaIst(v)) ? '' : 'disabled'} title="Poništi zadnju izmjenu (Backspace / desni klik)">↩ Poništi<kbd>⌫</kbd></button>
@@ -6160,8 +6289,9 @@ function _vsdRender() {
     <div class="vsd-cur${_vsdPen ? ' pen' : ''}">
       ${v ? `<div class="vsd-cur-top"><span class="dot" style="background:${_escHtml(v.color || '#64748b')}"></span>
         <span class="vsd-nm">${_escHtml(v.nm)}</span>${_vsdLagerZnak(v)}<span class="vsd-st vsd-len">${fmtL(calcL(v.pts))} · ${v.pts.length} tač. <span id="vsd-seg"></span></span>
-        ${!_vsdPen && _vsdImaIst(v) ? `<button type="button" class="vsd-undo" onclick="_vsdUndo()" title="Vrati zadnju izmjenu (Ctrl+Z)">↩</button>` : ''}</div>
+        ${!_vsdPen && _vsdImaIst(v) ? `<button type="button" class="vsd-undo" onclick="_vsdUndo()" title="Vrati zadnju izmjenu (Ctrl+Z)">↩</button>` : ''}${!_vsdPen && _vsdIstV === v && _vsdNap.length ? `<button type="button" class="vsd-redo" onclick="_vsdPonovi()" title="Ponovi (Ctrl+Y)">↪</button>` : ''}</div>
       ${rod ? `<div class="vsd-rod">↳ krak vlake <button type="button" class="vsd-rod-b" onclick="_vsdSelect(${vlake.indexOf(rod)},false)" title="Izaberi roditeljsku vlaku">${_escHtml(rod.nm)}</button>${rod.lager ? ' · lager ' + _escHtml(rod.lager) : ''}</div>` : ''}` : '<span id="vsd-seg" hidden></span>'}
+      ${!_vsdPen && _vsdNagibTxt(v) ? `<div class="vsd-st vsd-ng">${_vsdNagibTxt(v)}</div>` : ''}
       <div class="vsd-st${_vsdPen ? ' pen' : ''}">${stanje}</div>
       ${nadIzabranom}
     </div>
@@ -6192,8 +6322,8 @@ function _vsdRender() {
     ${_vsdSekStilHtml()}
     <label class="vsd-auto vsd-extra"><input type="checkbox" ${_vsdAutoNext ? 'checked' : ''} onchange="vlakeStudioAutoSet(this.checked)"> Poslije završene vlake odmah počni sljedeću</label>
     <details class="vsd-help vsd-extra" ${_vsdSekOtvorena('pomoc') ? 'open' : ''} ontoggle="_vsdSekToggle('pomoc',this.open)"><summary>${dodir ? '👆 Kako crtati dodirom' : '⌨ Prečice i miš'}</summary><div>${dodir
-      ? '<b>Dodir</b> tačka · <b>dvostruki dodir</b> ili <b>Završi</b> kraj · <b>dodir na liniju</b> bira vlaku · <b>povuci kružić</b> pomjera tačku · <b>↩</b> vraća i pomjeranje/brisanje · <b>📍 Ovdje</b> tačka na GPS poziciji · <b>zelena ručka kraka</b> pomjera njegov početak po roditelju'
-      : '<b>Klik</b> tačka · <b>dvoklik / Enter</b> kraj · <b>desni klik / Backspace</b> poništi · <b>Shift</b> bez hvatanja · <b>klik na liniju</b> bira vlaku · <b>povuci ručku</b> pomjera tačku (desni klik briše) · <b>Ctrl+Z</b> vraća i pomjeranje · <b>G</b> tačka na GPS poziciji · <b>prva ručka kraka</b> pomjera početak po roditelju · <b>B</b> bafer · <b>Esc</b> izlaz'}</div></details>
+      ? '<b>Dodir</b> tačka · <b>dvostruki dodir</b> ili <b>Završi</b> kraj · <b>dodir na liniju</b> bira vlaku · <b>povuci kružić</b> pomjera tačku · <b>+</b> umeće tačku · <b>↩</b> vraća i pomjeranje/brisanje · <b>📍 Ovdje</b> tačka na GPS poziciji · <b>zelena ručka kraka</b> pomjera njegov početak po roditelju'
+      : '<b>Klik</b> tačka · <b>dvoklik / Enter</b> kraj · <b>desni klik / Backspace</b> poništi · <b>Shift</b> bez hvatanja · <b>klik na liniju</b> bira vlaku · <b>povuci ručku</b> pomjera tačku (desni klik briše) · <b>+</b> umeće tačku · <b>Ctrl+Z / Ctrl+Y</b> vrati i ponovi · <b>V</b> profil · <b>G</b> tačka na GPS poziciji · <b>prva ručka kraka</b> pomjera početak po roditelju · <b>B</b> bafer · <b>Esc</b> izlaz'}</div></details>
     </div>`;
   const nova = panel.querySelector('.vsd-list');
   if (nova) nova.scrollTop = skrol;
@@ -6202,6 +6332,7 @@ function _vsdRender() {
   const mapEl = document.getElementById('map');
   if (mapEl) mapEl.classList.toggle('vsd-pen', _vsdPen);
   panel.classList.toggle('vsd-skl', _vsdSkl);
+  if (_vsdTab === 'lista' && window.Desktop?.aktivan()) _vsdTab = 'crtaj';   // na desktopu lista stoji ispod crtanja
   // Kad olovka SPUSTI (početak crtanja) prikaži karticu Crtaj; poslije toga korisnik može prelaziti na Alate (bafer) i natrag.
   if (_vsdPen && !_vsdPenPrev) _vsdTab = 'crtaj';
   _vsdPenPrev = _vsdPen;
@@ -6209,6 +6340,7 @@ function _vsdRender() {
   _vsdHandlesBuild();
   _vsdRoditeljPrikazi();
   if (_vsdBuf || _vsdBufNacrtan) _vsdBufOsvjezi();
+  window.Desktop?.osvjezi?.();
 }
 
 function vlakeStudioOpen() {
@@ -6226,7 +6358,7 @@ function vlakeStudioOpen() {
   _vsdOn = true; _vsdPid = _aktivniProjektId; _vsdSel = null; _vsdPen = false; _vsdPenBase = 0;
   map.doubleClickZoom.disable();
   map.on('click', _vsdClick); map.on('dblclick', _vsdDbl);
-  map.on('mousemove', _vsdMove); map.on('contextmenu', _vsdCtx);
+  map.on('mousemove', _vsdMove); map.on('contextmenu', _vsdCtx); map.on('zoomend moveend', _vsdHandlesBuild);
   document.addEventListener('keydown', _vsdTipka, true);
   // NAMJERNO van #map-a: dijete Leaflet kontejnera dobija i njegove dodire (Poništi je dodavao tačku ispod dugmeta).
   const host = document.body;
@@ -6252,7 +6384,7 @@ function vlakeStudioClose() {
   _vsdHandlesClear();
   _vsdOn = false;
   map.off('click', _vsdClick); map.off('dblclick', _vsdDbl);
-  map.off('mousemove', _vsdMove); map.off('contextmenu', _vsdCtx);
+  map.off('mousemove', _vsdMove); map.off('contextmenu', _vsdCtx); map.off('zoomend moveend', _vsdHandlesBuild); _vsdVuce = false;
   document.removeEventListener('keydown', _vsdTipka, true);
   map.doubleClickZoom.enable();
   const panel = document.getElementById('vsd-panel');
@@ -6261,7 +6393,7 @@ function vlakeStudioClose() {
   if (mapEl) mapEl.classList.remove('vsd-pen');
   const sz = _vsdSazetak();
   _vsdSel = null; _vsdPen = false; _vsdPid = null;
-  _vsdIst = []; _vsdIstV = null;
+  _vsdIst = []; _vsdNap = []; _vsdIstV = null;
   _vsdLagerMod = false; _vsdLagerForma = new Map();
   clearTimeout(_vsdBufT);
   if (_vsdBufNacrtan) { clearBuffers(); _vsdBufNacrtan = false; }
@@ -12672,6 +12804,7 @@ function _vlNagibOsvjeziUskoro() {
   clearTimeout(_vlDemOsvTimer);
   _vlDemOsvTimer = setTimeout(() => {
     try { if (_activeTab === 'vlake') rndList(); } catch (e) {}
+    try { if (_vsdOn && !_vsdPen && !_vsdVuce && !_vsdLagerMod) _vsdRender(); else window.Desktop?.osvjezi?.(); } catch (e) {}
     try { vlake.forEach(v => { if (v && v._steepPolys && v._steepPolys.length) _updateSteepOverlay(v); }); } catch (e) {}
   }, 500);
 }
@@ -36023,7 +36156,7 @@ function _showVersionBanner(latest, isAPK) {
 function _toastDno() {
   let dno = 70;
   const vis = window.innerHeight || 0;
-  for (const id of ['rec-banner', 'sto-dalje-sheet', 'krak-izbor', 'lager-dlg', 'trag-ured', 'action-bar', 'rec-bar', 'ab-loc-popup', 'ab-izmjeri-menu', 'mjtrg-panel', 'msr-quick-meta', 'tacka-modal']) {
+  for (const id of ['rec-banner', 'sto-dalje-sheet', 'krak-izbor', 'lager-dlg', 'trag-ured', 'action-bar', 'rec-bar', 'ab-loc-popup', 'ab-izmjeri-menu', 'mjtrg-panel', 'msr-quick-meta', 'tacka-modal', 'dsk-prof', 'dsk-tab']) {
     const el = document.getElementById(id);
     if (!el || getComputedStyle(el).display === 'none') continue;
     const r = el.getBoundingClientRect();

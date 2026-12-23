@@ -1542,7 +1542,7 @@ body.ab-on #rec-row2 .rb { flex:1 1 0; }
 .vsd-chips { display:flex; gap:4px; }
 .vsd-chip { min-width:34px; height:30px; border-radius:8px; border:1px solid #cbd5e1; background:#fff; color:#334155; font-weight:700; cursor:pointer; }
 .vsd-chip.act { background:#0369a1; border-color:#0369a1; color:#fff; }
-.vsd-undo { flex:none; min-width:36px; height:32px; border-radius:8px; border:1px solid rgba(148,163,184,.4); background:rgba(148,163,184,.15); color:inherit; font-size:16px; cursor:pointer; }
+.vsd-undo,.vsd-redo { flex:none; min-width:36px; height:32px; border-radius:8px; border:1px solid rgba(148,163,184,.4); background:rgba(148,163,184,.15); color:inherit; font-size:16px; cursor:pointer; }
 #vsd-seg { color:#0369a1; }
 /* Pregled (v3.2.6): sažetak odjela, sekcije, lager u listi, radnje uz izabranu vlaku */
 #vsd-panel { width:344px; }
@@ -1595,7 +1595,7 @@ details.vsd-help > div { padding-top:4px; }
   .vsd-list { flex:none; max-height:20vh; }
   #vsd-panel.vsd-skl .vsd-extra { display:none; }
   #vsd-panel.vsd-skl { max-height:none; overflow:visible; }
-  .vsd-undo { min-width:44px; height:44px; }
+  .vsd-undo,.vsd-redo { min-width:44px; height:44px; }
   #vsd-panel { width:auto; }
   .vsd-kpi b { font-size:13px; }
   .vsd-mini .vsd-b { min-height:40px; }
@@ -5904,7 +5904,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.4.3';
+const APP_VER = 'v6.4.4';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima

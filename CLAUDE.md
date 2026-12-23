@@ -5923,3 +5923,12 @@ Povod: snimci kolege sa terena (T4.1, T4.1.2, T5/T5.2) i zahtjev za provjeru sni
   - `moveend` je na 1,5 s, ranije samo poslije 90 px. Okret kompasa klizi do sljedećeg otkucaja (ranije trzaj 4×/s); okret prstima je trenutan.
 - **Izgled**: u traci je naziv cilja, GPS i brzina; nagib i reljef su u `#ex-alati` desno ispod trake; cilj ima uspravnu zastavicu (`#ex-cilj`).
 - Test: `tests/browser/explorer-643.py`. Na telefonu nije gledano.
+
+### Studio vlaka i desktop — uređivanje i profil (v6.4.4)
+- **Čvorište ostaje spojeno**: pomjeranje tačke matične vuče početak kraka koji u njoj počinje (`_vsdVucaTacke`); ranije je krak ostajao odvojen. Umetanje („+" između tačaka, `_vsdUmetni`) pomjera `junctionOnParent` krakova iza. Snimak za Poništi nosi i krakove (`_vsdSnimak`); **svaka nova izmjena geometrije u Studiju ide kroz `_vsdZapamti` PRIJE promjene**. Ctrl+Y / ↪ ponavlja.
+- Ručke: samo u prikazu i na ≥ 15 px (`_vsdRuckeIzbor`), krajevi i čvorišta uvijek; crtaju se ponovo na `moveend`, ne dok traje vuča (`_vsdVuce`).
+- Uz kursor piše dužina, nagib i ukupno; nagib tek od 20 m (DEM je ~30 m). Bez boja, na zahtjev iz v6.3.1. Pomak miša je na jedan frejm i projektuje samo vlake u blizini.
+- Pitanje za sljedeću vlaku iskače samo poslije NOVE vlake, ne poslije nastavka postojeće.
+- **Desktop**: uzdužni profil (V, `#dsk-prof`; `--dno` = traka + `--tab-h` + `--prof-h`), desni klik na vlaku, lager dvoklikom u tabeli, zajednički izbor tabele i Studija, prethodni/sljedeći prikaz (Alt ← →). U Studiju lista stoji ispod crtanja.
+- **Zamka**: tabela se na prvi klik ponovo crta, pa `dblclick` ne stigne do reda; dvoklik se čita iz `click` (`e.detail === 2`). `ondblclick` iz v6.4.0 zato nije radio.
+- Test: `tests/browser/studio-desktop-644.py`. Dodir na „+" nije proban na telefonu.
