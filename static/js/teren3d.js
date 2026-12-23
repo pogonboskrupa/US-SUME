@@ -1879,6 +1879,6 @@
   };
   root.Teren3DStampa = Teren3DStampa;
 
-  root.USFTeren3D = { t3SloziList, otvori, zatvori, prstenIz, bbox, dimMreze, uPoligonu, popuniRupe, nagibi, nagibiZajednicki, normale, bojaVisine, bojaNagiba, boje, indeksi,
+  root.USFTeren3D = { terPlocica, t3SloziList, otvori, zatvori, prstenIz, bbox, dimMreze, uPoligonu, popuniRupe, nagibi, nagibiZajednicki, normale, bojaVisine, bojaNagiba, boje, indeksi,
     mul, perspektiva, lookAt, linijaGeom, dvaPrsta, pomakCilja, inv4, smjerSunca, sjene, profilLinije, ESRI_URL, jeRacunar, preklapa, rubIndeksi, ugaoSjevera, udioUnutra, visinaMreze, traka, intervalIzohipsi, merkator, zoomTeksture, uvMreze, fs, ambijentalno, bojaRealno, glatkiReljef, horizontNebo, sunceNaEkranu, mjeriUdaljenost, mjeriPovrsinu, stranaPadine, udaljenostKadra, stepenDva, sljedecaKvaliteta, bilinearno, terPiksel };
 })(typeof window !== 'undefined' ? window : globalThis);

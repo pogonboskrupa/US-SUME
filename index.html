@@ -56,6 +56,7 @@
 <script src="static/libs/shapefile.min.js" onerror="_libErr('Shapefile')"></script>
 <script src="static/js/reliable-fetch.js"></script>
 <script src="static/js/dem-quality.js"></script>
+<script src="static/js/explorer-teren.js"></script>
 <script src="static/js/explorer-navigation.js"></script>
 <script src="static/js/access-policy.js"></script>
 <script src="static/js/doznaka-bands.js"></script>
@@ -127,285 +128,111 @@ window.addEventListener('DOMContentLoaded',function(){
 .leaflet-proxy { will-change: transform; }
 .leaflet-fade-anim .leaflet-tile,.leaflet-fade-anim .leaflet-popup { transition: none !important; }
 
-/* === AUTH SCREEN === */
+/* === AUTH SCREEN === (v6.5.9: svijetla polja i krupna slova za rad na suncu, brda umjesto animiranog sjaja) */
 #auth-screen {
   display:flex; position:fixed; inset:0; z-index:99999;
-  background:#080f0a; align-items:center; justify-content:center;
-  overflow-y:auto; font-family:'DM Sans',Arial,Roboto,sans-serif;
+  background:#0d2618; align-items:center; justify-content:center;
+  overflow-y:auto; font-family:'DM Sans',Arial,Roboto,sans-serif; color:#eef6ef;
 }
-#auth-screen * { opacity:1; }
-/* Background layers */
-.auth-bg { position:absolute; inset:0; z-index:0; overflow:hidden; pointer-events:none; }
-.auth-bg-grid {
-  position:absolute; inset:-50%; width:200%; height:200%;
-  background-image:
-    linear-gradient(rgba(58,158,80,0.04) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(58,158,80,0.04) 1px,transparent 1px);
-  background-size:40px 40px;
-  animation:authGridDrift 60s linear infinite;
-}
-@keyframes authGridDrift { 0%{transform:translate(0,0)} 100%{transform:translate(40px,40px)} }
-.auth-bg-glow {
-  position:absolute; border-radius:50%; filter:blur(80px);
-}
-.auth-bg-glow-1 {
-  width:500px; height:500px;
-  background:radial-gradient(circle,#3a9e50,transparent 70%);
-  top:-150px; left:-100px; opacity:0.10;
-  animation:authGlowPulse 8s ease-in-out infinite alternate;
-}
-.auth-bg-glow-2 {
-  width:400px; height:400px;
-  background:radial-gradient(circle,#1a5c2a,transparent 70%);
-  bottom:-100px; right:-80px; opacity:0.10;
-  animation:authGlowPulse 10s ease-in-out infinite alternate-reverse;
-}
-@keyframes authGlowPulse {
-  from{opacity:0.06;transform:scale(0.95)} to{opacity:0.16;transform:scale(1.05)}
-}
-/* Card wrapper */
-.auth-card-wrap {
-  position:relative; z-index:1;
-  width:100%; max-width:380px; padding:12px;
-  /* animacija uklonjena — uzrokovala opacity:0 u WebView */
-}
-@keyframes authCardIn {
-  from{opacity:0;transform:translateY(28px) scale(0.97)}
-  to{opacity:1;transform:translateY(0) scale(1)}
-}
-/* Status bar */
-.auth-sbar {
-  display:flex; justify-content:space-between; align-items:center;
-  padding:0 4px 6px;
-}
-@keyframes authFadeIn { from{opacity:0} to{opacity:1} }
-/* Statusna traka govori STVARNO stanje veze, ne fiksan natpis. Ranije je
-   pisalo "SISTEM AKTIVAN" sa zelenom pulsirajućom tačkom BEZ IJEDNE provjere —
-   na terenu bez signala to je bila čista laž, a upravo tamo korisnik i gleda
-   je li problem u vezi ili u njemu. Stanja puni _authStatusSync() iz izmjerenog
-   kvaliteta veze (_netKvalitet, v1.4.6) — isti izvor koji koristi i tačkica u
-   gornjoj traci app-a. */
-.auth-sbadge {
-  display:flex; align-items:center; gap:6px;
-  font-family:'JetBrains Mono',monospace; font-size:10px;
-  color:rgba(180,205,183,0.5); letter-spacing:0.08em;
-}
-.auth-sbadge.st-nema  { color:rgba(248,113,113,0.8); }
-.auth-sbadge.st-slaba { color:rgba(251,191,36,0.8); }
-.auth-sdot {
-  width:6px; height:6px; border-radius:50%;
-  background:#3a9e50; box-shadow:0 0 8px #3a9e50;
-  animation:authDotBlink 2s ease-in-out infinite;
-}
-.auth-sbadge.st-nema  .auth-sdot { background:#f87171; box-shadow:0 0 8px #f87171; animation:none; }
-.auth-sbadge.st-slaba .auth-sdot { background:#fbbf24; box-shadow:0 0 8px #fbbf24; }
-.auth-sbadge.st-cekaj .auth-sdot { background:#64748b; box-shadow:none; }
-@keyframes authDotBlink { 0%,100%{opacity:1} 50%{opacity:0.35} }
-.auth-ver {
-  font-family:'JetBrains Mono',monospace; font-size:10px;
-  color:rgba(180,205,183,0.7); letter-spacing:0.06em;
-}
-/* Card */
-.auth-card {
-  background:#0d1a0f;
-  border:1px solid rgba(74,163,90,0.18);
-  border-radius:18px; padding:22px 22px 18px;
-  position:relative; overflow:hidden;
-  box-shadow:
-    0 0 0 1px rgba(58,158,80,0.06),
-    0 24px 80px rgba(0,0,0,0.65),
-    inset 0 1px 0 rgba(255,255,255,0.04);
-}
-.auth-card::before {
-  content:''; position:absolute; top:0; left:0; right:0; height:3px;
-  background:linear-gradient(90deg,transparent 0%,#3a9e50 30%,#4eca65 50%,#3a9e50 70%,transparent 100%);
-  opacity:0.8;
-}
-.auth-card::after {
-  content:''; position:absolute; top:0; right:0;
-  width:120px; height:120px;
-  background:radial-gradient(circle at top right,rgba(58,158,80,0.08),transparent 70%);
-  border-radius:0 20px 0 0;
-}
-/* Header */
-.auth-hdr { text-align:center; margin-bottom:14px; display:flex; flex-direction:column; align-items:center; }
-.auth-logo-box {
-  width:158px; height:158px; margin:0 auto 22px;
-  background:transparent; border:none; border-radius:0;
-  display:flex; align-items:center; justify-content:center;
-  position:relative; overflow:visible;
-}
-.auth-logo-box img {
-  width:auto; height:158px; border-radius:14px; object-fit:contain;
-  position:relative; z-index:1;
-  filter:drop-shadow(0 6px 18px rgba(0,0,0,0.5));
-}
-/* Blaga zelena svjetlost iza loga — ista boja/estetika kao pozadinski
-   auth-bg-glow slojevi, samo manja i centrirana iza logotipa da mu da
-   malo više vizuelne težine bez mijenjanja same slike. */
-.auth-logo-box::before {
-  content:''; position:absolute; inset:-14px;
-  background:radial-gradient(circle,rgba(58,158,80,0.28),transparent 72%);
-  filter:blur(18px); z-index:0;
-}
-
-
-.auth-divline {
-  display:flex; align-items:center; gap:10px; width:100%;
-}
-.auth-divline::before,.auth-divline::after {
-  content:''; flex:1; height:1px; background:rgba(74,163,90,0.18);
-}
-.auth-divlabel {
-  font-family:'JetBrains Mono',monospace; font-size:9px;
-  letter-spacing:0.2em; color:rgba(180,205,183,0.45); text-transform:uppercase;
-}
-/* Form fields */
-.auth-form-body { }
-.auth-field { margin-bottom:9px; }
-.auth-field-lbl {
-  display:flex; align-items:baseline; gap:6px;
-  margin-bottom:4px; font-size:10px; font-weight:600;
-  letter-spacing:0.1em; text-transform:uppercase;
-  color:rgba(180,205,183,0.7);
-}
-.auth-field-hint { font-size:10px; font-weight:400; color:rgba(180,205,183,0.4); text-transform:none; letter-spacing:0; }
+#auth-screen * { opacity:1; box-sizing:border-box; }
+/* Bez animacija i zamućenja: ekran se crta jednom */
+.auth-bg { position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; background:linear-gradient(180deg,#1d4a5c 0%,#2d6a63 30%,#1f5138 58%,#0d2618 100%); }
+.auth-bg svg { position:absolute; left:0; bottom:0; width:100%; height:78%; display:block; }
+.auth-card-wrap { position:relative; z-index:1; width:100%; max-width:392px; padding:12px; margin:auto; }
+/* Stanje veze je IZMJERENO (_authStatusSync nad _netKvalitet), nikad fiksan natpis. */
+.auth-sbar { display:flex; justify-content:space-between; align-items:center; padding:0 6px 7px; }
+.auth-sbadge { display:flex; align-items:center; gap:7px; font-size:12px; font-weight:600; color:#dcefe0; }
+.auth-sbadge.st-nema { color:#fecaca; }
+.auth-sbadge.st-slaba { color:#fde68a; }
+.auth-sdot { width:8px; height:8px; border-radius:50%; background:#4ade80; }
+.auth-sbadge.st-nema .auth-sdot { background:#f87171; }
+.auth-sbadge.st-slaba .auth-sdot { background:#fbbf24; }
+.auth-sbadge.st-cekaj .auth-sdot { background:#94a3b8; }
+.auth-ver { font-size:12px; color:#dcefe0; }
+.auth-card { background:#102a1b; border:1px solid #2f5b41; border-radius:20px; padding:18px 18px 14px; position:relative; box-shadow:0 18px 50px rgba(0,0,0,.45); }
+.auth-hdr { display:flex; align-items:center; gap:13px; margin-bottom:16px; }
+.auth-logo-box { flex:0 0 64px; height:64px; }
+.auth-logo-box img { width:64px; height:64px; border-radius:15px; display:block; }
+.auth-divline { min-width:0; display:flex; flex-direction:column; gap:1px; }
+.auth-divline b { font-size:21px; line-height:1.15; font-weight:800; color:#fff; letter-spacing:-.01em; }
+.auth-divlabel { font-size:14px; color:#bfe0c8; }
+.auth-field { margin-bottom:12px; }
+.auth-dva { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.auth-field-lbl { display:flex; align-items:baseline; gap:6px; margin-bottom:5px; font-size:14px; font-weight:600; color:#e3f1e6; }
+.auth-field-hint { font-size:12px; font-weight:400; color:#b6d3bd; }
 .auth-input-wrap { position:relative; }
-/* SVG (sprite), ne emoji — emoji se na OEM WebView-ima crta različito ili kao
-   prazan kvadratić; cijela app je zbog toga prebačena na sprite (v3.83.0/
-   v3.84.0), a login ekran je jedini bio ostao na 👤/📋/🔐. */
-.auth-input-icon {
-  position:absolute; left:13px; top:50%; transform:translateY(-50%);
-  opacity:0.45; pointer-events:none; color:#8fbf97;
-  transition:opacity 0.2s,color 0.2s; display:flex;
-}
-.auth-input-icon .ic { width:17px; height:17px; margin:0; }
+/* SVG (sprite), ne emoji — emoji se na OEM WebView-ima crta različito ili kao prazan kvadratić. */
+.auth-input-icon { position:absolute; left:13px; top:50%; transform:translateY(-50%); pointer-events:none; color:#3f6b4d; display:flex; }
+.auth-input-icon .ic { width:18px; height:18px; margin:0; }
 #auth-screen input:not([type=checkbox]):not([type=radio]) {
-  width:100%; background:#111c13; min-height:48px;
-  border:1.5px solid rgba(74,163,90,0.22); border-radius:10px;
-  padding:12px 12px 12px 42px;
-  color:#e8f0e9; font-family:'DM Sans',Arial,Roboto,sans-serif;
-  font-size:15px; outline:none;
-  transition:border-color 0.2s,box-shadow 0.2s,background 0.2s;
+  width:100%; background:#f4f9f4; min-height:50px;
+  border:2px solid #f4f9f4; border-radius:12px; padding:11px 12px 11px 42px;
+  color:#0f2417; font-family:'DM Sans',Arial,Roboto,sans-serif; font-size:17px; font-weight:600; outline:none;
   -webkit-appearance:none;
 }
-/* 15px, ne 13px: iOS/WebView zumira formu kad je font manji od 16px, a na
-   terenskom suncu sa rukavicama sitan tekst je ionako teži za pogoditi.
-   min-height 48px je Android preporučeni minimum dodirnog cilja. */
-#auth-screen input:not([type=checkbox]):not([type=radio])::placeholder {
-  color:rgba(180,205,183,0.3); font-size:14px;
-}
-#auth-screen input:not([type=checkbox]):not([type=radio]):focus {
-  border-color:rgba(74,163,90,0.75); background:#0f1f11;
-  box-shadow:0 0 0 3px rgba(74,163,90,0.14);
-}
-#auth-screen input:focus + .auth-input-icon,
-.auth-input-wrap:focus-within .auth-input-icon { opacity:0.9; color:#4eca65; }
-#auth-pin { padding-right:84px !important; }
+#auth-screen .auth-dva input:not([type=checkbox]):not([type=radio]) { padding-left:13px; }
+#auth-screen input:not([type=checkbox]):not([type=radio])::placeholder { color:#5d7363; font-size:15px; font-weight:400; letter-spacing:0; }
+#auth-screen input:not([type=checkbox]):not([type=radio]):focus { border-color:#4ade80; box-shadow:0 0 0 3px rgba(74,222,128,.35); background:#fff; }
+#auth-pin { padding-right:88px !important; }
 .auth-eye {
-  position:absolute; right:6px; top:50%; transform:translateY(-50%);
-  min-width:70px; height:44px; border:none; border-radius:8px; cursor:pointer;
-  background:rgba(74,163,90,0.14); color:#7dd68a; font-size:11px; font-weight:700;
-  letter-spacing:0.08em; font-family:'JetBrains Mono',monospace;
+  position:absolute; right:4px; top:50%; transform:translateY(-50%);
+  min-width:76px; height:44px; border:none; border-radius:9px; cursor:pointer;
+  background:#dcebdf; color:#14532d; font:700 12px 'DM Sans',Arial,Roboto,sans-serif;
 }
-.auth-eye:active { background:rgba(74,163,90,0.3); }
+.auth-eye:active { background:#bfdcc6; }
 /* PIN je polje tipa text maskirano CSS-om: svako input[type=password] Chrome/Google
    upravitelj lozinki tretira kao lozinku ("Predloži jaku lozinku"), a PIN nije lozinka. */
 .pin-maska { -webkit-text-security: disc; text-security: disc; }
-.auth-pin-input {
-  font-family:'JetBrains Mono',monospace !important;
-  letter-spacing:0.3em !important; font-size:17px !important;
-}
+.auth-pin-input { letter-spacing:0.22em !important; font-size:20px !important; }
 #auth-screen select {
-  width:100%; background:#111c13; min-height:48px;
-  border:1.5px solid rgba(74,163,90,0.22); border-radius:10px;
-  padding:12px 10px; color:#e8f0e9;
-  font-family:'DM Sans',Arial,Roboto,sans-serif; font-size:15px; outline:none;
+  width:100%; background:#f4f9f4; min-height:50px; border:2px solid #f4f9f4; border-radius:12px;
+  padding:11px 10px; color:#0f2417; font-family:'DM Sans',Arial,Roboto,sans-serif; font-size:16px; font-weight:600; outline:none;
 }
-/* Remember me */
-.auth-remember-row {
-  display:flex; align-items:center; gap:10px;
-  margin:8px 0 12px;
-}
-/* Checkbox sam je 22px, ali ga red obuhvata sa padding-om da cijeli red
-   ("Ostani prijavljen…") bude dodirna meta — sa rukavicama se u 18px kvadratić
-   ne pogađa iz prve. */
-.auth-remember-row { padding:6px 2px; border-radius:8px; cursor:pointer; }
-.auth-remember-row:active { background:rgba(58,158,80,0.07); }
-.auth-cbx {
-  width:22px; height:22px; border:1.5px solid rgba(74,163,90,0.35);
-  border-radius:6px; background:#111c13; cursor:pointer; flex-shrink:0;
-  display:flex; align-items:center; justify-content:center;
-  transition:border-color 0.2s,background 0.2s;
-  font-size:13px; font-weight:700; color:#fff;
-}
-.auth-cbx.checked { background:#3a9e50; border-color:#3a9e50; }
-/* Kvačica se CRTA (rotiran ugao), ne ispisuje kao znak "✓" — na OEM WebView-u
-   font koji taj znak nema daje prazan kvadratić, ista zamka zbog koje su sve
-   ikonice u app-u SVG sprite, a ne emoji. Prazan zeleni kvadrat se ne čita kao
-   "uključeno" — na screenshotu je izgledao samo kao obojena kutija. */
+#auth-screen select:focus { border-color:#4ade80; }
+/* Cijeli red je dodirna meta (kvadratić se sa rukavicama ne pogađa iz prve) */
+.auth-red { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:-2px 0 10px; }
+.auth-remember-row { display:flex; align-items:center; gap:10px; min-height:44px; padding:0 6px 0 2px; border-radius:8px; cursor:pointer; }
+.auth-cbx { width:24px; height:24px; border:2px solid #8fbf9b; border-radius:7px; cursor:pointer; flex-shrink:0; display:flex; align-items:center; justify-content:center; }
+.auth-cbx.checked { background:#22a34a; border-color:#22a34a; }
+/* Kvačica se CRTA (rotiran ugao): font bez znaka "✓" na OEM WebView-u daje prazan kvadratić. */
 .auth-cbx::after {
-  content:''; width:5px; height:10px; margin-top:-2px;
-  border:solid #fff; border-width:0 2.5px 2.5px 0;
-  transform:rotate(45deg); opacity:0; transition:opacity 0.15s;
+  content:''; width:6px; height:11px; margin-top:-2px;
+  border:solid #fff; border-width:0 2.5px 2.5px 0; transform:rotate(45deg);
 }
-.auth-cbx.checked::after { opacity:1; }
-.auth-cbx-lbl {
-  font-size:14px; color:rgba(200,222,203,0.85); cursor:pointer; user-select:none;
-}
+#auth-screen .auth-cbx:not(.checked)::after { visibility:hidden; }
+.auth-cbx-lbl { font-size:14px; color:#e3f1e6; cursor:pointer; user-select:none; }
+.auth-zab { min-height:44px; display:flex; align-items:center; padding:0 2px; font-size:14px; color:#a7e3b8; text-decoration:underline; text-underline-offset:3px; }
 /* Primary button */
 .auth-btn-primary {
-  width:100%; padding:14px; min-height:50px;
-  background:linear-gradient(135deg,#2e8b42,#3a9e50 50%,#3aad52);
-  border:none; border-radius:10px; color:#fff;
-  font-family:'DM Sans',Arial,Roboto,sans-serif; font-size:14px; font-weight:600;
-  letter-spacing:0.08em; cursor:pointer;
-  position:relative; overflow:hidden;
-  transition:transform 0.15s,box-shadow 0.15s;
-  box-shadow:0 4px 24px rgba(58,158,80,0.35),inset 0 1px 0 rgba(255,255,255,0.15);
+  width:100%; padding:13px; min-height:52px; background:#15803d; border:none; border-radius:13px; color:#fff;
+  font-family:'DM Sans',Arial,Roboto,sans-serif; font-size:17px; font-weight:700; cursor:pointer; box-shadow:0 3px 0 #14702f;
 }
-.auth-btn-primary::before {
-  content:''; position:absolute; top:0; left:-100%;
-  width:100%; height:100%;
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.12),transparent);
-  transition:left 0.5s ease;
-}
-.auth-btn-primary:hover::before { left:100%; }
-.auth-btn-primary:hover { transform:translateY(-1px); box-shadow:0 8px 32px rgba(58,158,80,0.45),inset 0 1px 0 rgba(255,255,255,0.15); }
-.auth-btn-primary:active { transform:translateY(1px); }
-.auth-btn-primary-inner { position:relative; z-index:1; display:flex; align-items:center; justify-content:center; gap:8px; }
-/* Or separator */
-.auth-or-sep {
-  display:flex; align-items:center; gap:12px; margin:14px 0;
-}
-.auth-or-sep::before,.auth-or-sep::after { content:''; flex:1; height:1px; background:rgba(74,163,90,0.18); }
-.auth-or-txt { font-size:10px; color:rgba(180,205,183,0.35); letter-spacing:0.15em; font-family:'JetBrains Mono',monospace; }
+.auth-btn-primary:hover { background:#166534; }
+.auth-btn-primary:active { transform:translateY(2px); box-shadow:0 1px 0 #14532d; }
+.auth-btn-primary-inner { display:flex; align-items:center; justify-content:center; gap:8px; }
+.auth-btn-primary-inner span { display:flex; }
+.auth-btn-primary[aria-busy=true] { background:#3f6b4d; box-shadow:none; }
+.auth-btn-primary[aria-busy=true] .auth-btn-primary-inner span { width:18px; height:18px; border:3px solid rgba(255,255,255,.35); border-top-color:#fff; border-radius:50%; animation:authKrug .9s linear infinite; }
+.auth-btn-primary[aria-busy=true] .auth-btn-primary-inner span svg { display:none; }
+@keyframes authKrug { to { transform:rotate(360deg); } }
 /* Secondary button */
 .auth-btn-secondary {
-  width:100%; padding:12px; min-height:46px;
-  background:transparent; border:1.5px solid rgba(74,163,90,0.22);
-  border-radius:10px; color:rgba(200,222,203,0.8);
-  font-family:'DM Sans',Arial,Roboto,sans-serif; font-size:14px;
-  font-weight:500; cursor:pointer;
-  transition:border-color 0.2s,color 0.2s,background 0.2s;
+  width:100%; padding:11px; min-height:48px; background:transparent; border:1.5px solid #5f9371; border-radius:13px; color:#e3f1e6;
+  font-family:'DM Sans',Arial,Roboto,sans-serif; font-size:15px; font-weight:600; cursor:pointer;
 }
-.auth-btn-secondary:hover { border-color:rgba(74,163,90,0.5); color:#4eca65; background:rgba(58,158,80,0.05); }
-/* Registracija (v2.9.6): zlatna kao grb — uočljiva, ali i dalje ispod Prijave. */
+.auth-btn-secondary:active { background:rgba(255,255,255,.08); }
+/* Registracija: zlatna kao grb, uočljiva, ali ispod Prijave. */
 .auth-btn-reg {
-  width:100%; min-height:56px; display:flex; align-items:center; gap:12px; text-align:left;
-  padding:10px 14px; border-radius:12px; cursor:pointer;
-  background:linear-gradient(135deg,rgba(212,166,58,0.18),rgba(212,166,58,0.08));
-  border:1.5px solid #d4a63a; color:#f5d98b;
+  width:100%; min-height:54px; display:flex; align-items:center; gap:11px; text-align:left; margin-top:12px;
+  padding:7px 13px; border-radius:13px; cursor:pointer; background:rgba(212,166,58,.12); border:1.5px solid #d4a63a; color:#f5d98b;
   font-family:'DM Sans',Arial,Roboto,sans-serif;
-  box-shadow:0 2px 14px rgba(212,166,58,0.18);
-  transition:background .15s,transform .15s;
 }
 .auth-btn-reg:active { transform:translateY(1px); background:rgba(212,166,58,0.26); }
-.auth-btn-reg-ico { flex:0 0 36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:#d4a63a; color:#1b2a17; }
+.auth-btn-reg-ico { flex:0 0 32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:#d4a63a; color:#1b2a17; }
 .auth-btn-reg-ico .ic { width:20px; height:20px; }
 .auth-btn-reg-txt { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
 .auth-btn-reg-txt b { font-size:15px; font-weight:700; color:#fbe3a0; }
-.auth-btn-reg-txt small { font-size:12px; color:rgba(245,217,139,0.78); }
+.auth-btn-reg-txt small { font-size:12px; color:#f5d98b; }
 .auth-btn-reg-arr .ic { width:18px; height:18px; }
 /* Izbor profila: terenski (narandžasto) jasno odvojen od šumarija (zeleno). */
 .reg-prof-grupa { display:flex; flex-direction:column; gap:8px; }
@@ -427,7 +254,7 @@ window.addEventListener('DOMContentLoaded',function(){
 .reg-sum-wrap { margin-top:4px; padding:10px 12px; border-radius:10px; border:1px solid rgba(74,163,90,0.35); background:rgba(58,158,80,0.06); }
 .reg-sum-wrap[hidden] { display:none; }
 .reg-koraci { display:flex; gap:6px; margin-bottom:12px; }
-.reg-kor { flex:1; text-align:center; font-size:12px; font-weight:700; padding:6px 4px; border-radius:8px; background:rgba(255,255,255,0.05); color:rgba(200,222,203,0.6); border:1px solid transparent; }
+.reg-kor { flex:1; text-align:center; font-size:12px; font-weight:700; padding:6px 4px; border-radius:8px; background:rgba(255,255,255,0.05); color:#c5dbca; border:1px solid transparent; }
 .reg-kor.on { background:rgba(78,202,101,0.18); color:#e8f5ea; border-color:rgba(78,202,101,0.5); }
 .reg-izabrano { font-size:13px; font-weight:700; color:#e8f5ea; background:rgba(78,202,101,0.12); border:1px solid rgba(78,202,101,0.35); border-radius:10px; padding:8px 12px; margin-bottom:10px; }
 #reg-korak1[hidden], #reg-korak2[hidden] { display:none; }
@@ -436,33 +263,35 @@ window.addEventListener('DOMContentLoaded',function(){
 .reg-prof:not(.on) { opacity:.9; }
 
 /* Error */
-.auth-err {
-  color:#f87171; font-size:12px; text-align:center;
-  margin-top:10px; display:none; background:rgba(220,38,38,0.1);
-  border:1px solid rgba(220,38,38,0.3); border-radius:6px; padding:7px 10px;
-}
-/* Footer */
-.auth-card-foot {
-  margin-top:10px; display:flex; justify-content:center; gap:20px;
-}
-.auth-foot-lnk {
-  font-family:'JetBrains Mono',monospace; font-size:9px;
-  color:rgba(180,205,183,0.32); letter-spacing:0.1em; text-transform:uppercase;
-}
-/* Nizak ekran ILI otvorena tastatura: logo od 158px tad pojede prostor koji
-   treba poljima, pa se skuplja umjesto da forma ode ispod pregiba. Registracija
-   (najduža forma: 4 polja + select + napomena) je mjerilo, ne login. */
+.auth-err { display:none; margin-top:11px; padding:9px 12px; border-radius:10px; background:#7f1d1d; color:#fff; font-size:14px; line-height:1.4; }
+.auth-err.info { background:#1f4a33; }
+.auth-card-foot { margin-top:12px; display:flex; }
+.auth-foot-lnk { font-size:11.5px; color:#a9c9b1; text-align:center; }
+/* Otvorena tastatura ili nizak ekran: polja i dugme Prijava moraju stati, ostalo se sklanja. */
 @media (max-height:700px) {
-  .auth-logo-box { height:104px; width:auto; margin-bottom:12px; }
-  .auth-logo-box img { height:104px; }
-  .auth-card { padding:16px 18px 14px; }
-  .auth-hdr { margin-bottom:10px; }
+  .auth-card { padding:14px 16px 12px; }
+  .auth-hdr { margin-bottom:11px; }
+  .auth-logo-box { flex-basis:48px; height:48px; }
+  .auth-logo-box img { width:48px; height:48px; border-radius:12px; }
+  .auth-field { margin-bottom:9px; }
 }
 @media (max-height:560px) {
-  .auth-logo-box { height:70px; margin-bottom:8px; }
-  .auth-logo-box img { height:70px; }
-  .auth-sbar { display:none; }
-  .auth-card-foot { display:none; }
+  .auth-hdr,.auth-sbar,.auth-card-foot { display:none; }
+  .auth-card-wrap { padding:8px; }
+  .auth-red { margin:-4px 0 4px; }
+}
+/* Računar: lijevo brda i ime aplikacije, desno prijava */
+.auth-lijevo { display:none; }
+@media (min-width:1000px) and (min-height:561px) {
+  #auth-screen { justify-content:flex-start; }
+  .auth-card-wrap { max-width:430px; margin:auto 7vw auto auto; }
+  .auth-card { padding:26px 26px 18px; }
+  .auth-lijevo { display:block; position:relative; z-index:1; margin-left:7vw; max-width:min(46vw,560px); }
+  .auth-lijevo img { width:104px; height:104px; border-radius:24px; display:block; margin-bottom:22px; box-shadow:0 10px 30px rgba(0,0,0,.35); }
+  .auth-lijevo b { display:block; font-size:clamp(40px,4.4vw,62px); line-height:1.05; font-weight:800; color:#fff; letter-spacing:-.02em; }
+  .auth-lijevo p { margin:12px 0 0; font-size:19px; line-height:1.45; color:#dcefe0; }
+  .auth-hdr :is(.auth-logo-box,b) { display:none; }
+  .auth-divlabel { font-size:22px; font-weight:800; color:#fff; }
 }
 
 
@@ -771,8 +600,6 @@ html.render-lite :is(.vrow,.treg-row,.doz-odjel-card,.tv-card) {
   content-visibility:visible!important; contain-intrinsic-size:none!important;
 }
 html.render-lite * {-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}
-html.render-lite .auth-bg-glow,html.render-lite .auth-logo-box::before {filter:none!important;animation:none!important;}
-html.render-lite .auth-bg-grid {animation:none!important;}
 /* Moja lokacija: pulsirajući prsten oko tačke dok je GPS uključen */
 .loc-puls{transform-box:fill-box;transform-origin:center;opacity:0;pointer-events:none;animation:locPuls 2s ease-out infinite;}
 .loc-puls2{animation-delay:1s;}
@@ -4382,11 +4209,15 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 <!-- ===== AUTH SCREEN ===== -->
 <div id="auth-screen">
   <!-- Background -->
-  <div class="auth-bg">
-    <div class="auth-bg-grid"></div>
-    <div class="auth-bg-glow auth-bg-glow-1"></div>
-    <div class="auth-bg-glow auth-bg-glow-2"></div>
+  <div class="auth-bg" aria-hidden="true">
+    <svg viewBox="0 0 400 300" preserveAspectRatio="none">
+      <path fill="#3b7f73" d="M0 118 38 92l26 14 44-48 30 26 26-18 52 44 34-22 46 34 38-30 66 46v170H0z"/>
+      <path fill="#2a6650" d="M0 172 44 136l38 22 50-46 42 40 48-24 40 30 52-42 86 62v122H0z"/>
+      <path fill="#1c4d36" d="M0 214 60 178l46 26 58-38 60 44 56-28 48 26 72-34v126H0z"/>
+      <path fill="#12361f" d="M0 256 70 226l70 24 72-30 68 30 60-22 60 20v52H0z"/>
+    </svg>
   </div>
+  <div class="auth-lijevo"><img src="icon-512.png" alt=""><b>Dendro Map</b><p>Vlake, doznaka i rad na terenu, sa signalom ili bez njega.</p></div>
 
   <div class="auth-card-wrap">
     <!-- Status bar -->
@@ -4406,38 +4237,38 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         <div class="auth-logo-box">
           <img src="icon-512.png" alt="DENDRO MAP">
         </div>
-        <!-- Nova korisnička ikona; naziv firme je dostupan u profilu. -->
         <div class="auth-divline">
+          <b>Dendro Map</b>
           <span class="auth-divlabel" id="auth-divlabel">Prijava u sistem</span>
         </div>
       </div>
 
       <!-- LOGIN FORMA -->
       <div id="auth-login-form" class="auth-form-body">
+        <div class="auth-dva">
         <div class="auth-field">
-          <div class="auth-field-lbl">Ime</div>
+          <label class="auth-field-lbl" for="auth-ime">Ime</label>
           <div class="auth-input-wrap">
-            <span class="auth-input-icon"><svg class="ic"><use href="#ic-korisnik"/></svg></span>
-            <input id="auth-ime" name="dm-ime" type="text" placeholder="Vaše ime" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" data-lpignore="true" data-1p-ignore="true" onkeydown="_authEnter(event,'auth-prezime')">
+            <input id="auth-ime" name="dm-ime" type="text" placeholder="Ime" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" data-lpignore="true" data-1p-ignore="true" onkeydown="_authEnter(event,'auth-prezime')">
           </div>
         </div>
         <div class="auth-field">
-          <div class="auth-field-lbl">Prezime <span class="auth-field-hint">— prazno za org. naloge</span></div>
+          <label class="auth-field-lbl" for="auth-prezime">Prezime</label>
           <div class="auth-input-wrap">
-            <span class="auth-input-icon"><svg class="ic"><use href="#ic-dokument"/></svg></span>
-            <input id="auth-prezime" name="dm-prezime" type="text" placeholder="Vaše prezime" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" data-lpignore="true" data-1p-ignore="true" onkeydown="_authEnter(event,'auth-pin')">
+            <input id="auth-prezime" name="dm-prezime" type="text" placeholder="Prezime" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" data-lpignore="true" data-1p-ignore="true" onkeydown="_authEnter(event,'auth-pin')">
           </div>
         </div>
+        </div>
         <div class="auth-field">
-          <div class="auth-field-lbl">PIN</div>
+          <label class="auth-field-lbl" for="auth-pin">PIN</label>
           <div class="auth-input-wrap">
             <span class="auth-input-icon"><svg class="ic"><use href="#ic-kljuc"/></svg></span>
             <input id="auth-pin" name="dm-pin" type="text" inputmode="numeric"
-              class="auth-pin-input pin-maska" placeholder="• • • • • •" maxlength="8"
+              class="auth-pin-input pin-maska" placeholder="4 do 8 cifara" maxlength="8"
               autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
               enterkeyhint="go" data-lpignore="true" data-1p-ignore="true"
               onkeydown="if(event.key==='Enter')doLogin()">
-            <button type="button" class="auth-eye" id="auth-pin-eye" onclick="_authPinPrikazi()" aria-label="Prikaži PIN" tabindex="-1">PRIKAŽI</button>
+            <button type="button" class="auth-eye" id="auth-pin-eye" onclick="_authPinPrikazi()" aria-label="Prikaži PIN" tabindex="-1">Prikaži</button>
           </div>
         </div>
 
@@ -4445,28 +4276,27 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
              rukavicama pogodi iz prve. Kvadratić NEMA svoj onclick — inače bi
              se klik na njega izvršio dvaput (i na njemu i na redu) i stanje bi
              se vratilo nazad. -->
+        <div class="auth-red">
         <div class="auth-remember-row" onclick="_authToggleZapamti()">
           <div class="auth-cbx checked" id="auth-cbx-el"></div>
           <input type="checkbox" id="auth-zapamti" style="display:none;" checked>
-          <span class="auth-cbx-lbl">Ostani prijavljen na ovom uređaju</span>
+          <span class="auth-cbx-lbl">Ostani prijavljen</span>
+        </div>
+          <a href="#" class="auth-zab" onclick="_zaboravljenPin(event)">Zaboravljen PIN?</a>
         </div>
 
-        <button type="button" class="auth-btn-primary" onclick="doLogin()">
+        <button type="button" class="auth-btn-primary" id="auth-prijava" onclick="doLogin()">
           <div class="auth-btn-primary-inner">Prijava <span><svg class="ic"><use href="#ic-naprijed"/></svg></span></div>
         </button>
-        <div class="auth-or-sep"><span class="auth-or-txt">ILI</span></div>
+        <div class="auth-err" id="auth-err" role="alert"></div>
         <!-- Registracija je ranije bila prozirno dugme sa blijedim tekstom, pa ga
              novi korisnici nisu primjećivali ispod "Prijava". Sad je zlatna (boja
              grba), sa ikonicom i objašnjenjem — a i dalje SEKUNDARNA prema Prijavi. -->
         <button type="button" class="auth-btn-reg" onclick="authShowReg()">
           <span class="auth-btn-reg-ico"><svg class="ic"><use href="#ic-korisnik"/></svg></span>
-          <span class="auth-btn-reg-txt"><b>Novi korisnik? Registruj se</b><small>Pristup odobrava administrator</small></span>
+          <span class="auth-btn-reg-txt"><b>Novi korisnik</b><small>Registracija · odobrava administrator</small></span>
           <span class="auth-btn-reg-arr" aria-hidden="true"><svg class="ic"><use href="#ic-naprijed"/></svg></span>
         </button>
-        <div style="text-align:center;margin-top:10px;">
-          <a href="#" onclick="_zaboravljenPin(event)" style="color:#64748b;font-size:12px;text-decoration:none;">Zaboravljen PIN?</a>
-        </div>
-        <div class="auth-err" id="auth-err"></div>
       </div>
 
       <!-- REGISTRACIJA FORMA -->
@@ -4524,19 +4354,19 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         </div>
         <div id="reg-korak2" hidden>
           <div class="reg-izabrano" id="reg-izabrano"></div>
+        <div class="auth-dva">
         <div class="auth-field">
-          <div class="auth-field-lbl">Ime *</div>
+          <label class="auth-field-lbl" for="reg-ime">Ime *</label>
           <div class="auth-input-wrap">
-            <span class="auth-input-icon"><svg class="ic"><use href="#ic-korisnik"/></svg></span>
-            <input id="reg-ime" placeholder="Vaše ime">
+            <input id="reg-ime" placeholder="Ime">
           </div>
         </div>
         <div class="auth-field">
-          <div class="auth-field-lbl">Prezime *</div>
+          <label class="auth-field-lbl" for="reg-prezime">Prezime *</label>
           <div class="auth-input-wrap">
-            <span class="auth-input-icon"><svg class="ic"><use href="#ic-dokument"/></svg></span>
-            <input id="reg-prezime" placeholder="Vaše prezime">
+            <input id="reg-prezime" placeholder="Prezime">
           </div>
+        </div>
         </div>
         <div class="auth-field">
           <div class="auth-field-lbl">PIN * <span class="auth-field-hint">(4–8 cifara)</span></div>
@@ -4580,7 +4410,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
       </div>
 
       <div class="auth-card-foot" style="flex-direction:column;align-items:center;gap:4px;">
-        <span class="auth-foot-lnk">Developed by Nedim Ćehić, dipl.ing.šum.</span>
+        <span class="auth-foot-lnk">Izradio Nedim Ćehić, dipl.ing.šum.</span>
         <span class="auth-foot-lnk">© 2026 ŠPD Unsko-sanske šume d.o.o.</span>
       </div>
     </div>
@@ -5644,7 +5474,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.5.8';
+const APP_VER = 'v6.5.9';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -7687,7 +7517,7 @@ function _loadLocalVlake() {
 <div id="ex-alati" role="group" aria-label="Izgled 3D prikaza">
   <button id="ex-tilt" type="button" onclick="Explorer.tilt()" aria-label="Nagib kamere" title="Nagib kamere"><span id="ex-tilt-val">48°</span></button>
   <button id="ex-vert" type="button" onclick="_exVertCikl()" aria-label="Vertikalno uvećanje reljefa" style="display:none">2×</button>
-  <button id="ex-relief" type="button" aria-pressed="false" onclick="_exReljef()" aria-label="Sjenčenje reljefa" title="Reljef: sjenčenje terena">⛰</button>
+  <button id="ex-relief" type="button" aria-pressed="false" onclick="_exReljef()" aria-label="Brda u 3D" title="Brda u 3D uključena/isključena">⛰</button>
 </div>
 <div id="ex-cilj" hidden aria-hidden="true"><b id="ex-cilj-nm"></b><i></i></div>
 <div id="explorer-you" hidden aria-hidden="true"><span></span><b>TI</b></div>

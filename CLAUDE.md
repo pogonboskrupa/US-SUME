@@ -6033,3 +6033,12 @@ Podjela je za PREGLED, fajlovi nisu cijepani: **1** = snimanje, GPS, spremanje, 
 - **Upis dužine**: brojevi dok se crta, Enter ili klik postavlja tačku na toj dužini u smjeru miša. Preko granice nagiba (`_vlNagibLimit`) linija i natpis uz kursor su crveni.
 - Sloj terena upaljen u Studiju gasi se pri zatvaranju. `vlake-studio.py` je sada u CI-ju.
 - Test: `tests/browser/studio-desktop-658.py` (pokrivenost poredi sa nezavisnim računom).
+
+### Explorer sa pravim brdima i novi ekran prijave (v6.5.9)
+- v6.5.8 nije objavljena (test je u CI-ju čekao fiksnih 100 ms); sadržaj je ovdje.
+- **`static/js/explorer-teren.js` (`ExplorerTeren`)**: Explorer crta mrežu visina (Terrarium z12/z13, isti keš kao N.V.) u WebGL-u, sa kartom u tri kružne teksture (nova pločica zamijeni staru na svom mjestu). Leaflet za to vrijeme miruje. Ima isti interfejs kao `camera()`; ta nagnuta ravna karta ostaje rezerva dok se teren priprema, bez visina i bez WebGL-a. Zamjenu vodi `view` u `explorer-navigation.js`.
+- Crta se **samo kad se kamera pomjera ili stigne nov podatak** (test broji pozive crtanja u mirovanju). Slab uređaj: rjeđa mreža, do 30 slika/s, niža rezolucija u pokretu. Kraj navigacije vraća memoriju (`dispose`).
+- Linije se uzimaju sa karte (`skupiLinije`, svaka sekunda; promijenjena linija ide u malu živu grupu), oznake su kopije Leaflet ikona. Dionica linije se siječe po istim trouglovima kao teren (`visinaNa`), inače tone u brdo.
+- ⛰ uključuje/isključuje brda (`tvlake_ex_brda`, zadano uključeno), uvećanje visina zadano 1,5×.
+- **Prijava**: svijetla polja, slova ≥ 11,5 px i kontrast ≥ 4,5, ime i prezime u jednom redu; uz tastaturu dugme Prijava staje bez skrolanja. Bez animirane pozadine. Skrivanje loga tokom prijave ostaje (izričit zahtjev).
+- Testovi: `explorer-brda-659.py`, `login-659.py`. **Brzina na grafičkom procesoru telefona nije mjerena**: sandbox ga nema.

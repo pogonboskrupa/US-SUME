@@ -4179,3 +4179,10 @@ html #foto-fullscreen .fz-nav:disabled{background:rgba(15,23,42,.55)!important;c
 .ks-koo i{font-style:normal;font-weight:600;color:var(--field-muted,#b0bfd2)}html[data-field-theme=day] .ks-koo i{color:#334155}html[data-field-theme=day] .ks-koo{background:#f1f5f9}
 .msrk .trp-red{grid-template-columns:repeat(3,minmax(max-content,1fr));gap:5px}.msrk .trp-c{padding:6px 7px}.msrk .trp-c b{font-size:13.5px}.msrk .trp-c small{letter-spacing:0}
 .msrk .trp-glavno,.fpk .trp-glavno{grid-template-columns:1fr 1fr}.msrk .trp-glavno.jedno,.fpk .trp-glavno.jedno{grid-template-columns:1fr}
+
+/* Explorer: pravi 3D teren (v6.5.9). Karta ispod je skrivena i ne radi dok teren traje. */
+.ext{position:absolute;inset:0;z-index:440;overflow:hidden;touch-action:none;--hor:20%;background:linear-gradient(180deg,#3f7fb8 0%,#8fbcdc calc(var(--hor)*.6),#c7dbeb var(--hor),#c7dbeb 100%)}
+.ext>canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ext-oz{position:absolute;inset:0;pointer-events:none}.ext-oz>div{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+#map.ext-on>.leaflet-pane,#map.ext-on>.leaflet-control-container{visibility:hidden!important}
+body.explorer-follow #map.ext-on:after{display:none}

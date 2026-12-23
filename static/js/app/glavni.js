@@ -2143,16 +2143,14 @@ function _zaboravljenPin(e) {
   _dlgConfirm('Za reset PIN-a obratite se administratoru — recite mu svoje ime i prezime, pa će Vam postaviti novi PIN.',
     { title: '🔑 Zaboravljen PIN', okLabel: 'U redu' });
 }
-// Tokom MREŽNOG dijela prijave sakrij logo. Bez ovoga korisnik, poslije što je
-// pritisnuo "Prijavi se", još sekundama gleda veliku sliku — između tog klika i
-// otvaranja app-a idu ČETIRI uzastopna mrežna poziva (get_login_email,
-// signInWithPassword, getUser, sbLoadProfile), pa tek onda showApp(). Forma i
-// statusna poruka ("Povezivanje sa serverom...") ostaju vidljive — nestaje samo
-// slika, tačno kako je traženo. Vraća se ako prijava ne uspije, da ekran ne
-// ostane osakaćen za sljedeći pokušaj.
+// Između dodira na "Prijava" i ulaska idu četiri mrežna poziva: dugme pokazuje da se radi, a poruka nije crvena kao greška.
+// Logo se tada sklanja (izričit zahtjev).
 function _authBusy(on) {
-  const box = document.querySelector('.auth-logo-box');
-  if (box) box.style.display = on ? 'none' : '';
+  const b = document.getElementById('auth-prijava'), e = document.getElementById('auth-err');
+  const logo = document.querySelector('.auth-logo-box');
+  if (logo) logo.style.display = on ? 'none' : '';
+  b?.setAttribute?.('aria-busy', on ? 'true' : 'false');
+  e?.classList?.toggle('info', !!on);
 }
 // Enter na polju prelazi na sljedeće polje (tastatura pokazuje "Dalje"), a tek
 // poslije PIN-a "Idi" prijavljuje — korisnik ne mora tražiti polje dodirom.
@@ -2169,7 +2167,7 @@ function _authPinPrikazi() {
   if (!el || !b) return;
   const prikazi = el.classList.contains('pin-maska');
   el.classList.toggle('pin-maska', !prikazi);
-  b.textContent = prikazi ? 'SAKRIJ' : 'PRIKAŽI';
+  b.textContent = prikazi ? 'Sakrij' : 'Prikaži';
   b.setAttribute('aria-label', prikazi ? 'Sakrij PIN' : 'Prikaži PIN');
   el.focus();
 }
@@ -2262,6 +2260,7 @@ function _authNaslov(txt) {
 function showAuthErr(msg, isReg) {
   const el = document.getElementById(isReg ? 'reg-err' : 'auth-err');
   el.textContent = msg;
+  el.classList?.remove('info');
   el.style.display = 'block';
 }
 
@@ -2318,7 +2317,7 @@ async function doLogin() {
   }
 
   showAuthErr('Povezivanje sa serverom...');
-  _authBusy(true);   // sakrij logo — slijede 4 mrežna poziva prije showApp()
+  _authBusy(true);
   // Ručni pokušaj prijave smije provjeriti vezu i kad je ranije izmjeren slab signal.
   if(typeof _mrezaSila==='function'&&navigator.onLine!==false){
     // Izričit pokušaj prijave sa mrežom: uzorci 'nema' sa terena (do 10 min stari)
@@ -12327,6 +12326,10 @@ window.Explorer = ExplorerNavigation.create({
   isGpsOn: () => gpsOn,
   isLite: () => !!window.DendroRender?.state?.lite,
   isRelief: () => { _exReljefPrimijeni(); return !!_exReljefOn; },
+  brda: () => _exReljefOn,
+  vert: () => _exVert,
+  isGpsMarker: l => l === posMk,
+  bezBrda: () => { if (!_exReljef.javljeno) { _exReljef.javljeno = true; showToast('Za brda u 3D treba teren ovog područja: Slojevi → Preuzmi nadmorske visine.'); } },
   onStop: () => _exReljefPrimijeni(),
   onBearing: value => { _navLastBrng=value; if (_activeTab==='teren') _updateNavArrows(); },
   toast: showToast
@@ -13006,11 +13009,11 @@ const DemSjena = L.GridLayer.extend({
     return canvas;
   }
 });
-let _exReljefSloj = null, _exReljefOn = false;
-// Vertikalno uvećanje reljefa: 1 = stvarno, do 4×. Mijenja samo sjenčenje (karta je i dalje ravna slika
-// nagnuta kamerom, pa nema pravog izdizanja terena).
+// ⛰ uključuje brda: pravi teren (explorer-teren.js), a dok njega nema samo sjenčenje na ravnoj karti.
+let _exReljefSloj = null, _exReljefOn = true;
+// Vertikalno uvećanje terena: 1 = stvarno, do 4×.
 const _EX_VERT_IZBOR = [1, 1.5, 2, 3, 4];
-let _exVert = 2;
+let _exVert = 1.5;
 try { const v = +localStorage.getItem('tvlake_ex_vert'); if (_EX_VERT_IZBOR.includes(v)) _exVert = v; } catch (e) {}
 function _exVertTxt(v) { return (v === 1.5 ? '1,5' : String(v)) + '×'; }
 function _exVertUi() {
@@ -13025,11 +13028,12 @@ function _exVertCikl() {
   try { localStorage.setItem('tvlake_ex_vert', String(_exVert)); } catch (e) {}
   _exVertUi();
   if (_exReljefSloj && map.hasLayer(_exReljefSloj)) _exReljefSloj.redraw();
+  window.Explorer?.uvecanje?.();
   try { showToast('Reljef ' + _exVertTxt(_exVert) + (_exVert === 1 ? ' — stvarni odnos visina' : '')); } catch (e) {}
 }
-try { _exReljefOn = localStorage.getItem('tvlake_ex_reljef') === '1'; } catch (e) {}
+try { _exReljefOn = localStorage.getItem('tvlake_ex_brda') !== '0'; } catch (e) {}
 function _exReljefPrimijeni() {
-  if (_exReljefOn && document.body.classList.contains('explorer-chrome')) { if (!_exReljefSloj) _exReljefSloj = new DemSjena({ pane: 'demOverlay', maxNativeZoom: 14, maxZoom: 22, opacity: 1, attribution: '', keepBuffer: _renderCfg.overlayBuffer }); if (!map.hasLayer(_exReljefSloj)) _exReljefSloj.addTo(map); }
+  if (_exReljefOn && document.body.classList.contains('explorer-chrome') && !window.Explorer?.teren) { if (!_exReljefSloj) _exReljefSloj = new DemSjena({ pane: 'demOverlay', maxNativeZoom: 14, maxZoom: 22, opacity: 1, attribution: '', keepBuffer: _renderCfg.overlayBuffer }); if (!map.hasLayer(_exReljefSloj)) _exReljefSloj.addTo(map); }
   else if (_exReljefSloj && map.hasLayer(_exReljefSloj)) map.removeLayer(_exReljefSloj);
   _exVertUi();
 }
@@ -25224,8 +25228,8 @@ function _instToggle(id, on) {
   if (typeof _instAktivnoSync === 'function') _instAktivnoSync();
 }
 
-// Explorer: sjenčenje terena (postojeći sloj 'elev') daje utisak reljefa na nagnutoj 3D karti. Ugašeno zadano, bez troška dok je isključeno.
-function _exReljef() { _exReljefOn = !_exReljefOn; try { localStorage.setItem('tvlake_ex_reljef', _exReljefOn ? '1' : '0'); } catch (e) {} _exReljefPrimijeni(); try { window.Explorer?.refresh(); } catch (e) {} }
+// Explorer ⛰: brda uključena/isključena
+function _exReljef() { _exReljefOn = !_exReljefOn; try { localStorage.setItem('tvlake_ex_brda', _exReljefOn ? '1' : '0'); } catch (e) {} _exReljefPrimijeni(); try { window.Explorer?.promijeni?.(); window.Explorer?.refresh(); } catch (e) {} }
 function _demLegMin() { try { const m = JSON.parse(localStorage.getItem(_DEM_LEG_MIN_KEY) || '{}'); return m && typeof m === 'object' ? m : {}; } catch (e) { return {}; } }
 function _demLegMinToggle(id) { const m = _demLegMin(); m[id] = !m[id]; try { localStorage.setItem(_DEM_LEG_MIN_KEY, JSON.stringify(m)); } catch (e) {} _demLegendUpdate(); }
 function _demLegX(id) { _instToggle(id, false); }

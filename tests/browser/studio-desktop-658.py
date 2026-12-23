@@ -45,11 +45,11 @@ async def main():
             assert await ev(q) == [44.9045, 1, True], await ev(q)
             await page.keyboard.press('Control+z'); assert await ev(q) == [44.9, 2, True], await ev(q)
             # Upisana dužina: 50 pa Enter u smjeru miša
-            await page.keyboard.press('c'); x, y = await px(44.9049, 16.0); await page.mouse.move(x, y - 1, steps=3); await page.keyboard.type('50'); await page.wait_for_timeout(100)
+            await page.keyboard.press('c'); x, y = await px(44.9049, 16.0); await page.mouse.move(x, y - 1, steps=3); await page.keyboard.type('50'); await page.wait_for_function("document.querySelector('.vsd-kur')?.innerText.includes('50 m')",timeout=8000)
             assert '50 m' in await page.locator('.vsd-kur').inner_text(); await page.keyboard.press('Enter')
             assert await ev("()=>{const p=vlake[_vsdSel].pts,n=p.length;return n===5&&Math.abs(dst(p[n-1].la,p[n-1].lo,p[n-2].la,p[n-2].lo)-50)<.5}")
             # Strmina preko granice se vidi prije klika
-            await ev("()=>{_vsdVisina=(la,lo)=>400+(la-44.9)*111195*.35}"); x, y = await px(44.9034, 16.0022); await page.mouse.move(x, y, steps=3); await page.wait_for_timeout(100)
+            await ev("()=>{_vsdVisina=(la,lo)=>400+(la-44.9)*111195*.35}"); x, y = await px(44.9034, 16.0022); await page.mouse.move(x, y, steps=3); await page.locator('.vsd-kur.strmo').wait_for(state='attached',timeout=8000)
             assert await page.locator('.vsd-kur.strmo').count() == 1 and 'preko granice' in await page.locator('.vsd-kur').inner_text(); await slika('strmo')
             await page.keyboard.press('Escape'); await page.keyboard.press('i'); assert await ev('_ovlState.kont')
             await ev("()=>{vlakeStudioClose()}"); assert not await ev('_ovlState.kont'), 'sloj upaljen u Studiju se gasi'
