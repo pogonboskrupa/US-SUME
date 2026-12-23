@@ -5950,3 +5950,8 @@ Povod: snimci kolege sa terena (T4.1, T4.1.2, T5/T5.2) i zahtjev za provjeru sni
 
 ### Objava za sve (v6.4.7)
 - Kanal je na zahtjev trajno vraćen na `svi`: svako naredno izdanje ide svim telefonima. `admin` samo kad korisnik to izričito traži. v6.4.7 nosi sve iz v6.4.5 i v6.4.6 (te dvije su bile samo za admina); kod aplikacije se u odnosu na v6.4.6 nije mijenjao.
+
+### Korisnici — projekti i vlake jednog projektanta (v6.4.8)
+- Admin → Korisnici: dodir na ime ili dugme „Projekti" (`adminKorisnikProjekti`) otvara postojeći prozor Upravljanje projektima sužen na tog korisnika (`_pmKorisnik`); lista, detalj i „Prikaži na karti" su isti kod. Terenski profil i nalog na čekanju nemaju dugme.
+- Njegovi projekti = oni koje je napravio + tuđi u kojima ima svoje vlake (`_pmKorisnikProjekti`; vlake se čitaju po 1000 redova). Brojke kartice su za cijeli odjel, pa tuđi/zajednički projekat piše „Od ovog projektanta: n od m". Vidi se samo ono što je poslano na server.
+- Bez migracije: RLS adminu već dozvoljava čitanje `projekti` i `vlake`. Test: `tests/browser/korisnik-projekti-648.py`. Na telefonu nije gledano.

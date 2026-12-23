@@ -4120,3 +4120,7 @@ html[data-field-theme=day] .dbt-r{background:#e0f2fe;border-color:#0369a1;color:
 #dsn-bar{position:fixed;left:8px;right:8px;bottom:calc(var(--ab-h,64px) + 10px);z-index:1595;display:flex;align-items:center;gap:8px;padding:4px 4px 4px 12px;border-radius:12px;background:#0b1626;border:1px solid #334155;color:#e2e8f0;font:12px/1.35 system-ui}
 #dsn-bar span{flex:1;min-width:0}#dsn-bar i{font-style:normal}#dsn-bar button{flex:0 0 44px;height:44px;border:0;background:none!important;color:#fca5a5!important;--x-crvena:#fca5a5;font-size:18px}
 body:not(.tb-karta) #dsn-bar,body.stampa-on #dsn-bar,body.t3-otvoren #dsn-bar{display:none}
+/* v6.4.8: Korisnici — projekti projektanta */
+.adm-ime{min-height:32px;margin:-6px 0;padding:0;border:0;background:none;color:inherit;font:inherit;font-weight:700;text-align:left;cursor:pointer;text-decoration:underline;text-decoration-color:#60a5fa;text-underline-offset:3px}
+.adm-proj{flex:1;padding:8px 11px;background:#1e3a5f;border:1px solid #3b82f6;border-radius:6px;color:#bfdbfe;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap}
+html[data-field-theme=day] .adm-proj{background:#dbeafe;color:#1e3a8a;border-color:#2563eb}

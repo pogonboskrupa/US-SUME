@@ -3705,6 +3705,8 @@ function _admKarticaHtml(u, saSumarijom) {
 
   // Na kartici ostaje samo "Odobri" (traži odluku). Opozovi / Vrati pristup su rijetke radnje
   // sa posljedicama pa idu u Upravljaj, da ih admin ne pogodi slučajno dok skrola listu.
+  // Terenski profil nema projekata vlaka.
+  const projekti = st !== 'ceka' && !_jeTerenski(u) ? `adminKorisnikProjekti('${uid}','${nmJs}')` : '';
   const btnStil = 'flex:1;padding:8px;background:#14532d;border:1px solid #16a34a;border-radius:6px;color:#4ade80;font-size:12px;font-weight:600;cursor:pointer;white-space:nowrap;';
   const approveBtn = st === 'ceka'
     ? `<button onclick="adminSetApproved('${uid}',true,'${nmJs}')" style="${btnStil}"><svg class="ic"><use href="#ic-potvrdi"/></svg> Odobri</button>` : '';
@@ -3720,7 +3722,7 @@ function _admKarticaHtml(u, saSumarijom) {
   return `
     <div style="background:#1e293b;border:1px solid ${okvir};border-radius:8px;padding:10px 12px;margin-bottom:8px;">
       <div style="font-size:13px;font-weight:600;color:#e2e8f0;margin-bottom:2px;">
-        ${nm || '<span style="color:#64748b;">(bez imena)</span>'}${statusChip}${neakt}
+        ${projekti && nm ? `<button type="button" class="adm-ime" onclick="${projekti}" title="Prikaži projekte i vlake">${nm} <span aria-hidden="true">›</span></button>` : nm || '<span style="color:#64748b;">(bez imena)</span>'}${statusChip}${neakt}
       </div>
       ${saSumarijom ? `<div style="font-size:11px;color:#4ade80;margin-bottom:2px;">🌲 ${_escHtml(u.sumarija || '—')}</div>` : ''}
       ${u.radno_mjesto === undefined ? '' : `<div class="adm-rm${u.radno_mjesto ? '' : ' nema'}">💼 ${u.radno_mjesto ? _escHtml(_rmNaziv(u.radno_mjesto) || u.radno_mjesto) : 'Radno mjesto nije odabrano'}</div>`}
@@ -3734,6 +3736,7 @@ function _admKarticaHtml(u, saSumarijom) {
       ${!u.is_admin ? `
       <div style="display:flex;gap:6px;align-items:center;">
         ${approveBtn}
+        ${projekti ? `<button type="button" class="adm-proj" onclick="${projekti}"><svg class="ic"><use href="#ic-dokument"/></svg> Projekti</button>` : ''}
         <button onclick="_admToggleKartica('${uid}')" title="Reset PIN, prebacivanje, brisanje, vodeći projektant"
           style="${approveBtn ? '' : 'flex:1;'}padding:8px 11px;background:#0f172a;border:1px solid #475569;border-radius:6px;color:#94a3b8;font-size:12px;cursor:pointer;white-space:nowrap;">
           <svg class="ic"><use href="#ic-alat"/></svg> Upravljaj <span id="adm-car-${uid}">${otvoren ? '▴' : '▾'}</span>
@@ -26013,7 +26016,7 @@ function _pmChipsRender() {
   const box = document.getElementById('pm-sum-chips');
   if (!box) return;
   const rows = (_pmNadzor && isAdmin() && Array.isArray(_pmAdminRows)) ? _pmAdminRows : null;
-  if (!rows) { box.hidden = true; box.innerHTML = ''; return; }
+  if (!rows || (typeof _pmKorisnik !== 'undefined' && _pmKorisnik)) { box.hidden = true; box.innerHTML = ''; return; }
   const cnt = new Map();
   rows.forEach(r => { const k = r.sumarija || '—'; cnt.set(k, (cnt.get(k) || 0) + 1); });
   if (_pmSum && !cnt.has(_pmSum)) _pmSum = '';
@@ -26043,10 +26046,12 @@ function _pmProjectRows(p) {
 function _pmCardHtml(p,owner,nV,nK,len,zadnja) {
   const active=p.id===_aktivniProjektId;
   const kad=_pmZadnjiRad(zadnja),ha=Number(p.povrsina)||0;
+  // Projekat više ljudi: brojke kartice su za cijeli odjel, pa se kaže koliko je od izabranog projektanta.
+  const njih=p.njegovih===undefined||p.njegovih>=nV+nK?'':`<span class="pm-card-gj">Od ovog projektanta: ${p.njegovih} od ${nV+nK} vlaka i krakova</span>`;
   const gdje=[_pmView==='gj'&&p.gj?'':(p.gj||'Gospodarska jedinica nije unesena'),_pmView==='projektant'?'':owner].filter(Boolean).map(_escHtml).join(' · ');
   return `<button type="button" class="pm-card${active?' pm-current':''}" data-project="${_escHtml(p.id)}" onclick="_pmOpenDetail(this.dataset.project)">
     <span class="pm-card-top"><span class="pm-card-odjel">${_escHtml(/^odjel/i.test(p.odjel || '') ? p.odjel : 'Odjel '+(p.odjel || '—'))}</span>${active?'<span class="pm-card-akt">Aktivan</span>':''}<span class="pm-card-km">${fmtL(len)}</span><span class="pm-card-arrow" aria-hidden="true">›</span></span>
-    ${gdje?`<span class="pm-card-gj">${gdje}</span>`:''}
+    ${gdje?`<span class="pm-card-gj">${gdje}</span>`:''}${njih}
     <span class="pm-card-metrics"><span><b>${nV}</b><small>Vlaka</small></span><span><b>${nK}</b><small>Krakova</small></span><span><b>${ha>0?fmtHa(ha):'—'}</b><small>Površina</small></span><span><b>${ha>0&&len>0?Math.round(len/ha)+' m/ha':'—'}</b><small>Gustoća</small></span></span>
     <span class="pm-card-foot"><span>Kreirano ${_escHtml(fmtDateShort(p.datum))}</span>${kad?`<span class="pm-card-rad">Zadnji rad: ${_escHtml(kad)}</span>`:''}</span>
   </button>`;
@@ -26061,28 +26066,54 @@ let _pmAdminRows = null; // admin/vodeći: agregati projekata (RPC), {_err} na g
 let _pmDozRows   = null; // vodeći: doznaka odjeli šumarije (RPC)
 
 let _pmNadzor = false, _pmRequestSeq = 0;
-async function showProjectManagement(nadzor = false) {
+// Admin iz Korisnika: isti prozor, sužen na projekte jednog projektanta ({id, ime} ili null).
+let _pmKorisnik = null;
+
+// Projekti koje je korisnik napravio + tuđi u kojima ima svoje vlake. Map: projekat -> broj njegovih vlaka.
+async function _pmKorisnikProjekti(uid) {
+  const moji = new Map();
+  const { data: proj, error } = await sb.from('projekti').select('id').eq('korisnik_id', uid);
+  if (error) throw error;
+  (proj || []).forEach(p => moji.set(p.id, 0));
+  // Server vraća najviše 1000 redova odjednom.
+  for (let od = 0; ;) {
+    const { data, error: gr } = await sb.from('vlake').select('id,projekt_id').eq('korisnik_id', uid).order('id').range(od, od + 999);
+    if (gr) throw gr;
+    (data || []).forEach(v => { if (v.projekt_id) moji.set(v.projekt_id, (moji.get(v.projekt_id) || 0) + 1); });
+    if (!data || !data.length) return moji;
+    od += data.length;
+  }
+}
+function adminKorisnikProjekti(uid, ime) {
+  if (!isAdmin()) return;
+  showProjectManagement(true, { id: uid, ime: ime || 'Projektant' });
+}
+async function showProjectManagement(nadzor = false, korisnik = null) {
   const request = ++_pmRequestSeq, owner = sbUser?.id, school = sbProfile?.sumarija;
   const leading = isVodeci();
   _pmNadzor = isAdmin() || (leading && nadzor === true);
+  _pmKorisnik = isAdmin() && korisnik && korisnik.id ? korisnik : null;
+  const kor = _pmKorisnik;
   const current = () => request === _pmRequestSeq && sbUser?.id === owner && sbProfile?.sumarija === school;
   _pmSearch='';_pmFilter='all';
-  try { _pmSum = (isAdmin() && _pmNadzor) ? (localStorage.getItem('tvlake_pm_sum') || '') : ''; } catch(e) { _pmSum = ''; }
+  try { _pmSum = (isAdmin() && _pmNadzor && !kor) ? (localStorage.getItem('tvlake_pm_sum') || '') : ''; } catch(e) { _pmSum = ''; }
   const search=document.getElementById('pm-search'),filter=document.getElementById('pm-filter');
   if(search)search.value='';if(filter){filter.value='all';filter.hidden=_pmNadzor;}
   const reports=document.getElementById('pm-school-actions');
-  if(reports)reports.hidden=!(_pmNadzor && (leading || isAdmin()));
+  if(reports)reports.hidden=!!kor || !(_pmNadzor && (leading || isAdmin()));
   document.getElementById('pm-modal').classList.add('show');
   if (_pmNadzor) {
     _pmAdminRows = null; _pmDozRows = null;
     _pmShowList();
     const rpcName = isAdmin() ? 'admin_projekti_pregled' : 'vodeci_projekti_pregled';
     try {
-      const { data, error } = await sb.rpc(rpcName);
+      const [{ data, error }, moji] = await Promise.all([sb.rpc(rpcName), kor ? _pmKorisnikProjekti(kor.id) : null]);
       if (!current()) return;
       if (error) throw error;
       // Nadzor je zaseban spisak: ne mijenja aktivni projekat, članstvo ni keš.
-      _pmAdminRows = (data || []).filter(r => !leading || (!!school && r.sumarija === school));
+      _pmAdminRows = kor
+        ? (data || []).filter(r => moji.has(r.id)).map(r => ({ ...r, njegovih: moji.get(r.id) }))
+        : (data || []).filter(r => !leading || (!!school && r.sumarija === school));
     } catch(e) { if (!current()) return; _pmAdminRows = { _err:e }; }
     if (leading) {
       try {
@@ -26108,7 +26139,7 @@ function _pmShowList() {
   document.getElementById('pm-back-btn').style.display = 'none';
   document.getElementById('pm-detail').style.display = 'none';
   document.getElementById('pm-list-wrap').style.display = '';
-  document.getElementById('pm-title').textContent = (_pmNadzor && isVodeci() && sbProfile?.sumarija)
+  document.getElementById('pm-title').textContent = _pmKorisnik ? 'Projekti — ' + _pmKorisnik.ime : (_pmNadzor && isVodeci() && sbProfile?.sumarija)
     ? 'Izvještaj šumarije — ' + sbProfile.sumarija
     : 'Upravljanje projektima';
   document.getElementById('pm-body').scrollTop = 0;
@@ -26173,7 +26204,7 @@ function _pmRenderAdminList(el) {
   _pmListCaption(0,Array.isArray(_pmAdminRows)?_pmAdminRows.length:0);
   if (_pmAdminRows === null) {
     el.innerHTML = sbProfile?.is_admin
-      ? '<div class="pm-empty">⏳ Učitavam projekte svih šumarija...</div>'
+      ? `<div class="pm-empty">⏳ ${_pmKorisnik ? 'Učitavam projekte: ' + _esc(_pmKorisnik.ime) : 'Učitavam projekte svih šumarija'}...</div>`
       : '<div class="pm-empty">⏳ Učitavam projekte — ' + _esc(sbProfile?.sumarija || 'moja šumarija') + '...</div>';
     return;
   }
@@ -26188,7 +26219,9 @@ function _pmRenderAdminList(el) {
     return;
   }
   const rows = _pmAdminRows;
-  if (!rows.length && !(_pmDozRows || []).length) { el.innerHTML = '<div class="pm-empty">Nema projekata.</div>'; return; }
+  if (!rows.length && !(_pmDozRows || []).length) { el.innerHTML = _pmKorisnik
+    ? `<div class="pm-empty"><b>${_esc(_pmKorisnik.ime)}</b> nema projekata na serveru.<br>Ono što nije poslano sa telefona ovdje se ne vidi.</div>`
+    : '<div class="pm-empty">Nema projekata.</div>'; return; }
 
   const sums = new Set(rows.map(r => r.sumarija || '—'));
   let totMa = 0, totKr = 0, totM = 0, totPov = 0;
@@ -26212,7 +26245,7 @@ function _pmRenderAdminList(el) {
   _pmListCaption(filtered.length,rows.length);
   const items = filtered.map(r => ({ r, owner: r.vlasnik || _pmUserName(r.korisnik_id), sumarija: r.sumarija || '—',
     zadnja: Date.parse(r.zadnja_izmjena || ''), len: Number(r.ukupno_m || 0), nV: Number(r.maticnih || 0), nK: Number(r.krakova || 0) }));
-  const skupSum = !!sbProfile?.is_admin && !_pmSum && _pmView !== 'kreiranje' && _pmView !== 'rad';
+  const skupSum = !!sbProfile?.is_admin && !_pmKorisnik && !_pmSum && _pmView !== 'kreiranje' && _pmView !== 'rad';
   let html = _pmGrupeHtml(_pmGrupisi(items, _pmView, { skupSum }), _pmKartica);
 
   // Vodeći: sekcija doznake šumarije (read-only pregled sa statistikama)
