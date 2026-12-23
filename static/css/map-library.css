@@ -32,8 +32,8 @@ html #oznake-header {
   border-color:var(--ml-border);
 }
 #oznake-header h2 {flex:1; min-width:0; font-size:17px; margin:0; letter-spacing:-.2px;}
-#oznake-header small,.ml-eyebrow {color:var(--ml-muted); font-size:11px;}
-.ml-eyebrow {font-weight:700; letter-spacing:1px;}
+#oznake-header small {color:var(--ml-muted); font-size:11px;}
+
 html #oznake-header .oz-close {
   width:44px; height:44px; flex-shrink:0; border:1px solid var(--ml-border);
   border-radius:12px; background:var(--ml-control); color:var(--ml-ink); font-size:28px;
@@ -125,8 +125,8 @@ html #oznake-header .oz-close {
 .ml-actions [aria-pressed=true] {color:var(--ml-accent);}
 .ml-actions .ml-danger {color:#f7a6a6;}
 html[data-field-theme=day] #oznake-panel .ml-danger {color:#9b3030;}
-.ml-more {margin-top:9px; border-top:1px solid var(--ml-border); padding-top:7px;}
-.ml-more summary {font-size:12px; color:var(--ml-muted); cursor:pointer; padding:6px 0;}
+
+
 .ml-editor {margin-top:12px; border-top:1px solid var(--ml-border); padding-top:10px;}
 #oznake-panel .le-editor {margin:12px 0 0; background:var(--ml-control);}
 .ml-fields {display:grid; grid-template-columns:1fr 1fr; gap:10px;}
@@ -136,7 +136,7 @@ html[data-field-theme=day] #oznake-panel .ml-danger {color:#9b3030;}
 .ml-load-more {display:block; width:calc(100% - 32px); margin:12px 16px;}
 .ml-load-more[hidden] {display:none;}
 .ml-empty {padding:32px 10px; text-align:center; color:var(--ml-muted); font-size:14px;}
-.ml-footnote {margin:14px 18px 0; font-size:11px; line-height:1.7; color:var(--ml-muted);}
+
 .ml-note {padding:8px; border-left:2px solid var(--ml-selected-border);}
 @media(max-width:380px) {
   #library-tabs button {padding:8px 6px; font-size:11px;}
@@ -155,9 +155,6 @@ html[data-field-theme=day] #oznake-panel .ml-danger {color:#9b3030;}
 
 /* Donji pregled prati istu paletu, sa blagim odvajanjem od alatne trake. */
 #oznake-panel .ml-folder-area {background:var(--ml-bg); padding:4px 0 8px;}
-.ml-folder-heading {display:flex; align-items:center; gap:10px; padding:0 16px 2px; font:700 14px system-ui;}
-.ml-folder-heading>.ic {width:22px; height:22px; margin:0; color:var(--ml-accent); flex-shrink:0;}
-.ml-folder-heading small {display:block; color:var(--ml-muted); font-size:11px; font-weight:400; margin-top:3px;}
 
 /* Vrste sadržaja se razlikuju oblikom, ne samo bojom: slika = okrugla značka i ljubičasta
    ivica, trag = isprekidan okvir značke i zelena ivica, KML = tirkizna, server = plava. */

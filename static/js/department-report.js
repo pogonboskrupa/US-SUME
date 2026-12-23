@@ -124,7 +124,7 @@
   boundary.bringToFront?.();
   showLegend();
  }
- function openAt(ll){if(!valid()||selecting()||!state.geometry||state.visible===false||activeTool!=='select'||_msrOn||_guideOn||recOn||_tragOn||_dozGpsOn||_dozDrawType!==null||textToolOn||_tackaPlaceMode)return false;if(!turf.booleanPointInPolygon(turf.point([ll.lng,ll.lat]),turf.feature(state.geometry)))return false;
+ function openAt(ll){if(!valid()||selecting()||!state.geometry||state.visible===false||activeTool!=='select'||_msrOn||_guideOn||recOn||_tragOn||_dozGpsOn||_dozDrawType!==null||_tackaPlaceMode)return false;if(!turf.booleanPointInPolygon(turf.point([ll.lng,ll.lat]),turf.feature(state.geometry)))return false;
   if(profileLayer){const at=map.latLngToLayerPoint(ll);let nearest=null,best=10;for(const p of result.slopeProfiles)for(let i=1;i<p.points.length;i++){const d=L.LineUtil.pointToSegmentDistance(at,map.latLngToLayerPoint(p.points[i-1]),map.latLngToLayerPoint(p.points[i]));if(d<best){best=d;nearest=p;}}if(nearest){profilePopup(nearest);return true;}}
   open();return true;}
  const tabs=['overview','slope','aspect','route'];

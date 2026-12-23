@@ -339,7 +339,7 @@ function pokreniRndList(opts) {
   const fn = new Function(
     'document', 'vlake', '_aktivniProjektId', '_projekti', '_stdSortKey', 'calcL',
     '_vlNagib', '_vlNagibLimit', '_projPovrsinaHa', 'fmtL', '_vlNagibTrakaRender',
-    '_renderVlakaRow', 'updOvl', 'updProjStats', '_vlSamoStrme', 'clearTimeout',
+    '_renderVlakaRow', 'updProjStats', '_vlSamoStrme', 'clearTimeout',
     'setTimeout', 'localStorage',
     ['_vlKrakRijec', '_vlBrojVlaka', '_vlTraziNorm', '_vlOdgovara', '_vlSkupKljuc', '_escHtml', '_vlKvalZa', '_vlKvalSlab', '_vlBezLagera', '_vlFilterOk', '_vlFilteriRender'].map(extractFn).join('\n') +
     `\nvar _vlKvalMemo = new WeakMap(), _vlFilter = ${JSON.stringify(opts.filter || 'sve')}; function _vlKvalitet(p) { return (p && p._k) || null; }\n` +
@@ -354,7 +354,7 @@ function pokreniRndList(opts) {
     m => Math.round(m) + ' m',
     () => {},
     (el, v, i, depth) => nacrtano.push({ i, nm: v.nm, depth }),
-    () => {}, () => {}, samoStrme, () => {}, () => 0, localStorage
+    () => {}, samoStrme, () => {}, () => 0, localStorage
   );
   return { nacrtano, vlake };
 }

@@ -15,6 +15,31 @@ render-bugu) koje je riješila tek mjerena dijagnostika.
 
 ---
 
+## Stanje od v6.4.6 — kako brzo do uzroka
+
+Debug ima pet kartica; „Kopiraj sve" i „Pošalji" daju jedan izvještaj.
+
+| Kartica | Kad je gledati |
+|---|---|
+| Provjere | prvo: 20 provjera, crveno/žuto gore, popravka na dugme |
+| Greške | „nešto ne radi": poruka, mjesto (fajl:red), koliko puta, verzija i **zadnjih 8 koraka** prije greške (`static/js/debug-zapis.js`, preživi gašenje) |
+| Snimanje | „loše snimilo": zadnjih 6 snimanja vlake/traga, svaka GPS pozicija i zašto (ni)je upisana, prekidi, ekran ugašen, prikaz na karti (`static/js/debug-snimak.js`) |
+| Brzina | „koči" |
+| Baza | migracije i memorija |
+
+**Kolega prijavi loš snimak:** na svom telefonu Debug vidi samo admin. Zapis se vodi na svakom telefonu, pa se
+admin na tom telefonu prijavi (ili ga uzme u ruke), otvori Snimanje → Pošalji snimak. Dobijeni fajl:
+
+```bash
+python3 tests/perf/ponovi-snimak.py snimak.json slika.png
+```
+
+pušta isti GPS kroz sadašnji kod i pokaže šta bi sada bilo upisano — popravka se provjeri prije terena.
+
+**Proba snimanja** (dugme u kartici) provjerava GPS, pozadinski servis i memoriju bez pravljenja vlake.
+
+---
+
 ## Stanje od v6.2.3
 
 Uklonjeno kao riješeno (kod i zapisi): `app-lifecycle` (ponovno učitavanje, riješeno v3.111.4), hvatač

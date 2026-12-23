@@ -93,7 +93,7 @@ PARALELNO=(
 )
 SAMI_LISTA=(
   tests/browser/offline-import-240.py
-  tests/browser/teren3d.py tests/browser/teren3d-alati.py tests/browser/debug-provjere.py tests/browser/suma-slab-signal.py
+  tests/browser/teren3d.py tests/browser/teren3d-alati.py tests/browser/debug-provjere.py tests/browser/debug-snimak.py tests/browser/suma-slab-signal.py
   tests/browser/kml-tacke-canvas.py
   tests/browser/field-five-hours.py
   tests/browser/slow-render-289.py

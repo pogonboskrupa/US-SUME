@@ -16,21 +16,6 @@ function gps(){const durable=[],writes=[];let fail=false,seq=0,wait=null;
  vm.createContext(e);vm.runInContext(['_dozProcessGpsPoint','_dozBufferTrackPoint','_dozSaveLivePts','dozStopGPS'].map(fn).join('\n'),e);
  return {e,durable,writes,fail:v=>fail=v,wait:p=>wait=p};}
 const tests=[];function test(n,f){tests.push([n,f]);}
-function tools(){let hit=false,lookups=0;
- const e={document:{addEventListener(){}},_activeLayerKey:()=> 'base',TL:{base:{options:{},getTileUrl(c){return 'tile:'+this._tileZoom+':'+c.x+':'+c.y;}}},
-  caches:{async match(){lookups++;return hit?{ok:true,headers:{get:()=> 'image/png'}}:undefined;}},setTimeout:f=>f(),_sqlLayers:[]};
- vm.createContext(e);vm.runInContext(fs.readFileSync('static/js/field-tools.js','utf8'),e);
- return {e,hit:v=>hit=v,lookups:()=>lookups};}
-test('prazan keš nikad ne potvrđuje offline podlogu; puna provjera potvrđuje odabrani zoom',async()=>{const h=tools();
- const bounds={getWest:()=>0,getEast:()=>0,getNorth:()=>0,getSouth:()=>0};
- assert.equal((await h.e._fieldTileCoverage(bounds,15)).ok,false);h.hit(true);
- assert.equal((await h.e._fieldTileCoverage(bounds,15)).ok,true);assert.equal(h.lookups(),2);});
-test('veliki obuhvat prekida provjeru prije hiljada keš lookup-a',async()=>{const h=tools();
- const bounds={getWest:()=>-170,getEast:()=>170,getNorth:()=>70,getSouth:()=>-70};
- assert.equal((await h.e._fieldTileCoverage(bounds,17)).ok,false);assert.equal(h.lookups(),0);});
-test('obnova sa istim ID-jem ne prepisuje noviji lokalni zapis',()=>{const h=tools();
- const old={id:'record',name:'new'},copy={id:'record',name:'old'};
- const rows=h.e._fieldMerge([old],[copy,{id:'added'}]);assert.equal(rows.length,2);assert.equal(rows[0].name,'new');});
 test('2000 GPS tačaka koristi pojedinačne IDB upise i ne serijalizuje localStorage bafer',async()=>{const h=gps();
  for(let i=0;i<2000;i++)await h.e._dozProcessGpsPoint(44+i/10000,16,400,5,1,1000+i*5000);
  assert.equal(h.durable.length,2000);assert.equal(h.writes.length,0);assert.equal(h.durable.at(-1).s.count,2000);

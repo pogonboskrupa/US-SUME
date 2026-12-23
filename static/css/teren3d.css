@@ -1,13 +1,9 @@
 /* 3D teren (static/js/teren3d.js) — preuzeto iz Grmeč navigatora i prilagođeno (v5.5.0) */
 #t3d{--line:rgba(148,163,184,.17)}
-#t3-izb { position:fixed; left:50%; transform:translateX(-50%); top:calc(64px + env(safe-area-inset-top,0px)); z-index:1400; display:flex; align-items:center; gap:10px; padding:8px 8px 8px 14px; border-radius:24px; background:rgba(8,28,40,.92); border:1px solid rgba(56,189,248,.6); color:#e0f2fe; font-size:13px; box-shadow:0 6px 18px rgba(0,0,0,.4); max-width:calc(100vw - 24px); }
-#t3-izb button { border:0; border-radius:16px; padding:7px 11px; background:#334155; color:#e2e8f0; font-weight:700; font-size:12.5px; } #t3-izb button.ok { background:#0ea5e9; color:#041018; } #t3-izb button:disabled { opacity:.4; }
+
+
 body.t3-izbor #map { cursor:crosshair; }
-.t3p-lista { display:grid; gap:6px; } .t3p-red { display:flex; align-items:center; gap:10px; padding:9px 10px; border-radius:14px; border:1px solid var(--line); background:rgba(255,255,255,.03); }
-.t3p-red .tx { flex:1; min-width:0; } .t3p-red .tx b { display:block; color:#ecfdf3; font-size:13.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; } .t3p-red .tx span { color:#9fb8c8; font-size:11.5px; }
-.t3p-red button { flex:none; padding:8px 12px; border-radius:12px; border:0; background:#0ea5e9; color:#041018; font-weight:700; font-size:13px; }
-.t3p-ned > summary { cursor:pointer; list-style:none; } .t3p-ned > summary::-webkit-details-marker { display:none; } .t3p-ned > summary::before { content:'▸'; display:inline-block; transition:transform .15s; } .t3p-ned[open] > summary::before { transform:rotate(90deg); }
-.t3p-prazno { padding:12px; border-radius:14px; border:1px dashed var(--line); color:#9fb8c8; font-size:12.5px; }
+
 /* 3D — realizam, tačke i mjerenje (v5.1.1) */
 .t3-profb.t3-mjb { top:172px; } .t3-mjb.on { background:#92400e; border-color:#fbbf24; box-shadow:0 0 0 3px rgba(251,191,36,.35); }
 .t3-mjer { border-color:rgba(251,191,36,.5); }
@@ -59,7 +55,7 @@ body.t3-izbor #map { cursor:crosshair; }
 .t3-red button.on { border-color:#4ade80; background:#14532d; color:#dcfce7; }
 .t3-z { display:grid; gap:4px; } .t3-z input { width:100%; }
 .t3-sm { margin-left:auto; color:#86efac; font-size:12px; }
-.t3-hub-akc { display:grid; grid-template-columns:1fr 1fr; gap:8px; } .t3-hub-akc .karta-hub-action { margin:0; } .t3-hub-akc .t3-sek { background:transparent; border:1px solid var(--line); color:#dcfce7; }
+
 /* ── Projektovanje puta — redizajn (v4.9.7): hero, tabovi, kartice generisanja, 3D ── */
 .t3-pin { position:absolute; left:0; top:0; pointer-events:none; z-index:2; }
 .t3-pin > b, .t3-pin > small { position:absolute; left:0; transform:translate(-50%, 0); white-space:nowrap; }

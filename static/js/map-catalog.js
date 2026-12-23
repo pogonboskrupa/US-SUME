@@ -4,7 +4,6 @@
   const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const local=()=>typeof _sqlLayers!=='undefined'?_sqlLayers:[];
   const deferred=()=>typeof _sqlRestoreFailed!=='undefined'?_sqlRestoreFailed:[];
-  const icon=id=>'<svg class="ic"><use href="#ic-'+id+'"/></svg>';
   function localPreview(name){
     let thumb='';try{thumb=localStorage.getItem('lm_thumb_'+name)||'';}catch(e){}
     const saved=/^data:image\/(png|jpeg|webp);base64,[a-z\d+/=]+$/i.test(thumb);
@@ -20,10 +19,6 @@
   function renderInstalled(){
     const red=document.getElementById('inst-off-n');
     if(red){const sve=localRows(),on=sve.find(x=>x.active);red.textContent=sve.length?brojKarata(sve.length)+(on?' · prikazana '+on.name:' · nijedna nije prikazana'):'nema nijedne · dodaj MBTiles ili SQLite';}
-    const el=document.getElementById('installed-local-list');if(!el)return;
-    const rows=localRows(),count=document.getElementById('installed-local-count');if(count)count.textContent=rows.length+' karata na telefonu';
-    el.innerHTML=rows.length?rows.map(row=>'<article class="installed-map'+(row.active?' is-active':'')+'">'+localPreview(row.name)+'<div class="catalog-copy"><b>'+esc(row.name)+'</b><small>'+esc(row.sl?String(row.sl.fmt||'SQLite').toUpperCase()+' · lokalni fajl':row.error?'Otvaranje nije uspjelo':'Sačuvana · trenutno nije učitana')+'</small><span class="catalog-status">'+(row.active?'● Trenutno prikazana':row.error?'Potrebno ponovno otvaranje':'Dostupna na telefonu')+'</span></div><button type="button" data-map-action="open" data-map-name="'+esc(row.name)+'">'+(row.active?'Prikaži':row.error?'Pokušaj':'Otvori')+'</button></article>').join(''):'<div class="catalog-empty"><b>Nema lokalnih karata</b><p>Učitaj MBTiles, SQLite ili raster GeoPackage za cijelo područje rada bez interneta.</p><button type="button" onclick="closeLayerSheet();openLoadMapScreen()">Učitaj kartu</button></div>';
-    previews(rows);
   }
   function renderOffline(){
     const el=document.getElementById('ls-sqlite-in-grid');if(!el)return;

@@ -57,8 +57,8 @@ function kapija() {
   const src = [
     'let _serverSaljem = false;',
     extractConst('_SERVER_ZADNJE_KEY'),
-    extractFn('_serverSlanjeDozvoljeno'), extractFn('_serverURed'), extractFn('_redUkloni'),
-    'return { _serverSlanjeDozvoljeno, _serverURed, _redUkloni, otvori: () => { _serverSaljem = true; }, zatvori: () => { _serverSaljem = false; } };',
+    extractFn('_serverSlanjeDozvoljeno'), extractFn('_redUkloni'),
+    'return { _serverSlanjeDozvoljeno, _redUkloni, otvori: () => { _serverSaljem = true; }, zatvori: () => { _serverSaljem = false; } };',
   ].join('\n');
   return new Function('_OL', 'localStorage', '_updSyncBadge', src)(_OL, global.localStorage, () => {});
 }
@@ -595,9 +595,9 @@ t('KLJUČNO: nigdje u app-u nema slanja tragova na server', () => {
   assert.ok(!/\bsbFlushTrag\b|\b_sbFlushTragImpl\b|\bsbDeleteTrag\b/.test(HTML));
 });
 
-t('fotografija se ne šalje sama; kolegama ide samo kroz "Podijeli"', () => {
+t('fotografija se ne šalje sama; kolegama ide samo kroz Poštu', () => {
   assert.ok(!/\bsbUploadFoto\b|\b_flushPendingFotos\b/.test(HTML));
-  assert.ok(/async function sbSaveFoto\(/.test(HTML), 'izričito dijeljenje mora ostati');
+  assert.ok(/async function _fotoPosalji\(/.test(HTML), 'slanje kolegi ide kroz Poštu');
 });
 
 t('dnevnik: "Zabilježi dan" ne ide na server', () => {

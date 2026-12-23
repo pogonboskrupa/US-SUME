@@ -116,36 +116,6 @@ t('lista izbora ide po stablu, krak dobija klasu', () => {
   assert.ok(s.includes('_escHtml(v.nm)'), 'ime vlake mora biti escape-ovano');
 });
 
-// ── Izbor kraka ───────────────────────────────────────────────────────────
-console.log('Izbor kraka:');
-function krakEnv(vl) {
-  const els = {};
-  ['krak-izbor', 'krak-izbor-bg', 'krak-izbor-title', 'krak-izbor-meta', 'krak-izbor-boja', 'ki-go-nm', 'ki-l-nm', 'ki-d-nm']
-    .forEach(id => { els[id] = el(); });
-  const f = fnovi(['_showKrakIzbor', '_krakIzborClose', '_rsList', '_nextKrakNm'],
-    'let _krakIzborVlakaIdx = null;', ['vlake', 'document', 'fmtL', 'calcL', '_aktivniProjektId'],
-    [vl, { getElementById: id => els[id] || null }, m => m + ' m', pts => pts.length * 10, 'p']);
-  return { f, els };
-}
-t('KLJUČNO: prikazuje ime kraka koji će nastati (L neparni, D parni, preskače zauzete)', () => {
-  const vl = [{ nm: 'T1', pts: [1, 2, 3], color: '#ff0000', projektId: 'p' }, { nm: 'T1.1', pts: [], projektId: 'p' }];
-  const { f, els } = krakEnv(vl);
-  f._showKrakIzbor(0);
-  assert.strictEqual(els['ki-l-nm'].textContent, 'T1.3');
-  assert.strictEqual(els['ki-d-nm'].textContent, 'T1.2');
-  assert.strictEqual(els['ki-go-nm'].textContent, 'Nastavi T1');
-  assert.strictEqual(els['krak-izbor-meta'].textContent, '30 m · 3 tač.');
-  assert.strictEqual(els['krak-izbor-boja'].style.background, '#ff0000');
-});
-t('list i pozadina se otvaraju i zatvaraju ZAJEDNO', () => {
-  const { f, els } = krakEnv([{ nm: 'T1', pts: [], projektId: 'p' }]);
-  f._showKrakIzbor(0);
-  assert.strictEqual(els['krak-izbor'].style.display, 'block');
-  assert.strictEqual(els['krak-izbor-bg'].style.display, 'block');
-  f._krakIzborClose();
-  assert.strictEqual(els['krak-izbor'].style.display, 'none');
-  assert.strictEqual(els['krak-izbor-bg'].style.display, 'none');
-});
 t('lager list koristi #lager-bg kao pozadinu', () => {
   const els = { 'lager-dlg': el(), 'lager-bg': el() };
   const f = fnovi(['_rsList'], '', ['document'], [{ getElementById: id => els[id] || null }]);
@@ -193,12 +163,6 @@ t('pauza je vidljiva i tekstom (PAUZA + objašnjenje), ne samo bojom okvira', ()
   assert.ok(/#rec-banner\.paused #rec-pause-row \{ display:flex; \}/.test(HTML));
   assert.ok(/#rec-banner\.paused \.rec-stanje \.st-pauza \{ display:inline; \}/.test(HTML));
 });
-t('stanja dugmeta precizne tačke / slobodnog pogleda zadržavaju natpis', () => {
-  for (const f of ['_precizReset', '_precizTacka', '_precizFinish', '_precizCollect', '_setFreeView']) {
-    assert.ok(extractFn(f).includes('rb-lbl'), f);
-  }
-});
-
 // ── Toast iznad trake / lista ─────────────────────────────────────────────
 console.log('Toast:');
 t('toast ide IZNAD vidljive trake snimanja', () => {

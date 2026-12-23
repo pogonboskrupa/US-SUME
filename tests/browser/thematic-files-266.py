@@ -10,7 +10,7 @@ const showToast=t=>toasts.push(t),_dlgConfirm=async()=>confirm,_dlgPrompt=async(
 const origFit=map.fitBounds.bind(map);map.fitBounds=(...a)=>{fitCalls++;return origFit(...a)};
 '''
 code+='\n'+b.section('const _SQL_WORKER_SRC =','// ── Worker management')
-code+='\n'+b.section('const _TEM_REG_KEY','// ── Rekurzivno listanje Supabase bucketa')
+code+='\n'+b.section('const _TEM_REG_KEY','// ── URL za fajl u bucketu')
 code+='\n'+b.section('const _KMLC_DB','async function _kmlcInit(')
 code+='\n'+b.function('_escHtml')+'\n'+b.function('_jsAttr')
 # Include exactly both real thematic dialogs, no unrelated menu content.

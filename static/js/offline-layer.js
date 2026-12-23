@@ -56,8 +56,6 @@ const _OL = {
   ODJELI:   'tvlake_ol_odjeli',
   DOZ_ODJELI:   'tvlake_ol_doz_odjeli',
   DOZ_MEMBERS:  'tvlake_ol_doz_members',
-  DOZ_MARKINGS: 'tvlake_ol_doz_markings',
-  DOZ_TRACKS:   'tvlake_ol_doz_tracks',
   DOZ_SEL_ID:   'tvlake_ol_doz_selid',
   QUEUE:    'tvlake_ol_queue',
   _seq: 0,   // D2-B: brojač za jedinstveni ključ reda (sprječava ts-koliziju u istoj ms)

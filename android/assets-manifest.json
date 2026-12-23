@@ -73,6 +73,8 @@
     "static/css/doznaka-plan.css",
     "static/js/granice-trazi.js",
     "static/js/debug-provjere.js",
+    "static/js/debug-zapis.js",
+    "static/js/debug-snimak.js",
     "static/js/app/tematska-karta.js",
     "static/js/app/glavni.js"
   ]

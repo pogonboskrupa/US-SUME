@@ -5,8 +5,7 @@
 // 1) _crashSaveTimer je JEDAN interval koji čuva I vlaku I trag. Oba stopa
 //    (stopRec, fabSnimTrag) su ga gasila BEZUSLOVNO, pa je snimanje koje je
 //    ostalo aktivno gubilo 30-sekundnu crash-zaštitu — tiho, do kraja dana.
-// 2) updOvl() je svake 2 s prolazio calcL kroz SVE tačke SVIH vlaka i upisivao
-//    HTML u #ovl-lines, element koji je u markupu TRAJNO display:none.
+// 2) (uklonjeno u v6.4.6 — updOvl je punio element koji se nikad ne prikaže)
 // 3) rndList() se u istom otkucaju crtao i kad tab Vlake nije otvoren.
 //
 // Testira se STVARNI kod izvučen iz index.html.
@@ -94,45 +93,6 @@ t('_crashStopIfIdle se zove TEK poslije spuštanja zastavice (čita živo stanje
     'poziv prije `recOn = false` bi uvijek vidio recOn:true i nikad ne bi ugasio tajmer');
 });
 
-console.log('\nupdOvl — ne radi za element koji je trajno sakriven:');
-
-t('KLJUČNO: #ovl-lines je u markupu display:none i ništa ga ne prikaže', () => {
-  const red = HTML.split('\n').find(r => /id="ovl-lines"/.test(r));
-  assert.ok(red && /display:\s*none/.test(red), 'markup reda: ' + red);
-  const pojave = (BEZ_KOM.match(/ovl-lines/g) || []).length;
-  assert.strictEqual(pojave, 2,
-    'očekivane su tačno dvije pojave (markup + updOvl); više znači da ga nešto ' +
-    'ipak prikazuje pa rani izlaz nije ispravan. Nađeno: ' + pojave);
-});
-
-t('updOvl izlazi prije računanja kad je element sakriven', () => {
-  const src = extractFn('updOvl');
-  const iGuard = src.indexOf("el.style.display === 'none'");
-  const iRad = src.indexOf('calcL(');
-  assert.ok(iGuard > -1, 'nema provjere vidljivosti');
-  assert.ok(iRad > iGuard, 'provjera mora biti PRIJE calcL prolaza kroz sve tačke');
-});
-
-t('updOvl i dalje radi kad je element vidljiv (nije obrisana, 18 pozivalaca)', () => {
-  const el = { style: { display: '' }, innerHTML: '' };
-  const api = new Function('document', 'vlake', 'actI', 'calcL', 'fmtL',
-    extractFn('updOvl') + '\nreturn { updOvl };')(
-      { getElementById: () => el },
-      [{ nm: 'T1', pts: [{ la: 44.9, lo: 16.1 }, { la: 44.91, lo: 16.11 }] }],
-      null, () => 1234, m => m + ' m');
-  api.updOvl();
-  assert.ok(/T1/.test(el.innerHTML), 'vidljiv element se mora i dalje puniti');
-});
-
-t('sakriven element ostaje NETAKNUT (ne briše se ni sadržaj)', () => {
-  const el = { style: { display: 'none' }, innerHTML: 'staro' };
-  const api = new Function('document', 'vlake', 'actI', 'calcL', 'fmtL',
-    extractFn('updOvl') + '\nreturn { updOvl };')(
-      { getElementById: () => el }, [], null, () => 0, m => m);
-  api.updOvl();
-  assert.strictEqual(el.innerHTML, 'staro');
-});
-
 console.log('\nrndList — ne crta se dok tab Vlake nije otvoren:');
 
 t('KLJUČNO: otkucaj crta listu SAMO na tabu Vlake', () => {
@@ -141,29 +101,21 @@ t('KLJUČNO: otkucaj crta listu SAMO na tabu Vlake', () => {
     'rndList u vrućem putu mora biti uslovljen aktivnim tabom');
 });
 
-t('updOvl u istom otkucaju NIJE uslovljen tabom (crta na kartu)', () => {
-  const src = extractFn('_scheduleOvlRnd');
-  const iUpd = src.indexOf('updOvl()');
-  const iUslov = src.indexOf("_activeTab === 'vlake'");
-  assert.ok(iUpd > -1 && iUpd < iUslov,
-    'updOvl mora ostati van uslova — njegova meta je karta, ne panel Vlake');
-});
-
-t('ponašanje otkucaja: van taba jedan poziv, na tabu dva', () => {
+t('ponašanje otkucaja: van taba ništa, na tabu lista', () => {
   const src = extractFn('_scheduleOvlRnd');
   function pusti(tab) {
     const zvano = [];
     let tajmer = 0;
-    const api = new Function('_ovlRndTimer', 'setTimeout', 'updOvl', 'rndList', '_activeTab',
+    const api = new Function('_ovlRndTimer', 'setTimeout', 'rndList', '_activeTab',
       src + '\nreturn { _scheduleOvlRnd };')(
         tajmer, fn => { fn(); return 1; },
-        () => zvano.push('updOvl'), () => zvano.push('rndList'), tab);
+        () => zvano.push('rndList'), tab);
     api._scheduleOvlRnd();
     return zvano;
   }
-  assert.deepStrictEqual(pusti('karta'), ['updOvl'],
+  assert.deepStrictEqual(pusti('karta'), [],
     'tokom snimanja je korisnik na Karti — lista se ne smije crtati');
-  assert.deepStrictEqual(pusti('vlake'), ['updOvl', 'rndList']);
+  assert.deepStrictEqual(pusti('vlake'), ['rndList']);
 });
 
 t('rndList ne baca kad #vl još ne postoji (switchTab je zove pri pokretanju)', () => {

@@ -74,7 +74,6 @@ function makeEnv(rows, { withDataVi = true } = {}) {
     vlake: rows.map(() => ({})),
     actI: null, recOn: false, recPaused: false, showToast: m => log.push('toast ' + m),
     _crtaj: a => { log.push('rndList'); rows.forEach(r => r.classList.toggle('act', r.vi === a)); },
-    updOvl: () => log.push('updOvl'),
     _updFabVisibility: () => log.push('fab'),
     setTimeout: (fn) => { log.push('setTimeout'); fn(); },
     log
@@ -150,12 +149,6 @@ t('red još nije nacrtan → rndList() pa skrol po data-vi', () => {
   env.selI(0);
   assert.ok(env.log.includes('rndList'), 'mora ponovo nacrtati listu');
   assert.strictEqual(env.getActI(), 0);
-});
-
-t('updOvl se zove u obje putanje', () => {
-  const a = makeEnv([mkRow(0, 'T1')]);              a.selI(0);
-  const b = makeEnv([mkRow(0, 'T1')], { withDataVi: false }); b.selI(0);
-  assert.ok(a.log.includes('updOvl') && b.log.includes('updOvl'));
 });
 
 t('dok snimanje teče izbor druge vlake se odbija (GPS tačke idu u actI); u pauzi je dozvoljen', () => {

@@ -91,7 +91,7 @@ async function importSelected(){
  const created=[];try{for(const r of chosen){const color=getBojaVlake(),poly=L.polyline(r.latlngs,{color,weight:getVlakaWeight(),dashArray:getVlakaDashArray(),lineCap:getVlakaLineCap(),vlakaOutline:typeof getVlakaOutline==='function'?getVlakaOutline():false,opacity:.9,pane:'vlakeLines',renderer:_vlakeRenderer}).addTo(map);poly.bindTooltip(r.nm,{sticky:true});attachPolyClick(poly);const v={nm:r.nm,br:Number(r.nm.slice(1)),kr:0,strana:null,color,lager:'',pts:r.latlngs.map(([la,lo])=>({la,lo,al:0})),poly,wpts:[],sbId:null,projektId:_aktivniProjektId,projektantIme:getIme(),labelMk:null,lagerMk:null,extraLabels:[],updatedAt:new Date().toISOString()};vlake.push(v);created.push(v);}
  if(!_saveLocalVlake())throw Error('Lokalni upis nije uspio. Rezultati ostaju za ponovni pokušaj.');
  }catch(e){for(const v of created){map.removeLayer(v.poly);const i=vlake.indexOf(v);if(i>=0)vlake.splice(i,1);}say(e.message);return;}
- for(const v of created){const i=vlake.indexOf(v);updateVlakaLabel(i);sbFlushVlaka(i);}invalidate();rndList();updBan();updOvl();updProjStats();_updVlakeMapVisibility();say('Sačuvano '+created.length+' vlaka s izvornim T brojevima.');
+ for(const v of created){const i=vlake.indexOf(v);updateVlakaLabel(i);sbFlushVlaka(i);}invalidate();rndList();updBan();updProjStats();_updVlakeMapVisibility();say('Sačuvano '+created.length+' vlaka s izvornim T brojevima.');
  }finally{importing=false;if(rows.length)render();}
 }
 function view(id){const r=rows[Number(id)];if(!r)return;if(typeof switchTab==='function')switchTab('karta');map.fitBounds(L.latLngBounds(r.latlngs),{padding:[30,40],maxZoom:19});}

@@ -11,7 +11,7 @@ const sb={from:()=>({select:()=>({eq:()=>({single:async()=>({data:serverProfile,
 const _authNaslov=()=>{},showToast=t=>calls.push(t),_checkDeviceUserSwitch=async()=>{},_setOfflineMode=()=>{},_profileSave=p=>calls.push('profile'),
 _revealApp=()=>{document.getElementById('wrapper').hidden=false;calls.push('enter')},_startupRestore=()=>{_appEntered=true},_showAuthScreen=()=>document.getElementById('wrapper').hidden=true,
 toggleRecPause=()=>{recPaused=true;calls.push('pause-vlaka')},togTragPause=()=>{_tragPaused=true;calls.push('pause-trag')},dozPauseGPS=()=>{_dozGpsPaused=true;calls.push('pause-doznaka')},stopTackaNav=()=>calls.push('stop-nav');
-'''+ '\n'.join(b.function(n) for n in ['showApp','authShowPending','_authRecheck','_accessTrialArm','_registracijaIstekla'])
+'''+ '\n'.join(b.function(n) for n in ['showApp','authShowPending','_authRecheck','_accessTrialArm'])
 html='<html><head><meta charset="utf-8"><script src="/access-policy.js"></script></head><body><div id="auth-login-form"></div><div id="auth-reg-form"></div><div id="auth-err"></div>'+body+'<div id="wrapper" hidden>APP</div><script>'+js+'</script></body></html>'
 async def main():
  async with async_playwright() as p:
@@ -29,7 +29,7 @@ async def main():
   assert await page.evaluate('JSON.stringify(work)===snapshot&&sbUser.id==="self"&&recPaused&&_tragPaused&&_dozGpsPaused')
   await page.evaluate('sbProfile={...serverProfile,odobren:false,probni_do:new Date(Date.now()+86400000).toISOString()};serverProfile=sbProfile;showApp()')
   await page.wait_for_function('document.getElementById("wrapper").hidden');assert await page.locator('#auth-pending-form').is_visible()
-  await page.evaluate('_registracijaIstekla()');assert await page.evaluate('sbUser.id==="self"&&JSON.stringify(work)===snapshot')
+  assert await page.evaluate('sbUser.id==="self"&&JSON.stringify(work)===snapshot')
   assert not errors,errors
   await browser.close();print('Probni pristup: stvarni gate/timer/provjera, pauza bez brisanja, adminovo odobrenje/opoziv — OK')
 if __name__=='__main__':asyncio.run(main())

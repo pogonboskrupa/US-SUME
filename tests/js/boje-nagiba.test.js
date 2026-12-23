@@ -1,5 +1,5 @@
 // =====================================================================
-// Testovi za BOJE PO NAGIBU (_gradeColor / _steepColor u index.html).
+// Testovi za BOJE PO NAGIBU (_gradeColor u index.html).
 // Pokretanje:  node tests/js/boje-nagiba.test.js
 // ---------------------------------------------------------------------
 // Zašto ovaj test postoji: u index.html su POSTOJALE DVIJE funkcije istog
@@ -51,12 +51,11 @@ const SRC = [
   extractFn('_hexToRgb'),
   extractFn('_rgbToHex'),
   extractFn('_hexToRgbCsv'),
-  extractFn('_steepColor'),
   extractConst('_GRADE_STOPS'),
   extractFn('_gradeColor'),
 ].join('\n');
 
-const api = new Function(SRC + '\nreturn { _hexToRgb, _rgbToHex, _hexToRgbCsv, _steepColor, _gradeColor, _GRADE_STOPS };')();
+const api = new Function(SRC + '\nreturn { _hexToRgb, _rgbToHex, _hexToRgbCsv, _gradeColor, _GRADE_STOPS };')();
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const rgb = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
@@ -131,17 +130,6 @@ t('međuvrijednost je stvarno između susjednih tačaka skale', () => {
 
 t('negativan nagib ne ruši funkciju', () => {
   assert.ok(HEX.test(api._gradeColor(-5)));
-});
-
-console.log('_steepColor:');
-
-t('vraća ispravan hex za sve nagibe', () => {
-  for (let g = 0; g <= 60; g += 5) assert.ok(HEX.test(api._steepColor('#22c55e', g)), 'nagib ' + g);
-});
-
-t('na 20% i ispod ostaje bazna boja, iznad se pomjera ka crvenoj', () => {
-  assert.strictEqual(api._steepColor('#22c55e', 20), '#22c55e');
-  assert.ok(rgb(api._steepColor('#22c55e', 40))[0] > rgb('#22c55e')[0], 'crvena mora rasti');
 });
 
 console.log('\n' + pass + ' prošlo, ' + fail + ' palo');

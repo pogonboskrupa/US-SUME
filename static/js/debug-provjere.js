@@ -66,6 +66,12 @@ const DebugProvjere = (() => {
       return star ? ['paznja', j.kb + ' KB · ' + j.tacaka + ' tačaka bez snimanja kojem pripadaju. Troši memoriju tragova.', 'Očisti', () => _nativeJournalSiroce()]
         : ['info', j.kb + ' KB, svjež — čuva se 6 h zbog oporavka.'];
     } },
+    { gr: 'Snimanje', ime: 'Zadnje snimanje', async f() {
+      const z = typeof DebugSnimak !== 'undefined' ? await DebugSnimak.zadnje() : null;
+      if (!z) return ['info', 'Još nema zapisa — pravi se sam pri snimanju vlake ili traga.'];
+      const n = z.o.nalazi[0], ime = z.m.nm + ', ' + prije(z.m.poc) + ': ';
+      return n[0] === 'ok' ? ['ok', ime + 'teklo uredno.'] : [n[0], ime + n[1], 'Detalji', () => { tab('snimanje'); }];
+    } },
     // ── Podaci ──
     { gr: 'Podaci', ime: 'Memorija aplikacije', f() {
       const kb = _lsZauzetoKB(), pct = Math.round(kb * 512 / 5242880 * 100);   // KB su UTF-16, granica je u znakovima
@@ -159,9 +165,9 @@ const DebugProvjere = (() => {
       return mb < 300 ? ['paznja', 'Aplikaciji je ostalo oko ' + mb + ' MB. Obriši offline karte koje ne koristiš.', 'Otvori karte', () => { openLoadMapScreen(); }] : ['ok', 'Slobodno za aplikaciju oko ' + (mb > 1024 ? Math.round(mb / 1024) + ' GB.' : mb + ' MB.')];
     } },
     { gr: 'Uređaj', ime: 'Greške u radu', f() {
-      const g = window._PERF_GRESKE || [];
-      if (!g.length) return ['ok', 'Nema grešaka od pokretanja.'];
-      return ['paznja', g.length + ' od pokretanja. Kopiraj izvještaj i pošalji ga na pregled.', 'Obriši', () => { window._PERF_GRESKE = []; }, [...new Set(g.map(x => x.m))].slice(-5).join('\n')];
+      const g = typeof DebugZapis !== 'undefined' ? DebugZapis.ucitaj() : [], novo = g.filter(x => Date.now() - x.zad < 7 * 86400000);
+      if (!novo.length) return ['ok', g.length ? 'Nema novih u zadnjih 7 dana.' : 'Nema zabilježenih grešaka.'];
+      return [novo.some(x => x.snima) ? 'kvar' : 'paznja', novo.length + ' u zadnjih 7 dana. Zadnja: ' + novo[0].m + (novo[0].g ? ' (' + novo[0].g + ')' : ''), 'Pogledaj', () => { tab('greske'); }];
     } }
   ];
 
@@ -183,7 +189,7 @@ const DebugProvjere = (() => {
       try {
         o = await Promise.race([Promise.resolve().then(() => p.f()), new Promise(k => setTimeout(() => k(['info', 'Provjera nije završila na vrijeme.']), 6000))]);
       } catch (e) { o = ['info', 'Provjera nije uspjela: ' + (e?.message || e)]; }
-      r.push({ gr: p.gr, ime: p.ime, st: o[0], txt: o[1], dug: o[2], popravi: o[3], jos: o[4] });
+      r.push({ gr: p.gr, ime: p.ime, st: o[0], txt: o[1], dug: o[2], popravi: o[3] });
     }
     rez = { at: Date.now(), r }; radi = false; crtaj();
   }
@@ -198,44 +204,80 @@ const DebugProvjere = (() => {
   function redHtml(x) {
     let d = '';
     if (x.popravi) { popravke.push(x); d = '<button type="button" onclick="DebugProvjere.popravi(' + (popravke.length - 1) + ',this)">' + esc(x.dug) + '</button>'; }
-    return '<div class="dbp-r dbp-' + x.st + '"><i aria-hidden="true"></i><div><b>' + esc(x.ime) + '</b><span>' + esc(x.txt) + '</span>' + (x.jos ? '<pre>' + esc(x.jos) + '</pre>' : '') + '</div>' + d + '</div>';
+    return '<div class="dbp-r dbp-' + x.st + '"><i aria-hidden="true"></i><div><b>' + esc(x.ime) + '</b><span>' + esc(x.txt) + '</span>' + '</div>' + d + '</div>';
   }
   function crtaj() {
     const el = document.getElementById('provjere-card');
     if (!el) return;
     if (!sbProfile?.is_admin) { el.innerHTML = ''; return; }
     popravke = [];
-    const z = zapisi();
     let h = '<div class="dbp-h"><b>Provjera aplikacije</b><small>' + (radi ? 'Provjeravam…' : rez ? prije(rez.at) : '') + '</small></div>';
     if (rez) {
       const lose = rez.r.filter(x => x.st === 'kvar' || x.st === 'paznja').sort((a, b) => RED[a.st] - RED[b.st]), ost = rez.r.filter(x => !lose.includes(x));
       h += '<div class="dbp-s ' + (lose.length ? 'dbp-ima' : 'dbp-cisto') + '">' + (lose.length ? 'Za popravku ili pažnju: ' + lose.length : 'Sve provjereno je u redu') + '</div>' + lose.map(redHtml).join('');
       h += '<details><summary>Uredno i ostalo (' + ost.length + ')</summary>' + [...new Set(ost.map(x => x.gr))].map(g => '<h4>' + g + '</h4>' + ost.filter(x => x.gr === g).map(redHtml).join('')).join('') + '</details>';
     }
-    if (z.length) h += '<h4>Zabilježeno na ovom telefonu</h4>' + z.map(x => '<details class="dbp-z"><summary>' + esc(x.title) + '<small>' + esc(x.state) + ' · ' + prije(x.updatedAt || 0) + '</small></summary><pre>' + esc(x.text) + '</pre><button type="button" data-id="' + esc(x.id) + '" onclick="DebugProvjere.rijeseno(this.dataset.id)">Riješeno, obriši</button></details>').join('');
-    h += '<div class="dbp-a"><button type="button" onclick="DebugProvjere.pokreni()"' + (radi ? ' disabled' : '') + '>Provjeri ponovo</button><button type="button" onclick="DebugProvjere.kopiraj()">Kopiraj izvještaj</button></div>';
+    h += '<div class="dbp-a"><button type="button" onclick="DebugProvjere.pokreni()"' + (radi ? ' disabled' : '') + '>Provjeri ponovo</button></div>';
     el.innerHTML = h;
   }
-  // Panel se crta i pri svakom novom zapisu; provjere idu same samo kad je otvoren i nisu svježe.
+  // Greške koda + ostalo što je aplikacija sama zabilježila (_debugUpsert)
+  function greskeCrtaj() {
+    const el = document.getElementById('greske-card');
+    if (!el) return;
+    if (!sbProfile?.is_admin) { el.innerHTML = ''; return; }
+    const g = DebugZapis.ucitaj(), z = zapisi(), up = DebugZapis.upozorenja();
+    let h = '<div class="dbp-h"><b>Greške u kodu</b><small>pamte se i poslije zatvaranja</small></div>';
+    if (!g.length) h += '<div class="dbp-s dbp-cisto">Nema zabilježenih grešaka</div>';
+    h += g.map((x, i) => '<details class="dbp-z"' + (i === 0 ? ' open' : '') + '><summary><span>' + esc(x.m) + '</span><small>' + (x.n > 1 ? x.n + '× · ' : '') + prije(x.zad) + '</small></summary><p class="dsn-p"><b>' + esc(x.g || 'mjesto nepoznato') + '</b> · ' + esc(x.ver) + ' · ekran ' + esc(x.tab || '?') + (x.snima ? ' · u toku snimanja' : '') + '</p>' +
+      (x.prije?.length ? '<h4>Prije greške</h4><pre>' + x.prije.map(k => esc(DebugZapis.sat(k[0]).slice(7) + '  ' + k[1])).join('\n') + '</pre>' : '') + (x.stek ? '<h4>Put kroz kod</h4><pre>' + esc(x.stek) + '</pre>' : '') +
+      '<button type="button" onclick="DebugZapis.obrisi(' + i + ');DebugProvjere.greskeCrtaj()">Riješeno, obriši</button></details>').join('');
+    if (z.length) h += '<h4>Zabilježeno na ovom telefonu</h4>' + z.map(x => '<details class="dbp-z"><summary>' + esc(x.title) + '<small>' + esc(x.state) + ' · ' + prije(x.updatedAt || 0) + '</small></summary><pre>' + esc(x.text) + '</pre><button type="button" data-id="' + esc(x.id) + '" onclick="DebugProvjere.rijeseno(this.dataset.id)">Riješeno, obriši</button></details>').join('');
+    if (up.length) h += '<details class="dbp-z"><summary>Upozorenja od pokretanja<small>' + up.length + '</small></summary><pre>' + up.map(k => esc(DebugZapis.sat(k[0]).slice(7) + '  ' + k[1])).join('\n') + '</pre></details>';
+    el.innerHTML = h;
+  }
+  let otvoren = 'provjere';
+  function tab(k) {
+    otvoren = k;
+    const p = document.getElementById('dbt-p'); if (!p) return;
+    p.dataset.d = k;
+    document.querySelectorAll('.dbt button').forEach(b => b.setAttribute('aria-selected', String(b.dataset.d === k)));
+    _adminDebugRender();
+  }
+  // Crta se samo otvoreni dio; provjere idu same samo kad nisu svježe.
   function render() {
     const p = document.getElementById('debug-panel');
-    if (!p || p.style.display === 'none') return;
-    crtaj();
-    if (!rez || Date.now() - rez.at > 60000) pokreni();
+    if (!p || p.style.display === 'none') return false;
+    document.querySelectorAll('.dbt button').forEach(b => { b.setAttribute('aria-selected', String(b.dataset.d === otvoren)); });
+    const n = DebugZapis.ucitaj().filter(x => Date.now() - x.zad < 7 * 86400000).length + zapisi().length, g = document.querySelector('.dbt [data-d=greske]');
+    if (g) g.textContent = 'Greške' + (n ? ' ' + n : '');
+    if (otvoren === 'provjere') { crtaj(); if (!rez || Date.now() - rez.at > 60000) pokreni(); }
+    else if (otvoren === 'greske') greskeCrtaj();
+    else if (otvoren === 'snimanje') DebugSnimak.render();
+    return otvoren;
   }
-  function rijeseno(id) { _debugRemove(id); crtaj(); }
-  function tekst() {
+  let zapisT = null;
+  function zapisStigao() { clearTimeout(zapisT); zapisT = setTimeout(() => { try { render(); } catch (e) {} }, 300); }
+  function rijeseno(id) { _debugRemove(id); greskeCrtaj(); }
+  // Jedan izvještaj sa svim što treba za pronalaženje greške
+  async function tekst() {
     const zn = { kvar: '[KVAR]', paznja: '[PAŽNJA]', info: '[info]', ok: '[ok]' };
-    return 'Provjera aplikacije ' + (typeof APP_VER !== 'undefined' ? APP_VER : '') + '\n' + navigator.userAgent + '\n' +
-      (rez ? rez.r.slice().sort((a, b) => RED[a.st] - RED[b.st]).map(x => zn[x.st] + ' ' + x.ime + ': ' + x.txt + (x.jos ? '\n' + x.jos : '')).join('\n') : '') +
-      zapisi().map(x => '\n\n— ' + x.title + ' (' + x.state + ')\n' + x.text).join('');
+    const dio = (n, t) => '\n\n══ ' + n + ' ══\n' + t;
+    let brz = ''; try { brz = JSON.stringify(_perfSnimak()); } catch (e) {}
+    return 'US-SUME ' + (typeof APP_VER !== 'undefined' ? APP_VER : '') + ' · ' + new Date().toISOString().slice(0, 16).replace('T', ' ') + ' UTC\n' + navigator.userAgent +
+      dio('GREŠKE', DebugZapis.tekst() + zapisi().map(x => '\n— ' + x.title + ' (' + x.state + ')\n' + x.text).join('')) +
+      (rez ? dio('PROVJERE', rez.r.slice().sort((a, b) => RED[a.st] - RED[b.st]).map(x => zn[x.st] + ' ' + x.ime + ': ' + x.txt).join('\n')) : '') +
+      dio('SNIMANJE', typeof DebugSnimak !== 'undefined' ? await DebugSnimak.tekst() : '—') + dio('BRZINA', brz);
   }
   async function kopiraj() {
-    const t = tekst();
+    const t = await tekst();
     try { await navigator.clipboard.writeText(t); }
     catch (e) { const a = document.createElement('textarea'); a.value = t; document.body.appendChild(a); a.select(); document.execCommand('copy'); a.remove(); }
     showToast('✓ Izvještaj kopiran');
   }
-  return { render, pokreni, popravi, rijeseno, kopiraj, tekst, _t: { vlakeGreske, osteceni, satRazlika } };
+  async function posalji() {
+    if (typeof AndroidShare === 'undefined' || !AndroidShare.shareText) return kopiraj();
+    try { AndroidShare.shareText('US-SUME izvještaj', await tekst()); } catch (e) { kopiraj(); }
+  }
+  return { render, tab, pokreni, popravi, rijeseno, greskeCrtaj, zapisStigao, kopiraj, posalji, tekst, _t: { vlakeGreske, osteceni, satRazlika } };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = DebugProvjere;

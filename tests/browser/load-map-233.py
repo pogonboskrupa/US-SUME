@@ -16,7 +16,7 @@ spec = importlib.util.spec_from_file_location('menu_fixture', ROOT/'tests/browse
 b = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(b)
 OUT = ROOT/'outputs/ui-preview'
-engine = b.section('let _sqlLayers = [];', 'function getOfflineBounds()')
+engine = b.section('let _sqlLayers = [];', '// === PWA SERVICE WORKER ===')
 js = """
 const APP_VER='v2.3.3',_LASTMAP_KEY='tvlake_last_map';let _mapFavs=[];
 const map=L.map('map').setView([44.9,16],14),TL={};
@@ -24,7 +24,7 @@ let confirmAnswer=false,confirmCalls=[],importCalls=0;
 const showToast=()=>{},isAdmin=()=>false,_lsRenderSqlite=()=>{},closeLayerSheet=()=>{},
 _mapFavSave=()=>{},openLayerImport=()=>{importCalls++},
 _dlgConfirm=async(t,o)=>{confirmCalls.push({t,o});return confirmAnswer};
-""" + '\n'.join(b.function(n) for n in ['_escHtml', '_escAttr', '_saveLastMap', 'setLayerSqlite']) + '\n' + engine
+""" + '\n'.join(b.function(n) for n in ['_escHtml', '_saveLastMap', 'setLayerSqlite']) + '\n' + engine
 fixture = ('<!DOCTYPE html><html lang="bs"><head><meta charset="utf-8">'
            '<meta name="viewport" content="width=device-width,initial-scale=1">'
            '<link rel="stylesheet" href="/static/libs/leaflet.min.css"><style>' + b.styles +

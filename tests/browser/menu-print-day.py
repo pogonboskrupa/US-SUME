@@ -26,7 +26,7 @@ menu = SOURCE[menu_start:SOURCE.index('<!-- ─── STIL LINIJA MODAL', menu_s
 action_start = SOURCE.index('<div id="action-bar">')
 action = SOURCE[action_start:SOURCE.index('<!--', SOURCE.index('\n</div>\n', action_start)+10)]
 tab_start = SOURCE.index('<div id="tab-bar">')
-tabs = SOURCE[tab_start:SOURCE.index('<!-- MAP TOOLBAR', tab_start)]
+tabs = SOURCE[tab_start:SOURCE.index('<div id="offline-import-status"', tab_start)]
 sprite_start = SOURCE.rfind('<svg', 0, SOURCE.index('<symbol id="ic-zatvori"'))
 sprite = SOURCE[sprite_start:SOURCE.index('</svg>', sprite_start)+6]
 styles = '\n'.join(re.findall(r'<style[^>]*>(.*?)</style>', SOURCE[:SOURCE.index('</head>')], re.S))

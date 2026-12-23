@@ -169,7 +169,7 @@ function create(options){
   if(!hoda&&svjez&&br>=1)hoda=true;else if(hoda&&(!svjez||br<.5))hoda=false;
   if(hoda)return {value:course.value,source:'Smjer kretanja'};
   const c=options.getCompass();if(c&&finite(c.value)&&now-c.ts<5000)return {value:norm(c.value),source:c.nagnut?'Kompas · nagnut':'Kompas'};if(course&&now-course.ts<12000)return {value:course.value,source:'Smjer kretanja'};return null;}
- const overlaySelector='[aria-modal="true"],[role="dialog"],.rs-sheet,.ab-pop,#menu-dropdown,#layer-sheet,#tacka-modal,#profil-modal,#trag-reg-modal,#dlg-overlay,#mapfav-modal,#granice-modal,#offline-modal,#sqlmap-modal,#tem-modal,#stil-modal,#upd-bg,#trag-quick-meta,#guide-draw-banner,#draw-banner,#doz-draw-banner,#project-draw-toolbar,#msr-draw-banner';
+ const overlaySelector='[aria-modal="true"],[role="dialog"],.rs-sheet,.ab-pop,#menu-dropdown,#layer-sheet,#tacka-modal,#profil-modal,#dlg-overlay,#mapfav-modal,#sqlmap-modal,#tem-modal,#stil-modal,#upd-bg,#trag-quick-meta,#guide-draw-banner,#draw-banner,#doz-draw-banner,#project-draw-toolbar,#msr-draw-banner';
  const reserveIds=['action-bar','rec-banner','rec-bar'];
  function shown(el){
   if(!el||el.hidden||!el.getClientRects().length||root.getComputedStyle(el).visibility==='hidden')return false;

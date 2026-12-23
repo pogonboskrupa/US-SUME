@@ -13,7 +13,7 @@ function setup({legacy=false}={}){
   document:{getElementById(id){if(!elements.has(id))elements.set(id,{style:{},value:'',innerHTML:''});return elements.get(id);}},
   _lsJsonMemo:k=>JSON.parse(store.get(k)||'[]'),_genUUID:()=> 'client-'+(++seq),showToast:m=>messages.push(m),
   _mrezaProbaj:()=>true,_mrezaSila(){},_serverSazetakRender(){},_updSyncBadge(){},_updSyncBadgeUskoro(){},_updateVlakaSyncIcon(){},_saveLocalVlake(){},
-  getOdjel:()=> '105',isReadOnly:()=>false,updateVlakaLabel(){},updBan(){},updOvl(){},rndList(){},_scheduleOvlRnd(){},drawBuffers(){},
+  getOdjel:()=> '105',isReadOnly:()=>false,updateVlakaLabel(){},updBan(){},rndList(){},_scheduleOvlRnd(){},drawBuffers(){},
   _dozCacheLayers(){},dozRenderMapLayers(){},dozRenderDetail(){},dozCancelDraw(){},_dozCalcGeomAreaHa:()=>1,
   openSyncQueuePanel(){},setTimeout:(f,ms)=>setTimeout(f,ms===2500?60000:0),clearTimeout,setInterval:()=>1,clearInterval(){}};
  if(!legacy)e.FieldStore={get ready(){return loaded;},count:uid=>loaded?pending.filter(p=>p.user_id===uid).length:0,

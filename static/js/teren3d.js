@@ -158,16 +158,6 @@
     out.push(out[0]);
     return out;
   }
-  // Otvorena traka (trasa puta): krajevi s jednostranom tangentom, bez zatvaranja
-  function trakaOtvorena(pts, w) {
-    const n = pts.length, out = [];
-    for (let i = 0; i < n; i++) {
-      const a = pts[Math.max(0, i - 1)], b = pts[Math.min(n - 1, i + 1)];
-      let tx = b[0] - a[0], tz = b[1] - a[1]; const l = Math.hypot(tx, tz) || 1; tx /= l; tz /= l;
-      out.push([pts[i][0] - tz * w / 2, pts[i][1] + tx * w / 2, pts[i][0] + tz * w / 2, pts[i][1] - tx * w / 2]);
-    }
-    return out;
-  }
   // Interval izohipsi za raspon visina: ~8–20 linija
   const intervalIzohipsi = r => [2, 5, 10, 20, 25, 50, 100, 200].find(i => r / i <= 20) || 500;
   // Web-merkator piksel (256 px pločice) na zoomu z
@@ -367,40 +357,6 @@
     if (!br) teren = ravna;
     return { ravna, teren: br ? teren : ravna, obim, obimTeren, nag: br ? sNag / br * 100 : 0 };
   }
-  // Dijelovi linije (lat/lon) unutar obuhvata (segmenti se režu na rubu — Liang–Barsky): nizovi tačaka, svaki ≥ 2 tačke
-  function izrezi(pts, bb) {
-    const out = []; let cur = [];
-    const rezi = (a, b) => {
-      let t0 = 0, t1 = 1; const dy = b[0] - a[0], dx = b[1] - a[1];
-      for (const [p, q] of [[-dy, a[0] - bb.s], [dy, bb.n - a[0]], [-dx, a[1] - bb.w], [dx, bb.e - a[1]]]) {
-        if (p === 0) { if (q < 0) return null; continue; }
-        const r = q / p; if (p < 0) { if (r > t1) return null; if (r > t0) t0 = r; } else { if (r < t0) return null; if (r < t1) t1 = r; }
-      }
-      return [t0, t1, [a[0] + dy * t0, a[1] + dx * t0], [a[0] + dy * t1, a[1] + dx * t1]];
-    };
-    for (let i = 1; i < pts.length; i++) {
-      const c = rezi(pts[i - 1], pts[i]);
-      if (!c) { if (cur.length > 1) out.push(cur); cur = []; continue; }
-      if (!cur.length) cur.push(c[2]); else if (c[0] > 0) { if (cur.length > 1) out.push(cur); cur = [c[2]]; }
-      cur.push(c[3]);
-      if (c[1] < 1) { if (cur.length > 1) out.push(cur); cur = []; }
-    }
-    if (cur.length > 1) out.push(cur);
-    return out;
-  }
-  // Overpass odgovor (out geom) → linije za 3D: vodotoci (plava, rijeka deblja) i obale jezera
-  function voda(json, bb, maxTacaka = 300) {
-    const out = [];
-    for (const e of (json && json.elements) || []) {
-      if (e.type !== 'way' || !Array.isArray(e.geometry) || e.geometry.length < 2) continue;
-      const t = e.tags || {}; let pts = e.geometry.map(g => [g.lat, g.lon]);
-      if (pts.length > maxTacaka) { const k = Math.ceil(pts.length / maxTacaka); pts = pts.filter((_, i) => i % k === 0 || i === pts.length - 1); }
-      const jez = t.natural === 'water', rijeka = t.waterway === 'river' || t.waterway === 'canal';
-      for (const dio of izrezi(pts, bb)) out.push({ pts: dio, boja: '#38a3e8', fiksna: true, obris: false, voda: true, sir: jez ? 2.5 : rijeka ? 4.5 : 2.2, naziv: t.name || '' });
-    }
-    return out;
-  }
-  const overpassUpit = bb => `[out:json][timeout:20];(way["waterway"~"^(river|stream|canal|drain)$"](${bb.s},${bb.w},${bb.n},${bb.e});way["natural"="water"](${bb.s},${bb.w},${bb.n},${bb.e}););out geom;`;
   // Bilinearno iz niza piksela: get(px, py) → vrijednost ili NaN
   function bilinearno(fx, fy, get) {
     const x0 = Math.floor(fx), y0 = Math.floor(fy), tx = fx - x0, ty = fy - y0;
@@ -833,7 +789,6 @@
       return null;
     }
     // svjetska tačka [X, Y, Z] (Y = visina na terenu) iz lat/lon
-    const naSvijet = (la, lo) => { const [X, Z] = uSvijet(la, lo); return [X, (visinaMreze(st.h, st.nx, st.ny, st.d, X, Z) - st.mn) * st.z, Z]; };
     // q < 1 = brži, grublji okvir dok se kamera pomjera na sporom uređaju; mirna slika je uvijek puna
     function crtaj(q) {
       if (gl.isContextLost()) return;
@@ -894,13 +849,13 @@
         clearTimeout(mirT); if (q < 1) mirT = setTimeout(() => { if (!raf && canvas.isConnected) { crtaj(1); if (cb) cb(); } }, 180);
       });
     };
-    return { st, der, u32, maxTex, naTeren, uGeo, uSvijet, naSvijet, sjeneTerena, aoTerena, tgt: () => tgt, gradi, gradiObrub, gradiLinije, postaviLinije, naEkran, bojeTerena, udioTerena, uvTerena, postaviTeksturu, postaviDetalj, detaljInfo: () => det, crtaj, uskoro, kadar: (yaw, pitch) => udaljenostKadra(st.d.W, (st.mx - st.mn) * st.z, st.d.H, tgt, yaw, pitch, canvas.clientWidth / (canvas.clientHeight || 1)), gl, skala: () => skala };
+    return { st, der, u32, maxTex, naTeren, uGeo, uSvijet, sjeneTerena, aoTerena, tgt: () => tgt, gradi, gradiObrub, gradiLinije, postaviLinije, naEkran, bojeTerena, udioTerena, uvTerena, postaviTeksturu, postaviDetalj, crtaj, uskoro, kadar: (yaw, pitch) => udaljenostKadra(st.d.W, (st.mx - st.mn) * st.z, st.d.H, tgt, yaw, pitch, canvas.clientWidth / (canvas.clientHeight || 1)), gl, skala: () => skala };
   }
 
   // ── Panel ──────────────────────────────────────────────────────────────────────────────────────────────────────
 
   // Nebo: gradijent s horizontom na pravom mjestu (zavisi od nagiba kamere) + sjaj sunca kad je u vidu
-  const NEBO_STOPE = [[0, '#2a5f9e'], [0.55, '#5c97cc'], [1, '#bcd8ea']];
+
   function neboCss(hy, sun) {
     const g = hy <= 0 ? 'linear-gradient(180deg, #8db4d0 0%, #4d6a78 45%, #0f1a21 100%)'
       : `linear-gradient(180deg, #2a5f9e 0%, #5c97cc ${(hy * 0.55).toFixed(1)}%, #bcd8ea ${Math.min(hy, 100).toFixed(1)}%, #7f9ca8 ${Math.min(100, hy + 0.1).toFixed(1)}%, #14222a 100%)`;
@@ -914,7 +869,7 @@
     if (sun) { const rg = g.createRadialGradient(sun[0] * w, sun[1] * hh, 0, sun[0] * w, sun[1] * hh, w * 0.3); rg.addColorStop(0, 'rgba(255,248,220,.95)'); rg.addColorStop(0.08, 'rgba(255,236,170,.6)'); rg.addColorStop(0.4, 'rgba(255,226,150,.2)'); rg.addColorStop(1, 'rgba(255,226,150,0)'); g.fillStyle = rg; g.fillRect(0, 0, w, hh); }
   }
   const KLJUC = 'tvlake_teren3d';
-  const zadano = () => ({ nacin: 'karta', podloga: '', obrubBoja: '#facc15', obrubW: 1, obrubOp: 100, ispunaBoja: '#22c55e', ispunaOp: 0, izvan: 45, iso: 'auto', z: 2, sjena: true, linW: 1, linObris: 'oba', linBoja: 'nagib', sunAz: 315, sunAlt: 40, sjene: true, brzina: 1, nacinIzbor: false, magla: 60, ao: true, suma: true, voda: true, glad: 1, demIzvor: 'auto', tackeVid: true });
+  const zadano = () => ({ nacin: 'karta', podloga: '', obrubBoja: '#facc15', obrubW: 1, obrubOp: 100, ispunaBoja: '#22c55e', ispunaOp: 0, izvan: 45, iso: 'auto', z: 2, sjena: true, linW: 1, linObris: 'oba', linBoja: 'nagib', sunAz: 315, sunAlt: 40, sjene: true, brzina: 1, nacinIzbor: false, magla: 60, ao: true, suma: true, glad: 1, demIzvor: 'auto', tackeVid: true });
   const citaj = () => { try { return Object.assign(zadano(), JSON.parse(localStorage.getItem(KLJUC) || '{}')); } catch (e) { return zadano(); } };
   const pisi = o => { try { localStorage.setItem(KLJUC, JSON.stringify(o)); } catch (e) {} };
   const BOJE = ['#facc15', '#ef4444', '#f97316', '#22c55e', '#38bdf8', '#a855f7', '#ffffff', '#111827'];
@@ -971,7 +926,6 @@
   }
 
   let _otvoren = null;
-  const _vodaKes = new Map();
   // opc: { bezPoligona (ring je samo obuhvat), linije: [{pts:[[la,lo]…], boja, boje:[hex po tački], sirina}], tacke: [{la, lo, oz, boja, opis}], legenda: html }
   async function otvori(ring, naziv, opc = {})  {
     if (_otvoren) zatvori();
@@ -1926,5 +1880,5 @@
   root.Teren3DStampa = Teren3DStampa;
 
   root.USFTeren3D = { t3SloziList, otvori, zatvori, prstenIz, bbox, dimMreze, uPoligonu, popuniRupe, nagibi, nagibiZajednicki, normale, bojaVisine, bojaNagiba, boje, indeksi,
-    mul, perspektiva, lookAt, trakaOtvorena, linijaGeom, dvaPrsta, pomakCilja, inv4, smjerSunca, sjene, profilLinije, ESRI_URL, jeRacunar, preklapa, rubIndeksi, ugaoSjevera, udioUnutra, visinaMreze, traka, intervalIzohipsi, merkator, zoomTeksture, uvMreze, fs, ambijentalno, bojaRealno, glatkiReljef, horizontNebo, sunceNaEkranu, mjeriUdaljenost, mjeriPovrsinu, izrezi, voda, overpassUpit, stranaPadine, udaljenostKadra, stepenDva, sljedecaKvaliteta, bilinearno, terPiksel };
+    mul, perspektiva, lookAt, linijaGeom, dvaPrsta, pomakCilja, inv4, smjerSunca, sjene, profilLinije, ESRI_URL, jeRacunar, preklapa, rubIndeksi, ugaoSjevera, udioUnutra, visinaMreze, traka, intervalIzohipsi, merkator, zoomTeksture, uvMreze, fs, ambijentalno, bojaRealno, glatkiReljef, horizontNebo, sunceNaEkranu, mjeriUdaljenost, mjeriPovrsinu, stranaPadine, udaljenostKadra, stepenDva, sljedecaKvaliteta, bilinearno, terPiksel };
 })(typeof window !== 'undefined' ? window : globalThis);

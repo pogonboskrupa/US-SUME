@@ -266,22 +266,6 @@ async function layerImportDelete(i){
   if(delK(j)!==false)showToast('Sloj uklonjen');
   layerImportRenderList();window.KmlDownloads?.render?.();
 }
-async function _localLayerSnapshot() {
-  const store=JSON.parse(localStorage.getItem(_LOCAL_KML_KEY)||'{}');
-  for(const [name,data] of Object.entries(store))if(data.cacheKey){
-    const content=await _kmlcGet(data.cacheKey);if(typeof content!=='string')throw Error('Nedostaje lokalni sloj: '+name);
-    data.content=content;delete data.cacheKey;
-  }
-  return store;
-}
-async function _localLayerBackupValue(name,data,owner=sbUser?.id) {
-  if(typeof data.content!=='string')return data;
-  const cacheKey='local-kml:backup:'+_genUUID();
-  await _kmlcSave(cacheKey,data.content);
-  if(await _kmlcGet(cacheKey)!==data.content)throw Error('Lokalni sloj nije vraćen: '+name);
-  if(sbUser?.id!==owner)throw Error('Nalog je promijenjen; obnova sloja je prekinuta');
-  const value={...data,cacheKey};delete value.content;return value;
-}
 
 // Izmjena naziva/opisa lokalnog Placemark-a, uz potvrdu trajnog upisa.
 function _localLayerPatchFeature(k,pmIndex,name,description,owner=sbUser?.id) {
