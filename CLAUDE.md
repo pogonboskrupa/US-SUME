@@ -6025,3 +6025,11 @@ Podjela je za PREGLED, fajlovi nisu cijepani: **1** = snimanje, GPS, spremanje, 
 - Kartica tačke ima isti izgled kao trag, mjerenje i fotografija (`.trp`), sa Pošalji (`_tackaPosalji`, KML tačka). Modal nove tačke je bez ikone lijevo, visina ista.
 - **Zadana boja mjerenja je svijetlo zlatna `#fcd34d`** (bila tirkizna). Sačuvana mjerenja zadržavaju svoju boju.
 - Test: `tests/browser/tacka-657.py`. Na telefonu nije gledano.
+
+### Studio vlaka na desktopu — pokrivenost i alati (v6.5.8)
+- Sve je u `static/js/studio-desktop.js` (`StudioD`), Studio ga zove samo kad je `Desktop.aktivan()`; **telefon je nepromijenjen** (test to čuva). Novi desktop alat ide tamo.
+- **Pokrivenost odjela**: granica (`_projGranica`) minus `buildBufPoly` svih vlaka, i kolega, uz zajednički `bufRadius`. Račun ide u komadima od 30 ms; stari broj ostaje dok novi ne stigne. „Pokaži" (U) crta nepokrivene dijelove u canvasu bez dodira, „Sljedeći" zumira redom po veličini.
+- **Paralelna** (P): `pomakni` izbacuje tačke bliže od zadanog razmaka, pa u krivinama nema petlji; linija se skraćuje na odjel. **Okreni** (R): preslikava `junctionOnParent` i oznaku `gap`; krak se ne okreće.
+- **Upis dužine**: brojevi dok se crta, Enter ili klik postavlja tačku na toj dužini u smjeru miša. Preko granice nagiba (`_vlNagibLimit`) linija i natpis uz kursor su crveni.
+- Sloj terena upaljen u Studiju gasi se pri zatvaranju. `vlake-studio.py` je sada u CI-ju.
+- Test: `tests/browser/studio-desktop-658.py` (pokrivenost poredi sa nezavisnim računom).

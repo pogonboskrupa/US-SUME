@@ -5427,6 +5427,7 @@ function _vsdResolve(latlng, shift) {
     const sn = _vsdKrakPocetak(v, cur);
     if (sn) return { la: sn.la, lo: sn.lo, al: sn.al || 0, snap: sn };
   }
+  if (window.StudioD?.otkucano() && v.pts.length) return StudioD.duzina({ la: cur.la, lo: cur.lo, al: 0, snap: null }, v.pts[v.pts.length - 1]);
   if (shift) return { la: cur.la, lo: cur.lo, al: 0, snap: null };
   let snap = null;
   if (!snap) snap = _vsdSnapTo(cur, _vsdLines(_vsdSel, cur, _VSD_SNAP_PX), _vsdProj(), _VSD_SNAP_PX);
@@ -5457,11 +5458,12 @@ function _vsdVisina(la, lo) {
 }
 // Natpis uz kursor: dužina segmenta, uspon i ukupno. Nagib tek od 20 m — kraće je ispod tačnosti modela terena.
 function _vsdSegTekst(a, b, d, uk) {
-  let n = '';
-  if (d >= 20) { const h1 = _vsdVisina(a.la, a.lo), h2 = _vsdVisina(b.la, b.lo); if (h1 !== null && h2 !== null) { const p = Math.round((h2 - h1) / d * 100); n = ' · ' + (p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(p) + ' %'; } }
-  return { seg: fmtL(d) + n, uk: 'ukupno ' + fmtL(uk + d) };
+  let n = '', strmo = false;
+  if (d >= 20) { const h1 = _vsdVisina(a.la, a.lo), h2 = _vsdVisina(b.la, b.lo); if (h1 !== null && h2 !== null) { const p = Math.round((h2 - h1) / d * 100); strmo = Math.abs(p) > _vlNagibLimit(); n = ' · ' + (p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(p) + ' %'; } }
+  return { seg: fmtL(d) + n, uk: strmo ? 'preko granice od ' + _vlNagibLimit() + ' %' : 'ukupno ' + fmtL(uk + d), strmo };
 }
 function _vsdMove(e) {
+  if (window.StudioD?.mis(e)) return;
   if (!_vsdOn || !_vsdPen || _vsdSel === null || !vlake[_vsdSel]) return;
   _vsdMove.e = e;
   if (!_vsdOkvir) _vsdOkvir = requestAnimationFrame(() => { _vsdOkvir = 0; _vsdMoveCrtaj(_vsdMove.e); });
@@ -5478,10 +5480,11 @@ function _vsdMoveCrtaj(e) {
   if (!_vsdPrev) _vsdPrev = L.polyline(ll, { color: v.color, weight: 2, opacity: 0.7, dashArray: '8,6', interactive: false }).addTo(map);
   else _vsdPrev.setLatLngs(ll);
   const d = dst(last.la, last.lo, r.la, r.lo), t = _vsdSegTekst(last, r, d, calcL(v.pts));
+  _vsdPrev.setStyle({ color: t.strmo ? '#ef4444' : v.color, weight: t.strmo ? 3 : 2 });
   if (segEl) segEl.textContent = '+ ' + fmtL(d);
   if (!_vsdKur) _vsdKur = L.marker([r.la, r.lo], { interactive: false, keyboard: false, zIndexOffset: 900, icon: L.divIcon({ className: 'vsd-kur', iconSize: [0, 0], html: '<div><b></b><span></span></div>' }) }).addTo(map);
   else _vsdKur.setLatLng([r.la, r.lo]);
-  const k = _vsdKur.getElement(); if (k) { k.querySelector('b').textContent = t.seg; k.querySelector('span').textContent = t.uk; }
+  const k = _vsdKur.getElement(); if (k) { k.classList.toggle('strmo', t.strmo); k.querySelector('b').textContent = t.seg; k.querySelector('span').textContent = t.uk; }
 }
 
 // Dodir na dugme panela na telefonu zna stići i do karte (panel je bio dijete #map-a,
@@ -5524,6 +5527,7 @@ function _vsdClick(e) {
   if (!_vsdOn || _vsdLagerMod || _vsdPitam) return;
   if (typeof VlakaDirection !== 'undefined' && VlakaDirection.isPicking()) return; // bira se tačka dvosmjera
   if (_vsdIzPanela(e)) return;
+  if (window.StudioD?.klik(e)) return;
   if (_vsdPid !== _aktivniProjektId) { vlakeStudioClose(); return; }
   const shift = e.originalEvent && e.originalEvent.shiftKey;
   const v = _vsdSel !== null ? vlake[_vsdSel] : null;
@@ -5551,6 +5555,7 @@ function _vsdDodajTacku(latlng, shift) {
   const v = _vsdSel !== null ? vlake[_vsdSel] : null;
   if (!v) return;
   const r = _vsdResolve(latlng, shift);
+  window.StudioD?.tacka();
   const prvaTacka = v.pts.length === 0;
   _vsdZapamti(v);
   addPt(_vsdSel, r.la, r.lo, r.al || 0);
@@ -5583,6 +5588,7 @@ function _vsdCtx(e) {
   if (typeof VlakaDirection !== 'undefined' && VlakaDirection.isPicking()) return;
   if (e.originalEvent) e.originalEvent.preventDefault();
   if (_vsdIzPanela(e)) return;
+  if (window.StudioD?.odustani()) return;
   _vsdUndo();
 }
 
@@ -5656,6 +5662,7 @@ function _vsdUmetni(v, k, la, lo) {
 function _vsdHandlesBuild() {
   if (_vsdVuce) return;
   _vsdHandlesClear();
+  if (window.StudioD?.radi()) return;
   const v = _vsdOn && !_vsdPen && _vsdSel !== null ? vlake[_vsdSel] : null;
   if (!v || !v.poly || v.pts.length < 2) return;
   const icon = L.divIcon({ className: 'vsd-h', iconSize: [14, 14], iconAnchor: [7, 7] });
@@ -5740,6 +5747,7 @@ function _vsdTipka(e) {
   if (dlg && dlg.classList.contains('show')) return;
   if (_vsdPitam) return;
   if (_vsdLagerMod) { if (e.key === 'Escape') { e.preventDefault(); _vsdLagerZatvori(); } return; }
+  if (window.StudioD?.tipka(e)) { e.preventDefault(); e.stopPropagation(); return; }
   const k = e.key, ctrl = e.ctrlKey || e.metaKey;
   let done = true;
   if (k === 'Escape') { if (_vsdPen) vlakeStudioFinish(); else vlakeStudioClose(); }
@@ -6231,6 +6239,7 @@ function _vsdRender() {
       <button type="button" class="vsd-b" onclick="_vsdZoomSel()" ${v.pts.length ? '' : 'disabled'} title="Zumiraj na vlaku (F)">⌖ Zumiraj<kbd>F</kbd></button>
       <button type="button" class="vsd-b" onclick="_vsdPreimenuj()" ${v.kr === 0 ? '' : 'disabled'} title="Preimenuj (F2)">✎ Ime<kbd>F2</kbd></button>
       <button type="button" class="vsd-b war" onclick="_vsdObrisi()" title="Obriši vlaku (Delete)">🗑 Obriši<kbd>Del</kbd></button>
+      ${window.StudioD?.radnjeHtml(v) || ''}
     </div>` : '';
   panel.innerHTML = glava + _vsdTabsHtml() + `
     <div class="vsd-cur${_vsdPen ? ' pen' : ''}">
@@ -6247,13 +6256,14 @@ function _vsdRender() {
     ${_vsdPen && v && typeof VlakaDirection !== 'undefined' ? VlakaDirection.studioPenHtml(v) : ''}
     ${!_vsdPen && pg.bezLagera ? `<button type="button" class="vsd-b vsd-lgbtn" onclick="_vsdLagerOtvori()">🏷 Popiši lagere — ${pg.bezLagera} bez broja</button>` : ''}
     <div class="vsd-extra vsd-tab vsd-tl">${_vsdPregledHtml(pg)}
+    ${window.StudioD?.html() || ''}
     <div class="vsd-sec"><span>Vlake u odjelu</span><small>${red.length ? red.length + ' · dvoklik zumira' : ''}</small></div>
     <div class="vsd-list">${red.length ? red.map(({ i, depth }) => {
       const x = vlake[i];
-      return `<button type="button" class="vsd-li${i === _vsdSel ? ' act' : ''}${depth ? ' krak' : ''}" onclick="_vsdSelect(${i},false)" ondblclick="_vsdSelect(${i},false);_vsdZoomSel()" style="padding-left:${10 + depth * 16}px;">
+      return `<button type="button" class="vsd-li${i === _vsdSel ? ' act' : ''}${depth ? ' krak' : ''}" onclick="_vsdSelect(${i},false)" ondblclick="_vsdSelect(${i},false);_vsdZoomSel()" data-i="${i}" style="padding-left:${10 + depth * 16}px;">
         <span class="dot" style="background:${_escHtml(x.color || '#64748b')}"></span>
         <span class="nm">${depth ? '<span class="vsd-ug">↳ </span>' : ''}${_escHtml(x.nm)}</span>
-        ${_vsdLagerZnak(x)}
+        ${_vsdLagerZnak(x)}${window.StudioD?.redNagib(x) || ''}
         <span class="meta${x.pts.length >= 2 ? '' : ' war'}">${x.pts.length >= 2 ? fmtL(calcL(x.pts)) : 'prazna'}</span></button>`;
     }).join('') : '<div class="vsd-empty">Odjel još nema vlaka.<br>Pritisni <b>＋ Nova</b> (N) i ' + (dodir ? 'dodiruj' : 'klikaj') + ' po karti.</div>'}</div>
     </div>
@@ -6271,7 +6281,7 @@ function _vsdRender() {
     <label class="vsd-auto vsd-extra"><input type="checkbox" ${_vsdAutoNext ? 'checked' : ''} onchange="vlakeStudioAutoSet(this.checked)"> Poslije završene vlake odmah počni sljedeću</label>
     <details class="vsd-help vsd-extra" ${_vsdSekOtvorena('pomoc') ? 'open' : ''} ontoggle="_vsdSekToggle('pomoc',this.open)"><summary>${dodir ? '👆 Kako crtati dodirom' : '⌨ Prečice i miš'}</summary><div>${dodir
       ? '<b>Dodir</b> tačka · <b>dvostruki dodir</b> ili <b>Završi</b> kraj · <b>dodir na liniju</b> bira vlaku · <b>povuci kružić</b> pomjera tačku · <b>+</b> umeće tačku · <b>↩</b> vraća i pomjeranje/brisanje · <b>📍 Ovdje</b> tačka na GPS poziciji · <b>zelena ručka kraka</b> pomjera njegov početak po roditelju'
-      : '<b>Klik</b> tačka · <b>dvoklik / Enter</b> kraj · <b>desni klik / Backspace</b> poništi · <b>Shift</b> bez hvatanja · <b>klik na liniju</b> bira vlaku · <b>povuci ručku</b> pomjera tačku (desni klik briše) · <b>+</b> umeće tačku · <b>Ctrl+Z / Ctrl+Y</b> vrati i ponovi · <b>V</b> profil · <b>G</b> tačka na GPS poziciji · <b>prva ručka kraka</b> pomjera početak po roditelju · <b>B</b> bafer · <b>Esc</b> izlaz'}</div></details>
+      : '<b>Klik</b> tačka · <b>dvoklik / Enter</b> kraj · <b>desni klik / Backspace</b> poništi · <b>Shift</b> bez hvatanja · <b>klik na liniju</b> bira vlaku · <b>povuci ručku</b> pomjera tačku (desni klik briše) · <b>+</b> umeće tačku · <b>Ctrl+Z / Ctrl+Y</b> vrati i ponovi · <b>brojevi pa Enter</b> tačka na upisanoj dužini · <b>P</b> paralelna · <b>R</b> okreni smjer · <b>U</b> nepokriveni dijelovi · <b>I</b> izohipse · <b>V</b> profil · <b>G</b> tačka na GPS poziciji · <b>prva ručka kraka</b> pomjera početak po roditelju · <b>B</b> bafer · <b>Esc</b> izlaz'}</div></details>
     </div>`;
   const nova = panel.querySelector('.vsd-list');
   if (nova) nova.scrollTop = skrol;
@@ -6313,13 +6323,14 @@ function vlakeStudioOpen() {
   const panel = document.createElement('div');
   panel.id = 'vsd-panel'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'Nacrtaj vlake u odjelu');
   host.appendChild(panel);
+  if (window.StudioD?.on()) StudioD.panel(panel);
   ['pointerdown', 'touchstart', 'mousedown', 'click'].forEach(ev => panel.addEventListener(ev, () => { _vsdPanelT = Date.now(); }, { passive: true }));
   try { L.DomEvent.disableClickPropagation(panel); L.DomEvent.disableScrollPropagation(panel); } catch(e) {}
   _updFabVisibility();
   // Pogled na odjel: postojeće vlake, pa granica odjela iz KML-a.
   const pts = _projVlakePts(p.id);
   const bounds = pts.length ? L.latLngBounds(pts) : (p.odjel ? _findOdjelBounds(p.odjel, p.gj) : null);
-  if (bounds) map.fitBounds(bounds, { padding: [60, 60] });
+  if (bounds) { if (window.StudioD?.on()) StudioD.pogled(bounds); else map.fitBounds(bounds, { padding: [60, 60] }); }
   const ima = vlake.some(v => (v.projektId || null) === (_vsdPid || null));
   _vsdRender();
   if (!ima) _vsdNova();
@@ -6337,6 +6348,7 @@ function _vsdSnimi() {
 }
 function vlakeStudioClose() {
   if (!_vsdOn) return;
+  window.StudioD?.kraj();
   _vsdFinishInterno(false);
   _vsdHandlesClear();
   _vsdOn = false;
