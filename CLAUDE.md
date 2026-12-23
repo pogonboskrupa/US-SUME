@@ -5947,3 +5947,6 @@ Povod: snimci kolege sa terena (T4.1, T4.1.2, T5/T5.2) i zahtjev za provjeru sni
 - **Ispravljeno**: upozorenje „čeka se bolji GPS" za trag nije se vidjelo (element ne postoji); sigurnosna kopija se nije mogla vratiti (`vratiKopiju`); visine za analizu nagiba prvo iz preuzetog terena; bijela slova u dnevnom modu; „Stabiliziram GPS" ostajao poslije kraja snimanja.
 - Kanal je i dalje `admin`. Na telefonu nije gledano.
 - **Obrisano iz repoa (na zahtjev, 2026-12-23)**: Flutter `doznaka/` + `build.yml`, Python server (`main.py`, `geo/`, `static/map.html`, `requirements.txt` i njegovi testovi `tests/test_*.py`), tri neiskorištene slike. Stariji dokumenti ih još spominju; sadržaj je u git historiji do 542b9a2.
+
+### Objava za sve (v6.4.7)
+- Kanal je na zahtjev trajno vraćen na `svi`: svako naredno izdanje ide svim telefonima. `admin` samo kad korisnik to izričito traži. v6.4.7 nosi sve iz v6.4.5 i v6.4.6 (te dvije su bile samo za admina); kod aplikacije se u odnosu na v6.4.6 nije mijenjao.
