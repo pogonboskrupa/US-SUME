@@ -756,7 +756,6 @@ html[data-field-theme=day] :is(#panel,#proj-panel,#doznaka-panel,#admin-panel,#p
 html[data-field-theme=day] :is(#proj-panel,#panel,#layer-sheet) button[style*="background:#0f"] {background:#e2e8f0!important;color:#102033!important;border-color:#64748b!important;}
 html[data-field-theme=day] #proj-panel button[onclick="backToProjList()"] {color:#1e40af!important;}
 html[data-field-theme=day] :is(.btn.g,#pd-draw-vlaka-btn) {background:#166534!important;color:#fff!important;}
-html[data-field-theme=day] #pd-studio-btn {background:#075985!important;color:#fff!important;}
 html[data-field-theme=day] .btn.o {background:#9a3412;color:#fff;}
 html[data-field-theme=day] :is(.btn.gr,#dlg-cancel) {background:#e2e8f0;color:#102033;border:1px solid #64748b;}
 html[data-field-theme=day] :is(#layer-sheet,#ab-loc-popup) label {color:#102033;}
@@ -3190,7 +3189,6 @@ html[data-field-theme=day] .pr-ured-gr{color:#991b1b}
 }
 html #proj-panel #pd-info{background:none!important;padding:0;border:0}
 html #proj-panel #proj-vise .pr-red{background:none!important;color:var(--field-ink)!important;border-color:var(--field-border)!important}
-html #proj-panel #proj-akcije #pd-studio-btn{background:var(--field-card)!important;color:var(--field-ink)!important;border:1px solid var(--field-border)!important}
 html #proj-panel .pv-ctl select{min-height:44px}
 .pk-sk:empty{background:none;border:1.5px dashed var(--field-border);box-sizing:border-box}
 @media (max-width:350px){html .proj-rad .workflow-nav.proj-akcije .pa-glavna{flex:2.2 1 0;font-size:14px;white-space:nowrap}html .proj-rad .workflow-nav.proj-akcije .pa-glavna .ic{display:none}html .proj-rad .workflow-nav.proj-akcije button{font-size:13px}}
@@ -4249,3 +4247,24 @@ html #dlg-actions-list .dlg-action-btn.glavno{background:#f97316;border-color:#f
 #imv-spoj>div{margin-top:8px;padding:8px 10px;border-radius:10px;max-height:110px;overflow:auto}
 .imv-veze{border:1px solid #6ee7b7;background:#ecfdf5;color:#065f46}
 .imv-zauz{border:1px solid #fca5a5;background:#fef2f2;color:#991b1b}
+
+/* v6.6.7: Nacrtaj vlake – desktop (svoj red u Projektu), pomjerljiv prozor, sakrivanje na traku */
+html #proj-panel #pd-studio-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:50px;margin:8px 0 0;padding:0 10px;border-radius:12px;border:1px solid #155e75!important;background:#0e7490!important;color:#fff!important;font:800 15px system-ui,sans-serif;cursor:pointer}
+html #proj-panel #pd-studio-btn .ic{width:18px;height:18px;margin:0;color:#fff}
+#vsd-panel .vsd-head{cursor:move;touch-action:none;user-select:none;-webkit-user-select:none}
+#vsd-panel .vsd-head button{cursor:pointer}
+#vsd-panel .vsd-drz{font-style:normal;color:#64748b;font-size:17px;line-height:1}
+#vsd-panel .vsd-skrij{border:0;border-radius:8px;width:30px;height:30px;flex:none;background:#e2e8f0;color:#1e293b;font-size:14px;font-weight:800}
+html body #vsd-panel.vsd-skr{width:auto;max-width:calc(100vw - 12px);bottom:auto;padding:6px 8px;overflow:visible}
+#vsd-panel.vsd-skr .vsd-head{position:static;margin:0;padding:0;background:none}
+#vsd-panel.vsd-skr .vsd-sub{flex:none}
+#vsd-panel.vsd-skr .vsd-b{flex:none;padding:8px 12px;min-width:38px}
+.vsd-nacin{display:flex;flex-direction:column;gap:6px}
+.vsd-nacin .vsd-chips{display:grid;grid-template-columns:1.15fr .85fr 1.1fr;gap:5px}
+.vsd-nacin .vsd-chip{height:34px;padding:0 4px;font-size:12px;white-space:nowrap}
+.vsd-pct{display:flex;align-items:center;gap:7px;font-size:12px;font-weight:700;color:#334155}
+.vsd-pct select{height:32px;border-radius:8px;border:1px solid #cbd5e1;background:#fff;color:#0f172a;font-weight:700;padding:0 6px}
+.vsd-pct small{font-weight:500;color:#475569;font-size:11px}
+#vsd-panel[data-tab=alati] .vsd-nacin{display:none}
+@media (max-width:700px){#vsd-panel .vsd-skrij{width:44px;height:44px;border-radius:10px;font-size:18px}
+html body #vsd-panel.vsd-skr{left:6px;right:auto;bottom:calc(6px + env(safe-area-inset-bottom,0px))}}

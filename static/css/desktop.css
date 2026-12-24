@@ -133,3 +133,4 @@ html:not([data-field-theme=day]) #vsd-panel .vsd-pok{background:#16233a;border-c
 html:not([data-field-theme=day]) #vsd-panel :is(.vsd-lgbtn,.vsd-mini .vsd-b.war){background:#22324b;box-shadow:none}html:not([data-field-theme=day]) #vsd-panel .vsd-lgbtn{color:#fcd34d;border:1px solid #a16207}html:not([data-field-theme=day]) #vsd-panel .vsd-mini .vsd-b.war{color:#fca5a5;border:1px solid #7f3a3a}
 .vsd-kur.strmo div{background:#991b1b}.vsd-kur.strmo span{color:#fee2e2}
 body:has(#vsd-panel) #toast-msg{left:calc(50% + 210px)!important}
+html:not([data-field-theme=day]) #vsd-panel .vsd-skrij{background:#22324b;color:#e8eef7}html:not([data-field-theme=day]) #vsd-panel :is(.vsd-pct,.vsd-drz){color:#dbe5f2}html:not([data-field-theme=day]) #vsd-panel .vsd-pct small{color:#b3c1d4}

@@ -17,6 +17,8 @@ PARALELNO=(
   tests/browser/tacka-657.py
   tests/browser/uvoz-projekat-664.py
   tests/browser/krak-bez-vlake-665.py
+  tests/browser/pregled-vlaka-666.py
+  tests/browser/studio-desktop-667.py
   tests/browser/vlake-631.py
   tests/browser/pregled-632.py
   tests/browser/doznaka-640.py
