@@ -5474,7 +5474,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.6.4';
+const APP_VER = 'v6.6.5';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -7838,7 +7838,9 @@ function _loadLocalVlake() {
     <div class="imv-k" data-za="kml vlake">
       <div class="imv-lbl">Vlake se dodaju ovom projektu</div>
       <select id="imv-proj" class="imv-select" onchange="if(_impTracks.length)_impRenderTracks()"></select>
+      <div id="imv-ko-red" hidden><label class="imv-lbl" for="imv-ko">Ko je radio ove vlake</label><input id="imv-ko" class="imv-trk-nm" type="text" maxlength="60" placeholder="Ostavi prazno ako si ti" autocomplete="off"></div>
       <div id="imv-tracks"></div>
+      <div id="imv-spoj" role="status"></div>
     </div>
     <div id="imv-hint" class="imv-k" data-za="kml">Linije postaju projektovane vlake: klik na kartu → Edituj za naziv, boju i tačke. T5 = vlaka, T5.1 = krak (roditeljska T5 mora postojati ili biti odabrana). Uvoz radi offline; slanje na server je ručno.</div>
     <div class="imv-k imv-hint2" data-za="vlake">Pravi se kopija na tvoje ime, bez broja lagera; original ostaje. Desno je novi naziv, možeš ga promijeniti.</div>
