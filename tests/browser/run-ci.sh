@@ -26,6 +26,7 @@ PARALELNO=(
   tests/browser/snimanje-uredjaj-670.py
   tests/browser/zivot-snimanja-670.py
   tests/browser/radni-dan-671.py
+  tests/browser/teren3d-zum-673.py
   tests/browser/izvjestaj-snimanja-672.py
   tests/browser/vlake-631.py
   tests/browser/pregled-632.py

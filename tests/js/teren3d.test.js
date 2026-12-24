@@ -22,6 +22,11 @@ console.log('teren3d ok');
 // dva prsta: zakretanje za 90° bez pomaka, raširenje 2×, pomak središta
 { const g = T.dvaPrsta({ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 0, y: 0 }, { x: 0, y: 10 }); if (Math.abs(g.ugao - Math.PI / 2) > 1e-9) throw new Error('ugao'); }
 { const g = T.dvaPrsta({ x: 0, y: 0 }, { x: 10, y: 0 }, { x: -5, y: 0 }, { x: 15, y: 0 }); if (Math.abs(g.k - 2) > 1e-9 || g.dx !== 0) throw new Error('zum'); }
+{ // zum i okret oko tačke: iz kamere se P vidi pod istim uglom, udaljenost se dijeli sa k
+  const oko = (t, d, y, p) => [t[0] + d * Math.cos(p) * Math.sin(y), t[1] + d * Math.sin(p), t[2] + d * Math.cos(p) * Math.cos(y)];
+  const P = [400, 60, -250], t = [10, 5, 20], v = (e, y) => { const x = P[0] - e[0], z = P[2] - e[2]; return [x * Math.cos(y) - z * Math.sin(y), P[1] - e[1], x * Math.sin(y) + z * Math.cos(y)]; };
+  const o = T.okoTacke(t, 900, .4, P, 3, .5), a = v(oko(t, 900, .4, .7), .4), b = v(oko(o.t, o.dist, o.yaw, .7), o.yaw);
+  if (o.dist !== 300 || a.some((x, i) => Math.abs(x / 3 - b[i]) > 1e-6)) throw new Error('tačka bježi: ' + a + ' / ' + b); }
 { const g = T.dvaPrsta({ x: 0, y: 0 }, { x: 10, y: 0 }, { x: 0, y: 7 }, { x: 10, y: 7 }); if (g.dy !== 7 || Math.abs(g.ugao) > 1e-9) throw new Error('nagib'); }
 { const r = T.rubIndeksi(3, 3); if (r.length !== 8 || new Set(r).size !== 8 || r.includes(4)) throw new Error('rub'); }
 // sjever: pogled s juga (yaw 0) ⇒ sjever gore (ugao ≈ 0)
