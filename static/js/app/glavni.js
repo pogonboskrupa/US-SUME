@@ -21476,7 +21476,7 @@ function _vlakaDetaljiHtml(v, i, d, st, isKrak, grana, ro) {
       <div class="vcard-actions">
         ${ro ? '' : b('gl', `selI(${i});switchTab('karta');setTimeout(togRec,30)`, 'Nastavi', 'ic-pocni')}
         ${b('', `showVlakaOnMap(${i})`, 'Karta')}${b('', `showElevProfile(${i})`, 'Profil')}
-        ${ro ? '' : b('', `selI(${i});togEdit()`, 'Uredi') + b('', `_lagerUredi(${i})`, v.lager ? 'Lager ' + _escHtml(_lagTxt(v)) : '＋ Lager') + b('br', `dlV(${i})`, 'Obriši')}
+        ${ro ? '' : b('', `selI(${i});togEdit()`, 'Uredi') + b('', `_lagerUredi(${i})`, v.lager ? 'Lager ' + _escHtml(_lagTxt(v)) : 'Lager') + b('br', `dlV(${i})`, 'Obriši')}
       </div>
       ${grana ? `<button type="button" class="vkr-tog" onclick="event.stopPropagation();_vlKrakToggle(${i})">${grana.skupljen ? 'Prikaži' : 'Sakrij'} ${grana.nKrak} ${_vlKrakRijec(grana.nKrak)}</button>` : ''}`;
 }
