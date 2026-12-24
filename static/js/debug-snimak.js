@@ -6,7 +6,7 @@
 const DebugSnimak = (() => {
   const NAJVISE = 6, KOMAD = 40, KLJUC_OFF = 'tvlake_dsn_off', KLJUC_PROBA = 'tvlake_dsn_proba';
   const RAZLOG = { ok: 'upisano', malo: 'premali pomak', stoji: 'stajanje u mjestu', miruje: 'telefon miruje, GPS je odlutao', stazom: 'hod po već snimljenom', odlazak: 'povratak do vozila',
-    gps: 'slaba tačnost', brzo: 'prebrzo', skok: 'GPS skok', ne: 'nije upisano' };
+    gps: 'slaba tačnost', brzo: 'prebrzo', skok: 'GPS skok', signal: 'čeka dobar signal', ne: 'nije upisano' };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const sat = (t, sek) => { const d = new Date(t), p = n => String(n).padStart(2, '0'); return p(d.getHours()) + ':' + p(d.getMinutes()) + (sek ? ':' + p(d.getSeconds()) : ''); };
   const dan = t => { const d = new Date(t); return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.'; };

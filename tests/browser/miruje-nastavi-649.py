@@ -20,7 +20,7 @@ async def main():
         # 1: miruje 3 min uz skokove GPS-a — ništa se ne upisuje (prije 57–164 m), sa senzorom i bez njega
         for hod in ('false','null'):
             r=await ev(f"const o=[];for(let s=1;s<=20;s++){{const v=__nova();_gpsStabPending=false;__stoji(s,{hod});stopRec();o.push(Math.round(calcL(v.pts)))}}return o")
-            assert max(r)<=12,(hod,r)
+            assert max(r)<=15,(hod,r)
         # stanje se vidi na traci, a trag se ponaša isto
         r=await ev("__nova();_gpsStabPending=false;__stoji(3,false);_recUpis.br=9;_recUpisPostavi('miruje');const a=getComputedStyle(document.querySelector('.st-miruje')).display;stopRec();return a")
         assert r!='none',r

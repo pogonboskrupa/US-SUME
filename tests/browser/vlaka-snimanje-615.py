@@ -9,7 +9,7 @@ PRIPREMA=r"""()=>{window.__T=[];const st=showToast;showToast=m=>{__T.push(m);ret
  window.__vib=0;try{Object.defineProperty(navigator,'vibrate',{value:()=>{__vib++;return true},configurable:true})}catch(e){}
  const kx=78850;window.__walk=(put,o={})=>{let r=o.seed||1;const rn=()=>{r=(r*16807)%2147483647;return r/2147483647-.5};let ex=0,ey=0;const w=window.__w=window.__w||{x:0,y:0,t:Date.now()-1200e3};if(o.sad)w.t=Date.now()-3000;
   for(const [X,Y] of put){const d=Math.hypot(X-w.x,Y-w.y),n=Math.max(1,Math.round(d/(o.v||.9))),x0=w.x,y0=w.y;for(let k=1;k<=n;k++){w.x=x0+(X-x0)*k/n;w.y=y0+(Y-y0)*k/n;if(!o.sad)w.t+=1000;ex=ex*.9+rn();ey=ey*.9+rn();const la=44.9+(w.y+ey)/111320,lo=16.13+(w.x+ex)/kx;lastP={la,lo,ac:o.ac||6};_lastGpsFixTime=Date.now();_vlakaProcessGpsPoint(la,lo,o.ac||6,400,o.v||.9,w.t)}}};
- let br=100;window.__nova=()=>{if(recOn)stopRec();const b=++br,v={nm:'T'+b,br:b,kr:0,color:'#f97316',pts:[],projektId:'p1',sbId:null,wpts:[],extraLabels:[]};v.poly=L.polyline([],{color:'#f97316',pane:'vlakeLines',renderer:_vlakeRenderer}).addTo(map);vlake.push(v);actI=vlake.length-1;window.__w=undefined;__T.length=0;__D.length=0;togRec();_gpsStabPending=false;return vlake[vlake.length-1]}}"""
+ let br=100;window.__nova=()=>{if(recOn)stopRec();const b=++br,v={nm:'T'+b,br:b,kr:0,color:'#f97316',pts:[],projektId:'p1',sbId:null,wpts:[],extraLabels:[]};v.poly=L.polyline([],{color:'#f97316',pane:'vlakeLines',renderer:_vlakeRenderer}).addTo(map);vlake.push(v);actI=vlake.length-1;window.__w=undefined;__T.length=0;__D.length=0;togRec();_vlSig=null;document.getElementById('vl-sig')?.remove();return vlake[vlake.length-1]}}"""
 async def main():
     async with async_playwright() as p:
         b,page,err=await U.pokreni(p,{'is_admin':False,'sumarija':'Krupa'},LS)
@@ -43,7 +43,7 @@ async def main():
         assert r[0] and r[1] and 112<=r[2]<=128,r
         # 6: traka kaže istinu
         ST="const s=()=>[...document.querySelectorAll('#rec-banner .rec-stanje span:not(.rdot)')].filter(e=>getComputedStyle(e).display!=='none').map(e=>e.textContent).join();"
-        r=await ev(ST+"""const v=__nova();__walk([[0,0],[0,40]],{sad:1});const o=[s()];__vib=0;__walk([[0,43]],{sad:1,ac:20});__walk([[0,60]],{sad:1,ac:20});o.push(s(),__vib);__walk([[0,64]],{sad:1});o.push(s());
+        r=await ev(ST+"""const v=__nova();__walk([[0,0],[0,40]],{sad:1});const o=[s()];__vib=0;__walk([[0,43]],{sad:1,ac:20});__walk([[0,60]],{sad:1,ac:20});o.push(s(),__vib);_lastFixRaw=null;__walk([[0,64]],{sad:1});o.push(s());
           __walk([[0,90]],{sad:1,v:3});o.push(s());toggleRecPause();o.push(s());toggleRecPause(true);__walk([[0,96]],{sad:1});o.push(s(),document.getElementById('rec-stats').textContent);
           await new Promise(r=>setTimeout(r,400));const m=document.querySelector('.leaflet-control-scale')?.getBoundingClientRect(),b=document.getElementById('rec-banner').getBoundingClientRect();o.push(!m||m.bottom<=b.top+1);__T.length=0;stopRec();await new Promise(r=>setTimeout(r,60));o.push(__T.join('|'));return o""")
         assert r[:2]==['SNIMA','ČEKA GPS'] and r[2]==1 and r[3:7]==['SNIMA','PREBRZO','PAUZA','SNIMA'],r

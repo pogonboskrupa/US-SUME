@@ -11,7 +11,7 @@ def lin(nm, la, lo, n, dla, dlo):
 T3 = lin('3', 44.952, 16.20005, 5, -.001, 0) + lin('3.1', 44.951, 16.20005, 3, 0, .0005)
 KML = lambda x: {'name': 'vlaka3.kml', 'mimeType': 'text/xml', 'buffer': f'<kml>{x}</kml>'.encode()}
 UPISI = "async n=>{_openVlakaPicker('rec');document.getElementById('vpick-input').value=n;_vpickFilter();_vpickGo();await new Promise(r=>setTimeout(r,700))}"
-SNIMAJ = """async()=>{await new Promise(r=>setTimeout(r,700));_gpsStabPending=false;let t=Date.now()-600e3;for(let k=0;k<80;k++){t+=1000;__senzor(true);
+SNIMAJ = """async()=>{await new Promise(r=>setTimeout(r,700));_vlSig=null;let t=Date.now()-600e3;for(let k=0;k<80;k++){t+=1000;__senzor(true);
  lastP={la:44.95-k*.3/111320,lo:16.2-k*.95/78850,ac:6};_lastGpsFixTime=Date.now();_vlakaProcessGpsPoint(lastP.la,lastP.lo,6,200,1,t)}
  const r=[recOn,vlake[actI]?.nm];stopRec();await new Promise(x=>setTimeout(x,300));if(typeof _stodaljClose==='function')_stodaljClose();return r}"""
 

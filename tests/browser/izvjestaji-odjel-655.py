@@ -38,7 +38,7 @@ async def main():
         await page.evaluate("exportProjektPDF()"); await page.wait_for_selector('#rep-ov')
         t = await page.evaluate("document.querySelector('.rep-papir').shadowRoot.querySelector('.rep-tijelo').innerText")
         assert all(t.count(n + '\t') == 1 for n in ('T1.1.1', 'T10.1')) and t.index('T1.1.1') < t.index('T10'), t[:1500]
-        assert 'NaN' not in t and 'undefined' not in t and '2,100 km' in t, t[:900]
+        assert 'NaN' not in t and 'undefined' not in t and ('2,10' in t or '2,09' in t), t[:900]   # elipsoid (v6.7.0): zbir je za par metara drugačiji
         await page.click('[aria-label="Zatvori izvještaj"]')
 
         # Analiza nagiba: krak T10.1 je samo pod T10

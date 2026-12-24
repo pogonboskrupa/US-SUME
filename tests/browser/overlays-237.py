@@ -16,7 +16,7 @@ extra='''let _mjtrgReturnFocus=null,_projekti=[],_aktivniProjektId=null,_msrRegi
 const _updGpsSwitch=()=>{};
 function toggleRecPause(){calls.push('record-pause');document.getElementById('rec-banner').classList.toggle('paused')}
 function _zatvoriList(){document.getElementById('sto-dalje-sheet').style.display='none';document.getElementById('sto-dalje-bg').style.display='none'}
-'''+ '\n'.join(b.function(n) for n in ['_toggleLocPopup','_izmjeriToggle','toggleMjtrgDropdown','closeMjtrgDropdown','_mjtrgDialogKey','_tragRegVodi','_tragIme'])
+'''+ '\n'.join(b.function(n) for n in ['dst','_toggleLocPopup','_izmjeriToggle','toggleMjtrgDropdown','closeMjtrgDropdown','_mjtrgDialogKey','_tragRegVodi','_tragIme'])
 html=ex.html.replace('<div id="map">','<div id="map">'+div('rec-banner')).replace('</body>',div('action-bar')+div('mjtrg-sheet-bg')+div('mjtrg-dropdown')+div('sto-dalje-bg')+div('sto-dalje-sheet')+div('trag-quick-meta')+'<script>'+extra+'</script></body>')
 html=html.replace('</head>','''<style>#main{inset:54px 0 0;height:auto}#action-bar{display:flex}#brec,#brec-nm,#ab-centar,#ab-trag-stats{display:none!important}#ab-pauza{display:flex!important}#rec-parent-row{display:none}#record-control{display:none}#map-ctrl-bar{display:none!important}#action-bar>button{min-height:48px}</style></head>''')
 async def main():

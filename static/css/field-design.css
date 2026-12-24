@@ -4305,3 +4305,9 @@ html[data-field-theme=day] #lager-dlg #ld-dodaj{color:#92400e}
 .vw-g{border:1px solid #155e75;background:#0e7490;color:#fff}.vw-s{border:1px solid var(--field-border,#364b6b);background:transparent;color:inherit}
 @media (min-width:700px){.vw-bg{align-items:center}.vw{border-radius:18px}}
 .pm-tbl .pm-t-dol{display:block;font-size:11px;line-height:1.25;opacity:.85;white-space:normal}
+
+/* Čekanje dobrog signala prije snimanja vlake (v6.7.0): plutajuća traka, ne mijenja visinu ničega. */
+#vl-sig{position:fixed;top:calc(env(safe-area-inset-top,0px) + 100px);left:58px;right:54px;margin:0 auto;width:fit-content;z-index:98000;display:flex;align-items:center;gap:6px;min-height:44px;padding:0 6px 0 14px;border-radius:14px;border:2px solid #a16207;background:#facc15;color:#1c1400;font:800 13.5px/1.25 system-ui,sans-serif;box-shadow:0 3px 14px rgba(0,0,0,.5)}
+#vl-sig span{padding:6px 8px 6px 0}
+#vl-sig button{flex:none;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:#1c1400;color:#fff;font:800 13.5px system-ui,sans-serif;cursor:pointer}
+#vl-sig button[hidden]{display:none}

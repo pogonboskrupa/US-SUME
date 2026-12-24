@@ -30,7 +30,8 @@ assert(!/<Point>/.test(toKml({ pts: [[1, 2]], color: '#f00' })), 'bez slika nema
 const gate = fn('function _gpsStabilizeGate(beginFn)', 'function _gpsStabFinish');
 assert(/try \{ beginFn\(\); \}/.test(gate), 'snimanje kreće odmah');
 assert(!/_gpsStabBeginFn = beginFn/.test(gate), 'gate više ne drži početak do kraja stabilizacije');
-assert(/_gpsStabPending/.test(fn('function _addTragPoint', 'nowOverride:')) && /_gpsStabPending/.test(fn('function _vlakaProcessGpsPoint', '2. SPIKE')));
+assert(/_gpsStabPending/.test(fn('function _addTragPoint', 'nowOverride:')) && /_vlSigFiks/.test(fn('function _vlakaProcessGpsPoint', '2. SKOK')));
+assert(/_vlSig = z && /.test(fn('function togRec()', 'stopRec();')), 'vlaka čeka dobar signal (v6.7.0)');
 
 // 4) Slika u tragu: dugme, meta i kopiranje na sačuvani trag
 assert(/id="ab-trag-foto"/.test(src) && /function _tragFoto\(\)/.test(src));

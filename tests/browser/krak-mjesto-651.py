@@ -14,7 +14,7 @@ async def main():
         await page.evaluate(g['g']['PRIPREMA'])
         ev = lambda js: page.evaluate('async()=>{' + POM + js + '}')
         await ev("window._baterija=1;switchTab('karta');map.setView([44.9005,16.13],18,{animate:false})")
-        T1 = "if(recOn)stopRec();_vlMjZatvori();vlake.length=0;actI=null;_gpsStabPending=false;_applyVlakeRows([{nm:'T1',br:1,kr:0,projekt_id:'p1',korisnik_id:sbUser.id,pts:lin(0,0,0,100)}]);const naY=q=>Math.round((q.la-44.9)/st);map.setView(LL(0,50),18,{animate:false});"
+        T1 = "if(recOn)stopRec();_vlMjZatvori();vlake.length=0;actI=null;_vlSig=null;_applyVlakeRows([{nm:'T1',br:1,kr:0,projekt_id:'p1',korisnik_id:sbUser.id,pts:lin(0,0,0,100)}]);const naY=q=>Math.round((q.la-44.9)/st);map.setView(LL(0,50),18,{animate:false});"
         # dodir na vlaku na 30 m, GPS na kraju: prijedlog je dodirnuto mjesto, ne kraj
         r = await ev(T1 + "gps(0,60);showVlakaPopup(0,LL(1,30));vpNastavi('L');await W(500);return [naY(_vlMj.q),recOn,document.getElementById('vl-mj').innerText]")
         assert 29 <= r[0] <= 31 and r[1] is False and 'T1.1' in r[2] and '30 m od početka' in r[2] and 'žuti dio' in r[2], r
