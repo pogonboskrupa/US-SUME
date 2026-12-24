@@ -56,14 +56,15 @@
   function pokreni(i) { const x = lista[i]; if (!x) return; cmd(false); try { x.f(); } catch (e) { showToast('Nije uspjelo: ' + e.message); } }
 
   // ── Tabela vlaka ───────────────────────────────────────────────────────────
-  const KOL = [['nm', 'Vlaka'], ['vrsta', 'Vrsta'], ['duz', 'Dužina (m)', 1], ['uspon', 'Uspon (m)', 1], ['prosj', 'Prosjek (%)', 1], ['max', 'Najveći (%)', 1], ['preko', 'Preko granice (m)', 1], ['lager', 'Lager'], ['gps', 'GPS (±m)', 1], ['tac', 'Tačaka', 1], ['ko', 'Projektant'], ['stanje', 'Stanje']];
+  const KOL = [['nm', 'Vlaka'], ['vrsta', 'Vrsta'], ['duz', 'Dužina (m)', 1], ['dol', 'Do lagera (m)', 1], ['uspon', 'Uspon (m)', 1], ['prosj', 'Prosjek (%)', 1], ['max', 'Najveći (%)', 1], ['preko', 'Preko granice (m)', 1], ['lager', 'Lager'], ['gps', 'GPS (±m)', 1], ['tac', 'Tačaka', 1], ['ko', 'Projektant'], ['stanje', 'Stanje']];
   let tSort = ['nm', 1], tSel = new Set(), tRed = [], isticanje = null, zadnjiRed = -1;
   function podaci() {
     const pid = _aktivniProjektId; if (!pid) return [];
-    return _projektVlakeRows(pid).map(r => {
+    const sve = _projektVlakeRows(pid);
+    return sve.map(r => {
       const pts = r.pts || [], d = calcL(pts), moja = r.korisnik_id === sbUser?.id, v = moja ? vlake.find(x => x.projektId === pid && x.nm === r.nm) : null;
       const n = _projNagib(r, d), k = _vlKvalZa({ pts }), krak = /\./.test(String(r.nm || ''));
-      return { r, v, pts, id: _projektVlakeIdentity(r), nm: r.nm || '', vrsta: krak ? 'krak' : 'vlaka', duz: d, uspon: pts.some(q => q.al) ? calcElev(pts).up : NaN, prosj: n ? n.avg : NaN, max: n ? n.max : NaN, preko: n ? n.prekoM : NaN,
+      return { r, v, pts, id: _projektVlakeIdentity(r), nm: r.nm || '', vrsta: krak ? 'krak' : 'vlaka', duz: d, dol: _vlDoLagera(r, sve).uk, uspon: pts.some(q => q.al) ? calcElev(pts).up : NaN, prosj: n ? n.avg : NaN, max: n ? n.max : NaN, preko: n ? n.prekoM : NaN,
         lager: _lagTxt(v || r), gps: k ? k.med : NaN, tac: pts.length, ko: moja ? _projektIme(sbUser.id) || 'ja' : r.ime || _projektIme(r.korisnik_id), stanje: v ? (_tabPending(v) ? 'čeka slanje' : 'na serveru') : 'na serveru' };
     });
   }

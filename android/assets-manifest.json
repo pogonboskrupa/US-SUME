@@ -36,6 +36,8 @@
     "static/libs/sql-wasm.js",
     "static/libs/sql-wasm.wasm",
     "static/js/server-panel.js",
+    "static/js/vlake-word.js",
+    "static/doc/vlake-obrazac.docx",
     "static/js/ui-editor.js",
     "static/js/local-layer-import.js",
     "static/js/doznaka-project-boundary.js",

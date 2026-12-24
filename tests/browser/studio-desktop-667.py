@@ -35,7 +35,7 @@ async def main():
             await page.keyboard.press('c'); await page.keyboard.press('h'); q = await ev(PAN); assert q[3] - q[1] < 70 and q[2] - q[0] < 420, q; await slika('skriven')
             m = await ev('vlake[_vsdSel].pts.length'); await ev("()=>{map.setView([44.9035,16.002],17,{animate:false})}"); await page.wait_for_timeout(600); await page.mouse.click(1000, 300); assert await ev('vlake[_vsdSel].pts.length') == m + 1
             await page.locator('#vsd-panel button', has_text='↩').click(); assert await ev('vlake[_vsdSel].pts.length') == m
-            await page.locator('#vsd-panel button', has_text='Prikaži').click(); assert await page.locator('.vsd-list').is_visible()
+            await page.locator('#vsd-panel button', has_text='Prikaži').click(); assert await page.locator('.vsd-list').is_visible(); await page.wait_for_timeout(600)   # klik do 450 ms poslije panela se namjerno ne prima
             # Trasa po nagibu: kosina 30 % prema sjeveru, cilj 200 m uzbrdo; pravo je 30 %, trasa mora ostati do 15 %
             await ev("()=>{window._vsdVisina=(la,lo)=>400+(la-44.9)*111195*.30}")
             await ev("()=>{_vsdFinishInterno(false);const i=_vsdKreiraj('T9',9,0,null,'#ff0000',-1);addPt(i,44.9022,16.002,0);_vsdSelect(i,true);map.setView([44.9031,16.002],17,{animate:false})}")

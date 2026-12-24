@@ -468,6 +468,7 @@ public class MainActivity extends Activity {
             if (filename.endsWith(".geojson")) return "application/geo+json";
             if (filename.endsWith(".json")) return "application/json";
             if (filename.endsWith(".csv")) return "text/csv";
+            if (filename.endsWith(".docx")) return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
             if (filename.endsWith(".txt")) return "text/plain";
             return "application/octet-stream";
         }
@@ -1182,6 +1183,7 @@ public class MainActivity extends Activity {
             if (filename.endsWith(".geojson")) return "application/geo+json";
             if (filename.endsWith(".json")) return "application/json";
             if (filename.endsWith(".csv")) return "text/csv";
+            if (filename.endsWith(".docx")) return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
             return "application/octet-stream";
         }
     }

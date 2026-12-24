@@ -11642,7 +11642,7 @@ function _projektVlakeRows(pid = _aktivniProjektId) {
     if(v.projektId!==pid)continue;
     const uid=v.korisnikId||key.split('::')[0];
     if(uid===sbUser?.id)continue; // adminov prikaz ne duplira vlastite vlake
-    items.set(key,{...items.get(key),id:v.sbId||items.get(key)?.id,nm:v.nm||key.split('::').slice(1).join('::'),kr:v.kr,pts:v.pts,boja:v.color,korisnik_id:uid,projekt_id:v.projektId,ime:v.ime});
+    items.set(key,{...items.get(key),id:v.sbId||items.get(key)?.id,nm:v.nm||key.split('::').slice(1).join('::'),kr:v.kr,pts:v.pts,boja:v.color,korisnik_id:uid,projekt_id:v.projektId,ime:v.ime,lager:v.lager,lager_pt:v.lagerPt||null,na_putu:v.na_putu});
   }
   return _vlSpoji([...items.values()]).map(r=>({...r,displayColor:_vlakaPrikazColor(r)})).sort((a,b)=>String(a.nm).localeCompare(String(b.nm),'bs',{numeric:true})||String(a.ime||'').localeCompare(String(b.ime||''),'bs')||String(a.korisnik_id).localeCompare(String(b.korisnik_id)));
 }
@@ -11669,8 +11669,9 @@ function _projektVlakeRender() {
   if(count)count.textContent=rows.length+' vlaka / krakova · '+fmtL(ukupno)+(sakriveno?' · '+sakriveno+' krakova sakriveno':'')+(kolege?' · '+kolege+(kolege===1?' kolega':' kolege'):'');
   // Krak (T1.1) je uvučen ispod svoje vlake; ime projektanta piše samo za
   // kolegine vlake — "ti" na svakom redu je bio šum.
-  el.innerHTML=rows.slice(0,_projektVlakeLimit).map(r=>{const own=r.korisnik_id===sbUser?.id,krak=/\./.test(String(r.nm||'')),np=(r.pts||[]).length;
-    return '<button type="button" class="project-vl-row'+(krak?' krak':'')+(own?'':' kolega')+'" data-item="'+_escHtml(_projektVlakeIdentity(r))+'" onclick="_projektVlakeZoom(this.dataset.item)"><span class="project-vl-dot" style="background:'+r.displayColor+'"></span><span><b>'+(krak?'↳ ':'')+_escHtml(r.nm)+'</b><small>'+(own?(krak?'krak':'vlaka')+(np?' · '+np+' tač.':''):_escHtml(r.ime||'Kolega')+(r.spojeno?'':' · kolega'))+'</small></span><strong>'+fmtL(duz.get(r))+(typeof _projRedZnak==='function'?_projRedZnak(r,duz.get(r),krak):'')+'</strong></button>';}).join('')||'<p class="project-vl-empty">'+(pid?'Još nema vlaka na ovom telefonu. Snimi ili nacrtaj prvu, a vlake kolega preuzmi kroz Meni → Server.':'Aktiviraj projekat za zajednički spisak vlaka.')+'</p>';
+  const lag=new Map(rows.map(r=>[r,_vlDoLagera(r,sviRedovi)]));
+  el.innerHTML=rows.slice(0,_projektVlakeLimit).map(r=>{const l=lag.get(r),own=r.korisnik_id===sbUser?.id,krak=/\./.test(String(r.nm||'')),np=(r.pts||[]).length;
+    return '<button type="button" class="project-vl-row'+(krak?' krak':'')+(own?'':' kolega')+'" data-item="'+_escHtml(_projektVlakeIdentity(r))+'" onclick="_projektVlakeZoom(this.dataset.item)"><span class="project-vl-dot" style="background:'+r.displayColor+'"></span><span><b>'+(krak?'↳ ':'')+_escHtml(r.nm)+'</b><small>'+(l.uz?'krak '+fmtL(l.svoj)+' + vlaka '+fmtL(l.uz)+(own?'':' · '):own?(krak?'krak':'vlaka')+(np?' · '+np+' tač.':''):'')+(own?'':_escHtml(r.ime||'Kolega')+(r.spojeno?'':' · kolega'))+'</small></span><strong>'+fmtL(l.uk)+(typeof _projRedZnak==='function'?_projRedZnak(r,duz.get(r),krak):'')+'</strong></button>';}).join('')||'<p class="project-vl-empty">'+(pid?'Još nema vlaka na ovom telefonu. Snimi ili nacrtaj prvu, a vlake kolega preuzmi kroz Meni → Server.':'Aktiviraj projekat za zajednički spisak vlaka.')+'</p>';
   const more=document.getElementById('project-vlake-more');if(more){more.hidden=rows.length<=_projektVlakeLimit;more.textContent='Prikaži sve ('+rows.length+') ⌄';}
 }
 function _projNagib(r, d) {
@@ -21423,6 +21424,7 @@ function _renderVlakaRow(el, v, i, depth, dPre, grana) {
   const d = (dPre != null) ? dPre : calcL(v.pts);
   const row = document.createElement('div');
   const isKrak = depth > 0, izabrana = i === actI, ro = isReadOnly();
+  const lag = isKrak && !(recOn && izabrana) ? _vlDoLagera(v) : null;   // vlaka koja se snima pokazuje samo ono što je snimljeno
   row.className = 'vrow' + (izabrana ? ' act' : '') + (isKrak ? ' vrow-krak' : '');
   // Veza red ↔ vlake[i]. Lista se crta sortirano/hijerarhijski pa pozicija u
   // DOM-u NIJE indeks u nizu — vidi napomenu u selI().
@@ -21436,7 +21438,7 @@ function _renderVlakaRow(el, v, i, depth, dPre, grana) {
   else if (ceka) opis.push('<span class="vrec">čeka nastavak</span>');
   else if (_vlSamoStrme && st && st.prekoM > 0) opis.push(`${fmtL(st.prekoM)} preko ${st.limit} %`);
   else {
-    if (isKrak) opis.push({ L: 'lijevi krak', D: 'desni krak' }[v.strana] || 'krak');
+    if (isKrak) opis.push(({ L: 'lijevi krak', D: 'desni krak' }[v.strana] || 'krak') + (lag && lag.uz ? ' ' + fmtL(d) : ''));
     if (v.lager) opis.push('lager ' + _escHtml(_lagTxt(v))); else if (_vlBezLagera(v)) opis.push('<span class="vfali">bez lagera</span>');
     if (_vlKvalSlab(v)) opis.push('<span class="vfali">slab GPS</span>');
   }
@@ -21447,7 +21449,7 @@ function _renderVlakaRow(el, v, i, depth, dPre, grana) {
     <div class="vcard-info">
       <div class="vcard-top">
         <span class="vcard-name">${_escHtml(v.nm)}</span><span class="vsync-icon" data-vi="${i}"></span><span class="vcard-sub">${opis.join(' · ')}</span>
-        <span class="vcard-km">${fmtL(d)}</span><span class="vcard-nag" title="Najveći nagib">${st ? st.max + ' %' : ''}</span>
+        <span class="vcard-km"${lag && lag.uz ? ` title="Krak ${fmtL(d)} + vlaka do kraka ${fmtL(lag.uz)}"` : ''}>${fmtL(lag ? lag.uk : d)}</span><span class="vcard-nag" title="Najveći nagib">${st ? st.max + ' %' : ''}</span>
       </div>
       ${izabrana && !recOn ? _vlakaDetaljiHtml(v, i, d, st, isKrak, grana, ro) : ''}
     </div>`;
@@ -21465,7 +21467,7 @@ function _vlakaDetaljiHtml(v, i, d, st, isKrak, grana, ro) {
   const p = (k, x) => `<span>${k} <b>${x}</b></span>`, ima = v.pts.some(q => q.al && q.al !== 0), k = _vlKvalZa(v), r = [];
   if (ima) { const e = calcElev(v.pts); r.push(p('Uspon', e.up + ' m'), p('Silaz', e.down + ' m')); }
   if (st) r.push(p('Prosjek', Math.round(st.avg) + ' %'), p(`Preko ${st.limit} %`, st.prekoM > 0 ? fmtL(st.prekoM) : 'nema'));
-  if (isKrak && v.pts.length) r.push(v.naPutu ? '<span>Izlazi na put</span>' : p('Do puta', fmtL(_distToMainRoad(vlake, v) + d)));
+  if (isKrak && v.pts.length) { const l = _vlDoLagera(v); r.push(p('Krak', fmtL(d)), v.naPutu ? '<span>Izlazi na put</span>' : p('Vlaka do kraka', fmtL(l.uz))); }
   if (grana) r.push(p('S krakovima', fmtL(grana.ukupnoM)));
   if (k) r.push(p('GPS', '±' + Math.round(k.med) + ' m'));
   r.push(p('Tačaka', v.pts.length));
@@ -21921,8 +21923,8 @@ function _vpPlocice(v, len) {
   try { st = _vlNagib(v, len); } catch (e) {}
   // Visine terena stižu asinhrono: dok ih red dohvata, pločice se dopune kad stignu.
   if (typeof _vlDemRadi !== 'undefined' && _vlDemRadi) _vpNagibKasnije(v, len, 20);
-  const p = x => x == null ? '—' : String(Math.round(x)) + ' %';
-  return `<div class="vp-tiles"><div class="vp-tile"><small>Dužina</small><b>${fmtL(len)}</b></div><div class="vp-tile"><small>Nagib</small><b>${p(st && st.avg)}</b></div><div class="vp-tile${st && st.prekoM > 0 ? ' vp-strmo' : ''}"><small>Najveći</small><b>${p(st && st.max)}</b></div></div>`;
+  const p = x => x == null ? '—' : String(Math.round(x)) + ' %', l = _vlDoLagera(v);
+  return `<div class="vp-tiles"><div class="vp-tile"><small>${l.uz ? 'Do lagera' : 'Dužina'}</small><b>${fmtL(l.uz ? l.uk : len)}</b></div><div class="vp-tile"><small>Nagib</small><b>${p(st && st.avg)}</b></div><div class="vp-tile${st && st.prekoM > 0 ? ' vp-strmo' : ''}"><small>Najveći</small><b>${p(st && st.max)}</b></div></div>`;
 }
 function _vpNagibKasnije(v, len, puta) {
   setTimeout(() => {
@@ -25841,22 +25843,31 @@ function _distToMainRoad(vlakeList, krak) {
   if (parts.length <= 1) return 0;
   const parentNm = parts.slice(0, -1).join('.');
   const parent = vlakeList.find(v => v.nm === parentNm);
-  if (!parent || parent.pts.length < 2) return 0;
-  const jIdx = _findJunctionIdx(parent.pts, krak.pts[0]);
-  // Ako je RODITELJ i sam označen "na putu" (izlazi na kamionski put na svom
-  // kraju), on je terminus — drvo iz ovog kraka se privlači do njega, ne dalje
-  // uz mrežu do korijena. Zaustavi rekurziju: dodaj samo dužinu duž roditelja
-  // od spoja do njegovog izlaza (kraj = zadnja tačka), bez daljeg penjanja.
-  // (Pojednostavljenje: precizno modeliranje dubljih pod-krakova nije cilj v1.)
-  if (parent.kr === 0 && _lag2(parent)) {   // put na oba kraja: drvo ide bližem
-    const d = _distToRoad(parent.pts, jIdx);
-    return Math.min(d, calcL(parent.pts) - d);
+  if (!parent || parent.pts.length < 2 || !krak.pts || !krak.pts.length) return 0;
+  const d = _duzDoSpoja(parent.pts, krak.pts[0]), naPutu = parent.naPutu || parent.na_putu;
+  // Lager na oba kraja vlake: drvo ide bližem. Roditelj koji sam izlazi na put: ide se do njegovog kraja, ne dalje.
+  if (!(parent.kr > 0) && _lag2(parent)) return Math.min(d, calcL(parent.pts) - d);
+  if (parent.kr > 0 && naPutu) return calcL(parent.pts) - d;
+  return d + _distToMainRoad(vlakeList, parent);
+}
+// Dužina vlake od početka do mjesta gdje krak kreće. Krak zna početi i između dvije tačke (nacrtana vlaka ih ima
+// malo), pa se traži mjesto na liniji, ne najbliža tačka.
+function _duzDoSpoja(pts, p) {
+  const kx = Math.cos(p.la * Math.PI / 180), X = q => (q.lo - p.lo) * kx, Y = q => q.la - p.la;
+  let naj = Infinity, seg = 0, udio = 0;
+  for (let i = 1; i < pts.length; i++) {
+    const ax = X(pts[i - 1]), ay = Y(pts[i - 1]), dx = X(pts[i]) - ax, dy = Y(pts[i]) - ay;
+    const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1))), m = Math.hypot(ax + t * dx, ay + t * dy);
+    if (m < naj) { naj = m; seg = i; udio = t; }
   }
-  if (parent.naPutu) {
-    const roadEndIdx = parent.pts.length - 1;
-    return _distToRoad(parent.pts, roadEndIdx) - _distToRoad(parent.pts, jIdx);
-  }
-  return _distToRoad(parent.pts, jIdx) + _distToMainRoad(vlakeList, parent);
+  return seg ? _distToRoad(pts, seg - 1) + udio * dst(pts[seg - 1].la, pts[seg - 1].lo, pts[seg].la, pts[seg].lo) : 0;
+}
+// Dužina po kojoj se krak računa: krak + vlaka od lagera do mjesta gdje krak kreće (uz dublje krakove i svi iznad).
+// Krak sa svojim lagerom na kraju računa se sam. Mreža (km, m/ha, učinak) ostaje zbir stvarnih dužina.
+function _vlDoLagera(v, sve) {
+  const svoj = calcL(v.pts || []), krak = Number(v.kr) > 0 || /\./.test(String(v.nm || ''));
+  const uz = krak && !(v.naPutu || v.na_putu) ? _distToMainRoad(sve || _projSveVlake(), v) : 0;
+  return { svoj, uz, uk: svoj + uz };
 }
 
 // Izračun Srednje Transportne Distance Privlačenja
@@ -25909,9 +25920,8 @@ function calcSTD(vlakeList) {
       if (vParentNm !== parentNm || v.pts.length < 2) return;
       const vLen = calcL(v.pts);
       if (v.kr === 0) {
-        const vd = _lag2(v) ? vLen / 2 : vLen;   // lager na oba kraja: najviše do pola vlake
-        rows.push({ nm: v.nm, color: v.color, type: 'main', dist: vd, depth: 0, formula: _lag2(v) ? `${fmtL(vLen)} : 2` : fmtL(vLen) });
-        totalDist += vd; count++;
+        rows.push({ nm: v.nm, color: v.color, type: 'main', dist: vLen, depth: 0, formula: fmtL(vLen) });
+        totalDist += vLen; count++;
         addRows(v.nm, 1);
       } else if (v.naPutu) {
         // Krak izlazi na kamionski put na svom kraju — privlačenje je samo niz
@@ -27355,11 +27365,11 @@ tbody tr:nth-child(even) td{background:#f9fafb}
 <p style="font-size:9pt;color:#374151;margin:4px 0 10px">Glavnih vlaka: <b>${nV}</b> &nbsp;·&nbsp; Krakova: <b>${nK}</b> &nbsp;·&nbsp; Ukupna dužina: <b>${fmtM(totalLen)}</b> &nbsp;·&nbsp; Uspon: <b>↑ ${up} m</b> &nbsp;·&nbsp; Pad: <b>↓ ${down} m</b></p>
 ${(() => {
     if (!valid.length) return '';
-    const vRow = (r, indent) => { const len = calcL(r.pts); const el = calcElev(r.pts); const proj = r.projektant_ime || _pmUserName(r.korisnik_id); const tag = r._enriched ? ' <span style="font-size:7.5pt;color:#7c3aed;">(ručno)</span>' : ''; return '<tr><td' + (indent ? ' style="padding-left:18px;color:#555"' : '') + '>' + (indent ? '└ ' : '') + _esc(r.nm || '?') + (r.lager ? ' · lager ' + _esc(r.lager) : '') + tag + '</td><td class="r">' + fmtM(len) + '</td><td class="r">↑ ' + el.up + ' m</td><td class="r">↓ ' + el.down + ' m</td><td>' + _esc(proj) + '</td></tr>'; };
+    const vRow = (r, indent) => { const len = calcL(r.pts); const el = calcElev(r.pts); const proj = r.projektant_ime || _pmUserName(r.korisnik_id); const tag = r._enriched ? ' <span style="font-size:7.5pt;color:#7c3aed;">(ručno)</span>' : ''; return '<tr><td' + (indent ? ' style="padding-left:18px;color:#555"' : '') + '>' + (indent ? '└ ' : '') + _esc(r.nm || '?') + (r.lager ? ' · lager ' + _esc(r.lager) : '') + tag + '</td><td class="r">' + fmtM(len) + '</td><td class="r">' + fmtM(_vlDoLagera(r, spojene).uk) + '</td><td class="r">↑ ' + el.up + ' m</td><td class="r">↓ ' + el.down + ' m</td><td>' + _esc(proj) + '</td></tr>'; };
     let rows = '';
     _vlakeStablo(spojene).forEach(x => { rows += vRow(x.r, x.d > 0); });
-    rows += '<tr class="tot"><td>Ukupno</td><td class="r">' + fmtM(totalLen) + '</td><td class="r">↑ ' + up + ' m</td><td class="r">↓ ' + down + ' m</td><td></td></tr>';
-    return '<h2>Statistike vlaka</h2><table><thead><tr><th>Vlaka</th><th class="r">Dužina</th><th class="r">Uspon</th><th class="r">Pad</th><th>Projektant</th></tr></thead><tbody>' + rows + '</tbody></table>';
+    rows += '<tr class="tot"><td>Ukupno</td><td class="r">' + fmtM(totalLen) + '</td><td></td><td class="r">↑ ' + up + ' m</td><td class="r">↓ ' + down + ' m</td><td></td></tr>';
+    return '<h2>Statistike vlaka</h2><table><thead><tr><th>Vlaka</th><th class="r">Dužina</th><th class="r">Do lagera</th><th class="r">Uspon</th><th class="r">Pad</th><th>Projektant</th></tr></thead><tbody>' + rows + '</tbody></table>';
   })()}
 <h2>Rekap po projektantu</h2>
 <table><thead><tr><th>Projektant</th><th class="r">Dužina vlaka</th><th class="r">Dana rada</th><th class="r">Aktivno</th></tr></thead>
@@ -27419,10 +27429,11 @@ function _vlakeStatsSecsHtml(pov, rows) {
   </div>`;
 
   if (valid.length) {
+    const dol = r => { const l = _vlDoLagera(r, valid); return l.uz ? `<small class="pm-t-dol">do lagera ${fmtL(l.uk)}</small>` : ''; };
     const vlRow = ({ r, d }) => {
       const el = calcElev(r.pts), badge = r._enriched ? '<small class="pm-t-ruc">ručno</small>' : '';
       const lager = r.lager ? `<small class="pm-t-lag">${_esc(_lagTxt(r))}</small>` : '';
-      return `<tr${d ? ' class="pm-t-krak"' : ''}><td style="padding-left:${8 + Math.min(d, 3) * 12}px">${d ? '└ ' : ''}${_esc(r.nm || '?')}${lager}${badge}</td><td class="r">${fmtL(calcL(r.pts))}</td><td class="r">↑${el.up} ↓${el.down}</td><td>${_esc(projName(r))}</td></tr>`;
+      return `<tr${d ? ' class="pm-t-krak"' : ''}><td style="padding-left:${8 + Math.min(d, 3) * 12}px">${d ? '└ ' : ''}${_esc(r.nm || '?')}${lager}${badge}</td><td class="r">${fmtL(calcL(r.pts))}${dol(r)}</td><td class="r">↑${el.up} ↓${el.down}</td><td>${_esc(projName(r))}</td></tr>`;
     };
     html += `<div class="pm-sec"><div class="pm-sec-t">Vlake i krakovi</div>
       <table class="pm-tbl"><thead><tr><th>Vlaka</th><th class="r">Dužina</th><th class="r">↑↓ m</th><th>Projektant</th></tr></thead><tbody>${_vlakeStablo(valid).map(vlRow).join('')}
@@ -30490,8 +30501,9 @@ function _stpSlojevi() {
 // Boje na sivom papiru postaju ista siva, pa se vrste linija razlikuju debljinom i crticama, vlake
 // dobiju bijeli omot, a podloga se posvijetli (zelena šuma → skoro bijela, izohipse i natpisi ostaju).
 const _STP_CB = {
-  vlaka:     { color:'#000000', weight:3,   dashArray:'10 4', lineCap:'butt', opacity:1, vlakaOutline:true, vlakaOmot:4 },
-  krak:      { color:'#000000', weight:2.2, dashArray:'4 3',  lineCap:'butt', opacity:1, vlakaOutline:true, vlakaOmot:4 },
+  // Mjereno za 1:10 000: tanko i sitno isprekidano, da se vlaka ne čita kao granica odjela (crta-tačka)
+  vlaka:     { color:'#000000', weight:1.6, dashArray:'5 2.5', lineCap:'butt', opacity:1, vlakaOutline:true, vlakaOmot:2 },
+  krak:      { color:'#000000', weight:1.2, dashArray:'2.5 2', lineCap:'butt', opacity:1, vlakaOutline:true, vlakaOmot:2 },
   kamput:    { color:'#555555', weight:4.5, dashArray:null,   opacity:1, fill:false, vlakaOutline:true, vlakaOmot:3 },
   gr_odjela: { color:'#000000', weight:2,   dashArray:'14 4 2 4', lineCap:'butt', opacity:1, fill:false },
   gr_odsjeka:{ color:'#333333', weight:1.2, dashArray:'2 3',  lineCap:'butt', opacity:1, fill:false },
@@ -30546,16 +30558,25 @@ function _stpStilVrati() {
   for (const [l,style] of _stp.originalStyles) l.setStyle(style);
   _stp.originalStyles.clear();
 }
+// Tanka svijetla linija se na papiru gubi (zelena vlaka na zelenoj šumi): ista boja, samo dovoljno tamna.
+function _stpTamna(c) {
+  if (!/^#[a-f\d]{6}$/i.test(c || '')) return c;
+  let q = [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
+  const sv = () => (q[0] * .2126 + q[1] * .7152 + q[2] * .0722) / 255;
+  for (let i = 0; i < 20 && sv() > .27; i++) q = q.map(x => x * .9);
+  return '#' + q.map(x => Math.round(x).toString(16).padStart(2, '0')).join('');
+}
 function _stpStilPrimijeni() {
   if (!_stp) return;
   for (const row of _stpSlojevi()) {
     const edit = _stp.styles[row.id] || {};
     const route = row.role === 'vlaka' || row.role === 'krak';
     const { color, ...bezBoje } = edit;
-    const style = _stp.cb ? { ...(_STP_CB[row.role] || { color:'#333333', opacity:1, fill:false }), ...bezBoje } : row.role === 'gr_privat' ? {...edit,color:'#ff0000',dashArray:null,opacity:1} : route ? {weight:row.role==='krak'?1.2:1.4,dashArray:'6 4',lineCap:'butt',...edit,vlakaOutline:false} : edit;
+    const style = _stp.cb ? { ...(_STP_CB[row.role] || { color:'#333333', opacity:1, fill:false }), ...bezBoje } : row.role === 'gr_privat' ? {...edit,color:'#ff0000',dashArray:null,opacity:1} : route ? {weight:row.role==='krak'?1.2:1.6,dashArray:row.role==='krak'?'2.5 2':'5 2.5',lineCap:'butt',opacity:1,...edit,vlakaOutline:true,vlakaOmot:1.6} : edit;
     if (!Object.keys(style).length) continue;
     for (const l of row.layers) {
       const original = _stp.originalStyles.get(l) || {};
+      if (route && !_stp.cb && !edit.color) style.color = _stpTamna(original.color ?? l.options.color);
       for (const k of Object.keys(style)) if(!Object.prototype.hasOwnProperty.call(original,k)) original[k] = l.options[k] ?? (k === 'dashArray' ? null : undefined);
       _stp.originalStyles.set(l,original); if(Object.keys(style).some(k=>l.options[k]!==style[k]))l.setStyle(style);
     }
@@ -30602,7 +30623,7 @@ function _stpSimboli() {
   const bk = typeof getBojaKraka === 'function' ? getBojaKraka() : '#f87171';
   const cb = _stp?.cb ? k => { const o = _STP_CB[k]; return ln(o.color, o.weight, o.dashArray, o.lineCap || 'round'); } : null;
   const sim = {
-    vlaka:{svg:ln(bv,1.4,'6 4','butt'),label:'Traktorska vlaka'}, krak:{svg:ln(bk,1.2,'6 4','butt'),label:'Krak'},
+    vlaka:{svg:ln(_stpTamna(bv),1.6,'5 2.5','butt'),label:'Traktorska vlaka'}, krak:{svg:ln(_stpTamna(bk),1.2,'2.5 2','butt'),label:'Krak'},
     lager:{svg:_stpLagerSvg(),label:'Lager'}, kamput:{svg:ln('#f97316',3.5),label:'Kamionski put'},
     gr_odjela:{svg:ln('#111',1.5,'6,3'),label:'Granica odjela'},
     gr_odsjeka:{svg:ln('#111',1,'2,3'),label:'Granica odsjeka'},

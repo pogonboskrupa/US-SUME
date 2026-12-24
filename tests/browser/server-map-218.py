@@ -17,7 +17,7 @@ const _setupFotoPopup=()=>{},_fotoMarkerHtml=()=>'<b>Foto</b>',_tačkaIcon=()=>L
 const switchTab=()=>{},selI=()=>{},getIme=()=> 'Emina',fmtDate=String,todayStr=()=> '2026-10-03',isReadOnly=()=>false;
 sbProfile.sumarija='Test';kolegeMap.B.color='#38bdf8';
 '''
-names=['_removeVlakaMapLayers','sbLoadKolegeVlake','attachPolyClick','_distToSegPx','_vlMoja','_vlDodir','showKolegeVlakaInfo','showVlakaPopup','_vpPlocice','_vpNagibKasnije','closeVlakaPopup','_positionPopup','vpZoom','vpBuffer','_vpBufferLabel','buildBufPoly','_bufPotpis','_kesUpisi','geoJsonToLeaflet','drawBuffers','clearBuffers','_tragRegAddLayer','_tragCalcLen','_tragFmtLen','_buildFotoMarker','_createTacka']
+names=['_lag2','_distToRoad','_duzDoSpoja','_distToMainRoad','_vlDoLagera','_projSveVlake','_removeVlakaMapLayers','sbLoadKolegeVlake','attachPolyClick','_distToSegPx','_vlMoja','_vlDodir','showKolegeVlakaInfo','showVlakaPopup','_vpPlocice','_vpNagibKasnije','closeVlakaPopup','_positionPopup','vpZoom','vpBuffer','_vpBufferLabel','buildBufPoly','_bufPotpis','_kesUpisi','geoJsonToLeaflet','drawBuffers','clearBuffers','_tragRegAddLayer','_tragCalcLen','_tragFmtLen','_buildFotoMarker','_createTacka']
 extra+='\n'.join(b.function(n) for n in names)
 extra+='\n'+b.section("map.on('click', e => {","map.on('dblclick'")
 extra+='\n'+(b.ROOT/'static/js/map-visibility.js').read_text()

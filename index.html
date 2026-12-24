@@ -4706,6 +4706,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         <div class="pr-gr">Podaci</div>
           <button type="button" class="pr-red" id="pd-uredi-btn" onclick="_projUredi()"><svg class="ic"><use href="#ic-postavke"/></svg><span>Uredi podatke odjela</span></button>
           <button type="button" class="pr-red" id="pd-import-vlake-btn" onclick="impVlakaOpen(_pdProjektId)"><svg class="ic"><use href="#ic-uvezi"/></svg><span>Uvezi vlake</span></button>
+          <button type="button" class="pr-red" id="pd-word-btn" onclick="VlakeWord.otvori(_projPid())"><svg class="ic"><use href="#ic-dokument"/></svg><span>Dužina vlaka (Word)</span></button>
           <button type="button" class="pr-red" onclick="exportProjektKml()"><svg class="ic"><use href="#ic-sacuvaj"/></svg><span>Izvezi KML ovog odjela</span></button>
           <button type="button" class="pr-red" id="pd-share-code-btn" onclick="shareProjektCode()" style="display:none;"><svg class="ic"><use href="#ic-kljuc"/></svg><span>Podijeli šifrom (teren)</span></button>
         <div class="pr-gr">Projekat</div>
@@ -5475,7 +5476,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.6.8';
+const APP_VER = 'v6.6.9';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -7958,6 +7959,7 @@ function _loadLocalVlake() {
 <script src="static/js/vlaka-direction.js"></script>
 <div id="lager-position-toolbar" hidden><b id="lager-position-title"></b><p>Dodirni novo mjesto lagera na karti.</p><button type="button" onclick="VlakaLager.cancelPick()">Odustani</button></div>
 <script src="static/js/vlaka-lager.js"></script>
+<script src="static/js/vlake-word.js"></script>
 <script src="static/js/map-catalog.js"></script>
 <script src="static/js/project-terrain.js"></script>
 <script src="static/js/smjer-voznje.js"></script>
