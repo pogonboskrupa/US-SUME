@@ -80,7 +80,7 @@ async def snimak(b0,seed,OP=OP):
             await ev("document.getElementById('ab-pauza')?.click()");await hod(8);await ev("recPaused&&toggleRecPause(true)")
         elif op=='tab':await ev("switchTab('vlake')");await hod(20);await ev("switchTab('karta')")
         await hod(6);await gledaj('uživo-'+op)
-    st=await ev("(()=>{if(recOn)stopRec();return vlake.map(v=>[v.nm,v.pts.map(p=>[p.la,p.lo])])})()")
+    st=await ev("(()=>{if(recOn)stopRec();_stodaljIzletiRender();while(_vlNeup.length)_vlNeupKrak(0);return vlake.map(v=>[v.nm,v.pts.map(p=>[p.la,p.lo])])})()")
     await page.wait_for_timeout(300);await gledaj('završeno')
     await page.close();page=await otvori(ctx,err);await page.wait_for_timeout(700)
     st2=await page.evaluate("vlake.map(v=>[v.nm,v.pts.map(p=>[p.la,p.lo])])")
@@ -91,13 +91,13 @@ async def snimak(b0,seed,OP=OP):
     await b.close();return seed,L,log,round(100*duz/uk),ist,err
 async def main():
     async with async_playwright() as p:
-        # 33: „NE SNIMA" pa odbijen ⊕ (prije 251 m ravno; hod van vlake se ne upisuje, zato 69 %); 13: aplikacija ugašena odmah poslije prelaska na krak — nastavlja se na kraku
+        # 33: „NE SNIMA" pa odbijen ⊕ (prije 251 m ravno; hod dok piše NE SNIMA se od v6.7.1 čuva i ponudi na kraju); 13: aplikacija ugašena odmah poslije prelaska na krak — nastavlja se na kraku
         posao=[(s,OP) for s in range(A,B)] if B else [(2,''),(33,''),(13,'ubij,ubij,ekran,krak,nazad'),(10,'ubij,ubij,ekran,krak,nazad')]
         pad=[]
         for i in range(0,len(posao),2):
             for s,L,log,d,ist,err in await asyncio.gather(*[snimak(p,*q) for q in posao[i:i+2]]):
                 print(s,'LOSE' if L else 'ok',str(d)+'%','isto' if ist else 'RAZLIKA',' '.join(log),L[:5],err[:2])
-                if L or not ist or err or (not B and not (60 if s==33 else 88)<=d<=112):pad.append((s,d,ist,L[:3],err[:2],log))
+                if L or not ist or err or (not B and not 88<=d<=112):pad.append((s,d,ist,L[:3],err[:2],log))
         assert not pad,pad
         print('zivot-snimanja-670 OK')
 asyncio.run(main())

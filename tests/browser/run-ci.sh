@@ -25,6 +25,7 @@ PARALELNO=(
   tests/browser/ravne-linije-670.py
   tests/browser/snimanje-uredjaj-670.py
   tests/browser/zivot-snimanja-670.py
+  tests/browser/radni-dan-671.py
   tests/browser/vlake-631.py
   tests/browser/pregled-632.py
   tests/browser/doznaka-640.py
