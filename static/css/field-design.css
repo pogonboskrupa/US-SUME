@@ -1854,7 +1854,7 @@ html[data-field-theme=day] #primljeni-panel .prm-btn.pri,html[data-field-theme=d
 #por-bg .por-h b{font-size:17px}
 #por-bg .por-h small{grid-column:1;font-size:12.5px;color:var(--field-muted,#94a3b8)}
 #por-bg .por-x{grid-row:1/3;grid-column:2;width:44px;height:44px;border-radius:12px;border:1px solid var(--field-border,#334155);background:transparent;color:inherit;font-size:18px;cursor:pointer}
-#por-bg textarea{display:block;width:100%;box-sizing:border-box;min-height:100px;padding:10px 12px;border-radius:12px;border:1px solid var(--field-border,#334155);background:var(--field-bg,#0b1424);color:inherit;font:16px/1.4 system-ui;resize:vertical}
+#por-bg textarea{display:block;width:100%;box-sizing:border-box;min-height:100px;padding:10px 12px;border-radius:12px;border:1px solid var(--field-border,#334155);background:var(--field-bg,#0b1424);color:inherit;font:16px/1.4 system-ui;resize:none;min-height:0!important;height:68px!important}
 #por-bg .por-red{display:flex;align-items:center;justify-content:space-between;gap:8px;margin:8px 0}
 #por-bg .por-lok{display:flex;align-items:center;gap:8px;min-height:44px;font-size:13.5px;cursor:pointer}
 #por-bg .por-lok input{width:22px;height:22px}
@@ -1878,7 +1878,7 @@ html[data-field-theme=day] #por-bg .por-akc .pri{background:#15803d}
 #fop-bg .fop-brzi{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:10px}
 #fop-bg .fop-brzi button{min-height:46px;padding:0 14px;border-radius:12px;border:1px solid var(--field-border,#334155);background:var(--field-bg,#0b1424);color:inherit;font:700 14px system-ui;cursor:pointer}
 #fop-bg .fop-brzi button[aria-pressed=true]{background:#0d9488;border-color:#2dd4bf;color:#fff}
-#fop-bg textarea{display:block;width:100%;box-sizing:border-box;min-height:76px;padding:10px 12px;border-radius:12px;border:1px solid var(--field-border,#334155);background:var(--field-bg,#0b1424);color:inherit;font:16px/1.4 system-ui;resize:vertical}
+#fop-bg textarea{display:block;width:100%;box-sizing:border-box;min-height:76px;padding:10px 12px;border-radius:12px;border:1px solid var(--field-border,#334155);background:var(--field-bg,#0b1424);color:inherit;font:16px/1.4 system-ui;resize:none;min-height:0!important;height:68px!important}
 #fop-bg .fop-pre{margin:8px 2px;min-height:18px;font-size:12.5px;color:var(--field-muted,#94a3b8);word-break:break-word}
 #fop-bg .fop-akc{display:grid;grid-template-columns:1fr 1.6fr;gap:8px}
 #fop-bg .fop-akc button{min-height:50px;border-radius:12px;border:1px solid var(--field-border,#334155);background:transparent;color:inherit;font:700 15px system-ui;cursor:pointer}
@@ -4310,3 +4310,31 @@ html[data-field-theme=day] #lager-dlg #ld-dodaj{color:#92400e}
 #vl-sig span{padding:6px 8px 6px 0}
 #vl-sig button{flex:none;min-height:44px;padding:0 12px;border:0;border-radius:10px;background:#1c1400;color:#fff;font:800 13.5px system-ui,sans-serif;cursor:pointer}
 #vl-sig button[hidden]{display:none}
+
+/* Izvještaj snimanja vlaka (v6.7.2) */
+#izs-panel{--i-k:#fca5a5;--i-p:#fcd34d;--i-o:#4ade80;position:fixed;inset:0;z-index:3600;display:flex;flex-direction:column;background:var(--field-bg,#0b1424);color:var(--field-ink,#e2e8f0);font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
+html[data-field-theme=day] #izs-panel{--i-k:#b91c1c;--i-p:#92400e;--i-o:#15803d}
+#izs-panel header{display:flex;align-items:center;gap:10px;padding:calc(8px + env(safe-area-inset-top,0px)) 8px 8px 16px;border-bottom:1px solid var(--field-border,#334155);background:var(--field-card,#1e293b)}
+#izs-panel header div{flex:1;min-width:0}#izs-panel header b{display:block;font-size:16px;overflow-wrap:anywhere}
+#izs-panel small{display:block;font-size:12px;line-height:1.4;color:var(--field-muted,#94a3b8)}
+#izs-panel header button{flex:0 0 44px;height:44px;border-radius:10px;font-size:18px}
+#izs-panel main{flex:1;min-height:0;overflow-y:auto;padding:12px 16px}
+#izs-panel main>*{max-width:640px;margin-left:auto;margin-right:auto}
+#izs-panel p{margin:0 0 10px;font-size:14px;line-height:1.45}
+.izs-dani{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+#izs-panel .izs-dani button{min-height:44px;padding:0 14px;border:1px solid var(--field-border,#334155);border-radius:10px;background:var(--field-card,#1e293b);color:var(--field-ink,#e2e8f0);font:600 14px system-ui}
+#izs-panel .izs-dani button[aria-pressed=true]{border:2px solid var(--i-o)}
+#izs-panel label{display:block;margin-bottom:4px;font-size:13px;font-weight:600}
+#izs-panel textarea{display:block;box-sizing:border-box;width:100%;margin-bottom:12px;padding:10px;border:1px solid var(--field-border,#334155);border-radius:10px;background:var(--field-card,#1e293b);color:var(--field-ink,#e2e8f0);font:16px/1.4 system-ui;resize:none;min-height:0!important;height:68px!important}
+#izs-panel ul{list-style:none;padding:0;margin-top:0;margin-bottom:12px}
+#izs-panel li{padding:9px 0 9px 12px;border-left:3px solid var(--i-o);margin-bottom:8px;overflow-wrap:anywhere}
+#izs-panel li.izs-kvar{border-color:var(--i-k)}#izs-panel li.izs-paznja{border-color:var(--i-p)}
+#izs-panel li b{display:block;font-size:14px}#izs-panel li span{font-size:12.5px;color:var(--field-muted,#94a3b8)}
+#izs-panel li p{margin:4px 0 0;font-size:12.5px}
+#izs-panel .izs-nap{padding:10px 12px;border-radius:10px;background:var(--field-card,#1e293b)}
+#izs-panel footer{padding:10px 16px calc(10px + env(safe-area-inset-bottom,0px));border-top:1px solid var(--field-border,#334155);background:var(--field-card,#1e293b)}
+#izs-panel footer>*{max-width:640px;margin:0 auto 6px}#izs-panel footer>small{margin-bottom:0}
+#izs-panel footer div{display:flex;gap:8px}
+#izs-panel footer button{flex:1;min-height:48px;border:1px solid var(--field-border,#334155);border-radius:10px;background:var(--field-bg,#0f172a);color:var(--field-ink,#e2e8f0);font:700 14px system-ui}
+#izs-panel footer .pri{flex:2;background:#15803d;border-color:#15803d;color:#fff}
+#izs-panel footer button:disabled{opacity:.55}

@@ -5476,7 +5476,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.7.1';
+const APP_VER = 'v6.7.2';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -5737,6 +5737,7 @@ function _loadLocalVlake() {
   <button type="button" class="mdrop-item" id="menu-share-kretanje" data-kw="lokacija dijeli prati uzivo" onclick="closeMenuDropdown();shareSheetOpen()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-share"/></svg></span><span class="mdrop-lbl">Dijeljenje kretanja</span></button>
   <button type="button" class="mdrop-item" id="menu-explorer-mod" data-kw="navigacija 3d kamera" title="Explorer mode - 3D prikaz" onclick="closeMenuDropdown();TerenWorkspace.explorerMeni()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-explorer"/></svg></span><span class="mdrop-lbl">Explorer 3D</span></button>
   <button type="button" class="mdrop-item" id="menu-teren3d" data-kw="reljef model brda" title="3D teren — pogled karte" onclick="closeMenuDropdown();switchTab('karta');setTimeout(Teren3D.izbor,150)"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-terrain3d"/></svg></span><span class="mdrop-lbl">3D teren</span></button>
+  <button type="button" class="mdrop-item mdrop-siroka" id="menu-izv-snimanja" data-kw="debug problem greska snimanje vlaka gps posalji izvjestaj" onclick="closeMenuDropdown();IzvjestajSnimanja.otvori()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-diag"/></svg></span><span class="mdrop-lbl">Izvještaj snimanja vlaka<small>Pošalji na kraju dana</small></span><span class="mdrop-arrow" aria-hidden="true">›</span></button>
   </section><section class="mdrop-section mdrop-sek-proj" data-sek="proj">
   <div class="mdrop-hdr" id="menu-project-section-title" role="button" tabindex="0" aria-expanded="true" onclick="_menuSek(event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();_menuSek(event)}"><svg class="dm-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-folders"/></svg>Projekti i izvoz</div>
   <button type="button" class="mdrop-item" id="menu-department-report" data-kw="nagib ekspozicija analiza odjel" onclick="closeMenuDropdown();DepartmentReport.open()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-report"/></svg></span><span class="mdrop-lbl">Izvještaj odjela</span></button>
@@ -7973,5 +7974,6 @@ function _loadLocalVlake() {
 <script src="static/js/doznaka-plan.js"></script>
 <script src="static/js/debug-provjere.js"></script>
 <script src="static/js/debug-snimak.js"></script>
+<script src="static/js/izvjestaj-snimanja.js"></script>
 </body>
 </html>

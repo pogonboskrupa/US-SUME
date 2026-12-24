@@ -28,8 +28,8 @@ const potpis = (mig, f) => {
 };
 // Funkcije sa samo tekstualnim argumentima: provjereno čitanjem SQL-a da odbiju prazan/nepoznat ulaz
 // PRIJE bilo kakvog upisa (promijeni_svoje_ime: 'Ime mora imati 2–40 znakova';
-// posalji_podatke_svima: 'Nepoznata vrsta podatka' poslije provjere admina).
-const SAMO_TEKST = ['promijeni_svoje_ime', 'posalji_podatke_svima'];
+// posalji_izvjestaj_snimanja: prazan naziv → 'Neispravan naziv'; posalji_podatke_svima: 'Nepoznata vrsta podatka' poslije provjere admina).
+const SAMO_TEKST = ['promijeni_svoje_ime', 'posalji_podatke_svima', 'posalji_izvjestaj_snimanja'];
 
 t('rpc-tip: imena argumenata su tačna, a bar jedan netekstualni argument je neispravan (nema izvršenja)', () => {
   for (const p of P.filter(x => x.tip === 'rpc-tip')) {

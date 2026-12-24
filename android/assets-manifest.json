@@ -79,6 +79,7 @@
     "static/js/debug-provjere.js",
     "static/js/debug-zapis.js",
     "static/js/debug-snimak.js",
+    "static/js/izvjestaj-snimanja.js",
     "static/js/app/tematska-karta.js",
     "static/js/app/glavni.js"
   ]

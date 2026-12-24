@@ -1854,6 +1854,7 @@ function _primijeniUlogeUI(data) {
   const dozTab  = document.querySelector(`button[onclick="switchTab('doznaka')"]`);
   if (adminTabBtn)    adminTabBtn.style.display    = isAdm ? '' : 'none';
   if (terenBtn)    terenBtn.style.display    = (isFld || isAdm) ? '' : 'none';
+  const izvSn=document.getElementById('menu-izv-snimanja');if(izvSn)izvSn.hidden=isFld;   // terenski profil ne snima vlake
   const terenMenu=document.getElementById('menu-field-work');if(terenMenu)terenMenu.hidden=isFld||isAdm;
   // Vodeći radi svoje i dijeljene projekte kroz iste tabove kao projektant.
   if (projBtn)     projBtn.style.display     = isFld ? 'none' : '';
@@ -40518,6 +40519,7 @@ function _perfDiagRender(elId) {
 // Migracije koje mijenjaju samo tijelo funkcije (isti potpis) odavde se ne mogu
 // razlikovati od starije verzije — navedene su zasebno kao "ne može se provjeriti".
 const _MIGR_PROVJERE = [
+  { mig: '20261225_izvjestaj_snimanja', opis: 'izvještaj snimanja vlaka adminu', tip: 'rpc-tip', fn: 'posalji_izvjestaj_snimanja', args: { p_naziv: '', p_sadrzaj: '' } },
   { mig: '20261009_doz_atomic_delete', opis: 'sigurno brisanje odjela doznake', tip: 'rpc-tip', fn: 'codex_delete_doz_project', args: { pid: 'x' } },
   { mig: '20261009_app_user_activity', opis: 'aktivnost korisnika', tip: 'tabela', t: 'app_user_activity' },
   { mig: '20261101_karte_katalog_admin', opis: 'katalog karata (admin)', tip: 'tabela', t: 'karte_katalog' },
@@ -41534,7 +41536,11 @@ async function _primMeni(id) {
   if (!x) return;
   const f = _primJeFoto(x);
   const r = [[f ? '🖼 Otvori fotografiju' : '🗺 Prikaži na karti', f ? _primFotoOtvori : _primljeniNaKarti], ['↪ Pošalji dalje kolegi', _primljeniDalje], ['✎ Promijeni naziv', _primljeniPreimenuj], ['🗑 Obriši sa telefona', _primljeniObrisi]];
-  const i = await _dlgActions(x.naziv + ' · ' + (_PRIM_VRSTA_TXT[f ? '' : x.vrsta] || 'Fotografija') + ' · ' + x.kb + ' KB', r.map((a, n) => ({ label: a[0], danger: n === 3 })));
+  if (typeof IzvjestajSnimanja !== 'undefined' && IzvjestajSnimanja.je(x)) {
+    const uz = f => async id => { const t = await _kmlcGet('primljeno:' + id); if (typeof t === 'string') f(t); else showToast('Sadržaj nije na telefonu'); };
+    r.unshift(['📋 Pregled izvještaja', uz(IzvjestajSnimanja.pregled)], ['📎 Podijeli ili sačuvaj fajl', uz(t => IzvjestajSnimanja.podijeli(x.naziv, t))]);
+  }
+  const i = await _dlgActions(x.naziv + ' · ' + (_PRIM_VRSTA_TXT[f ? '' : x.vrsta] || 'Fotografija') + ' · ' + x.kb + ' KB', r.map((a, n) => ({ label: a[0], danger: n === r.length - 1 })));
   if (r[i]) r[i][1](id);
 }
 // ── Razgovori (v5.6.0) ──
