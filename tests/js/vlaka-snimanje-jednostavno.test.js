@@ -27,7 +27,7 @@ t('2: stopRec i start snimanja više ne otvaraju lager dijalog', () => {
 t('2: čip lagera — samo za matičnu/na putu, tekst prati stanje', () => {
   const els = { 'rec-lager': { style: {}, classList: { toggle(c, on) { this.on = on; } } } };
   const vl = [{ kr: 0, lager: '' }, { kr: 1, lager: '' }, { kr: 1, naPutu: true, lager: 'L7' }];
-  const env = new Function('document', 'recOn', 'actI', 'vlake', fn('_lagerPotreban') + fn('_updLagerChip') + 'return _updLagerChip;');
+  const env = new Function('document', 'recOn', 'actI', 'vlake', fn('_lagerPotreban') + fn('_lag2') + fn('_lagTxt') + fn('_updLagerChip') + 'return _updLagerChip;');
   const run = i => { env({ getElementById: id => els[id] }, true, i, vl)(); return els['rec-lager']; };
   let e = run(0); assert.strictEqual(e.textContent, '＋ Lager'); assert.strictEqual(e.style.display, '');
   e = run(1); assert.strictEqual(e.style.display, 'none');

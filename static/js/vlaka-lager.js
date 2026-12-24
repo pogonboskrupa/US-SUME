@@ -20,7 +20,7 @@ function styleFor(v){
  return {scale,width:Math.round(28*scale/100*K),height:Math.round(13*scale/100*K),font,fontPx};
 }
 function rows(){return [...(typeof vlake!=='undefined'?vlake:[]).map((v,i)=>({v,shared:false,key:'own:'+i})),...Object.entries(typeof kolegeVlakeMap!=='undefined'?kolegeVlakeMap:{}).map(([key,v])=>({v,shared:true,key:'peer:'+key}))].filter(r=>!r.v._deleted&&r.v.lager&&r.v.pts?.length&&(Number(r.v.kr||0)===0||r.v.naPutu||r.v.na_putu));}
-function positionFor(v,shared=false){const saved=shared?read(project(v))[identity(v)]:null;return valid(saved)?saved:valid(v.lagerPt)?v.lagerPt:(v.naPutu||v.na_putu)&&Number(v.kr)>0?v.pts.at(-1):v.pts[0];}
+function positionFor(v,shared=false){const saved=shared?read(project(v))[identity(v)]:null;return valid(saved)?saved:valid(v.lagerPt)&&!v.lagerPt.a?v.lagerPt:(v.naPutu||v.na_putu)&&Number(v.kr)>0?v.pts.at(-1):v.pts[0];}
 // Ručno zaokretanje lagera (labela uređivanje): ugao se čuva u lagerPt.rot i putuje sa
 // lager_pt na server (jsonb, bez migracije). Rotira se simbol + broj oko centra simbola.
 function rotOf(v){const r=Number(v&&v.lagerPt&&v.lagerPt.rot);return Number.isFinite(r)?Math.max(-90,Math.min(90,r)):0;}
@@ -37,17 +37,20 @@ function labelHtml(text,font){
 function content(v){const s=styleFor(v),rot=rotOf(v);const inner=_stpLagerSvg(s.width,s.height,true)+'<div style="color:#fbbf24;font-family:ui-monospace,Roboto Mono,Courier New,monospace;font-weight:900;letter-spacing:.04em;font-size:'+s.fontPx+'px;text-align:center;line-height:1;text-shadow:0 0 3px #000,0 0 3px #000,1px 1px 0 #000,-1px -1px 0 #000;margin-top:1px;pointer-events:none;white-space:nowrap">'+labelHtml(v.lager,s.fontPx)+'</div>';
  return rot?'<div style="width:'+s.width+'px;transform-origin:'+s.width/2+'px '+s.height/2+'px;transform:rotate('+rot+'deg)">'+inner+'</div>':inner;}
 function icon(v){const s=styleFor(v);return L.divIcon({className:'vlaka-lager-mk',iconSize:[s.width,s.height+s.fontPx+5],iconAnchor:[s.width/2,s.height/2],html:content(v)});}
+function icon2(v){return icon({...v,lager:v.lagerPt?.l2||'',lagerPt:null});}   // lager na drugom kraju vlake
 function alive(){return picking&&picking.scope===stamp()&&rows().some(r=>r.v===picking.v)&&picking.v.poly&&map.hasLayer(picking.v.poly);}
 function refresh(){
  if(typeof map==='undefined'||typeof L==='undefined')return;
  if(picking&&!alive())cancelPick();
  for(const r of rows()){
   const v=r.v;
-  if(!r.shared){if(v.lagerMk)v.lagerMk.setIcon(icon(v));continue;}
+  if(!r.shared){if(v.lagerMk)v.lagerMk.setIcon(icon(v));if(v.lagerMk2)v.lagerMk2.setIcon(icon2(v));continue;}
   // Marker je dio postojeće liste labela: sakrivanje i brisanje uklanjaju i lager.
   if(v.lagerMk){map.removeLayer(v.lagerMk);v.labels=(v.labels||[]).filter(m=>m!==v.lagerMk);v.lagerMk=null;}
   const at=positionFor(v,true);if(!v.poly||!map.hasLayer(v.poly)||!valid(at))continue;
   v.lagerMk=L.marker([at.la,at.lo],{icon:icon(v),interactive:false,zIndexOffset:600,pane:'vlakeLabels'}).addTo(map);v.labels=v.labels||[];v.labels.push(v.lagerMk);
+  if(v.lagerMk2){map.removeLayer(v.lagerMk2);v.labels=v.labels.filter(m=>m!==v.lagerMk2);v.lagerMk2=null;}
+  if(v.lagerPt?.l2&&!(Number(v.kr)>0)){const z=v.pts.at(-1);v.lagerMk2=L.marker([z.la,z.lo],{icon:icon2(v),interactive:false,zIndexOffset:600,pane:'vlakeLabels'}).addTo(map);v.labels.push(v.lagerMk2);}
  }
  if(typeof _scheduleDeclutterLabels==='function')_scheduleDeclutterLabels();
  renderPanel();
@@ -78,11 +81,11 @@ function startPlace(key){
  picking.handler=e=>{
   if(!alive()){cancelPick();return;}const point={la:e.latlng.lat,lo:e.latlng.lng};if(!valid(point))return;
   if(r.shared){const data=read(project(r.v));data[identity(r.v)]=point;try{localStorage.setItem(prefsKey(project(r.v)),JSON.stringify(data));}catch(e){showToast('Položaj nije sačuvan. Provjeri memoriju telefona.');return;}}
-  else{const old=r.v.lagerPt,time=r.v.updatedAt;r.v.lagerPt=point;r.v.updatedAt=new Date().toISOString();if(typeof _saveLocalVlake!=='function'||!_saveLocalVlake()){r.v.lagerPt=old;r.v.updatedAt=time;showToast('Položaj nije sačuvan. Provjeri memoriju telefona.');return;}}
+  else{const old=r.v.lagerPt,time=r.v.updatedAt;r.v.lagerPt=old?.l2?{...point,l2:old.l2}:point;r.v.updatedAt=new Date().toISOString();if(typeof _saveLocalVlake!=='function'||!_saveLocalVlake()){r.v.lagerPt=old;r.v.updatedAt=time;showToast('Položaj nije sačuvan. Provjeri memoriju telefona.');return;}}
   cancelPick();if(!r.shared){const i=vlake.indexOf(r.v);if(i>=0){updateVlakaLabel(i);sbFlushVlaka(i);}}refresh();showToast(r.shared?'Položaj koleginog lagera sačuvan za tvoj prikaz.':'Novi položaj lagera sačuvan.');
  };
  map.on('click',picking.handler);map.getContainer().classList.add('lager-positioning');map.getContainer().style.cursor='crosshair';node('lager-position-title').textContent=r.v.lager+' · '+r.v.nm;node('lager-position-toolbar').hidden=false;
 }
-root.VlakaLager={labelHtml,styleFor,positionFor,icon,rotOf,prefsKey,refresh,renderPanel,startPlace,cancelPick,isPicking:()=>!!picking};
+root.VlakaLager={labelHtml,styleFor,positionFor,icon,icon2,rotOf,prefsKey,refresh,renderPanel,startPlace,cancelPick,isPicking:()=>!!picking};
 if(typeof document!=='undefined'){document.addEventListener('keydown',e=>{if(e.key==='Escape')cancelPick();});document.addEventListener('DOMContentLoaded',()=>{if(typeof map==='undefined')return;L.DomEvent.disableClickPropagation(node('lager-position-toolbar'));map.on('layerremove',()=>{if(picking&&!alive())cancelPick();});refresh();},{once:true});}
 })(typeof window!=='undefined'?window:globalThis);

@@ -121,7 +121,7 @@ body:is(.tb-karta) #dsk-vuci{display:none}
 /* Nišan u centru je za dodir; u Studiju se tačka bira mišem */
 body:has(#vsd-panel) #map-center-dot{visibility:hidden!important}
 
-/* Studio vlaka: pokrivenost, slojevi, paralelna (v6.5.8) */
+/* Studio vlaka: pokrivenost i slojevi (v6.5.8) */
 html body #vsd-panel{width:368px}
 .vsd-pok{display:flex;align-items:center;gap:7px;margin:0 0 8px;padding:8px 9px;border:1px solid #cbd5e1;border-radius:10px;font:500 13px/1.3 system-ui;color:#0f172a}
 .vsd-pok>div{flex:1;min-width:0}.vsd-pok small{display:block;margin-top:1px;font-size:11.5px;color:#475569}.vsd-pok .vsd-b{flex:none;padding:7px 9px;font-size:12px}

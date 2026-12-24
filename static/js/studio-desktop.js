@@ -1,11 +1,11 @@
-// Studio vlaka na desktopu (v6.5.8): pokrivenost odjela, paralelna vlaka, okretanje smjera, upis dužine, slojevi terena.
+// Studio vlaka na desktopu (v6.5.8): pokrivenost odjela, okretanje smjera, upis dužine, slojevi terena.
 // Na telefonu se ništa odavde ne prikazuje; Studio se ovamo javlja samo kroz StudioD.
 'use strict';
 (function (root) {
   const on = () => typeof _vsdOn !== 'undefined' && _vsdOn && !!root.Desktop?.aktivan();
   const esc = s => _escHtml(String(s)), br1 = n => n.toFixed(1).replace('.', ',');
   const M = 111195;
-  let otkucano = '', zadnji = null, par = null, upaljeno = new Set(), posao = 0;
+  let otkucano = '', zadnji = null, upaljeno = new Set(), posao = 0;
   let pok = { k: '', stanje: '' }, pokOn = false, pokSloj = null, dioI = -1;
 
   // ── Pokrivenost: granica odjela minus baferi svih vlaka (i kolega) ─────────
@@ -66,71 +66,22 @@
     return pokHtml() + `<div class="vsd-chips vsd-prikaz" aria-label="Prikaz na karti">${cip(_vsdBuf, '_vsdBufToggle()', 'Bafer', 'Bafer oko vlaka, crveno su preklapanja (B)')}${cip(_ovlState.kont, "StudioD.sloj('kont')", 'Izohipse', 'Izohipse 20 m (I)')}${cip(_ovlState.slope, "StudioD.sloj('slope')", 'Nagib terena', 'Karta nagiba terena')}</div>`;
   }
 
-  // ── Izabrana vlaka: paralelna i smjer ──────────────────────────────────────
+  // ── Izabrana vlaka: smjer ──────────────────────────────────────
   function radnjeHtml(v) {
     if (!on() || !v || v.pts.length < 2) return '';
-    return `<button type="button" class="vsd-b" onclick="StudioD.paralelna()" title="Nova vlaka na jednakom razmaku od ove (P)">⫽ Paralelna<kbd>P</kbd></button>
-      <button type="button" class="vsd-b" onclick="StudioD.okreni()" ${v.kr ? 'disabled' : ''} title="${v.kr ? 'Krak uvijek počinje na svojoj vlaci' : 'Zamijeni početak i kraj (R)'}">⇄ Okreni<kbd>R</kbd></button>`;
+    return `<button type="button" class="vsd-b" onclick="StudioD.okreni()" ${v.kr ? 'disabled' : ''} title="${v.kr ? 'Krak uvijek počinje na svojoj vlaci' : 'Zamijeni početak i kraj (R)'}">⇄ Okreni<kbd>R</kbd></button>`;
   }
   function okreni() {
-    const v = vlake[_vsdSel]; if (!v || _vsdPen || par) return;
+    const v = vlake[_vsdSel]; if (!v || _vsdPen) return;
     if (v.kr) { showToast('Krak uvijek počinje na svojoj vlaci'); return; }
     const dj = _vsdDjeca(v), n = v.pts.length; _vsdZapamti(v);
     const prekid = v.pts.map(p => !!p.gap);
     v.pts.forEach(p => { delete p.gap; }); v.pts.reverse();
     prekid.forEach((g, i) => { if (g && i) v.pts[n - i].gap = true; });   // prekid je između dvije tačke, ne na tački
     dj.forEach(k => { if (Number.isInteger(k.junctionOnParent)) { k.junctionOnParent = n - 1 - k.junctionOnParent; scheduleVlakaSave(vlake.indexOf(k)); } });
+    if (_lag2(v)) { _vsdIst.at(-1).lag = [v.lager, v.lagerPt]; const l = v.lager; v.lager = _lag2(v); v.lagerPt = _lagPtNovo(v, null, l); }   // lager na svakom kraju ostaje na svom putu
     _vsdPoslijeIzmjene(v); _vsdRender(); showToast(v.nm + ': početak i kraj su zamijenjeni');
   }
-  // Linija na razmaku d (m, + je desno od smjera crtanja). Tačke koje priđu bliže od d otpadaju, pa u krivinama nema petlji.
-  function pomakni(pts, d) {
-    const la0 = pts[0].la, lo0 = pts[0].lo, kx = M * Math.cos(la0 * Math.PI / 180);
-    const B = pts.map(p => [(p.lo - lo0) * kx, (p.la - la0) * M]), G = [];
-    for (let i = 1; i < B.length; i++) { const [a, b] = [B[i - 1], B[i]], l = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(l / 5)); if (l < .01) continue; for (let j = G.length ? 1 : 0; j <= n; j++) G.push([a[0] + (b[0] - a[0]) * j / n, a[1] + (b[1] - a[1]) * j / n]); }
-    if (G.length < 2) return [];
-    const ud = (x, y) => { let m = Infinity; for (let i = 1; i < B.length; i++) { const a = B[i - 1], b = B[i], dx = b[0] - a[0], dy = b[1] - a[1], t = Math.max(0, Math.min(1, ((x - a[0]) * dx + (y - a[1]) * dy) / (dx * dx + dy * dy || 1))); m = Math.min(m, Math.hypot(x - a[0] - t * dx, y - a[1] - t * dy)); } return m; };
-    const out = [], w = 3;
-    G.forEach((g, i) => { const a = G[Math.max(0, i - w)], b = G[Math.min(G.length - 1, i + w)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = g[0] + (b[1] - a[1]) / l * d, y = g[1] - (b[0] - a[0]) / l * d; if (ud(x, y) >= Math.abs(d) - 1) out.push({ la: la0 + y / M, lo: lo0 + x / kx, al: 0 }); });
-    return out;
-  }
-  function uGranici(pts) {   // najduži neprekinut dio unutar odjela
-    const g = par.g; if (!g) return pts; let naj = [], t = [];
-    for (const p of pts) { if (turf.booleanPointInPolygon([p.lo, p.la], g)) t.push(p); else { if (t.length > naj.length) naj = t; t = []; } }
-    return t.length > naj.length ? t : naj;
-  }
-  function razmak(latlng, tacno) {
-    const P = par.baza, la0 = P[0].la, kx = M * Math.cos(la0 * Math.PI / 180), x = latlng.lng * kx, y = latlng.lat * M; let m = Infinity, s = 1;
-    for (let i = 1; i < P.length; i++) { const ax = P[i - 1].lo * kx, ay = P[i - 1].la * M, dx = P[i].lo * kx - ax, dy = P[i].la * M - ay, t = Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy || 1))), q = Math.hypot(x - ax - t * dx, y - ay - t * dy); if (q < m) { m = q; s = dx * (y - ay) - dy * (x - ax) > 0 ? -1 : 1; } }
-    return s * (+otkucano || (tacno ? Math.round(m) : Math.max(5, Math.round(m / 5) * 5)));
-  }
-  function paralelna() {
-    const v = vlake[_vsdSel]; if (!on() || !v || _vsdPen || par || v.pts.length < 2) return;
-    par = { v, baza: _dpSimplifyGeo(v.pts, 2), g: granica(), pts: [], sloj: null, kur: null }; otkucano = '';
-    _vsdRender(); map.getContainer().classList.add('vsd-pen');
-    if (zadnji) parCrtaj(zadnji, false);
-    showToast('Pomjeri miša na stranu i razmak, pa klikni. Možeš i upisati metre. Esc odustaje.');
-  }
-  function parCrtaj(latlng, tacno) {
-    par.d = razmak(latlng, tacno); par.pts = _dpSimplifyGeo(uGranici(pomakni(par.baza, par.d)), 1);
-    const ll = par.pts.map(p => [p.la, p.lo]);
-    if (!par.sloj) par.sloj = L.polyline(ll, { color: getBojaVlake(), weight: 3, dashArray: '8 6', interactive: false, pane: 'vlakeLines', renderer: _zivaRenderer('vlakeLines') }).addTo(map); else par.sloj.setLatLngs(ll);
-    kursor(latlng, Math.abs(par.d) + ' m od ' + par.v.nm, par.pts.length > 1 ? 'dužina ' + fmtL(calcL(par.pts)) : 'ovdje ne staje u odjel');
-  }
-  function kursor(ll, a, b) {
-    if (!par.kur) par.kur = L.marker(ll, { interactive: false, keyboard: false, zIndexOffset: 900, icon: L.divIcon({ className: 'vsd-kur', iconSize: [0, 0], html: '<div><b></b><span></span></div>' }) }).addTo(map); else par.kur.setLatLng(ll);
-    const e = par.kur.getElement(); e.querySelector('b').textContent = a; e.querySelector('span').textContent = b;
-  }
-  function parKraj() { if (!par) return null; const x = par; par = null; otkucano = ''; [x.sloj, x.kur].forEach(l => l && map.removeLayer(l)); if (_vsdOn) _vsdRender(); return x; }
-  async function parPostavi() {
-    if (par.pts.length < 2) { showToast('Na tom razmaku vlaka ne staje u odjel'); return; }
-    const pts = par.pts; parKraj(); _vsdPitam = true; let ime = null;
-    try { ime = await _vsdPitajIme(null, 'T' + _nextMainBr()); } finally { _vsdPitam = false; }
-    if (!ime || !_vsdOn) return;
-    const i = _vsdKreiraj(ime.nm, ime.br, 0, null, getBojaVlake(), -1), v = vlake[i];
-    v.pts = pts; v.poly.setLatLngs(pts.map(p => [p.la, p.lo]));
-    updateVlakaLabel(i); sbFlushVlaka(i); _saveLocalVlake(); rndList(); updProjStats(); _vsdSelect(i, false);
-  }
-
   // ── Način crtanja: prave dionice, trasa po nagibu, slobodna ruka ───────────
   let nacin = 'prava', trasaPct = 0, trasaKes = null, potez = null, potezT = 0, demK = '';
   const PCT = [8, 10, 12, 15, 18, 20, 25];
@@ -205,7 +156,7 @@
     if (ruka) map.dragging.disable(); else if (!map.dragging.enabled()) map.dragging.enable();
   }
   function rukaDolje(e) {
-    if (!on() || nacin !== 'ruka' || !_vsdPen || par || _vsdPitam || e.originalEvent.button || e.originalEvent.target.closest?.('.vsd-h,.vsd-m')) return;
+    if (!on() || nacin !== 'ruka' || !_vsdPen || _vsdPitam || e.originalEvent.button || e.originalEvent.target.closest?.('.vsd-h,.vsd-m')) return;
     potez = { t: [e.latlng], o: e.containerPoint, on: false };
   }
   function rukaMis(e) {
@@ -233,28 +184,25 @@
   }
 
   // ── Miš, tipke, upis dužine ────────────────────────────────────────────────
-  function mis(e) { zadnji = e.latlng; if (rukaMis(e)) return true; if (!par) return false; parCrtaj(e.latlng, e.originalEvent?.shiftKey); return true; }
-  function klik(e) { if (Date.now() - potezT < 350) return true; if (!par) return false; parCrtaj(e.latlng, e.originalEvent?.shiftKey); parPostavi(); return true; }
+  function mis(e) { zadnji = e.latlng; return rukaMis(e); }
+  function klik() { return Date.now() - potezT < 350; }
   // Upisana dužina: smjer daje miš, dužinu broj
   function duzina(r, zadnja) {
-    if (!on() || !otkucano || par || !zadnja) return r;
+    if (!on() || !otkucano || !zadnja) return r;
     const kx = Math.cos(zadnja.la * Math.PI / 180), dx = (r.lo - zadnja.lo) * kx, dy = r.la - zadnja.la, l = Math.hypot(dx, dy); if (!l) return r;
     const f = +otkucano / M / l; return { la: zadnja.la + dy * f, lo: zadnja.lo + dx * f / kx, al: 0, snap: null };
   }
-  function osvjezi() { const e = zadnji && { latlng: zadnji }; if (!e) return; if (par) parCrtaj(zadnji, false); else if (_vsdPen) _vsdMoveCrtaj(e); }
+  function osvjezi() { const e = zadnji && { latlng: zadnji }; if (!e) return; if (_vsdPen) _vsdMoveCrtaj(e); }
   function tipka(e) {
     if (!on()) return false; const k = e.key;
-    if (par && k === 'Escape') { parKraj(); return true; }
-    if (_vsdPen || par) {
+    if (_vsdPen) {
       if (/^\d$/.test(k)) { if (otkucano.length < 4 && (otkucano || k !== '0')) otkucano += k; osvjezi(); return true; }
       if (otkucano && k === 'Backspace') { otkucano = otkucano.slice(0, -1); osvjezi(); return true; }
       if (otkucano && k === 'Escape') { otkucano = ''; osvjezi(); return true; }
-      if (k === 'Enter' && par) { parPostavi(); return true; }
       if (k === 'Enter' && otkucano && zadnji && vlake[_vsdSel]?.pts.length) { _vsdDodajTacku(zadnji, false); return true; }
-      if (par) return !(e.ctrlKey || e.metaKey);
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return false;
-    const f = { u: () => pok.dij?.length && nepokriveno(), i: () => sloj('kont'), p: () => !_vsdPen && paralelna(), r: () => !_vsdPen && okreni(), t: () => postaviNacin('nagib'), s: () => postaviNacin('ruka') }[k.toLowerCase()];
+    const f = { u: () => pok.dij?.length && nepokriveno(), i: () => sloj('kont'), r: () => !_vsdPen && okreni(), t: () => postaviNacin('nagib'), s: () => postaviNacin('ruka') }[k.toLowerCase()];
     if (!f) return false; f(); return true;
   }
   const teren = () => { if (nacin === 'nagib') ucitajTeren(); };
@@ -267,9 +215,9 @@
   }
   function redNagib(v) { if (!on() || v.pts.length < 2) return ''; let n = null; try { n = _vlNagib(v, calcL(v.pts)); } catch (e) {} return n ? `<span class="meta ng" title="Prosječan i najveći nagib">${Math.round(n.avg)} / ${n.max} %</span>` : ''; }
   function kraj() {
-    parKraj(); posao++; map.off('mousedown', rukaDolje); map.off('mouseup', rukaGore); map.off('moveend', teren); if (potez?.s) map.removeLayer(potez.s); potez = null; nacin = 'prava'; trasaKes = null; demK = ''; if (!map.dragging.enabled()) map.dragging.enable(); if (pokSloj) { map.removeLayer(pokSloj); pokSloj = null; } pok = { k: '', stanje: '' }; otkucano = '';
+    posao++; map.off('mousedown', rukaDolje); map.off('mouseup', rukaGore); map.off('moveend', teren); if (potez?.s) map.removeLayer(potez.s); potez = null; nacin = 'prava'; trasaKes = null; demK = ''; if (!map.dragging.enabled()) map.dragging.enable(); if (pokSloj) { map.removeLayer(pokSloj); pokSloj = null; } pok = { k: '', stanje: '' }; otkucano = '';
     upaljeno.forEach(id => _ovlState[id] && _instToggle(id, false)); upaljeno.clear();   // sloj koji je korisnik upalio ranije ostaje
   }
-  root.StudioD = { html, radnjeHtml, redNagib, panel, tipka, mis, klik, duzina, pogled, sloj, nepokriveno, dio, granice, paralelna, okreni, kraj, pomakni, nacin: postaviNacin, nacinHtml, nacinPrimijeni, granicaTrase, put, tekst, trasa, najveci,
-    on, radi: () => !!par, otkucano: () => otkucano, tacka: () => { otkucano = ''; }, odustani: () => !!parKraj(), stanje: () => pok };
+  root.StudioD = { html, radnjeHtml, redNagib, panel, tipka, mis, klik, duzina, pogled, sloj, nepokriveno, dio, granice, okreni, kraj, nacin: postaviNacin, nacinHtml, nacinPrimijeni, granicaTrase, put, tekst, trasa, najveci,
+    on, otkucano: () => otkucano, tacka: () => { otkucano = ''; }, stanje: () => pok };
 })(window);

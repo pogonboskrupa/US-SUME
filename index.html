@@ -1107,9 +1107,9 @@ body.ab-on #rec-row2 .rb { flex:1 1 0; }
 #lager-dlg.rs-sheet { top:auto; transform:none; left:0; right:0; min-width:0; max-width:none; border:none; border-top:1px solid #1e293b; z-index:9601; }
 @media (min-width:600px) { #lager-dlg.rs-sheet { max-width:480px; margin:0 auto; } }
 #lager-bg { z-index:9600; }
-#lager-input { width:100%; box-sizing:border-box; padding:13px 14px; background:#0b1222; border:1.5px solid #334155; border-radius:12px;
+#lager-input,#lager-input2 { width:100%; box-sizing:border-box; padding:13px 14px; background:#0b1222; border:1.5px solid #334155; border-radius:12px;
   color:#f1f5f9; font:700 20px/1 ui-monospace,monospace; outline:none; }
-#lager-input:focus { border-color:#22c55e; }
+#lager-input:focus,#lager-input2:focus { border-color:#22c55e; }
 .vpick-row.krak { margin-left:18px; }
 .vpick-row.krak .vpick-nm::before { content:'↳ '; color:#64748b; font-weight:400; }
 #vpick-sub { color:#64748b; font-size:12px; font-weight:500; margin-top:2px; }
@@ -5475,7 +5475,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.6.7';
+const APP_VER = 'v6.6.8';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -6211,7 +6211,7 @@ function _loadLocalVlake() {
 <li data-n="3.">Dodiruj kartu za tačke. <b>Poništi</b> vraća zadnju izmjenu, <b>Završi</b> zatvara vlaku. <b>📍 Ovdje</b> dodaje tačku na tvojoj GPS poziciji.</li>
 <li data-n="4.">Izaberi vlaku u listi <b>Vlake u odjelu</b> da je pomjeraš tačku po tačku, preimenuješ, zumiraš ili obrišeš. Za postojeću vlaku <b>Nastavi</b> dodaje tačke na kraj.</li>
 </ol>
-<div class="help-row"><div class="help-txt"><b>Alati</b><span><b>Bafer</b> pokazuje doseg oko vlaka i crveno preklapanje. <b>Izvoz drvne mase</b> određuje smjer strelica i tačku dvosmjera. <b>Oznake vlaka i lageri</b> nude popis lagera, <b>Popuni</b> brojeve i pomjeranje/okretanje oznaka. <b>Stil vlaka</b> mijenja boju i debljinu.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Alati</b><span><b>Bafer</b> pokazuje doseg oko vlaka i crveno preklapanje. <b>Izvoz drvne mase</b> određuje smjer strelica i tačku dvosmjera. <b>Oznake vlaka i lageri</b> nude popis lagera, <b>Popuni</b> brojeve i pomjeranje/okretanje oznaka. Dugme <b>Lager</b> uz izabranu vlaku stavlja lager na početak vlake, a kod kraka na njegov kraj; <b>＋ Dodaj lager na drugom kraju</b> je za vlaku koja ide s jednog puta na drugi. <b>Stil vlaka</b> mijenja boju i debljinu.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Na računaru</b><span><b>Po nagibu</b> (T) sam nađe trasu do miša koja ne prelazi zadani nagib, <b>Slobodna ruka</b> (S) crta dok držiš dugme miša. Klik dodaje tačku, dvoklik ili Enter završava, desni klik ili Ctrl+Z poništava, Shift isključuje hvatanje, Esc izlazi. Sve prečice su u sekciji <b>Prečice i miš</b> na dnu panela.</span></div></div>
 </div></section>
 <section class="help-sec"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Izvještaj odjela (nagib, ekspozicija, visine)</button><div class="help-sec-body">
@@ -6932,8 +6932,15 @@ function _loadLocalVlake() {
     <div class="rs-head-txt"><div class="rs-title" id="ld-title">🏷 Broj lagera</div><div class="rs-sub" id="ld-sub"></div></div>
     <button class="rs-x" onclick="lagerDlgSkip()" aria-label="Zatvori"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
   </div>
-  <input type="text" id="lager-input" placeholder="npr. L1" autocomplete="off" onkeydown="if(event.key==='Enter')lagerDlgOk()">
+  <div class="ld-red"><label for="lager-input" id="ld-gdje">Na početku vlake</label><button type="button" id="ld-pomjeri" onclick="_lagerDlgPomjeri()" hidden>Pomjeri na karti</button></div>
+  <input type="text" id="lager-input" placeholder="npr. L1" maxlength="12" autocomplete="off" onkeydown="if(event.key==='Enter')lagerDlgOk();else if(event.key==='Escape')lagerDlgSkip()">
   <div id="ld-nearby" style="display:none;margin-top:10px;"></div>
+  <button type="button" id="ld-dodaj" onclick="_lagerDodajDrugi()" hidden>＋ Dodaj lager na drugom kraju</button>
+  <div id="ld-red2" hidden>
+    <div class="ld-red"><label for="lager-input2">Na drugom kraju vlake</label></div>
+    <input type="text" id="lager-input2" placeholder="prazno = bez lagera" maxlength="12" autocomplete="off" onkeydown="if(event.key==='Enter')lagerDlgOk();else if(event.key==='Escape')lagerDlgSkip()">
+    <div id="ld-nearby2" style="display:none;margin-top:10px;"></div>
+  </div>
   <div class="rs-btns">
     <button class="rs-btn rs-btn--sek" onclick="lagerDlgSkip()">Preskoči</button>
     <button class="rs-btn rs-btn--pri" onclick="lagerDlgOk()"><svg class="ic"><use href="#ic-potvrdi"/></svg> Potvrdi</button>

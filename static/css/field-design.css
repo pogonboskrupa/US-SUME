@@ -4268,3 +4268,14 @@ html body #vsd-panel.vsd-skr{width:auto;max-width:calc(100vw - 12px);bottom:auto
 #vsd-panel[data-tab=alati] .vsd-nacin{display:none}
 @media (max-width:700px){#vsd-panel .vsd-skrij{width:44px;height:44px;border-radius:10px;font-size:18px}
 html body #vsd-panel.vsd-skr{left:6px;right:auto;bottom:calc(6px + env(safe-area-inset-bottom,0px))}}
+
+/* v6.6.8: prozor Lager — početak vlake / kraj kraka i drugi lager na drugom kraju */
+#lager-dlg [hidden]{display:none!important}
+#lager-dlg .ld-red{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:30px;margin:4px 0 5px}
+#lager-dlg .ld-red label{font:700 13px system-ui,sans-serif;color:#cbd5e1}
+#lager-dlg #ld-pomjeri{min-height:36px;padding:0 12px;border-radius:9px;border:1px solid #475569;background:transparent;color:#93c5fd;font:700 12.5px system-ui,sans-serif;cursor:pointer}
+#lager-dlg #ld-dodaj{display:block;width:100%;min-height:46px;margin-top:12px;border-radius:11px;border:1.5px dashed #b45309;background:transparent;color:#fcd34d;font:800 14px system-ui,sans-serif;cursor:pointer}
+#lager-dlg #ld-red2{margin-top:12px}
+html[data-field-theme=day] #lager-dlg .ld-red label{color:#334155}
+html[data-field-theme=day] #lager-dlg #ld-pomjeri{color:#1d4ed8;border-color:#94a3b8}
+html[data-field-theme=day] #lager-dlg #ld-dodaj{color:#92400e}

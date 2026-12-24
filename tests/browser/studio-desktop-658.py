@@ -1,4 +1,4 @@
-"""v6.5.8: Studio na desktopu — pokrivenost odjela, paralelna vlaka, okretanje smjera, upis dužine, granica nagiba; telefon bez toga."""
+"""v6.5.8: Studio na desktopu — pokrivenost odjela, okretanje smjera, upis dužine, granica nagiba; telefon bez toga."""
 import asyncio, os, runpy
 from pathlib import Path
 from playwright.async_api import async_playwright
@@ -36,16 +36,9 @@ async def main():
             m = await ev("()=>{const e=document.getElementById('vsd-panel'),r=e.getBoundingClientRect();return {sire:e.scrollWidth-e.clientWidth,sece:[...e.querySelectorAll('button')].filter(x=>x.offsetParent&&x.scrollWidth>x.clientWidth+1).map(x=>x.textContent),t:document.getElementById('vsd-pok').innerText}}")
             assert m['sire'] <= 0 and not m['sece'] and 'Bez vlake' in m['t'], m
             await page.get_by_text('Sljedeći', exact=True).click()
-            # Paralelna: 80 m desno od T1, bez petlji; upisan broj pobjeđuje miša; Esc ne ostavlja ništa
+            # Paralelna vlaka je uklonjena na zahtjev (v6.6.8)
             await ev("()=>{map.setView([44.9022,16.002],17,{animate:false})}"); await page.wait_for_timeout(400)
-            n = await ev('vlake.length'); await page.keyboard.press('p')
-            x, y = await mis(44.902, 16.0012)
-            assert ' m od T1' in await page.locator('.vsd-kur').inner_text()
-            await page.keyboard.press('Escape'); assert await ev('_vsdOn&&!StudioD.radi()&&vlake.length') == n
-            await page.keyboard.press('p'); await mis(44.902, 16.0012, 1); await page.keyboard.type('80'); await slika('paralelna')
-            await page.mouse.click(x, y); await page.locator('#dlg-ok').click(); await page.wait_for_timeout(300)
-            r = await ev("()=>{const v=vlake.at(-1),t=vlake.find(q=>q.nm==='T1'),l=turf.lineString(t.pts.map(p=>[p.lo,p.la]));const d=v.pts.map(p=>turf.pointToLineDistance([p.lo,p.la],l,{units:'meters'}));return [v.nm,Math.min(...d),Math.max(...d),v.pts[0].lo>16,calcL(v.pts),vlake[_vsdSel]===v]}")
-            assert r[0] == 'T3' and abs(r[1] - 80) < 1.5 and abs(r[2] - 80) < 1.5 and r[3] and 480 < r[4] < 510 and r[5], r
+            n = await ev('vlake.length'); await page.keyboard.press('p'); assert await page.get_by_text('Paralelna').count() == 0 and await ev('vlake.length') == n
             # Okretanje: krak ostaje na istom čvoru, Ctrl+Z vraća
             await ev("()=>{_vsdSelect(vlake.findIndex(v=>v.nm==='T1'),false)}"); await page.keyboard.press('r')
             q = "()=>{const v=vlake.find(q=>q.nm==='T1'),k=vlake.find(q=>q.nm==='T1.1');return [v.pts[0].la,k.junctionOnParent,v.pts[k.junctionOnParent].la===k.pts[0].la]}"
