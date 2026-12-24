@@ -80,7 +80,12 @@ async def main():
    m=await page.evaluate("()=>{const r=document.querySelector('#t3d canvas').getBoundingClientRect(),x=r.left+r.width/2,y=r.top+r.height/2;return [x,y,__pod(x,y)]}")
    if m[2]:
     await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+90,y,steps=6);await page.mouse.up();g4=await page.evaluate("q=>__gdje(q)",m[2]);assert blizu(g4,m[0],m[1],25),('okret',m,g4)
-  await page.mouse.dblclick(500,350);await page.wait_for_timeout(700)
+  # dva brza povlačenja s istog mjesta nisu dvoklik; dvoklik prilazi
+  await page.keyboard.press('r');await page.wait_for_timeout(700);D="USFTeren3D._prikaz().st.dist";d0=await page.evaluate(D)
+  await page.evaluate('''()=>{const cv=document.querySelector('#t3d canvas'),f=(t,x,b)=>cv['on'+t]({type:t,pointerId:1,pointerType:'mouse',button:b,clientX:x,clientY:400,preventDefault(){}});
+   for(const b of [2,0]){f('pointerdown',500,b);f('pointermove',515,b);f('pointermove',530,b);f('pointerup',530,b)}}''')
+  await page.wait_for_timeout(500);d1=await page.evaluate(D);assert abs(d1-d0)<d0*.25,('povlačenje je zumiralo',d0,d1)
+  await page.wait_for_timeout(400);await page.mouse.dblclick(500,350);await page.wait_for_timeout(900);d2=await page.evaluate(D);assert d2<d1/1.8,('dvoklik',d1,d2)
   if OUT:await page.screenshot(path=OUT+'/t3-zum-racunar.png')
   assert not err,err;await ctx.close()
   await br.close();print('teren3d-zum-673 OK')

@@ -1545,8 +1545,8 @@
       drziPocni();
       // dvostruki dodir/klik: priđi tom mjestu (cijelo područje vraća dugme ⟲ ili R)
       if (tacke.size === 1 && !prof.on && !mj.on && !pr.st.fp) {
-        const z = zadnjiDodir; zadnjiDodir = { t: Date.now(), x: e.clientX, y: e.clientY };
-        if (z && zadnjiDodir.t - z.t < 350 && Math.hypot(e.clientX - z.x, e.clientY - z.y) < 30) { ocitajZatvori(); dole = zadnjiDodir = null; zumMeko(...uCv({ x: e.clientX, y: e.clientY }), 2.2); }
+        const z = zadnjiDodir; zadnjiDodir = null;   // postavlja ga samo kratak dodir bez povlačenja (pointerup)
+        if (z && !e.button && Date.now() - z.t < 350 && Math.hypot(e.clientX - z.x, e.clientY - z.y) < 30) { ocitajZatvori(); dole = null; zumMeko(...uCv({ x: e.clientX, y: e.clientY }), 2.2); }
       } else zadnjiDodir = null;
     };
     cv.onpointermove = e => {
@@ -1573,6 +1573,7 @@
         if (c) { pr.st.fp = { X: c[0], Z: c[1] }; fp.slijedi = false; crtajUskoro(); }
       }
       if (e.type === 'pointerup' && dole && !tacke.size && !prof.on && !mj.on && !pr.st.fp && Date.now() - dole.t < 350 && Math.hypot(e.clientX - dole.x, e.clientY - dole.y) < 8) {
+        if (!e.button) zadnjiDodir = { t: Date.now(), x: e.clientX, y: e.clientY };
         const r = cv.getBoundingClientRect(); ocitaj(e.clientX - r.left, e.clientY - r.top);
       }
       if (!tacke.size) dole = null;
