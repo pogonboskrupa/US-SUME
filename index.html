@@ -4566,7 +4566,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         <div id="projekti-list">
           <div style="color:#475569;font-size:12px;text-align:center;padding:14px;">Učitavam projekte...</div>
         </div>
-        <button class="btn" onclick="impVlakaOpen()" style="width:100%;margin-top:8px;background:#0f3460;border:1px solid #1e3a5f;color:#60a5fa;font-size:12px;padding:8px;"><svg class="ic"><use href="#ic-uvezi"/></svg> Uvezi vlake (KML)</button>
+        <button class="btn" onclick="impVlakaOpen()" style="width:100%;margin-top:8px;background:#0f3460;border:1px solid #1e3a5f;color:#60a5fa;font-size:12px;padding:8px;"><svg class="ic"><use href="#ic-uvezi"/></svg> Uvezi vlake</button>
       </div>
 
       <!-- FORMA ZA NOVI PROJEKAT -->
@@ -4704,7 +4704,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
           <button type="button" class="pr-red" id="pd-draw-vlaka-btn" onclick="startManualVlakaDraw()"><svg class="ic"><use href="#ic-crtaj"/></svg><span>Nacrtaj jednu vlaku nišanom</span></button>
         <div class="pr-gr">Podaci</div>
           <button type="button" class="pr-red" id="pd-uredi-btn" onclick="_projUredi()"><svg class="ic"><use href="#ic-postavke"/></svg><span>Uredi podatke odjela</span></button>
-          <button type="button" class="pr-red" id="pd-import-vlake-btn" onclick="impVlakaOpen(_pdProjektId)"><svg class="ic"><use href="#ic-uvezi"/></svg><span>Uvezi vlake (KML)</span></button>
+          <button type="button" class="pr-red" id="pd-import-vlake-btn" onclick="impVlakaOpen(_pdProjektId)"><svg class="ic"><use href="#ic-uvezi"/></svg><span>Uvezi vlake</span></button>
           <button type="button" class="pr-red" onclick="exportProjektKml()"><svg class="ic"><use href="#ic-sacuvaj"/></svg><span>Izvezi KML ovog odjela</span></button>
           <button type="button" class="pr-red" id="pd-share-code-btn" onclick="shareProjektCode()" style="display:none;"><svg class="ic"><use href="#ic-kljuc"/></svg><span>Podijeli šifrom (teren)</span></button>
         <div class="pr-gr">Projekat</div>
@@ -5474,7 +5474,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.6.3';
+const APP_VER = 'v6.6.4';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -7807,23 +7807,41 @@ function _loadLocalVlake() {
 </div>
 
 
-<!-- Uvoz vlake iz fajla (KML / GPX — npr. AlpineQuest snimka) -->
+<!-- Uvoz vlake iz fajla (KML / GPX — npr. AlpineQuest snimka) ili iz drugog projekta -->
 <div id="imv-overlay" onclick="impVlakaClose()"></div>
-<div id="imv-modal" role="dialog" aria-modal="true">
+<div id="imv-modal" role="dialog" aria-modal="true" aria-labelledby="imv-naslov" data-k="izbor">
   <div class="imv-head">
-    <div class="imv-title">📥 Uvezi vlake (KML)</div>
-    <button class="imv-x" onclick="impVlakaClose()"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
+    <button type="button" id="imv-nazad" aria-label="Nazad" onclick="_impNazad()">‹</button>
+    <div class="imv-title" id="imv-naslov">Uvezi vlake</div>
+    <button class="imv-x" aria-label="Zatvori uvoz vlaka" onclick="impVlakaClose()"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
   </div>
   <div class="imv-body">
-    <button class="imv-file-btn" onclick="document.getElementById('imv-file').click()">
-      <span style="font-size:18px;"><svg class="ic"><use href="#ic-dokument"/></svg></span> Odaberi KML fajl (podržan i GPX)
-    </button>
-    <input type="file" id="imv-file" accept=".kml,.gpx" multiple style="display:none" onchange="impVlakaFile(event)">
-    <div id="imv-fname"></div>
-    <div class="imv-lbl">Vlake se dodaju ovom projektu</div>
-    <select id="imv-proj" class="imv-select" onchange="if(_impTracks.length)_impRenderTracks()"></select>
-    <div id="imv-tracks"></div>
-    <div id="imv-hint">Linije postaju projektovane vlake: klik na kartu → Edituj za naziv, boju i tačke. T5 = vlaka, T5.1 = krak (roditeljska T5 mora postojati ili biti odabrana). Uvoz radi offline; slanje na server je ručno.</div>
+    <div class="imv-k" data-za="izbor">
+      <button type="button" class="imv-izb" id="imv-iz-kml" onclick="_impKorak('kml')"><svg class="ic"><use href="#ic-dokument"/></svg><span><b>Uvezi KML fajl</b><small>Fajl sa telefona (podržan i GPX)</small></span><i>›</i></button>
+      <button type="button" class="imv-izb" id="imv-iz-proj" onclick="_impProjekti()"><svg class="ic"><use href="#ic-folder"/></svg><span><b>Uvezi iz drugog projekta</b><small>Izaberi projekat, pa označi vlake</small></span><i>›</i></button>
+    </div>
+    <div class="imv-k" data-za="kml">
+      <button class="imv-file-btn" onclick="document.getElementById('imv-file').click()">
+        <span style="font-size:18px;"><svg class="ic"><use href="#ic-dokument"/></svg></span> Odaberi KML fajl (podržan i GPX)
+      </button>
+      <input type="file" id="imv-file" accept=".kml,.gpx" multiple style="display:none" onchange="impVlakaFile(event)">
+      <div id="imv-fname"></div>
+    </div>
+    <div class="imv-k" data-za="proj">
+      <input type="search" id="imv-trazi" class="imv-select" placeholder="Traži odjel ili GJ" aria-label="Traži projekat" autocomplete="off" oninput="_impProjektiRender()">
+      <div id="imv-projekti"></div>
+    </div>
+    <div class="imv-k" data-za="vlake">
+      <div class="imv-izvor"><span id="imv-izvor"></span><button type="button" id="imv-sve" onclick="_impSve()">Označi sve</button></div>
+      <div id="imv-stanje" role="status"></div>
+    </div>
+    <div class="imv-k" data-za="kml vlake">
+      <div class="imv-lbl">Vlake se dodaju ovom projektu</div>
+      <select id="imv-proj" class="imv-select" onchange="if(_impTracks.length)_impRenderTracks()"></select>
+      <div id="imv-tracks"></div>
+    </div>
+    <div id="imv-hint" class="imv-k" data-za="kml">Linije postaju projektovane vlake: klik na kartu → Edituj za naziv, boju i tačke. T5 = vlaka, T5.1 = krak (roditeljska T5 mora postojati ili biti odabrana). Uvoz radi offline; slanje na server je ručno.</div>
+    <div class="imv-k imv-hint2" data-za="vlake">Pravi se kopija na tvoje ime, bez broja lagera; original ostaje. Desno je novi naziv, možeš ga promijeniti.</div>
   </div>
   <div class="imv-foot">
     <button class="imv-btn-cancel" onclick="impVlakaClose()">Odustani</button>

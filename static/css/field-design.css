@@ -4210,3 +4210,31 @@ html body #vlaka-picker:not(.open),html body #dlg-sheet:not(.show){box-shadow:no
 /* v6.6.3: koordinate su se na uskom ekranu sa širim slovima odsijecale — skuplja se razmak, ne slova */
 @media(max-width:379px){html #nv-badge .nv-coord{word-spacing:-1.5px}html #nv-badge .nv-lbl+.nv-coord{margin-right:2px}html #nv-badge .nv-cell-xy{padding-left:2px;padding-right:2px;gap:2px}html #nv-badge .nv-cell:not(.nv-cell-xy){padding-left:4px;padding-right:4px;gap:2px}}
 @media(max-width:339px){html #nv-badge .nv-dd{display:none}html #nv-badge .nv-coord,html #nv-badge #nv-val,html #nv-badge .nv-sc,html #nv-badge #map-scale-val{font-size:11px}html #nv-badge .nv-lbl{font-size:10px}}
+
+/* v6.6.4: Uvezi vlake — izbor KML ili drugi projekat (#imv-modal[data-k]) */
+#imv-modal .imv-k{display:none}
+#imv-modal[data-k=izbor] .imv-k[data-za=izbor],#imv-modal[data-k=proj] .imv-k[data-za=proj],#imv-modal[data-k=kml] .imv-k[data-za~=kml],#imv-modal[data-k=vlake] .imv-k[data-za~=vlake]{display:block}
+#imv-modal:is([data-k=izbor],[data-k=proj]) #imv-ok,#imv-modal[data-k=izbor] #imv-nazad{display:none}
+#imv-modal[data-k=vlake] :is(.imv-lbl,#imv-proj){display:none}
+#imv-modal .imv-title{flex:1}
+#imv-nazad{width:40px;height:40px;margin:-6px 4px -6px -10px;border:0;background:none;color:#0f172a;font-size:28px;line-height:1;cursor:pointer}
+.imv-izb{display:flex;align-items:center;gap:12px;width:100%;min-height:56px;margin-top:8px;padding:8px 14px;border:1px solid #cbd5e1;border-radius:14px;background:#f8fafc;color:#0f172a;text-align:left;cursor:pointer}
+.imv-izb:active{background:#e2e8f0}
+.imv-izb>.ic{font-size:22px;color:#1d4ed8;flex:none}
+.imv-izb>span{flex:1;min-width:0}
+.imv-izb b,.imv-izb small,.imv-red b,.imv-red small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.imv-izb b{font-size:15px}
+.imv-izb small,.imv-red small{margin-top:1px;font-size:12px;color:#475569}
+.imv-izb i{font-style:normal;font-size:20px;color:#64748b}
+.imv-prazno,#imv-stanje{padding:6px 2px;font-size:13px;color:#475569}
+#imv-stanje:empty{display:none}
+.imv-izvor{display:flex;align-items:center;gap:8px;color:#0f172a;font-size:14px;font-weight:700}
+.imv-izvor>span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#imv-sve{min-height:40px;padding:0 12px;border:1px solid #cbd5e1;border-radius:10px;background:#fff;color:#1d4ed8;font-size:13px;font-weight:700;cursor:pointer}
+.imv-red{display:flex;align-items:center;gap:8px;min-height:48px;padding-left:calc(var(--d)*16px);border-bottom:1px solid #e2e8f0}
+.imv-red>label{display:flex;flex:1;min-width:0;align-items:center;gap:10px;min-height:48px;color:#0f172a;cursor:pointer}
+.imv-red>label>span{min-width:0}
+.imv-red input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:#2563eb}
+.imv-red b{font-size:15px}
+.imv-red .imv-trk-nm{flex:none;width:92px;height:40px;padding:0 8px;text-align:center}
+.imv-hint2{margin-top:10px;font-size:12px;line-height:1.45;color:#475569}
