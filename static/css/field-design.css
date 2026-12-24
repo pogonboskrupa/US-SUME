@@ -4206,3 +4206,7 @@ html body.stampa-on #stampa-kontrole .stk-papir:has(#stk-odjel) .stk-chip span{p
 #uie-bg .uie-dm[data-r=spojeno] em{gap:0}#uie-bg .uie-dm[data-r=spojeno] i{border-width:0!important}#uie-bg .uie-dm[data-r=spojeno] i+i{border-left-width:1px!important}
 html #action-bar.teren-traka.proj-mode #brec{margin:0}   /* stari razmak je dizao traku za 4 px i kvario poravnanje dugmadi */
 html body #vlaka-picker:not(.open),html body #dlg-sheet:not(.show){box-shadow:none}   /* zatvoren list čeka ispod ekrana, a sjena mu je tamnila donju traku */
+
+/* v6.6.3: koordinate su se na uskom ekranu sa širim slovima odsijecale — skuplja se razmak, ne slova */
+@media(max-width:379px){html #nv-badge .nv-coord{word-spacing:-1.5px}html #nv-badge .nv-lbl+.nv-coord{margin-right:2px}html #nv-badge .nv-cell-xy{padding-left:2px;padding-right:2px;gap:2px}html #nv-badge .nv-cell:not(.nv-cell-xy){padding-left:4px;padding-right:4px;gap:2px}}
+@media(max-width:339px){html #nv-badge .nv-dd{display:none}html #nv-badge .nv-coord,html #nv-badge #nv-val,html #nv-badge .nv-sc,html #nv-badge #map-scale-val{font-size:11px}html #nv-badge .nv-lbl{font-size:10px}}

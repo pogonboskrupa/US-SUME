@@ -218,12 +218,12 @@
         if (D.obojeno === 'dugme') r.push(B + ' ' + q + '{background:' + puna + '!important;color:#fff!important}', B + ' ' + q + ' .ab-ico{background:rgba(255,255,255,.2)!important}');
       });
     }
-    if (D.raspored === 'red') r.push('@media(min-width:341px){' + s() + uRed, s(natpis) + '{white-space:nowrap;font-size:' + Math.min(D.fs || 11.5, 12) + 'px!important}', s(' .ab-ico') + ikona(18) + 'background:transparent!important;flex:none}', B + ' > *{flex:1 1 max-content!important}' + B + ' #brec{flex-shrink:0!important}' + izbor + '}');
+    if (D.raspored === 'red') r.push('@media(min-width:341px){' + s() + uRed, s(natpis) + '{white-space:nowrap;font-size:' + Math.min(D.fs || 11.5, 12) + 'px!important}', s(' .ab-ico') + ikona(18) + 'background:transparent!important;flex:none}', B + ' > *{flex:1 1 max-content!important}' + B + ' #brec{flex-shrink:0!important}' + izbor + '}', '@media(min-width:341px) and (max-width:379px){' + s() + '{gap:3px!important;padding:0 1px!important}' + B + ' #brec{padding-right:22px!important}' + s(natpis) + '{font-size:11px!important;letter-spacing:-.25px}' + s(' .ab-ico') + ikona(16) + '}}');
     if (D.raspored === 'krugovi') r.push(s(' .ab-ico') + ikona(26) + 'border-radius:50%!important}');
     if (D.raspored === 'velike') r.push(s(' .ab-ico') + ikona(25) + 'background:transparent!important}', s(' .ab-ico svg') + ikona(24) + '}');
     if (D.raspored === 'istaknuto') r.push(
       B + ' > *{flex:1 1 max-content!important}', s('', prvo) + '{flex:1.9 0 max-content!important;background:#c2410c!important;border-color:#fdba74!important;color:#fff!important;flex-direction:row!important;gap:5px!important}',
-      s(' .ab-ico', prvo) + ikona(24) + 'background:rgba(255,255,255,.2)!important;flex:none}', s(' .ab-ico svg', prvo) + ikona(18) + 'color:#fff!important}', s(natpis, prvo) + '{white-space:nowrap;font-size:13px!important;color:#fff!important}', izbor, '@media(max-width:340px){' + s(' .ab-ico', prvo) + ikona(18) + '}' + s(natpis, prvo) + '{font-size:12px!important}}');
+      s(' .ab-ico', prvo) + ikona(24) + 'background:rgba(255,255,255,.2)!important;flex:none}', s(' .ab-ico svg', prvo) + ikona(18) + 'color:#fff!important}', s(natpis, prvo) + '{white-space:nowrap;font-size:13px!important;color:#fff!important}', izbor, '@media(max-width:340px){' + s(natpis) + '{font-size:10px!important;letter-spacing:-.2px}' + s(' .ab-ico', prvo) + ikona(18) + '}' + s(natpis, prvo) + '{font-size:11.5px!important}}');
     if (D.raspored === 'spojeno') r.push(B + '{gap:0!important}', s() + '{border-width:0 0 0 1px!important;border-color:' + D.rub + '!important;border-style:solid!important;border-radius:0!important;box-shadow:none!important}', s('', prvo) + '{border-left-width:0!important}');
     return r;
   }

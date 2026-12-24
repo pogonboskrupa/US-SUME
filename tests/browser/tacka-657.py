@@ -41,6 +41,12 @@ async def main():
                 assert (await page.locator('#trn-y').inner_text()).replace('\u00a0', '').startswith(prvi)
                 await page.evaluate("()=>{switchTab('karta')}"); await page.wait_for_timeout(150)
             assert await page.evaluate("localStorage.getItem('tvlake_koord_sistem')") == 'z6'
+            # v6.6.3: ni najduži brojevi se ne smiju odsjeći u traci koordinata, ni uz širi font telefona
+            if w < 1000:
+                for font in ('', 'DejaVu Sans'):
+                    if font: await page.add_style_tag(content='*{font-family:"DejaVu Sans"!important}')
+                    t = await page.evaluate("()=>{const s={'nv-val':'1208 m','omgi-y':'6\u00a0488\u00a0888','omgi-x':'4\u00a0988\u00a0888','map-scale-val':'200\u00a0000'};for(const k in s)document.getElementById(k).textContent=s[k];return [...document.querySelectorAll('#nv-badge .nv-cell')].map(c=>c.scrollWidth-c.clientWidth)}")
+                    assert max(t) <= 1, (w, font, t)
             assert await page.evaluate('_msrColor') == '#fcd34d'
             assert not err, err
             await b.close()

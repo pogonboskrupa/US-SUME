@@ -213,8 +213,9 @@ async def main():
         visina = await page.evaluate("document.getElementById('action-bar').getBoundingClientRect().height")   # traka ne smije porasti
         ds = await page.evaluate("[...document.querySelectorAll('#uie-bg button[data-a=dstil]')].map(b=>b.dataset.v)")
         assert len(ds) == 8, ds
-        for sir in (320, 360, 412):
+        for sir, font in ((320, ''), (360, ''), (412, ''), (320, 'DejaVu Sans'), (360, 'DejaVu Sans')):   # neki telefoni imaju širi font
             await page.set_viewport_size({'width': sir, 'height': 800})
+            if font: await page.add_style_tag(content='#action-bar *{font-family:"DejaVu Sans"!important}')
             for k in ds:
                 await page.click(f"#uie-bg button[data-a=dstil][data-v={k}]")
                 assert await page.get_attribute(f"#uie-bg button[data-a=dstil][data-v={k}]", 'aria-pressed') == 'true', k
@@ -231,9 +232,9 @@ async def main():
                             if(id==='brec'){const z=document.getElementById('brec-izbor').getBoundingClientRect();if(z.left<tr.right&&z.bottom>tr.top+2)los.push([id,'⋯ preko natpisa',z.left,tr.right])}
                             const a=kon(rgb(getComputedStyle(n).color),pod(e)),b=kon(rgb(getComputedStyle(i.querySelector('svg')).color),pod(i));if(a<4.5||b<3)los.push([id,'kontrast',+a.toFixed(1),+b.toFixed(1)])}
                           const c=getComputedStyle(document.getElementById('btragovi'));return {los,v:br.height,izg:[c.flexDirection,c.borderLeftWidth,c.borderRadius,c.backgroundColor,c.boxShadow!=='none',getComputedStyle(document.querySelector('#btragovi .ab-ico')).width].join()}}""", [proj, gps])
-                        assert not x['los'] and x['v'] <= visina + .5, (visina, sir, k, proj, gps, x)
+                        assert not x['los'] and x['v'] <= visina + .5, (visina, sir, font, k, proj, gps, x)
                     if proj: izgledi.add(x['izg'])
-                if SNIMI and sir == 360:
+                if SNIMI and sir == 360 and not font:
                     await page.evaluate("(()=>{document.getElementById('brec').style.display='flex';document.getElementById('action-bar').classList.add('proj-mode');document.querySelector('#uie-bg').style.display='none'})()")
                     await page.screenshot(path=os.path.join(SNIMI, f'donja-{k}.png'), clip={'x': 0, 'y': 730, 'width': 360, 'height': 70})
                     await page.evaluate("document.querySelector('#uie-bg').style.display=''")
