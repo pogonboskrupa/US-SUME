@@ -4295,4 +4295,4 @@ html[data-field-theme=day] #lager-dlg #ld-dodaj{color:#92400e}
 .vw-b{display:flex;gap:8px}.vw-b button{flex:1;min-height:50px;border-radius:12px;font:800 15px system-ui,sans-serif;cursor:pointer}
 .vw-g{border:1px solid #155e75;background:#0e7490;color:#fff}.vw-s{border:1px solid var(--field-border,#364b6b);background:transparent;color:inherit}
 @media (min-width:700px){.vw-bg{align-items:center}.vw{border-radius:18px}}
-.pm-t-dol{display:block;font-size:11px;opacity:.8;white-space:nowrap}
+.pm-tbl .pm-t-dol{display:block;font-size:11px;line-height:1.25;opacity:.85;white-space:normal}
