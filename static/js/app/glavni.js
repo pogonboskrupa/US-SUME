@@ -8603,12 +8603,7 @@ function stopTackaNav() {
 }
 
 // ── Helpers ──
-function _haversine(la1, lo1, la2, lo2) {
-  const R = 6371000, r = Math.PI/180;
-  const dLa = (la2-la1)*r, dLo = (lo2-lo1)*r;
-  const a = Math.sin(dLa/2)**2 + Math.cos(la1*r)*Math.cos(la2*r)*Math.sin(dLo/2)**2;
-  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1-a));
-}
+function _haversine(la1, lo1, la2, lo2) { return dst(la1, lo1, la2, lo2); }
 
 function _fmtDist(m) {
   return m >= 1000 ? (m/1000).toFixed(2)+' km' : Math.round(m)+' m';
@@ -16522,6 +16517,7 @@ function _togRecBegin() {
 let _recPraznaNm = null;
 function stopRec() {
   if (!recOn) return;  // idempotentno — sprječava petlju ako native "Stop" odjekne nazad u JS
+  _vlOkukaZavrsi(true); _vlRetrace = null;
   _vlDwZavrsi();       // aktivno zadržavanje upiše svoje težište prije provjere prazne vlake
   _crashClearVlaka();  // normalno zaustavljanje — nema potrebe za oporavkom
   if (recOn && !recPaused && _recSegStart > 0) {
@@ -16638,7 +16634,7 @@ function toggleRecPause(bezProvjere) {
   }
   // v5.7.4: nastavak daleko od mjesta pauze (izviđanje) — pitaj šta dalje.
   if (recPaused && bezProvjere !== true && _recNastavakDaleko()) { _recNastavakPitaj(); return; }
-  if (!recPaused) { _vlDwZavrsi(); _vlOdlazakKorak.s = null; }
+  if (!recPaused) { _vlDwZavrsi(); if (_vlOkukaZavrsi(true)) _vlRetrace = null; _vlOdlazakKorak.s = null; }
   recPaused = !recPaused;
   if (recPaused) _pauziOtvoriProzor(_recPauseWin); else _pauziZatvoriProzor(_recPauseWin);
   if (recPaused) _crashSaveVlaka(true);  // tačke do pauze — periodični upis u pauzi stoji
@@ -17774,6 +17770,32 @@ function _filteredAlt(al) {
 // jer talasanje vještački produžuje zbir segmenata.
 function _vlakaSimplifyTolM() { return _forestMode ? 3.5 : 2.5; }
 
+// Uz tačnost lošiju od 6 m GPS polako šeta lijevo-desno, pa je snimljena linija duža od stvarne (izmjereno do
+// +30 % uz ±14 m). Svaka tačka se pomjera na prosjek susjeda duž linije, težinski po tačnosti; dobar GPS se
+// ne dira. Početak, kraj, spojevi krakova i prekidi ostaju na mjestu.
+function _vlIzgladi(pts) {
+  const _VL_GLAD_OD = 6, _VL_GLAD_K = 1.2, n = pts.length;
+  if (n < 4 || !pts.some(p => p.ac > _VL_GLAD_OD)) return pts;
+  const s = [0]; for (let i = 1; i < n; i++) s[i] = s[i - 1] + dst(pts[i - 1].la, pts[i - 1].lo, pts[i].la, pts[i].lo);
+  const sidro = i => i === 0 || i === n - 1 || pts[i]._zast || pts[i].gap || pts[i + 1].gap;
+  const lij = [], des = []; let a = 0;
+  for (let i = 0; i < n; i++) { if (sidro(i)) a = i; lij[i] = a; }
+  for (let i = n - 1; i >= 0; i--) { if (sidro(i)) a = i; des[i] = a; }
+  const prolaz = (X, Y) => pts.map((p, i) => {
+    const sig = sidro(i) || !(p.ac > _VL_GLAD_OD) ? 0 : Math.min(_VL_GLAD_K * p.ac, (s[i] - s[lij[i]]) / 1.5, (s[des[i]] - s[i]) / 1.5);
+    if (sig < 1) return [X[i], Y[i]];
+    let w = 0, x = 0, y = 0;
+    for (let j = lij[i]; j <= des[i]; j++) {
+      const u = (s[j] - s[i]) / sig; if (Math.abs(u) > 3) continue;
+      const t = Math.exp(-u * u / 2) / Math.max(3, pts[j].ac || p.ac) ** 2;
+      w += t; x += t * X[j]; y += t * Y[j];
+    }
+    return [x / w, y / w];
+  });
+  // Prosjek sam po sebi siječe krivine, pa se ono što je u prvom prolazu odsječeno vraća drugim (2·S − S²).
+  const a1 = prolaz(pts.map(p => p.la), pts.map(p => p.lo)), a2 = prolaz(a1.map(q => q[0]), a1.map(q => q[1]));
+  return pts.map((p, i) => sidro(i) || !(p.ac > _VL_GLAD_OD) ? p : { ...p, la: 2 * a1[i][0] - a2[i][0], lo: 2 * a1[i][1] - a2[i][1] });
+}
 // Douglas-Peucker samo nad dijelom snimljenim u sesiji (od indeksa `od`), uz
 // zaštitu tačaka na kojima počinju krakovi. Ranije se pojednostavljivala cijela
 // vlaka, pa su se indeksi pomjerali, a junctionOnParent krakova je pokazivao na
@@ -17787,19 +17809,19 @@ function _vlSimplifySesija(idx, od) {
   const djeca = vlake.filter(x => x && x !== v && typeof x.junctionOnParent === 'number' && _parentOf(x) === idx);
   const stari = v.pts;
   const zasticeni = new Set(djeca.map(x => x.junctionOnParent).filter(j => j >= start));
-  const dio = stari.slice(start).map((p, i) => zasticeni.has(start + i) ? Object.assign({}, p, { _zast: 1 }) : p);
+  const sirovo = stari.slice(start).map((p, i) => zasticeni.has(start + i) ? Object.assign({}, p, { _zast: 1 }) : p);
+  const dio = _vlIzgladi(sirovo);
   // v5.7.4: prvo petlje/mirovanje (uzdužno), pa DP (okomiti šum) — isti
   // redoslijed kao "Ugladi" (_uglObradi). DP sam ne vidi krug u mjestu.
   const bezPetlji = _zbijPetlje(dio, _forestMode ? 6 : 5, 3);
   const pojednost = _simplifyRecordedPts(bezPetlji, _vlakaSimplifyTolM());
-  if (pojednost.length >= dio.length) return false;
+  if (dio === sirovo && pojednost.length >= dio.length) return false;
   const mapa = new Map();
   const novi = stari.slice(0, start);
   stari.slice(0, start).forEach((p, i) => mapa.set(i, i));
   pojednost.forEach(p => {
-    const orig = p._zast ? stari[dio.indexOf(p) + start] : p;
-    const oi = stari.indexOf(orig, start);
-    if (oi >= 0) mapa.set(oi, novi.length);
+    const di = dio.indexOf(p), orig = p._zast && di >= 0 ? stari[di + start] : p;
+    if (di >= 0) mapa.set(di + start, novi.length);
     novi.push(orig);
   });
   djeca.forEach(x => {
@@ -18047,6 +18069,24 @@ function _vlRetraceTest(pts, la, lo, w, minIza, od) {
   for (let k = best.i + 1; k < n - 1; k++) iza += segL[k];
   if (iza < (minIza ?? 2)) return null;
   return { la: la + best.py / ky, lo: lo + best.px / kx, d: best.d, iza, i: best.i };
+}
+// Hod tik uz raniji dio vlake (v6.7.0). U oštroj okuci (krakovi 10–20 m) uz GPS ±8 m povratna strana je
+// ulazila u koridor povratka, pa se ostatak vlake nije snimao: izmjereno do −60 % dužine. Tačke se zato
+// čuvaju i upišu kad se vidi da je to druga strana okuke; dug hod tačno po liniji ostaje povratak.
+function _vlOkukaDodaj(pts, m, la, lo, ac, al, t) {
+  const R = _vlRetrace, a = pts[m.i], b = pts[m.i + 1], k = Math.cos(la * Math.PI / 180);
+  const strana = Math.sign((b.lo - a.lo) * k * (la - a.la) - (b.la - a.la) * (lo - a.lo) * k) || 1;
+  R.sum += strana * m.d;
+  R.okuka.push({ la, lo, al: al || 0, ac: Math.round(ac), t: Math.round(t / 1000) });
+}
+function _vlOkukaZavrsi(kraj) {
+  const R = _vlRetrace, b = R && R.okuka, v = R && vlake[R.idx];
+  if (!b || !b.length || !v) return false;
+  let put = 0; for (let i = 1; i < b.length; i++) put += dst(b[i - 1].la, b[i - 1].lo, b[i].la, b[i].lo);
+  const uz = Math.abs(R.sum / b.length) <= 5;   // srednji razmak od ranije linije
+  if (uz && (kraj || put >= 50)) return false;
+  for (const p of b) { addPt(R.idx, p.la, p.lo, p.al, false); const z = v.pts[v.pts.length - 1]; z.ac = p.ac; z.t = p.t; }
+  return true;
 }
 // Ugao skretanja u tački b (0° = pravo, 180° = potpuni povratak).
 function _vlUgaoSkretanja(a, b, c) {
@@ -18427,15 +18467,21 @@ function _vlakaProcessGpsPoint(la, lo, ac, alt, gpsSpeed, tsMs, bypassPauzu) {
     const proj = _vlRetraceTest(osnova, sla, slo, w, uToku ? 0.3 : 2);
     if (proj) {
       if (!_vlRetrace || _vlRetrace.idx !== actI) {
-        _vlRetrace = { idx: actI, zadnja: null, br: 0 };
-        if (_vlRetraceObreziVrh(v.pts, w, zastita)) {
+        const vrh = osnova[osnova.length - 1];
+        // Povratak istim putem kreće od vrha unazad. Kad je mjesto na liniji mnogo dalje iza vrha nego što se
+        // od vrha prešlo, to je susjedna strana okuke (ili puni krug): tačke se čuvaju dok se ne vidi šta je.
+        const okuka = proj.iza > 15 && proj.iza > 1.3 * dst(vrh.la, vrh.lo, sla, slo) + 2;
+        _vlRetrace = { idx: actI, zadnja: null, br: 0, okuka: okuka ? [] : null, sum: 0, iza: 0 };
+        if (!okuka && _vlRetraceObreziVrh(v.pts, w, zastita)) {
           v.poly.setLatLngs(v.pts.map(q => [q.la, q.lo]));
           scheduleVlakaSave(actI);
           updBan();
         }
       }
+      _vlRetrace.iza = Math.max(_vlRetrace.iza, proj.iza);
+      if (_vlRetrace.okuka) _vlOkukaDodaj(osnova, proj, sla, slo, ac, alt, nowMs);
       // Javi tek na 3. odbijen fiks — jedan GPS odskok unazad nije povratak.
-      if (++_vlRetrace.br === 3) showToast('↩ Hodaš po već snimljenom dijelu — ne upisuje se dvaput');
+      if (++_vlRetrace.br === 3 && !_vlRetrace.okuka) showToast('↩ Hodaš po već snimljenom dijelu — ne upisuje se dvaput');
       // Mjesto NA liniji gdje je zadnji put bio — ako odatle siđe u stranu.
       _vlRetrace.zadnja = { la: proj.la, lo: proj.lo, al: alt };
       _lastPtAcceptedAt = nowMs;   // GPS radi — bez ovoga bi izlaz javio lažan "GPS prekid"
@@ -18444,10 +18490,11 @@ function _vlakaProcessGpsPoint(la, lo, ac, alt, gpsSpeed, tsMs, bypassPauzu) {
       return;
     }
     if (_vlRetrace && _vlRetrace.idx === actI) {
-      const z = _vlRetrace.zadnja;
+      const z = _vlRetrace.zadnja, okuka = _vlOkukaZavrsi(false), nazad = !(_vlRetrace.iza <= Math.max(12, 1.5 * ac));   // trzaj GPS-a unazad nije povratak
       _vlRetrace = null;
       const tip = v.pts[v.pts.length - 1];
-      if (z && tip && dst(tip.la, tip.lo, sla, slo) > 2 * w) {
+      if (okuka) { /* druga strana okuke: upisana je, snimanje ide dalje */ }
+      else if (nazad && z && tip && dst(tip.la, tip.lo, sla, slo) > 2 * w) {
         // Sišao sa linije daleko od vrha: ova vlaka je završena na vrhu (v6.2.4). Ranije se tu
         // dodavala tačka skretanja, pa je od vrha nastajala prava linija preko šume, a cijeli
         // povratak do vozila je ulazio u krak (111 m → ~285 m, teren 22.12.).
@@ -19446,13 +19493,7 @@ function _tragRegAddLayer(t) {
 
 function _tragCalcLen(pts) {
   let d = 0;
-  for (let i = 1; i < pts.length; i++) {
-    const a = pts[i-1], b = pts[i];
-    const dlat = (b[0]-a[0]) * Math.PI/180;
-    const dlon = (b[1]-a[1]) * Math.PI/180;
-    const x = Math.sin(dlat/2)**2 + Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dlon/2)**2;
-    d += 6371000 * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1-x));
-  }
+  for (let i = 1; i < pts.length; i++) d += dst(pts[i-1][0], pts[i-1][1], pts[i][0], pts[i][1]);
   return d;
 }
 
@@ -22236,7 +22277,7 @@ function _vlMjPocni() {
 }
 // Usred snimanja prelazi na drugu vlaku; dosadašnja se zatvara i sprema, prazna se odbacuje.
 function _vlPrebaciNa(v) {
-  _vlDwZavrsi(); _vlOdlazakKorak.s = null; _vlRetrace = null;
+  _vlDwZavrsi(); _vlOkukaZavrsi(true); _vlOdlazakKorak.s = null; _vlRetrace = null;
   const stara = vlake[actI];
   if (stara && !_vlUkloniPrazanKrak(actI, true)) {
     const i = vlake.indexOf(stara);
@@ -25719,7 +25760,9 @@ function mkKML() {
 
 
 // === UTILS ===
-function dst(la1,lo1,la2,lo2){const R=6371000,a=Math.sin((la2-la1)*Math.PI/360)**2+Math.cos(la1*Math.PI/180)*Math.cos(la2*Math.PI/180)*Math.sin((lo2-lo1)*Math.PI/360)**2;return R*2*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));}
+// WGS 84 elipsoid (v6.7.0). Kugla je u Krajini istok-zapad davala 2,8 m manje na kilometar, a sjever-jug 0,6 m više.
+// Iznad ~100 km (nije vlaka) ostaje račun po kugli.
+function dst(la1,lo1,la2,lo2){const r=Math.PI/180,x=(lo2-lo1)*r,y=(la2-la1)*r,f=(la1+la2)/2*r;if(Math.abs(x)+Math.abs(y)<.02){const s=Math.sin(f),w=1-.00669437999*s*s,N=6378137/Math.sqrt(w);return Math.hypot(y*N*.99330562/w,x*N*Math.cos(f));}const a=Math.sin(y/2)**2+Math.cos(la1*r)*Math.cos(la2*r)*Math.sin(x/2)**2;return 12742000*Math.atan2(Math.sqrt(a),Math.sqrt(1-a));}
 // Dužina se traži desetak puta za isti niz pri svakom prelasku na tab. Haversine je skup, a provjera
 // da se tačke nisu mijenjale (zbir koordinata sa težinom mjesta) je ~20× jeftinija i hvata i pomak jedne tačke.
 function calcL(pts){
@@ -25842,15 +25885,30 @@ function _distToMainRoad(vlakeList, krak) {
   const parts = krak.nm.split('.');
   if (parts.length <= 1) return 0;
   const parentNm = parts.slice(0, -1).join('.');
-  const parent = vlakeList.find(v => v.nm === parentNm);
-  if (!parent || parent.pts.length < 2 || !krak.pts || !krak.pts.length) return 0;
-  const d = _duzDoSpoja(parent.pts, krak.pts[0]), naPutu = parent.naPutu || parent.na_putu;
+  const isti = vlakeList.filter(v => v.nm === parentNm && v !== krak && v.pts && v.pts.length > 1);
+  if (!isti.length || !krak.pts || !krak.pts.length) return 0;
+  // Isti broj zna biti kod dvojice (nastavljena vlaka ili dvije različite): krak pripada onoj na kojoj počinje.
+  // Uvezena linija zna biti snimljena obrnuto, pa ako početak nije uz vlaku (30 m), gleda se i njen kraj.
+  let naj = null;
+  for (const v of isti) {
+    let m = _duzDoSpoja(v.pts, krak.pts[0]);
+    if (m.r > 30) { const k = _duzDoSpoja(v.pts, krak.pts[krak.pts.length - 1]); if (k.r < m.r) m = k; }
+    if (!naj || m.r < naj.r) naj = { ...m, v };
+  }
+  const parent = naj.v; let d = naj.d, p0 = parent;
+  // Nastavak tuđe vlake: do lagera se ide i njenim ranijim dijelom.
+  for (let n = 0; n < isti.length; n++) {
+    const pr = isti.find(v => v !== p0 && dst(v.pts[v.pts.length - 1].la, v.pts[v.pts.length - 1].lo, p0.pts[0].la, p0.pts[0].lo) <= 15);
+    if (!pr) break;
+    d += calcL(pr.pts); p0 = pr;
+  }
+  const naPutu = parent.naPutu || parent.na_putu;
   // Lager na oba kraja vlake: drvo ide bližem. Roditelj koji sam izlazi na put: ide se do njegovog kraja, ne dalje.
-  if (!(parent.kr > 0) && _lag2(parent)) return Math.min(d, calcL(parent.pts) - d);
-  if (parent.kr > 0 && naPutu) return calcL(parent.pts) - d;
+  if (!(parent.kr > 0) && _lag2(parent)) return Math.min(d, calcL(parent.pts) - naj.d);
+  if (parent.kr > 0 && naPutu) return calcL(parent.pts) - naj.d;
   return d + _distToMainRoad(vlakeList, parent);
 }
-// Dužina vlake od početka do mjesta gdje krak kreće. Krak zna početi i između dvije tačke (nacrtana vlaka ih ima
+// d = dužina vlake od početka do mjesta gdje krak kreće. Krak zna početi i između dvije tačke (nacrtana vlaka ih ima
 // malo), pa se traži mjesto na liniji, ne najbliža tačka.
 function _duzDoSpoja(pts, p) {
   const kx = Math.cos(p.la * Math.PI / 180), X = q => (q.lo - p.lo) * kx, Y = q => q.la - p.la;
@@ -25860,7 +25918,8 @@ function _duzDoSpoja(pts, p) {
     const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dx * dx + dy * dy || 1))), m = Math.hypot(ax + t * dx, ay + t * dy);
     if (m < naj) { naj = m; seg = i; udio = t; }
   }
-  return seg ? _distToRoad(pts, seg - 1) + udio * dst(pts[seg - 1].la, pts[seg - 1].lo, pts[seg].la, pts[seg].lo) : 0;
+  const d = seg ? _distToRoad(pts, seg - 1) + udio * dst(pts[seg - 1].la, pts[seg - 1].lo, pts[seg].la, pts[seg].lo) : 0;
+  return { d, r: naj * Math.PI / 180 * 6371000 };   // r = razmak od linije, m
 }
 // Dužina po kojoj se krak računa: krak + vlaka od lagera do mjesta gdje krak kreće (uz dublje krakove i svi iznad).
 // Krak sa svojim lagerom na kraju računa se sam. Mreža (km, m/ha, učinak) ostaje zbir stvarnih dužina.
@@ -28865,12 +28924,7 @@ function _mjtrgTab(t) {
 function _msrFmt(m) {
   return Math.round(m) + ' m'; // dužine uvijek u metrima, bez decimala
 }
-function _msrHaversine(lat1,lng1,lat2,lng2) {
-  const R=6371000, toR=Math.PI/180;
-  const dlat=(lat2-lat1)*toR, dlng=(lng2-lng1)*toR;
-  const a=Math.sin(dlat/2)**2+Math.cos(lat1*toR)*Math.cos(lat2*toR)*Math.sin(dlng/2)**2;
-  return 2*R*Math.asin(Math.sqrt(a));
-}
+function _msrHaversine(lat1,lng1,lat2,lng2) { return dst(lat1, lng1, lat2, lng2); }
 // Spherical excess formula — geodetska površina poligona u m². Tačna SAMO za
 // PROST (samo-nepresijecajući) poligon — vidi _msrPoligonPovrsina ispod za
 // slučaj kad korisnik pređe preko već obiđene linije.

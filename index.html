@@ -4610,7 +4610,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         <button type="button" class="pr-skica" id="proj-skica" onclick="zoomNaOdjel()" aria-label="Otvori odjel na karti" hidden></button>
         <div class="proj-pregled" id="proj-pregled" aria-label="Pregled projekta"></div>
         <button type="button" class="btn b" id="pd-aktiviraj-btn" onclick="aktivirajProjekt()" hidden>Aktiviraj projekat</button>
-        <nav class="workflow-nav proj-akcije" id="proj-akcije" aria-label="Radnje aktivnog projekta"><button type="button" class="pa-glavna" id="pr-snimi" onclick="_projQuickRec()"><svg class="ic"><use href="#ic-pocni"/></svg> <span>Snimi vlaku</span></button><button type="button" onclick="DepartmentReport.open()">Izvještaj</button></nav>
+        <nav class="workflow-nav proj-akcije" id="proj-akcije" aria-label="Radnje aktivnog projekta"><button type="button" class="pa-glavna" id="pr-snimi" onclick="_projQuickRec()"><svg class="ic"><use href="#ic-pocni"/></svg> <span>Snimi vlaku</span></button></nav>
         <button type="button" id="pd-studio-btn" onclick="vlakeStudioOpen()" title="Crtanje svih vlaka i krakova odjela"><svg class="ic" aria-hidden="true"><use href="#ic-crtaj"/></svg><span>Nacrtaj vlake – desktop</span></button>
         <div class="pr-fali" id="proj-fali" hidden></div>
         <div id="pd-dist-warn" style="display:none;"></div>
@@ -5476,7 +5476,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.6.9';
+const APP_VER = 'v6.7.0';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima

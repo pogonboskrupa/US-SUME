@@ -3137,10 +3137,19 @@ html .proj-rad #pd-aktiviraj-btn{width:100%;min-height:50px;margin:10px 0 0;font
 .pr-fali button{flex:none;min-height:44px;min-width:64px;padding:0 10px;border:0;background:none;color:#fcd34d;font:800 13px system-ui,sans-serif;cursor:pointer}
 html[data-field-theme=day] .pr-fali{background:#fef9e7;border-color:#a16207}
 html[data-field-theme=day] .pr-fali div{color:#3f2d05}html[data-field-theme=day] .pr-fali div+div{border-color:#e6d59a}html[data-field-theme=day] .pr-fali button{color:#7c3a03}
-.pr-tabovi{display:flex;margin:12px -14px 0;padding:0 8px;border-bottom:1.5px solid var(--field-border);position:sticky;top:0;z-index:3;background:var(--field-card)}
-.pr-tabovi button{flex:1 1 auto;min-height:46px;padding:0 4px;border:0;border-bottom:3px solid transparent;background:none;color:var(--field-muted);font:700 13.5px system-ui,sans-serif;cursor:pointer}
-.pr-tabovi button[aria-selected=true]{color:#6ee7a8;border-bottom-color:#34d399}
-html[data-field-theme=day] .pr-tabovi button[aria-selected=true]{color:#166534;border-bottom-color:#166534}
+/* Dijelovi projekta (v6.7.0): svaki ima svoju boju; izabrani je pun, a crta ispod nosi istu boju. */
+.pr-tabovi{--pt:#15803d;display:flex;gap:6px;margin:12px -14px 0;padding:6px 10px 8px;border-bottom:3px solid var(--pt);position:sticky;top:0;z-index:3;background:var(--field-card)}
+#proj-panel[data-t=tim] .pr-tabovi{--pt:#1d4ed8}#proj-panel[data-t=dnevnik] .pr-tabovi{--pt:#7e22ce}#proj-panel[data-t=vise] .pr-tabovi{--pt:#a14a04}
+.pr-tabovi button{--c:#15803d;--t:#86efac;--p:#10301f;flex:1 1 0;min-width:0;min-height:48px;padding:0 2px;border:2px solid var(--c);border-radius:12px;background:var(--p);color:var(--t);font:800 14.5px system-ui,sans-serif;cursor:pointer}
+.pr-tabovi button[data-t=tim]{--c:#1d4ed8;--t:#bfdbfe;--p:#14244a}
+.pr-tabovi button[data-t=dnevnik]{--c:#7e22ce;--t:#e9d5ff;--p:#2d1745}
+.pr-tabovi button[data-t=vise]{--c:#a14a04;--t:#fed7aa;--p:#3a2110}
+.pr-tabovi button[aria-selected=true]{background:var(--c);color:#fff}
+html[data-field-theme=day] .pr-tabovi button:not([aria-selected=true]){--t:#14532d;--p:#dcfce7}
+html[data-field-theme=day] .pr-tabovi button[data-t=tim]:not([aria-selected=true]){--t:#1e3a8a;--p:#dbeafe}
+html[data-field-theme=day] .pr-tabovi button[data-t=dnevnik]:not([aria-selected=true]){--t:#581c87;--p:#f3e8ff}
+html[data-field-theme=day] .pr-tabovi button[data-t=vise]:not([aria-selected=true]){--t:#7c2d12;--p:#ffedd5}
+@media (max-width:350px){.pr-tabovi{gap:4px;padding-left:8px;padding-right:8px}.pr-tabovi button{font-size:13px}}
 html #project-routes .project-vl-row{border:0;border-bottom:1px solid var(--field-border);border-radius:0;background:none;margin:0;padding:6px 2px;min-height:48px}
 html #project-routes .project-vl-row.krak{margin-left:16px;width:calc(100% - 16px)}
 .pv-zn{display:inline-block;margin-left:5px;padding:3px 7px;border-radius:7px;font:700 11.5px system-ui,sans-serif;background:#26364f;color:#dbe5f2}

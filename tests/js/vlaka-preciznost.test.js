@@ -54,7 +54,7 @@ if (!DW_LINIJA) throw new Error('nema _VL_DW_MIN_N — zadržavanje nije u kodu'
 function env() {
   const v = { nm: 'T1', pts: [], poly: { setLatLngs() {}, addLatLng() {} } };
   const vlake = [v];
-  const imena = ['_rtLa', '_rtLo', '_vlVrhSumnjiv', '_vlRetraceSkiniSiljak', '_vlRetraceSirina', '_vlRetraceTest', '_vlUgaoSkretanja', '_vlRetraceObreziVrh',
+  const imena = ['_rtLa', '_rtLo', '_vlVrhSumnjiv', '_vlRetraceSkiniSiljak', '_vlRetraceSirina', '_vlRetraceTest', '_vlOkukaDodaj', '_vlOkukaZavrsi', '_vlUgaoSkretanja', '_vlRetraceObreziVrh',
     '_vlRetraceZastita', '_recUpisJavi', '_recUpisPostavi', '_vlAccPrag','_vlNajblizaURodu','_vlOdlazakKorak','_vlakaProcessGpsPoint', 'dst', '_vlDwR', '_vlDwTeziste', '_vlDwKvalifikuje', '_vlDwellKorak', '_vlDwZavrsi'];
   const src =
     'const GPS_SLAB_ACC = 35, GPS_SLAB_CEKA_MS = 12000, MPDEG = 111320, GPS_MAX_ACC = ' + konst('GPS_MAX_ACC') + ', GPS_MAX_JUMP = ' + konst('GPS_MAX_JUMP') +
@@ -202,7 +202,7 @@ t('mirovanje upisano prije prepoznavanja se pri Završi sažme; spoj kraka ostaj
   const mat = { nm: 'T1', projektId: 'p', pts, poly: { setLatLngs() {} } };
   const krak = { nm: 'T1.1', projektId: 'p', pts: [{ ...pts[ji] }, uLL(15, 20)], junctionOnParent: ji };
   const f = new Function('vlake', 'turf', 'MPDEG', '_forestMode',
-    ['dst', '_findJunctionIdx', '_parentOf', '_vlakaSimplifyTolM', '_simplifyRecordedPts', '_vlSimplifySesija', '_zbijPetljeProlaz', '_zbijPetlje'].map(extractFn).join('\n') +
+    ['dst', '_findJunctionIdx', '_parentOf', '_vlakaSimplifyTolM', '_simplifyRecordedPts', '_vlIzgladi', '_vlSimplifySesija', '_zbijPetljeProlaz', '_zbijPetlje'].map(extractFn).join('\n') +
     '\nreturn _vlSimplifySesija;')([mat, krak], turf, 111320, true);
   const prijeL = duz(pts);
   assert.ok(f(0, 0), 'ništa nije uklonjeno');

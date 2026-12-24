@@ -118,7 +118,7 @@ t('lista tačaka: najbliže prvo, a dugmad nose STVARNI indeks u _tacke', () => 
     const _tackaNavIdx = null;
     const _TRN_VOZILO_NM = 'Vozilo';
     const _escHtml = s => String(s);
-    ${fns('terenRenderTacke', '_haversine', '_bearing', '_fmtDist', '_azimutSmjer', '_trnKad')}
+    ${fns('terenRenderTacke', 'dst', '_haversine', '_bearing', '_fmtDist', '_azimutSmjer', '_trnKad')}
     ${PAD}
     terenRenderTacke();`);
   f(el, cnt);
