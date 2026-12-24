@@ -37,7 +37,7 @@ async def main():
         r=await ev("__trag();const o=__hod(200,20,34,{trag:1});const pr=(_tragPts[0][0]-44.9)*111320;_tragOn=false;return [o.p95,pr]")
         assert r[0]<25 and r[1]<20,r
         # 4: 2D fiks bez visine ne upisuje nulu
-        r=await ev("const v=__nova();_altEma=null;const f=(y,al,k)=>onP({timestamp:Date.now()+k,coords:{latitude:44.9+y/111320,longitude:16.13,accuracy:4,altitude:al,speed:null,heading:null}});_gpsStabPending=false;for(let i=0;i<14;i++){_lastRecTime=0;_lastFixRaw=null;f(i*4,i%3===2?null:500,i)}const a=v.pts.map(p=>p.al);stopRec();return a")
+        r=await ev("const v=__nova();_altEma=null;const f=(y,al,k)=>onP({timestamp:Date.now()+k*4000,coords:{latitude:44.9+y/111320,longitude:16.13,accuracy:4,altitude:al,speed:null,heading:null}});_gpsStabPending=false;for(let i=0;i<14;i++){_lastRecTime=0;_lastFixRaw=null;f(i*4,i%3===2?null:500,i)}const a=v.pts.map(p=>p.al);stopRec();return a")
         assert len(r)>=8 and min(r)>=499,r
         # 5: istek roka ne pokreće GPS ispočetka; trag ima nadzor i uzima tačke native servisa
         r=await ev("""let w=0,c=0;const g=navigator.geolocation,W=g.watchPosition,C=g.clearWatch;g.watchPosition=()=>{w++;return 5};g.clearWatch=()=>{c++};gpsOn=true;wid=1;recOn=false;__trag();

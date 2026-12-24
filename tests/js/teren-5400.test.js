@@ -21,11 +21,11 @@ function init(uid,store){
 function recorder(e){
  Object.assign(e,{recOn:true,recPaused:false,actI:0,GPS_MAX_ACC:15,GPS_MIN_DIST:3,GPS_MAX_SPEED:2.5,
    GPS_GAP_WARN_MS:60000,MPDEG:111320,_VL_RETRACE_MIN_W:6,_VL_RETRACE_MAX_W:9,_forestMode:true,
-   _lastFixRaw:null,_vlSig:null,_lastRecTime:0,_lastPtAcceptedAt:0,_vlSesijaPocetak:{},_vlRetrace:null,
+   _lastFixRaw:null,_vlSig:null,_vlSigFix:[],_vlOt:null,_kret:{dobar:0,zadAkt:0,akt:0},_VL_OT_KAZNA:90,_lastRecTime:0,_lastPtAcceptedAt:0,_vlSesijaPocetak:{},_vlRetrace:null,
    _parentReturnIdx:null,_parentReturnTrimToIdx:-1,bufLayers:[],activeTool:null,_vlDw:null,GPS_SLAB_ACC:35,GPS_SLAB_CEKA_MS:12000,_VL_DW_MIN_N:5,_VL_DW_MIN_MS:20000,_recNastavakGap:false,
    _parentOf:()=>-1,_scheduleOvlRnd(){},updBan(){},updateVlakaLabel(){},scheduleVlakaSave(){},_markGpsGapOnMap(){}});
  source(e,['dst','calcL','_gpsDistMul','_rtLa','_rtLo','_vlRetraceSirina','_vlRetraceTest','_vlUgaoSkretanja',
-   '_vlVrhSumnjiv','_vlRetraceObreziVrh','_vlRetraceSkiniSiljak','_vlRetraceZastita','addPt','_polyUZivo','_polyPremjesti','_polyVratiSve','_recUpisJavi', '_recUpisPostavi', '_vlAccPrag','_vlNajblizaURodu','_vlOdlazakKorak','_vlSkokKorak','_vlOkukaDodaj','_vlOkukaZavrsi','_vlakaProcessGpsPoint','_vlDwR','_vlDwTeziste','_vlDwKvalifikuje','_vlDwellKorak','_vlDwZavrsi',
+   '_vlVrhSumnjiv','_vlRetraceObreziVrh','_vlRetraceSkiniSiljak','_vlRetraceZastita','addPt','_polyUZivo','_polyPremjesti','_polyVratiSve','_recUpisJavi', '_recUpisPostavi', '_vlAccPrag','_vlNajblizaURodu','_vlOdlazakKorak','_vlSigDodaj','_vlOtReset','_vlOtMoguce','_vlOtRazmak','_vlOtDoseg','_vlOtCijena','_vlOtVrijedi','_vlOtociNiz','_vlOtSlozi','_vlOtKorak','_vlakaUpisiFiks','_vlOkukaDodaj','_vlOkukaZavrsi','_vlakaProcessGpsPoint','_vlDwR','_vlDwTeziste','_vlDwKvalifikuje','_vlDwellKorak','_vlDwZavrsi',
    '_crashSaveVlaka','_recoverVlakaSnapshot']);
  Object.assign(e,{_CRASH_VLAKA_KEY:'tvlake_crash_vlaka_v2',_crashUpisPaoV:false,
    getVlakaWeight:()=>3,getVlakaDashArray:()=>null,_vlakeRenderer:{}});
@@ -58,7 +58,7 @@ const check=(n)=>{report.checks.push(n);console.log('OK '+n);};
  assert.equal(longRoute.pts.length,751);assert.ok(Math.abs(long.e.calcL(longRoute.pts)-3000)<9);
  const count=longRoute.pts.length,p=fixes.at(-1);
  long.e._vlakaProcessGpsPoint(p.la+.1,p.lo,40,p.al,1.2,4100000);assert.equal(longRoute.pts.length,count,'loša GPS tačnost ne smije dodati lažni skok');
- long.e._vlakaProcessGpsPoint(p.la+4/6371000*180/Math.PI,p.lo,6,p.al,1.2,4120000);assert.equal(longRoute.pts.at(-1).gap,true,'prekid GPS-a ostaje označen');
+ for(let k=0;k<6;k++)long.e._vlakaProcessGpsPoint(p.la+(4+k*4)/6371000*180/Math.PI,p.lo,6,p.al,1.2,4120000+k*4000);assert.ok(longRoute.pts.slice(count).some(q=>q.gap),'prekid GPS-a ostaje označen');
  fixTimes.sort((a,b)=>a-b);report.timings.single_3000m_gps_fix_p95_cpu_ms=fixTimes[Math.floor(fixTimes.length*.95)];
  check('Jedna vlaka 3.000 m / 751 tačka: bez interneta; netačan GPS odbačen, prekid satelitskog signala označen');
  const restarted=init('owner',h.store);recorder(restarted.e);restarted.e.navigator.onLine=false;

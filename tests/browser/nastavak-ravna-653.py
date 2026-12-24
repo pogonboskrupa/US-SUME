@@ -39,7 +39,7 @@ async def main():
         r = await sc('x', "hod(0,-1,100);hod(0,1,50);hod(1,0,40);hod(0,1,30);const a=vlake.length;noviKrakStrana('L');const k=vlake[actI];hod(1,0,20);return {n:vlake.length-a,k:duz(k),g:duz(v),ime:k.nm===v.nm+'.1'}")
         assert r['n'] == 1 and r['ime'] and 78 < r['k'] < 105 and r['max'] < 20 and 90 < r['g'] < 105, r
         # 6: daleko od svih linija ⊕ ne pravi krak; uz drugu liniju iste vlake krak pripada njoj
-        r = await sc('x', "hod(0,-1,100);o.x=300;hod(0,0,1);const a=vlake.length;noviKrakStrana('L');return {n:vlake.length-a,akt:vlake[actI]===v}")
+        r = await sc('x', "hod(0,-1,100);o.x=300;hod(0,0,40);const a=vlake.length;noviKrakStrana('L');return {n:vlake.length-a,akt:vlake[actI]===v}")
         assert r['n'] == 0 and r['akt'] and 'Predaleko' in r['toast'][-1], r
         r = await sc('x', "hod(0,-1,50);noviKrakStrana('L');const k=vlake[actI];hod(1,0,120);hod(-1,0,120);hod(0,1,45);noviKrakStrana('D');return {ime:vlake[actI].nm===v.nm+'.2',k:duz(k)}")
         assert r['ime'] and r['max'] < 125 and 110 < r['k'] < 130, r

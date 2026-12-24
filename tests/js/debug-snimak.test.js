@@ -37,8 +37,8 @@ assert.equal(st(_t.probaOcijeni(P(), null, T0 + 90e3)), 'ok,info,ok');
 assert.equal(Z.mjesto('TypeError: x\n    at e (https://appassets.androidplatform.net/assets/static/libs/leaflet.min.js:1:200)\n    at _vlUmetniSpoj (https://a.b/static/js/app/glavni.js:18077:12)'), 'glavni.js:18077 _vlUmetniSpoj');
 assert.equal(Z.mjesto('at https://a.b/index.html:55:3'), 'index.html:55'); assert.equal(Z.mjesto(''), '');
 // svaki izlaz iz obrade fiksa kaže razlog
-const g = require('./_izvor').izvor(), a = g.indexOf('function _vlakaProcessGpsPoint('), f = g.slice(a, g.indexOf('\n}\n', a)).split('\n').slice(2);
-f.forEach((r, i) => { if (/\breturn;/.test(r)) assert.match((f[i - 1] || '') + (f[i - 2] || '') + r, /_vlIshod = '/, r.trim()); });
+const g = require('./_izvor').izvor();
+for (const [ime, od] of [['_vlakaProcessGpsPoint', 2], ['_vlakaUpisiFiks', 1]]) { const a = g.indexOf('function ' + ime + '('), f = g.slice(a, g.indexOf('\n}\n', a)).split('\n').slice(od); f.forEach((r, i) => { if (/\breturn;/.test(r)) assert.match((f[i - 1] || '') + (f[i - 2] || '') + r, /_vlIshod = '/, r.trim()); }); }
 const html = fs.readFileSync(path.join(__dirname, '../../index.html'), 'utf8');
 assert.ok(html.indexOf('debug-zapis.js') < html.indexOf('leaflet.min.js'), 'hvatač grešaka ide prvi'); assert.ok(html.indexOf('debug-snimak.js') > html.indexOf('app/glavni.js'));
 console.log('OK debug snimak');
