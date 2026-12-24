@@ -43,6 +43,10 @@ async def main():
         assert r['n'] == 0 and r['akt'] and 'Predaleko' in r['toast'][-1], r
         r = await sc('x', "hod(0,-1,50);noviKrakStrana('L');const k=vlake[actI];hod(1,0,120);hod(-1,0,120);hod(0,1,45);noviKrakStrana('D');return {ime:vlake[actI].nm===v.nm+'.2',k:duz(k)}")
         assert r['ime'] and r['max'] < 125 and 110 < r['k'] < 130, r
+        # 7 (v6.7.0, uzrok ravnih linija sa terena): „NE SNIMA", pa ⊕ koji se odbije jer je predaleko — stanje mora ostati
+        for poslije in ("noviKrakStrana('L');", "", "noviKrakStrana('L');noviKrakStrana('D');"):
+            r = await sc('x', KRAK + "hod(.4,.9,120);toggleRecPause(true);hod(.4,.9,10);const a=_vlOdlazakKorak.s?.van;" + poslije + "hod(.4,.9,80);return {a,g:duz(v),k:duz(k),n:vlake.filter(x=>x.nm.startsWith(v.nm)).length}")
+            assert r['a'] is True and r['n'] == 2 and r['max'] < 20 and 90 < r['g'] < 105 and 'Predaleko' in ' '.join(r['toast']) + ('Predaleko' if not poslije else ''), (poslije, r)
         assert not err, err
         await b.close(); print('nastavak-ravna OK')
 asyncio.run(main())

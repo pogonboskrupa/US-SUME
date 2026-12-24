@@ -21,7 +21,7 @@ function init(uid,store){
 function recorder(e){
  Object.assign(e,{recOn:true,recPaused:false,actI:0,GPS_MAX_ACC:15,GPS_MIN_DIST:3,GPS_MAX_SPEED:2.5,
    GPS_GAP_WARN_MS:60000,MPDEG:111320,_VL_RETRACE_MIN_W:6,_VL_RETRACE_MAX_W:9,_forestMode:true,
-   _lastFixRaw:null,_vlSig:null,_vlSigFix:[],_vlOt:null,_kret:{dobar:0,zadAkt:0,akt:0},_VL_OT_KAZNA:90,_lastRecTime:0,_lastPtAcceptedAt:0,_vlSesijaPocetak:{},_vlRetrace:null,
+   _lastFixRaw:null,_vlSig:null,_vlSigFix:[],_vlOt:null,_kret:{dobar:0,zadAkt:0,akt:0},_VL_OT_KAZNA:90,_VL_NASTAVAK_MAX_M:30,_lastRecTime:0,_lastPtAcceptedAt:0,_vlSesijaPocetak:{},_vlRetrace:null,
    _parentReturnIdx:null,_parentReturnTrimToIdx:-1,bufLayers:[],activeTool:null,_vlDw:null,GPS_SLAB_ACC:35,GPS_SLAB_CEKA_MS:12000,_VL_DW_MIN_N:5,_VL_DW_MIN_MS:20000,_recNastavakGap:false,
    _parentOf:()=>-1,_scheduleOvlRnd(){},updBan(){},updateVlakaLabel(){},scheduleVlakaSave(){},_markGpsGapOnMap(){}});
  source(e,['dst','calcL','_gpsDistMul','_rtLa','_rtLo','_vlRetraceSirina','_vlRetraceTest','_vlUgaoSkretanja',

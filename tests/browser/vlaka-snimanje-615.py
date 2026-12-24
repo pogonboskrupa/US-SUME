@@ -28,7 +28,7 @@ async def main():
         OPO="""const v=__nova();__walk([[0,0],[0,30]]);_crashSaveVlaka(true);const s=JSON.parse(localStorage.getItem(_CRASH_VLAKA_KEY));stopRec();s.ts=Date.now()-STAROST;localStorage.setItem(_CRASH_VLAKA_KEY,JSON.stringify(s));
           let r=1,ex=0,ey=0;const rn=()=>{r=(r*16807)%2147483647;return r/2147483647-.5},raw=[];for(let k=1;k<=300;k++){ex=ex*.8+rn()*4;ey=ey*.8+rn()*4;raw.push(JSON.stringify({t:s.ts+k*1000,la:44.9+(30+k*.5+ey)/111320,lo:16.13+ex/78850,ac:12,al:400,sp:.5}))}
           let dano=false;window.AndroidGps={startRecording(){},stopRecording(){},updateNotification(){},readNativeBuffer(){const o=dano?'':JSON.stringify({token:'t'+STAROST,raw:raw.join('\\n')});dano=true;return o},ackNativeBuffer(){return true}};
-          __T.length=0;await _crashCheck();const o={duz:calcL(v.pts),recOn,ista:vlake[actI]===v,ime:vlake.filter(x=>x.nm.startsWith(v.nm)).length,por:__T.join('|'),snimak:!!localStorage.getItem(_CRASH_VLAKA_KEY)};if(recOn){lastP=null}delete window.AndroidGps;return o"""
+          __T.length=0;for(let i=0;i<200&&_crashCheck._busy;i++)await new Promise(r=>setTimeout(r,50));await _crashCheck();const o={duz:calcL(v.pts),recOn,ista:vlake[actI]===v,ime:vlake.filter(x=>x.nm.startsWith(v.nm)).length,por:__T.join('|'),snimak:!!localStorage.getItem(_CRASH_VLAKA_KEY)};if(recOn){lastP=null}delete window.AndroidGps;return o"""
         r=await ev(OPO.replace('STAROST','400000'))
         assert 165<=r['duz']<=205 and r['recOn'] and r['ista'] and r['ime']==1 and 'nastavljeno' in r['por'] and r['snimak'],r
         await ev("stopRec()")
