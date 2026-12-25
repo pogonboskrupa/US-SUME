@@ -62,7 +62,7 @@
     const pid = _aktivniProjektId; if (!pid) return [];
     const sve = _projektVlakeRows(pid);
     return sve.map(r => {
-      const pts = r.pts || [], d = calcL(pts), moja = r.korisnik_id === sbUser?.id, v = moja ? vlake.find(x => x.projektId === pid && x.nm === r.nm) : null;
+      const pts = r.pts || [], d = calcL(pts), moja = r.korisnik_id === sbUser?.id, v = (moja ? vlake.find(x => !x._tudja && x.projektId === pid && x.nm === r.nm) : vlake.find(x => x._tudja && x.sbId === r.id)) || null;
       const n = _projNagib(r, d), k = _vlKvalZa({ pts }), krak = /\./.test(String(r.nm || ''));
       return { r, v, pts, id: _projektVlakeIdentity(r), nm: r.nm || '', vrsta: krak ? 'krak' : 'vlaka', duz: d, dol: _vlDoLagera(r, sve).uk, uspon: pts.some(q => q.al) ? calcElev(pts).up : NaN, prosj: n ? n.avg : NaN, max: n ? n.max : NaN, preko: n ? n.prekoM : NaN,
         lager: _lagTxt(v || r), gps: k ? k.med : NaN, tac: pts.length, ko: moja ? _projektIme(sbUser.id) || 'ja' : r.ime || _projektIme(r.korisnik_id), stanje: v ? (_tabPending(v) ? 'čeka slanje' : 'na serveru') : 'na serveru' };
@@ -187,12 +187,14 @@
     if (!mq.matches || zauzeto()) return;
     L.DomEvent.preventDefault(e.originalEvent || e);
     const { lat, lng } = e.latlng, g = _tackaKoordTxt(lat, lng), m = $('dsk-ctx'); let od = ''; try { const n = root.GraniceTrazi.na(lat, lng, true); od = n ? root.GraniceTrazi.label(n) || n.l._kmlName || '' : ''; } catch (x) {}
-    const st = [], hit = _aktivniProjektId ? _vsdSnapTo({ la: lat, lo: lng }, vlake.map((v, i) => ({ i, v, pts: v.pts })).filter(x => x.v.projektId === _aktivniProjektId && x.pts.length > 1 && x.v.poly && map.hasLayer(x.v.poly)), _vsdProj(), 10) : null;
+    const sve = [...vlake, ...Object.values(kolegeVlakeMap || {}).filter(k => k.sbId && root.TudjeVlake?.smije(k.projektId))];
+    const st = [], hit = _aktivniProjektId ? _vsdSnapTo({ la: lat, lo: lng }, sve.map((v, i) => ({ i, v, pts: v.pts || [] })).filter(x => x.v.projektId === _aktivniProjektId && x.pts.length > 1 && x.v.poly && map.hasLayer(x.v.poly)), _vsdProj(), 10) : null;
     if (hit) {
-      const v = vlake[hit.i]; st.push(['<b>' + esc(v.nm) + '</b> · ' + fmtL(calcL(v.pts)) + (v.lager ? ' · lager ' + esc(_lagTxt(v)) : ''), null]);
-      if (!isReadOnly()) st.push(['Uredi u Studiju', () => { vlakeStudioOpen(); const i = vlake.indexOf(v); if (_vsdOn && i >= 0) _vsdSelect(i, false); }]);
-      st.push(['Uzdužni profil', () => { actI = vlake.indexOf(v); tSel.clear(); crtajTabelu(); profil(true); crtajProfil(); }]);
-      if (!isReadOnly()) st.push(['Lager…', () => _lagerUredi(vlake.indexOf(v))]);
+      const v = sve[hit.i], tudja = !vlake.includes(v); st.push(['<b>' + esc(v.nm) + '</b> · ' + fmtL(calcL(v.pts)) + (v.lager ? ' · lager ' + esc(_lagTxt(v)) : ''), null]);
+      if (tudja) st.push(['Uredi u Studiju', () => root.TudjeVlake.otvori(v.sbId)]);
+      else if (!isReadOnly()) st.push(['Uredi u Studiju', () => { vlakeStudioOpen(); const i = vlake.indexOf(v); if (_vsdOn && i >= 0) _vsdSelect(i, false); }]);
+      if (!tudja) st.push(['Uzdužni profil', () => { actI = vlake.indexOf(v); tSel.clear(); crtajTabelu(); profil(true); crtajProfil(); }]);
+      if (!tudja && !isReadOnly()) st.push(['Lager…', () => _lagerUredi(vlake.indexOf(v))]);
     }
     if (od) st.push(['<b>' + esc(od) + '</b>', null]);
     if (g.oy === 'Y') st.push(['Kopiraj Y ' + _koordKratko(g.y) + ' X ' + _koordKratko(g.x), () => kopiraj('Y ' + g.y + ' X ' + g.x)]);

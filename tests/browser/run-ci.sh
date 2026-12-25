@@ -31,6 +31,7 @@ PARALELNO=(
   tests/browser/studio-uredi-675.py
   tests/browser/spajanje-projekata-676.py
   tests/browser/uredi-vlake-677.py
+  tests/browser/tudje-vlake-678.py
   tests/browser/izvjestaj-snimanja-672.py
   tests/browser/vlake-631.py
   tests/browser/pregled-632.py

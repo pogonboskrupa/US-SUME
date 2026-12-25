@@ -81,6 +81,7 @@ ocekivane(ime, otisak, migracija) as (values
   ('promijeni_svoje_ime','64ee78a2a469a1cb8e173859f1fa09bd','20261110_promjena_imena'),
   ('redeem_share_code','0103414cc0793227f64c32f77be4d23a','20260727_pristup_odobrenje'),
   ('ucinak_projektanata','ce8aa50d316a943958a38a29938790eb','20261224_ucinak_iz_vlaka'),
+  ('uredi_vlaku_projekta','210417fdd51c144e5cf5320d13689337','20261228_uredi_vlaku_projekta'),
   ('vlaka_len_m','477826ff9408e43385511099a1166530','20260703_admin_detaljna_statistika'),
   ('vlake_bump','dda46092d9183cf240cf775007c71bdb','20260619_vlake_updated_at_trigger'),
   ('vodeci_doznaka_pregled','9f38fcbf6875f6493b353a25949b14d8','20260727_pristup_odobrenje'),

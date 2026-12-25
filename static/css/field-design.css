@@ -4373,3 +4373,5 @@ html body #vsd-panel[data-tab=uredi] .vsd-list{max-height:none}
 html:not([data-field-theme=day]) #vsd-panel .vsd-uredi{background:#16233a;border-color:#2b3d58;color:#eef3fa}
 html:not([data-field-theme=day]) #vsd-panel .vsd-uredi small{color:#c3cfdf}
 html:not([data-field-theme=day]) #vsd-panel .vsd-tu .vsd-b.war{background:#22324b;color:#fda4a4;box-shadow:none;border:1px solid #7f3b45}}
+/* v6.7.8: vlake kolega u podtabu Uredi */
+#vsd-panel .vsd-au{margin-left:6px;font-size:11.5px;font-weight:600;opacity:.75}

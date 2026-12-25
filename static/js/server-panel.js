@@ -76,8 +76,8 @@
     q.filter(op => op.type === 'upsert_vlaka' && op.payload?.korisnik_id === uid).forEach(op => put(op.payload,true));
     (vlake || []).forEach((v,index) => {
       if(v._deleted || v.projektId!==project.id)return;
-      put({id:v.sbId,korisnik_id:uid,projekt_id:v.projektId,nm:v.nm,br:v.br,kr:v.kr,lager:v.lager,lager_pt:v.lagerPt||null,na_putu:!!v.naPutu,pts:v.pts,projektant_ime:v.projektantIme,
-        updated_at:v.updatedAt,boja:v.color,_pendingTimer:typeof _vlakaSaveTimers!=='undefined' && !!_vlakaSaveTimers[index]},true);
+      put({id:v.sbId,korisnik_id:v._tudja?v._tudja.uid:uid,projekt_id:v.projektId,nm:v.nm,br:v.br,kr:v.kr,lager:v.lager,lager_pt:v.lagerPt||null,na_putu:!!v.naPutu,pts:v.pts,projektant_ime:v.projektantIme,
+        updated_at:v.updatedAt,boja:v.color,_pendingTimer:typeof _vlakaSaveTimers!=='undefined' && !!_vlakaSaveTimers[index]},!v._tudja);
     });
     const rows = [...items.values()].map(r => {
       const pending = r.korisnik_id === uid && (!r.id || r._pendingTimer || q.some(o => o.type === 'upsert_vlaka' && o.payload?.korisnik_id === uid &&
@@ -126,7 +126,7 @@
     return (d.toDateString()===new Date().toDateString()?'danas':d.getDate()+'.'+(d.getMonth()+1)+'.')+' u '+dd(d.getHours())+':'+dd(d.getMinutes());
   }
   function operationLabel(op) {
-    const labels={upsert_vlaka:'Vlaka',delete_vlaka:'Obrisana vlaka',insert_projekt:'Novi projekat',update_projekt:'Podaci odjela',upsert_odjel:'Podaci odjela',insert_doz_project:'Novi odjel doznake',insert_doz_marking:'Zona doznake',delete_doz_marking:'Obrisana zona doznake',upsert_doz_status:'Status doznake',doz_track_points:'Snimljeni pojas doznake'};
+    const labels={upsert_vlaka:'Vlaka',uredi_vlaku:'Ispravka vlake kolege',delete_vlaka:'Obrisana vlaka',insert_projekt:'Novi projekat',update_projekt:'Podaci odjela',upsert_odjel:'Podaci odjela',insert_doz_project:'Novi odjel doznake',insert_doz_marking:'Zona doznake',delete_doz_marking:'Obrisana zona doznake',upsert_doz_status:'Status doznake',doz_track_points:'Snimljeni pojas doznake'};
     const p=op.payload||{};return (labels[op.type]||'Podaci projekta')+(p.nm||p.name?' · '+(p.nm||p.name):'');
   }
   function transfers(direction) {
@@ -239,9 +239,9 @@
   function pendingGroups() {
     const uid=currentUid(),groups=new Map(),q=_OL.loadQueue().filter(o=>(!o._uid||o._uid===uid)&&!_SERVER_SAMO_LOKALNO.has(o.type));
     const add=(op,text,nm,uRedu,m)=>{const d=destination(op);if(!groups.has(d.key))groups.set(d.key,{...d,items:[],redN:0,vlaka:0,m:0,blok:0});const g=groups.get(d.key);g.items.push({text,nm:nm||null,blok:!!op._blocked,err:op._blocked&&op._lastErr?errorHint(op._lastErr):''});if(uRedu)g.redN++;if(op._blocked)g.blok++;if(m!=null){g.vlaka++;g.m+=m||0;}};
-    const labels={upsert_vlaka:'Vlaka',delete_vlaka:'Brisanje vlake',insert_projekt:'Novi projekat',update_projekt:'Podaci odjela',upsert_odjel:'Podaci odjela',insert_doz_project:'Novi odjel doznake',insert_doz_marking:'Nacrtana zona / oznaka doznake',delete_doz_marking:'Brisanje zone doznake',upsert_doz_status:'Status doznake',insert_pozari_arhiva:'Arhiva požara'};
+    const labels={upsert_vlaka:'Vlaka',uredi_vlaku:'Ispravka vlake kolege',delete_vlaka:'Brisanje vlake',insert_projekt:'Novi projekat',update_projekt:'Podaci odjela',upsert_odjel:'Podaci odjela',insert_doz_project:'Novi odjel doznake',insert_doz_marking:'Nacrtana zona / oznaka doznake',delete_doz_marking:'Brisanje zone doznake',upsert_doz_status:'Status doznake',insert_pozari_arhiva:'Arhiva požara'};
     for(const op of q){const r=op.payload||{};add(op,(labels[op.type]||op.type)+(r.nm?' · '+r.nm:'')+(op.type==='upsert_vlaka'?' · '+metres(length(r.pts)):''),op.type==='upsert_vlaka'&&length(r.pts)!=null?r.nm:null,true,op.type==='upsert_vlaka'?length(r.pts):null);}
-    (vlake||[]).forEach((v,i)=>{if(v._deleted||!v.projektId||v.sbId&&!(typeof _vlakaSaveTimers!=='undefined'&&_vlakaSaveTimers[i]))return;
+    (vlake||[]).forEach((v,i)=>{if(v._deleted||v._tudja||!v.projektId||v.sbId&&!(typeof _vlakaSaveTimers!=='undefined'&&_vlakaSaveTimers[i]))return;
       if(!q.some(o=>o.type==='upsert_vlaka'&&o.payload?.nm===v.nm&&o.payload?.projekt_id===v.projektId))add({payload:{projekt_id:v.projektId,korisnik_id:uid}},'Vlaka · '+v.nm+' · '+metres(length(v.pts)),length(v.pts)!=null?v.nm:null,false,length(v.pts));});
     let points=[];
     try {points=typeof FieldStore!=='undefined'&&FieldStore.ready?FieldStore.view(uid):JSON.parse(localStorage.getItem(_DOZ_TRACK_BUF_KEY)||'[]').filter(p=>p.user_id===uid);}catch(e){}

@@ -73,8 +73,9 @@
     if (nove.length < 2) { showToast('Vlaka mora imati bar 2 tačke'); return; }
     const m = calcL(pts) - calcL(nove); izb = null; _vsdZamijeni(v, nove, spoj); _vsdRender(); showToast(v.nm + ' je kraća za ' + fmtL(m) + vraca());
   }
+  const samoAutor = v => { if (v?._tudja) showToast('Vlaku kolege možeš ispraviti, a podijeliti i spojiti je može samo ' + v._tudja.ime); return !!v?._tudja; };
   async function podijeli() {
-    const s = izbor(); if (!s || s.a !== s.b) return;
+    const s = izbor(); if (!s || s.a !== s.b || samoAutor(s.v)) return;
     const v = s.v, t = v.pts[s.a], { pts, spoj } = _vsdSpojevi(v), k = pts.indexOf(t);
     if (k < 1 || k > pts.length - 2) { showToast('Izaberi tačku između početka i kraja'); return; }
     const kr = krakoviU(spoj, pts, k, pts.length), br = _nextMainBr(), nm = 'T' + br, l2 = _lag2(v);
@@ -99,10 +100,10 @@
     return m.sort((a, b) => a.m - b.m)[0];
   }
   function kandidati(v) {
-    return vlake.filter(o => o !== v && (o.projektId || null) === (v.projektId || null) && o.pts.length > 1 && !o.nm.startsWith(v.nm + '.') && !v.nm.startsWith(o.nm + '.'))
+    return vlake.filter(o => o !== v && !o._tudja && (o.projektId || null) === (v.projektId || null) && o.pts.length > 1 && !o.nm.startsWith(v.nm + '.') && !v.nm.startsWith(o.nm + '.'))
       .map(o => ({ o, z: veza(v, o) })).filter(x => x.z.m <= 150).sort((a, b) => a.z.m - b.z.m).slice(0, 6);
   }
-  function spoji() { ocistiRad(); spajanje = !spajanje; _vsdRender(); }
+  function spoji() { if (samoAutor(sel())) return; ocistiRad(); spajanje = !spajanje; _vsdRender(); }
   async function spojiSa(i) {
     const v = sel(), o = vlake[i]; if (!v || !o || o === v) return;
     const z = veza(v, o), kr = _vsdDjeca(o);
@@ -221,7 +222,7 @@
     const rad = pre || ugl || spajanje || korak || izbor();   // dok se radi nad dijelom, panel je nizak i linija se vidi
     return radHtml(v) + (rad ? '' : `<div class="vsd-sec"><span>Cijela vlaka</span></div><div class="vsd-cijela">
       ${dugme('_vsdPreimenuj()', '✎ Ime', { kbd: 'F2', tit: v.kr ? 'Promijeni broj kraka' : 'Promijeni naziv, krakovi ga prate' })}${dugme(`_lagerUredi(${_vsdSel})`, '🏷 Lager')}${dugme('_vsdZoomSel()', '⌖ Zumiraj', { kbd: 'F' })}
-      ${dugme('StudioU.okreni()', '⇄ Okreni', { off: v.kr > 0, kbd: 'R', tit: v.kr ? 'Krak uvijek počinje na svojoj vlaci' : 'Zamijeni početak i kraj (R)' })}${dugme('StudioU.spoji()', '🔗 Spoji', { tit: 'Spoji sa drugom vlakom u jednu' })}${dugme('_vsdObrisi()', '🗑 Obriši', { k: 'war', tit: 'Obriši cijelu vlaku' })}</div>
+      ${dugme('StudioU.okreni()', '⇄ Okreni', { off: v.kr > 0, kbd: 'R', tit: v.kr ? 'Krak uvijek počinje na svojoj vlaci' : 'Zamijeni početak i kraj (R)' })}${v._tudja ? '' : dugme('StudioU.spoji()', '🔗 Spoji', { tit: 'Spoji sa drugom vlakom u jednu' })}${v._tudja ? '' : dugme('_vsdObrisi()', '🗑 Obriši', { k: 'war', tit: 'Obriši cijelu vlaku' })}</div>
       ${r.length > 1 ? `<div class="vsd-susj">${dugme(`_vsdSelect(${susj(-1)},false)`, '‹ ' + _escHtml(vlake[susj(-1)].nm))}${dugme('StudioU.sve()', '☰ Sve vlake')}${dugme(`_vsdSelect(${susj(1)},false)`, _escHtml(vlake[susj(1)].nm) + ' ›')}</div>` : ''}`);
   }
   function crtaj() {   // zove se iz _vsdRender, poslije panela
