@@ -3975,8 +3975,7 @@ async function postavkeDeleteEmail(id, email) {
   postavkeLoadEmails();
 }
 
-// Probno obavještenje — bez ovoga se podešavanje (Telegram token, chat id,
-// Resend ključ) moglo provjeriti samo pravljenjem lažne registracije.
+// Probno obavještenje — bez ovoga se podešavanje (Resend ključ, adrese) moglo provjeriti samo pravljenjem lažne registracije.
 async function postavkeTestNotif() {
   if (!sbProfile?.is_admin) return;
   if (!navigator.onLine) { showToast('⚠ Probno obavještenje traži internet'); return; }
@@ -4823,6 +4822,8 @@ function showProjektDetalji(id) {
   if (drawBtn) drawBtn.style.display = (isAkt && !isReadOnly()) ? '' : 'none';
   const studioBtn = document.getElementById('pd-studio-btn');
   if (studioBtn) studioBtn.style.display = (isAkt && !isReadOnly()) ? '' : 'none';
+  const uredBtn = document.getElementById('pd-uredi-vlake-btn');
+  if (uredBtn) uredBtn.style.display = (isAkt && !isReadOnly() && vlake.some(v => v.projektId === id && v.pts.length > 1)) ? '' : 'none';
   const importBtn = document.getElementById('pd-import-vlake-btn');
   if (importBtn) importBtn.style.display = _impProjektDozvoljen(id) ? '' : 'none';
 
@@ -5505,6 +5506,7 @@ function _vsdSegTekst(a, b, d, uk) {
 }
 function _vsdMove(e) {
   if (window.StudioD?.mis(e)) return;
+  window.StudioU?.mis(e);
   if (!_vsdOn || !_vsdPen || _vsdSel === null || !vlake[_vsdSel]) return;
   _vsdMove.e = e;
   if (!_vsdOkvir) _vsdOkvir = requestAnimationFrame(() => { _vsdOkvir = 0; _vsdMoveCrtaj(_vsdMove.e); });
@@ -5574,6 +5576,7 @@ function _vsdClick(e) {
   if (_vsdIzPanela(e)) return;
   if (window.StudioD?.klik(e)) return;
   if (_vsdPid !== _aktivniProjektId) { vlakeStudioClose(); return; }
+  if (window.StudioU?.klik(e)) return;
   const shift = e.originalEvent && e.originalEvent.shiftKey;
   const v = _vsdSel !== null ? vlake[_vsdSel] : null;
   if (!_vsdPen || !v) {
@@ -5618,6 +5621,7 @@ function _vsdDodajTacku(latlng, shift) {
 }
 
 function _vsdDbl(e) {
+  if (_vsdOn && window.StudioU?.crtaDio() && !_vsdIzPanela(e)) { StudioU.prePrimijeni(); return; }
   if (!_vsdOn || !_vsdPen) return;
   if (_vsdIzPanela(e)) return;
   if (e.originalEvent) { e.originalEvent.preventDefault(); }
@@ -5635,6 +5639,7 @@ function _vsdCtx(e) {
   if (typeof VlakaDirection !== 'undefined' && VlakaDirection.isPicking()) return;
   if (e.originalEvent) e.originalEvent.preventDefault();
   if (_vsdIzPanela(e)) return;
+  if (window.StudioU?.crtaDio()) { StudioU.preNazad(); return; }
   _vsdUndo();
 }
 
@@ -5711,12 +5716,12 @@ function _vsdHandlesBuild() {
   if (_vsdVuce) return;
   _vsdHandlesClear();
   const v = _vsdOn && !_vsdPen && _vsdSel !== null ? vlake[_vsdSel] : null;
-  if (!v || !v.poly || v.pts.length < 2 || window.StudioD?.uglacava?.()) return;   // pregled uglačane linije se vidi bez ručki
+  if (!v || !v.poly || v.pts.length < 2 || window.StudioU?.bezRucki()) return;   // pregled uglačane linije se vidi bez ručki
   const icon = L.divIcon({ className: 'vsd-h', iconSize: [14, 14], iconAnchor: [7, 7] });
   const iconStart = L.divIcon({ className: 'vsd-h vsd-h-start', iconSize: [18, 18], iconAnchor: [9, 9] });
   const iconMid = L.divIcon({ className: 'vsd-m', html: '+', iconSize: [16, 16], iconAnchor: [8, 8] });
   const proj = _vsdProj(), Q = v.pts.map(p => proj(p.la, p.lo)), vel = map.getSize();
-  const izbor = _vsdRuckeIzbor(Q, new Set(_vsdDjeca(v).map(x => x.junctionOnParent)), [-60, -60, vel.x + 60, vel.y + 60]).slice(0, _VSD_HANDLE_MAX);
+  const izbor = _vsdRuckeIzbor(Q, new Set([..._vsdDjeca(v).map(x => x.junctionOnParent), ...(window.StudioU?.uvijek() || [])]), [-60, -60, vel.x + 60, vel.y + 60]).slice(0, _VSD_HANDLE_MAX);
   izbor.forEach(k => {
     const p = v.pts[k];
     const m = L.marker([p.la, p.lo], { icon: k === 0 && v.kr > 0 ? iconStart : icon, draggable: true, keyboard: false, zIndexOffset: 800, title: 'Povuci da pomjeriš · desni klik briše' }).addTo(map);
@@ -5725,7 +5730,7 @@ function _vsdHandlesBuild() {
     m.on('dragstart', () => { _vsdZapamti(v); vuca.start(); });
     m.on('drag', vuca.drag); m.on('dragend', vuca.kraj);
     m.on('contextmenu', ev => { L.DomEvent.stop(ev); _vsdBrisiTacku(k); });
-    window.StudioD?.rucka?.(m, k);
+    window.StudioU?.rucka(m, k);
   });
   // "+" na sredini vidljivog segmenta: povuci ili dodirni da umetneš tačku (ranije se linija mogla samo produžiti).
   for (let k = 1; k < Q.length; k++) {
@@ -5776,17 +5781,38 @@ function _vsdBrisiTacku(k) {
   _vsdRender();
 }
 
+// Preimenuje vlaku i sve njene krakove (T1.2 → T7.2). false = neki naziv je zauzet ili upis nije prošao.
+async function _vlPreimenujStablo(v, nm) {
+  const st = [v, ...vlake.filter(x => x !== v && (x.projektId || null) === (v.projektId || null) && x.nm.startsWith(v.nm + '.'))];
+  const novo = st.map(x => [x, nm + x.nm.slice(v.nm.length)]);
+  if (novo.some(([, n]) => vlake.some(x => !st.includes(x) && (x.projektId || null) === (v.projektId || null) && x.nm === n))) return false;
+  for (const [x, n] of novo) if (!await renameVlaka(vlake.indexOf(x), n)) return false;
+  return true;
+}
 async function _vsdPreimenuj() {
   const v = _vsdSel !== null ? vlake[_vsdSel] : null;
   if (!v || _vsdPen) return;
-  if (v.kr > 0 || _vsdImaKrakove(_vsdSel)) { showToast('Preimenuje se samo glavna vlaka bez krakova'); return; }
-  const nm = await _dlgPrompt('Novi naziv vlake (npr. T5)', v.nm, { title: '✎ Preimenuj vlaku', okLabel: 'Sačuvaj' });
-  if (nm == null || !_vsdOn || vlake[_vsdSel] !== v) return;
-  const ok = await renameVlaka(_vsdSel, _ensureTPrefix(nm));
-  showToast(ok ? '✓ Preimenovano u ' + v.nm : 'Naziv nije prihvaćen (prazan, zauzet ili nema sesije)');
+  const rod = v.kr > 0 ? vlake[_parentOf(v)] : null, n = vlake.filter(x => x !== v && (x.projektId || null) === (v.projektId || null) && x.nm.startsWith(v.nm + '.')).length;
+  if (v.kr > 0 && !rod) { showToast('Vlaka ovog kraka nije u projektu'); return; }
+  const unos = await _dlgPrompt((rod ? 'Novi broj kraka vlake ' + rod.nm : 'Novi naziv vlake (npr. T5)') + (n ? '\nSa njom se preimenuju i njeni krakovi (' + n + ').' : ''), v.nm, { title: '✎ Preimenuj', okLabel: 'Sačuvaj' });
+  if (unos == null || !_vsdOn || vlake[_vsdSel] !== v || String(unos).trim() === v.nm) return;
+  const r = _vsdImeProvjera(unos, rod, v.projektId);
+  if (r.greska) { showToast('⚠ ' + r.greska); return; }
+  const staro = v.nm, ok = await _vlPreimenujStablo(v, r.nm);
+  if (ok && rod) v.strana = r.strana;
+  showToast(ok ? '✓ Preimenovano u ' + v.nm : v.nm === staro ? 'Naziv nije prihvaćen (zauzet ili slanje traje)' : '⚠ Nisu svi krakovi preimenovani, pokušaj ponovo');
   if (_vsdOn) _vsdRender();
 }
 
+// Briše vlaku iz liste, sa karte i (kroz red) sa servera; pitanje i poruka su na pozivaocu.
+function _vsdUkloni(v) {
+  const i = vlake.indexOf(v); if (i < 0) return;
+  _removeVlakaMapLayers(v);
+  sbDeleteVlaka(v);
+  vlake.splice(i, 1);
+  _vlakaTajmeriPomjeri(i);
+  _saveLocalVlake();
+}
 async function _vsdObrisi() {
   const v = _vsdSel !== null ? vlake[_vsdSel] : null;
   if (!v || _vsdPen) return;
@@ -5795,11 +5821,7 @@ async function _vsdObrisi() {
   const i = vlake.indexOf(v);
   if (!ok || !_vsdOn || i < 0) return;
   _vsdHandlesClear();
-  _removeVlakaMapLayers(v);
-  sbDeleteVlaka(v);
-  vlake.splice(i, 1);
-  _vlakaTajmeriPomjeri(i);
-  _saveLocalVlake();
+  _vsdUkloni(v);
   if (_vsdIstV === v) { _vsdIst = []; _vsdIstV = null; }
   _vsdSel = null; _vsdPen = false;
   actI = null;
@@ -6303,15 +6325,16 @@ function _vsdLagerZnak(x) {
 
 // Kartice Studija (v5.4.1): Crtaj / Vlake / Alati — umjesto jedne duge kolone sa svime odjednom.
 var _vsdPenPrev = false;
-var _vsdTab = (function () { try { const t = localStorage.getItem('tvlake_vsd_tab'); return ['crtaj', 'lista', 'alati'].includes(t) ? t : 'crtaj'; } catch (e) { return 'crtaj'; } })();
+var _vsdTab = (function () { try { const t = localStorage.getItem('tvlake_vsd_tab'); return ['crtaj', 'uredi', 'lista', 'alati'].includes(t) ? t : 'crtaj'; } catch (e) { return 'crtaj'; } })();
 function _vsdTabSet(t) {
-  _vsdTab = ['crtaj', 'lista', 'alati'].includes(t) ? t : 'crtaj';
+  _vsdTab = ['crtaj', 'uredi', 'lista', 'alati'].includes(t) ? t : 'crtaj';
+  if (_vsdTab === 'uredi' && _vsdPen) { _vsdFinishInterno(true); _vsdPenPrev = false; }   // uređuje se gotova vlaka
   try { localStorage.setItem('tvlake_vsd_tab', _vsdTab); } catch (e) {}
   _vsdRender();
 }
 function _vsdTabsHtml() {
   const b = (k, txt) => `<button type="button" role="tab" aria-selected="${_vsdTab === k}" class="vsd-tabbtn${_vsdTab === k ? ' on' : ''}" onclick="_vsdTabSet('${k}')">${txt}</button>`;
-  return `<div class="vsd-tabs vsd-extra" role="tablist" aria-label="Studio vlaka">${b('crtaj', '✏ Crtaj')}${b('lista', '☰ Vlake')}${b('alati', '⚙ Alati')}</div>`;
+  return `<div class="vsd-tabs vsd-extra" role="tablist" aria-label="Studio vlaka">${b('crtaj', '✏ Crtaj')}${b('uredi', '✎ Uredi')}${b('lista', '☰ Vlake')}${b('alati', '⚙ Alati')}</div>`;
 }
 function _vsdRender() {
   const panel = document.getElementById('vsd-panel');
@@ -6347,7 +6370,7 @@ function _vsdRender() {
     : _vsdPen && v.kr > 0 && !v.pts.length ? '📍 ' + tapni + ' mjesto na ' + _escHtml(rod ? rod.nm : 'roditelju') + ' gdje krak počinje'
     : _vsdPen ? '✏ ' + tapni + ' kartu za sljedeću tačku'
     : v.kr > 0 ? 'Izabran krak — povuci zelenu ručku da pomjeriš njegov početak'
-    : 'Izabrana — povuci tačku ili „+“ između dvije, ▶ Nastavi, ili dodaj krak';
+    : 'Izabrana — ▶ Nastavi crtati, dodaj krak ili otvori ✎ Uredi';
   const lblOn = typeof _lblEdit !== 'undefined' && _lblEdit;
   const glavni = _vsdPen ? `
       <button type="button" class="vsd-b" onclick="_vsdUndo()" ${v && (v.pts.length > _vsdPenBase || _vsdImaIst(v)) ? '' : 'disabled'} title="Poništi zadnju izmjenu (Backspace / desni klik)">↩ Poništi<kbd>⌫</kbd></button>
@@ -6358,24 +6381,29 @@ function _vsdRender() {
       <button type="button" class="vsd-b" onclick="_vsdKrak('L')" ${kraciOk ? '' : 'disabled'} title="Lijevi krak (L)">⊕ Krak L<kbd>L</kbd></button>
       <button type="button" class="vsd-b" onclick="_vsdKrak('D')" ${kraciOk ? '' : 'disabled'} title="Desni krak (D)">⊕ Krak D<kbd>D</kbd></button>` : ''}`;
   // Radnje nad izabranom vlakom stoje uz nju (ranije zaseban red sa tri onemogućena dugmeta kad ništa nije izabrano).
-  const nadIzabranom = v && !_vsdPen ? `<div class="vsd-mini vsd-extra">
-      <button type="button" class="vsd-b" onclick="_vsdZoomSel()" ${v.pts.length ? '' : 'disabled'} title="Zumiraj na vlaku (F)">⌖ Zumiraj<kbd>F</kbd></button>
-      <button type="button" class="vsd-b" onclick="_vsdPreimenuj()" ${v.kr === 0 ? '' : 'disabled'} title="Preimenuj (F2)">✎ Ime<kbd>F2</kbd></button>
+  const nadIzabranom = v && !_vsdPen && _vsdTab !== 'uredi' ? `<div class="vsd-mini vsd-extra">
+      <button type="button" class="vsd-b" onclick="_vsdUrediOtvori()" ${v.pts.length >= 2 ? '' : 'disabled'} title="Tačke, brisanje dijela, uglačavanje, naziv, spajanje">✎ Uredi</button>
       <button type="button" class="vsd-b" onclick="_lagerUredi(${_vsdSel})" ${v.pts.length >= 2 ? '' : 'disabled'} title="${v.kr ? 'Lager na kraju kraka' : 'Lager na početku i, po potrebi, na drugom kraju'}">🏷 Lager</button>
-      <button type="button" class="vsd-b war" onclick="_vsdObrisi()" title="Obriši vlaku (Delete)">🗑 Obriši<kbd>Del</kbd></button>
-      ${window.StudioD?.radnjeHtml(v) || ''}
+      <button type="button" class="vsd-b" onclick="_vsdZoomSel()" ${v.pts.length ? '' : 'disabled'} title="Zumiraj na vlaku (F)">⌖ Zumiraj<kbd>F</kbd></button>
     </div>` : '';
+  const listaHtml = `<div class="vsd-list">${red.length ? red.map(({ i, depth }) => {
+      const x = vlake[i];
+      return `<button type="button" class="vsd-li${i === _vsdSel ? ' act' : ''}${depth ? ' krak' : ''}" onclick="_vsdSelect(${i},false)" ondblclick="_vsdSelect(${i},false);_vsdZoomSel()" data-i="${i}" style="padding-left:${10 + depth * 16}px;">
+        <span class="dot" style="background:${_escHtml(x.color || '#64748b')}"></span>
+        <span class="nm">${depth ? '<span class="vsd-ug">↳ </span>' : ''}${_escHtml(x.nm)}</span>
+        ${_vsdLagerZnak(x)}${window.StudioD?.redNagib(x) || ''}
+        <span class="meta${x.pts.length >= 2 ? '' : ' war'}">${x.pts.length >= 2 ? fmtL(calcL(x.pts)) : 'prazna'}</span></button>`;
+    }).join('') : '<div class="vsd-empty">Odjel još nema vlaka.<br>Pritisni <b>＋ Nova</b> (N) i ' + (dodir ? 'dodiruj' : 'klikaj') + ' po karti.</div>'}</div>`;
   if (_vsdSkr) panel.innerHTML = _vsdTrakaHtml();
   else panel.innerHTML = glava + _vsdTabsHtml() + `
-    <div class="vsd-cur${_vsdPen ? ' pen' : ''}">
+    <div class="vsd-cur${_vsdPen ? ' pen' : ''}${v ? '' : ' prazno'}">
       ${v ? `<div class="vsd-cur-top"><span class="dot" style="background:${_escHtml(v.color || '#64748b')}"></span>
         <span class="vsd-nm">${_escHtml(v.nm)}</span>${_vsdLagerZnak(v)}<span class="vsd-st vsd-len">${fmtL(calcL(v.pts))} · ${v.pts.length} tač. <span id="vsd-seg"></span></span>
-        ${!_vsdPen && _vsdImaIst(v) ? `<button type="button" class="vsd-undo" onclick="_vsdUndo()" title="Vrati zadnju izmjenu (Ctrl+Z)">↩</button>` : ''}${!_vsdPen && _vsdIstV === v && _vsdNap.length ? `<button type="button" class="vsd-redo" onclick="_vsdPonovi()" title="Ponovi (Ctrl+Y)">↪</button>` : ''}</div>
+        ${!_vsdPen && _vsdImaIst(v) ? `<button type="button" class="vsd-undo" onclick="_vsdUndo()" title="Vrati zadnju izmjenu (Ctrl+Z)" aria-label="Vrati zadnju izmjenu">↩</button>` : ''}${!_vsdPen && _vsdIstV === v && _vsdNap.length ? `<button type="button" class="vsd-redo" onclick="_vsdPonovi()" title="Ponovi (Ctrl+Y)" aria-label="Ponovi">↪</button>` : ''}${!_vsdPen && _vsdSkl && _vsdTab !== 'uredi' && v.pts.length >= 2 ? '<button type="button" class="vsd-undo" onclick="_vsdUrediOtvori()" title="Uredi vlaku" aria-label="Uredi vlaku">✎</button>' : ''}</div>
       ${rod ? `<div class="vsd-rod">↳ krak vlake <button type="button" class="vsd-rod-b" onclick="_vsdSelect(${vlake.indexOf(rod)},false)" title="Izaberi roditeljsku vlaku">${_escHtml(rod.nm)}</button>${rod.lager ? ' · lager ' + _escHtml(rod.lager) : ''}</div>` : ''}` : '<span id="vsd-seg" hidden></span>'}
       ${!_vsdPen && _vsdNagibTxt(v) ? `<div class="vsd-st vsd-ng">${_vsdNagibTxt(v)}</div>` : ''}
-      <div class="vsd-st${_vsdPen ? ' pen' : ''}">${stanje}</div>
+      <div class="vsd-st vsd-upute${_vsdPen ? ' pen' : ''}">${stanje}</div>
       ${nadIzabranom}
-      ${window.StudioD?.urediHtml?.(v) || ''}
     </div>
     ${window.StudioD?.nacinHtml?.() || ''}
     <div class="vsd-row vsd-main">${glavni}</div>
@@ -6385,14 +6413,9 @@ function _vsdRender() {
     <div class="vsd-extra vsd-tab vsd-tl">${_vsdPregledHtml(pg)}
     ${window.StudioD?.html() || ''}
     <div class="vsd-sec"><span>Vlake u odjelu</span><small>${red.length ? red.length + ' · dvoklik zumira' : ''}</small></div>
-    <div class="vsd-list">${red.length ? red.map(({ i, depth }) => {
-      const x = vlake[i];
-      return `<button type="button" class="vsd-li${i === _vsdSel ? ' act' : ''}${depth ? ' krak' : ''}" onclick="_vsdSelect(${i},false)" ondblclick="_vsdSelect(${i},false);_vsdZoomSel()" data-i="${i}" style="padding-left:${10 + depth * 16}px;">
-        <span class="dot" style="background:${_escHtml(x.color || '#64748b')}"></span>
-        <span class="nm">${depth ? '<span class="vsd-ug">↳ </span>' : ''}${_escHtml(x.nm)}</span>
-        ${_vsdLagerZnak(x)}${window.StudioD?.redNagib(x) || ''}
-        <span class="meta${x.pts.length >= 2 ? '' : ' war'}">${x.pts.length >= 2 ? fmtL(calcL(x.pts)) : 'prazna'}</span></button>`;
-    }).join('') : '<div class="vsd-empty">Odjel još nema vlaka.<br>Pritisni <b>＋ Nova</b> (N) i ' + (dodir ? 'dodiruj' : 'klikaj') + ' po karti.</div>'}</div>
+    ${_vsdTab === 'uredi' ? '' : listaHtml}
+    </div>
+    <div class="vsd-extra vsd-tab vsd-tu">${_vsdTab === 'uredi' ? window.StudioU?.html(v, red, listaHtml) || '' : ''}
     </div>
     <div class="vsd-extra vsd-tab vsd-ta">
     <div class="vsd-sec"><span>Alati</span></div>
@@ -6424,13 +6447,24 @@ function _vsdRender() {
   panel.dataset.tab = _vsdTab;
   _vsdPozicija();
   window.StudioD?.nacinPrimijeni?.();
-  window.StudioD?.urediCrtaj?.();
+  window.StudioU?.crtaj();
   _vsdHandlesBuild();
   _vsdRoditeljPrikazi();
   if (_vsdBuf || _vsdBufNacrtan) _vsdBufOsvjezi();
   window.Desktop?.osvjezi?.();
 }
 
+// Podtab Uredi; bez indeksa ostaje izabrana vlaka (ili spisak za izbor).
+function _vsdUrediOtvori(i) {
+  if (!_vsdOn) return;
+  if (i != null && vlake[i]) { if (_vsdSel !== i) _vsdSelect(i, false); if (window.Desktop?.aktivan() || !map.getBounds().intersects(vlake[i].poly.getBounds())) _vsdZoomSel(); }
+  _vsdSkl = false; _vsdTabSet('uredi');
+}
+function vlakeStudioUredi(i) {
+  if (!vlake.some(v => v.projektId === _aktivniProjektId && v.pts.length > 1)) { showToast('U ovom odjelu još nema tvojih vlaka za uređivanje'); return; }
+  const v = i != null ? vlake[i] : null;
+  vlakeStudioOpen(); if (_vsdOn) _vsdUrediOtvori(v ? vlake.indexOf(v) : null);
+}
 function vlakeStudioOpen() {
   if (_vsdOn) return;
   if (isReadOnly()) { showToast('Pregledni nalog — samo čitanje'); return; }
@@ -6480,6 +6514,7 @@ function _vsdSnimi() {
 function vlakeStudioClose() {
   if (!_vsdOn) return;
   window.StudioD?.kraj();
+  window.StudioU?.kraj();
   _vsdFinishInterno(false);
   _vsdHandlesClear();
   _vsdOn = false;
@@ -6623,11 +6658,24 @@ function _impSlozi(nacin) {
   document.getElementById('imv-sve').hidden = !_impTracks.length;
   _impRenderTracks(); _impOk();
 }
+// Uvezene vlake se moraju vidjeti u spisku: tabovi pokazuju samo aktivni projekat, a karta sve moje vlake.
+function _impAktiviraj(projId) {
+  if (typeof _vlFilter !== 'undefined' && _vlFilter !== 'sve') _vlFilter = 'sve';
+  if (_aktivniProjektId === projId) return;
+  _aktivniProjektId = projId; try { localStorage.setItem('tvlake_akt_proj', projId); } catch (e) {}
+  _applyProjektFields(_projekti.find(p => p.id === projId));
+  Object.values(kolegeVlakeMap || {}).forEach(_removeVlakaMapLayers);
+  kolegeVlake.forEach(p => map.removeLayer(p)); kolegeLabels.forEach(p => map.removeLayer(p));
+  kolegeVlake = []; kolegeLabels = []; kolegeVlakeMap = {};
+  rndProjektiList(); _updFabVisibility();
+}
 async function _impPremjesti(lista, izvor, cilj) {
   let n = 0;
   for (const t of lista) { const i = vlake.indexOf(t.v); if (i < 0 || !await renameVlaka(i, t.nm, cilj)) break; n++; }
   impVlakaClose();
+  if (n) _impAktiviraj(cilj);
   rndList(); updBan(); updProjStats(); _updVlakeMapVisibility(); rndProjektiList();
+  if (_activeTab === 'projekat') _projOtvori();
   if (n < lista.length) { showToast('⚠ Premješteno ' + n + ' od ' + lista.length + '. Ostale su i dalje u starom projektu, pokušaj ponovo.'); return; }
   const p = _projekti.find(x => x.id === izvor);
   if (p?.korisnik_id === sbUser?.id && !vlake.some(v => v.projektId === izvor && v.pts.length) && !_kvcLoad(izvor).some(r => r.korisnik_id !== sbUser.id)) {
@@ -6912,14 +6960,7 @@ async function impVlakaConfirm() {
     if (m >= start) k.junctionOnParent = _findJunctionIdx(vlake[m].pts, k.pts[0]);
   });
   // Aktivacija prije pripreme reda osigurava da projektna polja pripadaju cilju.
-  if (_aktivniProjektId!==projId) {
-    _aktivniProjektId=projId;try{localStorage.setItem('tvlake_akt_proj',projId);}catch(e){}
-    _applyProjektFields(_projekti.find(p=>p.id===projId));
-    Object.values(kolegeVlakeMap || {}).forEach(_removeVlakaMapLayers);
-    kolegeVlake.forEach(p=>map.removeLayer(p));kolegeLabels.forEach(p=>map.removeLayer(p));
-    kolegeVlake=[];kolegeLabels=[];kolegeVlakeMap={};
-    rndProjektiList();_updFabVisibility();
-  }
+  _impAktiviraj(projId);
 
   const created = [];
   for (let idx=start;idx<vlake.length;idx++) {
@@ -11753,9 +11794,9 @@ async function _vlakaStyleUnify() {
 // Sort i "Sažmi krakove" u listi vlaka projekta (v5.3.2) — izbor se pamti po uređaju.
 function _pvLs(k, d) { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } }
 let _projektVlakeSort = _pvLs('tvlake_proj_vl_sort', 'broj'), _projektVlakeSazmi = _pvLs('tvlake_proj_vl_sazmi', '0') === '1';
-function _projektVlakeSortSet(v) { _projektVlakeSort = v === 'duz' ? 'duz' : 'broj'; try { localStorage.setItem('tvlake_proj_vl_sort', _projektVlakeSort); } catch (e) {} _projektVlakeLimit = 8; _projektVlakeRender(); }
-function _projektVlakeSazmiSet(on) { _projektVlakeSazmi = !!on; try { localStorage.setItem('tvlake_proj_vl_sazmi', on ? '1' : '0'); } catch (e) {} _projektVlakeLimit = 8; _projektVlakeRender(); }
-let _projektVlakeLimit=8,_projektVlakeScope='',_projektVlakePreview=null;
+function _projektVlakeSortSet(v) { _projektVlakeSort = v === 'duz' ? 'duz' : 'broj'; try { localStorage.setItem('tvlake_proj_vl_sort', _projektVlakeSort); } catch (e) {} _projektVlakeLimit = 60; _projektVlakeRender(); }
+function _projektVlakeSazmiSet(on) { _projektVlakeSazmi = !!on; try { localStorage.setItem('tvlake_proj_vl_sazmi', on ? '1' : '0'); } catch (e) {} _projektVlakeLimit = 60; _projektVlakeRender(); }
+let _projektVlakeLimit=60,_projektVlakeScope='',_projektVlakePreview=null;
 // Kad projektant preuzme tuđu vlaku, njegov dio je zaseban zapis istog imena koji počinje na kraju
 // tuđeg. U spisku i izvještaju je to jedna vlaka: spojena trasa i oba imena. Dvije vlake istog imena
 // koje se NE nastavljaju jedna na drugu ostaju dvije.
@@ -11797,7 +11838,7 @@ function _projektVlakeRender() {
   // svaki zum više puta parsirao cijeli red i keš vlaka. switchTab('projekat') je crta iznova.
   if(typeof _activeTab!=='undefined'&&_activeTab!=='projekat'&&el.offsetParent===null)return;
   const pid=typeof _projPid==='function'?_projPid():_aktivniProjektId;
-  const scope=(sbUser?.id||'')+':'+(pid||'');if(scope!==_projektVlakeScope){_projektVlakeScope=scope;_projektVlakeLimit=8;_projektVlakePreviewClose();}
+  const scope=(sbUser?.id||'')+':'+(pid||'');if(scope!==_projektVlakeScope){_projektVlakeScope=scope;_projektVlakeLimit=60;_projektVlakePreviewClose();}
   const sviRedovi=_projektVlakeRows(pid),count=document.getElementById('project-vlake-count');
   const jeKrak=r=>/\./.test(String(r.nm||''));
   const sakriveno=_projektVlakeSazmi?sviRedovi.filter(jeKrak).length:0;
@@ -22038,6 +22079,13 @@ function _vlBrojVlaka(n) {
 }
 
 // === LIST ===
+// Karta pokazuje moje vlake iz svih projekata, spisak samo iz aktivnog — kaži u kojem su projektu.
+function _vlDrugdjeHtml() {
+  const br = new Map();
+  vlake.forEach(v => { if (v.projektId && v.projektId !== _aktivniProjektId && v.pts.length > 1) br.set(v.projektId, (br.get(v.projektId) || 0) + 1); });
+  const l = (_projekti || []).filter(p => br.has(p.id)).slice(0, 4);
+  return l.length ? '<div class="vl-drugdje"><b>Vlake koje vidiš na karti su u drugom projektu:</b>' + l.map(p => `<button type="button" class="btn" onclick="aktivirajProjekt('${_escHtml(p.id)}')">Odjel ${_escHtml(String(p.odjel || '—').replace(/^odjel\s*/i, ''))}${p.datum ? ' · ' + fmtDateShort(p.datum) : ''} · vlaka: ${br.get(p.id)}<span>Aktiviraj</span></button>`).join('') + '</div>' : '';
+}
 function rndList() {
   const el=document.getElementById('vl'), nv=document.getElementById('nv');
   // switchTab('vlake') je zove pri ulasku u tab, a switchTab se prvi put zove
@@ -22114,7 +22162,7 @@ function rndList() {
     nv.innerHTML = !bezP ? `Spisak projekata još nije učitan. Tvoje vlake (${vlake.length}) su sačuvane na telefonu.` : `<div style="color:#f87171;margin-bottom:8px;">⚠ ${bezP} vlaka bez projekta</div><button onclick="_deleteAllOrphanVlake()" style="background:#7f1d1d;border:1px solid #ef4444;color:#fca5a5;border-radius:8px;padding:8px 14px;font-size:13px;font-weight:600;cursor:pointer;"><svg class="ic"><use href="#ic-zatvori"/></svg> Obriši te vlake</button>`;
   } else if (korijeni.length === 0) {
     nv.style.display = 'block';
-    nv.textContent = 'U ovom odjelu još nema vlaka. Snimi prvu na terenu ili je nacrtaj olovkom.';
+    nv.innerHTML = 'U ovom odjelu još nema vlaka. Snimi prvu na terenu ili je nacrtaj olovkom.' + _vlDrugdjeHtml();
   } else {
     nv.style.display = 'none';
   }
@@ -22699,6 +22747,7 @@ function vpEdit() {
   const i = _vpIdx;
   closeVlakaPopup();
   if (recOn) { showToast('Prvo završi snimanje vlake'); return; }
+  if (vlake[i]?.projektId && vlake[i].projektId === _aktivniProjektId && vlake[i].pts.length > 1 && typeof vlakeStudioUredi === 'function' && !_tragOn) { selI(i); vlakeStudioUredi(i); return; }
   selI(i);
   switchTab('vlake');
   togEdit();
@@ -35842,7 +35891,7 @@ function _showVersionBanner(latest, isAPK) {
 function _toastDno() {
   let dno = 70;
   const vis = window.innerHeight || 0;
-  for (const id of ['rec-banner', 'sto-dalje-sheet', 'lager-dlg', 'trag-ured', 'action-bar', 'rec-bar', 'ab-loc-popup', 'ab-izmjeri-menu', 'mjtrg-panel', 'msr-quick-meta', 'tacka-modal', 'vl-mj', 'dsk-prof', 'dsk-tab']) {
+  for (const id of ['rec-banner', 'sto-dalje-sheet', 'lager-dlg', 'trag-ured', 'action-bar', 'rec-bar', 'ab-loc-popup', 'ab-izmjeri-menu', 'mjtrg-panel', 'msr-quick-meta', 'tacka-modal', 'vl-mj', 'dsk-prof', 'dsk-tab', ...(window.innerWidth <= 700 ? ['vsd-panel'] : [])]) {
     const el = document.getElementById(id);
     if (!el || getComputedStyle(el).display === 'none') continue;
     const r = el.getBoundingClientRect();
@@ -40700,6 +40749,7 @@ const _MIGR_PROVJERE = [
 ];
 // Isti potpis kao ranije izdanje — ne može se razlikovati od starije verzije.
 const _MIGR_NEPROVJERIVE = [
+  ['20261227_uzivo_osvjezavanje', 'vlake i doznaka kolega stižu uživo'],
   ['20261108_sifra_vise_preuzimanja', 'preuzimanje šifrom više puta'],
   ['20261109_admin_salje_svima', 'admin izuzet od satnog ograničenja'],
   ['20261111_sifra_kratka', 'kraća šifra'],

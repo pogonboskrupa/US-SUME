@@ -2380,7 +2380,7 @@ html[data-field-theme=day] .adm-profil-tip{color:#102033}
 
 /* Studio vlaka: kartice Crtaj / Vlake / Alati, ljepljivo zaglavlje (v5.4.1) */
 #vsd-panel .vsd-head{position:sticky;top:-10px;z-index:4;margin:-10px -10px 0;padding:10px 10px 6px;background:inherit;border-radius:16px 16px 0 0}
-#vsd-panel .vsd-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:3px;background:#eef2f7;border:1px solid #e2e8f0;border-radius:11px}
+#vsd-panel .vsd-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:3px;background:#eef2f7;border:1px solid #e2e8f0;border-radius:11px}
 #vsd-panel .vsd-tabbtn{min-height:40px;border:0;border-radius:8px;background:transparent;color:#475569;font:700 13px system-ui,sans-serif;cursor:pointer}
 #vsd-panel .vsd-tabbtn.on{background:#0369a1;color:#fff;box-shadow:0 1px 3px #0003}
 #vsd-panel .vsd-tab{display:flex;flex-direction:column;gap:8px}
@@ -4343,3 +4343,33 @@ html[data-field-theme=day] #izs-panel{--i-k:#b91c1c;--i-p:#92400e;--i-o:#15803d}
 #imv-nacin:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:8px 0;padding:4px;border-radius:12px;background:#e2e8f0}
 #imv-nacin button{min-height:40px;border:0;border-radius:9px;background:transparent;color:#334155;font:700 14px/1.2 inherit;font-family:inherit;cursor:pointer}
 #imv-nacin button[aria-pressed=true]{background:#1d4ed8;color:#fff}
+
+/* v6.7.7: Studio, podtab Uredi */
+html #proj-panel .pr-studio{display:flex;gap:8px}
+html #proj-panel .pr-studio #pd-studio-btn{flex:1 1 auto;width:auto;min-width:0}
+html #proj-panel #pd-uredi-vlake-btn{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:6px;min-height:50px;margin:8px 0 0;padding:0 14px;border-radius:12px;border:1px solid #0e7490;background:var(--field-card);color:var(--field-ink);font:700 14px system-ui,sans-serif;cursor:pointer}
+html #proj-panel #pd-uredi-vlake-btn .ic{width:17px;height:17px;margin:0}
+.vl-drugdje{margin-top:12px;text-align:left}.vl-drugdje b{display:block;margin-bottom:6px;font-size:13px}
+.vl-drugdje .btn{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin-top:6px;padding:8px 12px;text-align:left}
+.vl-drugdje .btn span{flex:none;font-weight:800}
+#vsd-panel[data-tab=uredi] :is(.vsd-tl,.vsd-ta,.vsd-main,.vsd-lgbtn,.vsd-nacin,.vsd-upute,.vsd-cur.prazno),#vsd-panel:not([data-tab=uredi]) .vsd-tu{display:none}
+html body #vsd-panel[data-tab=uredi] .vsd-list{max-height:none}
+#map.vsd-bira,#map.vsd-bira .leaflet-interactive{cursor:crosshair!important}
+.vsd-h.izb{background:#fde047;border-color:#a16207;width:16px;height:16px}
+#vsd-panel .vsd-uredi{display:flex;flex-direction:column;gap:7px;padding:10px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#0f172a}
+#vsd-panel .vsd-uredi strong{font-size:13.5px}#vsd-panel .vsd-uredi small{font-size:12px;font-weight:500;line-height:1.35;color:#475569}
+#vsd-panel .vsd-uredi>div:not(.vsd-tac){display:flex;flex-wrap:wrap;gap:6px}
+#vsd-panel .vsd-uredi .vsd-b{flex:1 1 auto;min-width:max-content;padding:7px 8px;font-size:12.5px;white-space:nowrap}
+#vsd-panel .vsd-tac{display:flex;align-items:center;gap:8px}#vsd-panel .vsd-tac strong{flex:1;min-width:0;text-align:center}#vsd-panel .vsd-tac small{display:block}
+#vsd-panel .vsd-uredi .vsd-tac .vsd-b{flex:0 0 44px;min-width:44px;font-size:19px;padding:2px}
+#vsd-panel .vsd-uredi .vsd-kand{flex-direction:column}#vsd-panel .vsd-kand .vsd-b{display:flex;align-items:center;gap:4px;text-align:left;min-height:40px}#vsd-panel .vsd-kand i{margin-left:auto;font-style:normal;font-weight:500}
+#vsd-panel .vsd-ugl label{display:grid;grid-template-columns:128px 1fr 44px;align-items:center;gap:8px;font-size:12.5px}#vsd-panel .vsd-ugl label b{text-align:right;font-variant-numeric:tabular-nums}
+#vsd-panel .vsd-ugl input{min-width:0;width:100%;accent-color:#a21caf}
+#vsd-panel .vsd-cijela{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#vsd-panel .vsd-cijela .vsd-b{min-width:0;padding:8px 4px;font-size:12.5px;white-space:nowrap}
+#vsd-panel .vsd-susj{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:6px}#vsd-panel .vsd-susj .vsd-b{min-width:0;padding:8px 4px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#vsd-panel .vsd-tu .vsd-b:disabled{opacity:.45}
+@media (max-width:700px){#vsd-panel .vsd-head{margin:-8px -8px 0;padding:8px 8px 4px}#vsd-panel .vsd-tu .vsd-b{min-height:44px}#vsd-panel .vsd-tabbtn{font-size:12.5px;padding:0 2px}}
+@media (min-width:1000px) and (hover:hover) and (pointer:fine){
+html:not([data-field-theme=day]) #vsd-panel .vsd-uredi{background:#16233a;border-color:#2b3d58;color:#eef3fa}
+html:not([data-field-theme=day]) #vsd-panel .vsd-uredi small{color:#c3cfdf}
+html:not([data-field-theme=day]) #vsd-panel .vsd-tu .vsd-b.war{background:#22324b;color:#fda4a4;box-shadow:none;border:1px solid #7f3b45}}
