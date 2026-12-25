@@ -34,7 +34,7 @@ def lose(linije,put,sta):
     return o
 async def otvori(ctx,err):
     page=await ctx.new_page();page.on('pageerror',lambda e:err.append(str(e)[:200]))
-    await page.goto('http://uie.test/');await page.wait_for_function('window._startupRestore&&_startupRestore._done&&_appEntered',timeout=60000);return page
+    await page.goto('http://uie.test/',wait_until='commit');await page.wait_for_function('window._startupRestore&&_startupRestore._done&&_appEntered',timeout=60000);return page
 async def snimak(b0,seed,OP=OP):
     r=random.Random(seed);b,page,err=await U.pokreni(b0,{'is_admin':False,'sumarija':'Krupa'},g['LS']);ctx=page.context
     await ctx.add_init_script(INIT);await page.close();page=await otvori(ctx,err);ev=lambda js:page.evaluate(js)
@@ -59,7 +59,7 @@ async def snimak(b0,seed,OP=OP):
             await page.close(run_before_unload=False);F=await hod(r.choice([8,30,90,240]),mrtav=True)
             page=await ctx.new_page();page.on('pageerror',lambda e:err.append(str(e)[:200]))
             await page.add_init_script("if(!window.__dod){window.__dod=1;const F="+json.dumps(F)+";if(!sessionStorage.getItem('__d')){sessionStorage.setItem('__d','1');F.forEach(f=>{__sat(1000);__J([{...f,al:300,sp:null,t:Date.now()}])})}}")
-            await page.goto('http://uie.test/');await page.wait_for_function('window._startupRestore&&_startupRestore._done&&_appEntered',timeout=60000)
+            await page.goto('http://uie.test/',wait_until='commit');await page.wait_for_function('window._startupRestore&&_startupRestore._done&&_appEntered',timeout=60000)
             try:
                 await page.wait_for_selector('#dlg-ok',state='visible',timeout=6000);await page.click('#dlg-ok');await page.wait_for_function('recOn&&!_crashCheck._busy',timeout=8000)
             except Exception:log.append('NIJE-NASTAVLJENO');break
