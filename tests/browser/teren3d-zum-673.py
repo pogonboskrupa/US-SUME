@@ -40,6 +40,14 @@ async def main():
   POM="""()=>{const pr=()=>USFTeren3D._prikaz(),cv=document.querySelector('#t3d canvas');window.__pod=(x,y)=>{const r=cv.getBoundingClientRect();return pr().naTeren(x-r.left,y-r.top)};
    window.__gdje=q=>{const p=pr(),s=p.st,r=cv.getBoundingClientRect(),Y=p.visY(q[0],q[1]);p.crtaj();const m=s.m,v=[q[0],Y,q[1],1],o=[0,0,0,0];for(let i=0;i<4;i++)for(let k=0;k<4;k++)o[i]+=m[k*4+i]*v[k];return [r.left+(o[0]/o[3]+1)/2*r.width,r.top+(1-o[1]/o[3])/2*r.height,s.dist,o[3]]};
    window.__oko=()=>{const p=pr(),s=p.st,b=p.tgt(),c=Math.cos(s.pitch),X=b[0]+s.px+s.dist*c*Math.sin(s.yaw),Z=b[2]+s.pz+s.dist*c*Math.cos(s.yaw);return b[1]+(s.py||0)+s.dist*Math.sin(s.pitch)-p.visY(X,Z)}}"""
+  # Prelaz kamere je na opterećenoj mašini duži: čekaj da pogled stoji 5 mjerenja zaredom, ne fiksno vrijeme.
+  async def smiri(page):
+   prije,isto=None,0
+   for _ in range(150):
+    await page.wait_for_timeout(80);k=await page.evaluate("()=>{const s=USFTeren3D._prikaz().st;return [s.dist,s.yaw,s.pitch,s.px,s.py,s.pz].map(v=>Math.round((v||0)*100)).join()}")
+    isto=isto+1 if k==prije else 0;prije=k
+    if isto>=5:return
+   raise AssertionError('pogled se ne smiruje')
   blizu=lambda g,x,y,t:abs(g[0]-x)<=t and abs(g[1]-y)<=t
   # ── telefon ──
   ctx,page,err=await otvori(390,800);await page.evaluate(POM)
@@ -52,7 +60,7 @@ async def main():
     r=r0+(r1-r0)*i/10;await tt('touchMove',[(x-r+dx*i/10,y+dy*i/10),(x+r+dx*i/10,y+dy*i/10)])
    await tt('touchEnd',[])
   for x,y,q in tac:
-   await page.click('#t3-reset');await page.wait_for_timeout(700);q=await page.evaluate("([x,y])=>__pod(x,y)",[x,y]);d0=(await page.evaluate("q=>__gdje(q)",q))[2]
+   await page.click('#t3-reset');await smiri(page);q=await page.evaluate("([x,y])=>__pod(x,y)",[x,y]);d0=(await page.evaluate("q=>__gdje(q)",q))[2]
    # tri uzastopna širenja prstiju na istom mjestu: mjesto ostaje pod prstima, pogled je mnogo bliži
    for _ in range(3):
     await pinch(x,y,25,75);g1=await page.evaluate("q=>__gdje(q)",q);assert blizu(g1,x,y,14),('mjesto bježi pod prstima',x,y,g1)
@@ -61,16 +69,16 @@ async def main():
    # skupljanje vraća; pomjeranje sa dva prsta nosi teren sa sobom
    await pinch(x,y,75,25);await pinch(x,y,50,50,50,40);g2=await page.evaluate("q=>__gdje(q)",q);assert blizu(g2,x+50,y+40,16),('pomjeranje',g2,x,y)
   # dvostruki dodir prilazi mjestu, ne vraća na početak
-  await page.click('#t3-reset');await page.wait_for_timeout(700);x,y=tac[1][:2];q=await page.evaluate("([x,y])=>__pod(x,y)",[x,y]);d0=(await page.evaluate("q=>__gdje(q)",q))[2]
-  await page.touchscreen.tap(x,y);await page.wait_for_timeout(60);await page.touchscreen.tap(x,y);await page.wait_for_timeout(900);g3=await page.evaluate("q=>__gdje(q)",q)
+  await page.click('#t3-reset');await smiri(page);x,y=tac[1][:2];q=await page.evaluate("([x,y])=>__pod(x,y)",[x,y]);d0=(await page.evaluate("q=>__gdje(q)",q))[2]
+  await page.touchscreen.tap(x,y);await page.wait_for_timeout(60);await page.touchscreen.tap(x,y);await smiri(page);g3=await page.evaluate("q=>__gdje(q)",q)
   assert g3[2]<d0/1.8 and blizu(g3,x,y,10) and not await page.locator('#t3-tacka').is_visible(),(d0,g3)
   # „Cijelo područje" i dalje vraća sve
-  await page.click('#t3-reset');await page.wait_for_timeout(900);k=await page.evaluate("()=>{const s=USFTeren3D._prikaz().st;return [s.px,s.py,s.pz]}");assert max(map(abs,k))<1,k
+  await page.click('#t3-reset');await smiri(page);k=await page.evaluate("()=>{const s=USFTeren3D._prikaz().st;return [s.px,s.py,s.pz]}");assert max(map(abs,k))<1,k
   assert not err,err;await ctx.close()
   # ── računar: točkić, desni klik, okret ──
   ctx,page,err=await otvori(1366,768,False);await page.evaluate(POM);await page.mouse.move(400,330)
   for x,y in ((380,330),(640,470),(520,300)):
-   await page.keyboard.press('r');await page.wait_for_timeout(700);q=await page.evaluate("([x,y])=>__pod(x,y)",[x,y]);assert q,(x,y);d0=(await page.evaluate("q=>__gdje(q)",q))[2]
+   await page.keyboard.press('r');await smiri(page);q=await page.evaluate("([x,y])=>__pod(x,y)",[x,y]);assert q,(x,y);d0=(await page.evaluate("q=>__gdje(q)",q))[2]
    await page.mouse.move(x,y)
    for _ in range(12):await page.mouse.wheel(0,-120)
    g1=await page.evaluate("q=>__gdje(q)",q);assert g1[2]<d0/5 and blizu(g1,x,y,12) and await page.evaluate("__oko()")>0,(x,y,d0,g1)
@@ -81,11 +89,11 @@ async def main():
    if m[2]:
     await page.mouse.move(x,y);await page.mouse.down();await page.mouse.move(x+90,y,steps=6);await page.mouse.up();g4=await page.evaluate("q=>__gdje(q)",m[2]);assert blizu(g4,m[0],m[1],25),('okret',m,g4)
   # dva brza povlačenja s istog mjesta nisu dvoklik; dvoklik prilazi
-  await page.keyboard.press('r');await page.wait_for_timeout(700);D="USFTeren3D._prikaz().st.dist";d0=await page.evaluate(D)
+  await page.keyboard.press('r');await smiri(page);D="USFTeren3D._prikaz().st.dist";d0=await page.evaluate(D)
   await page.evaluate('''()=>{const cv=document.querySelector('#t3d canvas'),f=(t,x,b)=>cv['on'+t]({type:t,pointerId:1,pointerType:'mouse',button:b,clientX:x,clientY:400,preventDefault(){}});
    for(const b of [2,0]){f('pointerdown',500,b);f('pointermove',515,b);f('pointermove',530,b);f('pointerup',530,b)}}''')
-  await page.wait_for_timeout(500);d1=await page.evaluate(D);assert abs(d1-d0)<d0*.25,('povlačenje je zumiralo',d0,d1)
-  await page.wait_for_timeout(400);await page.mouse.dblclick(500,350);await page.wait_for_timeout(900);d2=await page.evaluate(D);assert d2<d1/1.8,('dvoklik',d1,d2)
+  await smiri(page);d1=await page.evaluate(D);assert abs(d1-d0)<d0*.25,('povlačenje je zumiralo',d0,d1)
+  await page.wait_for_timeout(400);await page.mouse.dblclick(500,350);await smiri(page);d2=await page.evaluate(D);assert d2<d1/1.8,('dvoklik',d1,d2)
   if OUT:await page.screenshot(path=OUT+'/t3-zum-racunar.png')
   assert not err,err;await ctx.close()
   await br.close();print('teren3d-zum-673 OK')
