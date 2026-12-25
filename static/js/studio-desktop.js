@@ -82,6 +82,101 @@
     if (_lag2(v)) { _vsdIst.at(-1).lag = [v.lager, v.lagerPt]; const l = v.lager; v.lager = _lag2(v); v.lagerPt = _lagPtNovo(v, null, l); }   // lager na svakom kraju ostaje na svom putu
     _vsdPoslijeIzmjene(v); _vsdRender(); showToast(v.nm + ': početak i kraj su zamijenjeni');
   }
+  // ── Uređivanje snimljene vlake (v6.7.5): izbor tačaka, brisanje dijela, uglačavanje ──
+  // GPS vlaka ima stotine tačaka, pa pomjeranje i brisanje jedne po jedne nije dovoljno.
+  // Klik bira tačku, Shift+klik dio do nje. Tačka u kojoj počinje krak uvijek ostaje na svom mjestu.
+  let izb = null, izbSloj = null, ugl = null, uglSloj = null;
+  const skini = l => { if (l) map.removeLayer(l); return null; };
+  const linija = (pts, st) => L.polyline(pts.map(p => [p.la, p.lo]), { pane: 'vlakeLines', renderer: _vlakeRenderer, interactive: false, ...st }).addTo(map);
+  function izbor() {   // svaka druga izmjena vlake (pomjeranje broja tačaka, Poništi, druga vlaka) poništava izbor
+    const v = vlake[_vsdSel];
+    return izb && izb.v === v && !_vsdPen && izb.n === v.pts.length ? { v, a: Math.min(izb.a, izb.b), b: Math.max(izb.a, izb.b) } : null;
+  }
+  function rucka(m, k) {
+    if (!on()) return;
+    m.options.title = 'Povuci da pomjeriš · klik bira · Shift+klik bira dio · desni klik briše';
+    const el = m.getElement?.(), s = izbor(); if (el) { el.title = m.options.title; if (s && k >= s.a && k <= s.b) el.classList.add('izb'); }
+    m.on('click', e => {
+      L.DomEvent.stop(e); const v = vlake[_vsdSel], s = izbor(), jos = s && e.originalEvent?.shiftKey;
+      if (!jos && s && s.a === k && s.b === k) izb = null; else izb = { v, n: v.pts.length, a: jos ? izb.a : k, b: k };
+      _vsdRender();
+    });
+  }
+  const zast = v => new Set(_vsdDjeca(v).map(x => x.junctionOnParent));
+  function brisivih(s) { const z = zast(s.v); let n = 0; for (let k = s.a; k <= s.b; k++) if (!z.has(k) && !(k === 0 && s.v.kr > 0)) n++; return n; }
+  // Zamjena tačaka uz krakove: novi niz nosi iste objekte na čvorištima, pa se indeks početka kraka nađe ponovo.
+  function zamijeni(v, nove) {
+    const dj = _vsdDjeca(v).map(x => [x, v.pts[x.junctionOnParent]]);
+    _vsdZapamti(v); v.pts = nove;
+    dj.forEach(([x, t]) => { const j = t ? nove.indexOf(t) : -1; if (j >= 0 && j !== x.junctionOnParent) { x.junctionOnParent = j; scheduleVlakaSave(vlake.indexOf(x)); } });
+    _vsdPoslijeIzmjene(v);
+  }
+  function brisiIzbor() {
+    const s = izbor(); if (!s) return;
+    const z = zast(s.v), nove = s.v.pts.filter((p, k) => k < s.a || k > s.b || z.has(k) || (k === 0 && s.v.kr > 0));
+    if (nove.length < 2) { showToast('Vlaka mora imati bar 2 tačke. Cijelu vlaku briše „Obriši“'); return; }
+    const n = s.v.pts.length - nove.length; if (!n) { showToast('Ovdje počinje krak, tačka se može samo pomjeriti'); return; }
+    izb = null; zamijeni(s.v, nove); _vsdRender(); showToast(n === 1 ? 'Tačka obrisana (Ctrl+Z vraća)' : 'Obrisano tačaka: ' + n + ' (Ctrl+Z vraća)');
+  }
+  // Uglačavanje između čvorišta, da spojevi krakova i krajevi ostanu tačno gdje jesu.
+  function uglacaj(pts, stoje, a, b, krug, eps) {
+    const m = [a, ...[...stoje].filter(k => k > a && k < b).sort((x, y) => x - y), b], out = pts.slice(0, a + 1);
+    for (let i = 1; i < m.length; i++) {
+      const dio = pts.slice(m[i - 1], m[i] + 1), kraj = pts[m[i]];
+      const g = dio.length > 2 ? _uglObradi(dio, krug, eps).slice(1) : [kraj];
+      const sred = g.filter(p => p !== kraj && !(p.la === kraj.la && p.lo === kraj.lo)); out.push(...sred, kraj);
+    }
+    return out.concat(pts.slice(b + 1));
+  }
+  function uglNovo() {
+    const v = ugl && vlake[_vsdSel]; if (!v || ugl.v !== v || _vsdPen || v.pts.length !== ugl.n) return null;
+    return { v, nove: uglacaj(v.pts, zast(v), ugl.a, ugl.b, ugl.krug, ugl.eps) };
+  }
+  function uglOtvori() {
+    const v = vlake[_vsdSel]; if (!on() || !v || _vsdPen) return;
+    if (ugl) { ugl = null; _vsdRender(); return; }
+    const s = izbor(), a = s && s.b - s.a > 1 ? s.a : 0, b = s && s.b - s.a > 1 ? s.b : v.pts.length - 1;
+    if (b - a < 2) { showToast('Premalo tačaka za uglačavanje'); return; }
+    ugl = { v, n: v.pts.length, a, b, krug: 5, eps: 2 }; _vsdRender();
+  }
+  function uglPregled() {
+    uglSloj = skini(uglSloj); const r = uglNovo(), e = document.getElementById('vsd-ugl-info'); if (!r) return;
+    uglSloj = L.layerGroup([linija(r.nove, { color: '#fff', weight: 7, opacity: .9 }), linija(r.nove, { color: '#a21caf', weight: 3.5, opacity: 1 })]).addTo(map);
+    if (e) e.textContent = _uglInfoTxt(r.v.pts, r.nove);
+  }
+  function uglPostavi(k, x) { if (!ugl) return; ugl[k] = +x; const e = document.getElementById('vsd-ugl-' + k); if (e) e.textContent = +x ? x + ' m' : 'isklj.'; uglPregled(); }
+  function uglPrimijeni() {
+    const r = uglNovo(); if (!r) return; const n = r.v.pts.length - r.nove.length; ugl = izb = null;
+    zamijeni(r.v, r.nove); _vsdRender(); showToast(n ? 'Uglačano, tačaka manje: ' + n + ' (Ctrl+Z vraća)' : 'Nema šta uglačati');
+  }
+  function urediHtml(v) {
+    if (!on() || !v || _vsdPen || v.pts.length < 2) return '';
+    if (uglNovo()) {
+      const kl = (k, t, do_, tit) => `<label title="${tit}"><span>${t}</span><input type="range" min="0" max="${do_}" step="0.5" value="${ugl[k]}" oninput="StudioD.uglPostavi('${k}',this.value)" aria-label="${t}"><b id="vsd-ugl-${k}">${ugl[k] ? ugl[k] + ' m' : 'isklj.'}</b></label>`;
+      return `<div class="vsd-uredi vsd-ugl"><strong>Ugladi ${ugl.a || ugl.b < ugl.n - 1 ? 'izabrani dio' : _escHtml(v.nm)}</strong>${kl('krug', 'Vraćanje i stajanje', 15, 'Skuplja petlje i gomilu tačaka na jednom mjestu')}${kl('eps', 'Sitno krivudanje', 8, 'Izbacuje tačke koje od linije odstupaju manje od ovoga')}
+        <small id="vsd-ugl-info"></small><div><button type="button" class="vsd-b ok" onclick="StudioD.uglPrimijeni()">✓ Primijeni</button><button type="button" class="vsd-b" onclick="StudioD.ugladi()">Odustani</button></div></div>`;
+    }
+    const s = izbor();
+    if (!s) return `<div class="vsd-uredi"><button type="button" class="vsd-b" onclick="StudioD.ugladi()" title="Ispravi krivudanje GPS snimka (G)">〰 Ugladi<kbd>G</kbd></button><small>Klik na tačku je bira, Shift+klik bira dio do nje</small></div>`;
+    const n = brisivih(s), vise = s.b > s.a;
+    return `<div class="vsd-uredi"><strong>${vise ? 'Izabran dio · ' + (s.b - s.a + 1) + ' tač. · ' + fmtL(calcL(v.pts.slice(s.a, s.b + 1))) : 'Izabrana tačka ' + (s.a + 1) + ' od ' + v.pts.length}</strong>
+      <div><button type="button" class="vsd-b war" onclick="StudioD.brisiIzbor()" ${n ? '' : 'disabled title="Ovdje počinje krak"'}>🗑 ${vise ? 'Obriši dio' : 'Obriši tačku'}<kbd>Del</kbd></button>${s.b - s.a > 1 ? '<button type="button" class="vsd-b" onclick="StudioD.ugladi()">〰 Ugladi dio<kbd>G</kbd></button>' : ''}<button type="button" class="vsd-b" onclick="StudioD.bezIzbora()">Poništi izbor</button></div></div>`;
+  }
+  function bezIzbora() { izb = null; _vsdRender(); }
+  function urediCrtaj() {
+    izbSloj = skini(izbSloj); uglSloj = skini(uglSloj);
+    if (izb && !izbor()) izb = null; if (ugl && !uglNovo()) ugl = null;
+    const s = izbor(); if (s && s.b > s.a && !ugl) izbSloj = linija(s.v.pts.slice(s.a, s.b + 1), { color: '#fde047', weight: 9, opacity: .75 });
+    if (ugl) uglPregled();
+  }
+  function urediTipka(k) {
+    if (_vsdPen) return false;
+    if (k === 'Escape' && (ugl || izbor())) { if (ugl) ugl = null; else izb = null; _vsdRender(); return true; }
+    if (k === 'Enter' && ugl) { uglPrimijeni(); return true; }
+    if (k === 'Delete' && izbor()) { brisiIzbor(); return true; }
+    if ((k === 'g' || k === 'G') && vlake[_vsdSel]) { uglOtvori(); return true; }
+    return false;
+  }
   // ── Način crtanja: prave dionice, trasa po nagibu, slobodna ruka ───────────
   let nacin = 'prava', trasaPct = 0, trasaKes = null, potez = null, potezT = 0, demK = '';
   const PCT = [8, 10, 12, 15, 18, 20, 25];
@@ -202,6 +297,7 @@
       if (k === 'Enter' && otkucano && zadnji && vlake[_vsdSel]?.pts.length) { _vsdDodajTacku(zadnji, false); return true; }
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return false;
+    if (urediTipka(k)) return true;
     const f = { u: () => pok.dij?.length && nepokriveno(), i: () => sloj('kont'), r: () => !_vsdPen && okreni(), t: () => postaviNacin('nagib'), s: () => postaviNacin('ruka') }[k.toLowerCase()];
     if (!f) return false; f(); return true;
   }
@@ -215,9 +311,9 @@
   }
   function redNagib(v) { if (!on() || v.pts.length < 2) return ''; let n = null; try { n = _vlNagib(v, calcL(v.pts)); } catch (e) {} return n ? `<span class="meta ng" title="Prosječan i najveći nagib">${Math.round(n.avg)} / ${n.max} %</span>` : ''; }
   function kraj() {
-    posao++; map.off('mousedown', rukaDolje); map.off('mouseup', rukaGore); map.off('moveend', teren); if (potez?.s) map.removeLayer(potez.s); potez = null; nacin = 'prava'; trasaKes = null; demK = ''; if (!map.dragging.enabled()) map.dragging.enable(); if (pokSloj) { map.removeLayer(pokSloj); pokSloj = null; } pok = { k: '', stanje: '' }; otkucano = '';
+    izb = ugl = null; izbSloj = skini(izbSloj); uglSloj = skini(uglSloj); posao++; map.off('mousedown', rukaDolje); map.off('mouseup', rukaGore); map.off('moveend', teren); if (potez?.s) map.removeLayer(potez.s); potez = null; nacin = 'prava'; trasaKes = null; demK = ''; if (!map.dragging.enabled()) map.dragging.enable(); if (pokSloj) { map.removeLayer(pokSloj); pokSloj = null; } pok = { k: '', stanje: '' }; otkucano = '';
     upaljeno.forEach(id => _ovlState[id] && _instToggle(id, false)); upaljeno.clear();   // sloj koji je korisnik upalio ranije ostaje
   }
-  root.StudioD = { html, radnjeHtml, redNagib, panel, tipka, mis, klik, duzina, pogled, sloj, nepokriveno, dio, granice, okreni, kraj, nacin: postaviNacin, nacinHtml, nacinPrimijeni, granicaTrase, put, tekst, trasa, najveci,
+  root.StudioD = { uglacava: () => !!ugl, rucka, urediHtml, urediCrtaj, uglacaj, ugladi: uglOtvori, uglPostavi, uglPrimijeni, brisiIzbor, bezIzbora, html, radnjeHtml, redNagib, panel, tipka, mis, klik, duzina, pogled, sloj, nepokriveno, dio, granice, okreni, kraj, nacin: postaviNacin, nacinHtml, nacinPrimijeni, granicaTrase, put, tekst, trasa, najveci,
     on, otkucano: () => otkucano, tacka: () => { otkucano = ''; }, stanje: () => pok };
 })(window);

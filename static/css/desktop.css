@@ -134,3 +134,13 @@ html:not([data-field-theme=day]) #vsd-panel :is(.vsd-lgbtn,.vsd-mini .vsd-b.war)
 .vsd-kur.strmo div{background:#991b1b}.vsd-kur.strmo span{color:#fee2e2}
 body:has(#vsd-panel) #toast-msg{left:calc(50% + 210px)!important}
 html:not([data-field-theme=day]) #vsd-panel .vsd-skrij{background:#22324b;color:#e8eef7}html:not([data-field-theme=day]) #vsd-panel :is(.vsd-pct,.vsd-drz){color:#dbe5f2}html:not([data-field-theme=day]) #vsd-panel .vsd-pct small{color:#b3c1d4}
+
+/* Studio: uređivanje snimljene vlake (v6.7.5) */
+.vsd-h.izb{background:#fde047;border-color:#a16207;width:16px;height:16px}
+#vsd-panel .vsd-uredi{display:flex;flex-direction:column;gap:6px;margin-top:8px;padding-top:8px;border-top:1px solid rgba(148,163,184,.35)}
+#vsd-panel .vsd-uredi strong{font-size:13px}#vsd-panel .vsd-uredi small{font-size:12px;line-height:1.35;color:#475569}
+#vsd-panel .vsd-uredi>div{display:flex;flex-wrap:wrap;gap:6px}#vsd-panel .vsd-uredi .vsd-b{flex:1 1 auto;min-width:max-content;padding:7px 6px;font-size:12px;white-space:nowrap}
+#vsd-panel .vsd-ugl label{display:grid;grid-template-columns:128px 1fr 44px;align-items:center;gap:8px;font-size:12px}#vsd-panel .vsd-ugl label b{text-align:right;font-variant-numeric:tabular-nums}
+#vsd-panel .vsd-ugl input{min-width:0;width:100%;accent-color:#a21caf}
+html:not([data-field-theme=day]) #vsd-panel .vsd-uredi small{color:#c3cfdf}
+html:not([data-field-theme=day]) #vsd-panel .vsd-uredi .vsd-b.war{background:#22324b;color:#fda4a4;box-shadow:none;border:1px solid #7f3b45}

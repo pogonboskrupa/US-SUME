@@ -291,7 +291,22 @@ function _mrezaProbaj(traziDobru, proba = false) {
 function _mrezaSila(ms) { _netSilaDo = Math.max(_netSilaDo, Date.now() + (ms || _NET_PROZOR_MS)); }
 // Vrata transporta (reliableFetch): na izmjereno mrtvoj vezi Supabase poziv pada
 // ODMAH umjesto poslije 15 s — keš/red krenu odmah. Van 'nema' uvijek propušta.
-function _netDozvoliZahtjev() {
+// Prijava istekne preko noći, a na slabom signalu se ne obnovi: Supabase tada šalje upit BEZ
+// korisnika i server vrati PRAZAN spisak bez greške. Aplikacija je to čitala kao "nemaš projekata",
+// prepisala sačuvane i skinula aktivni odjel (v6.7.5). Takav upit zato pada kao mreža, pa važi
+// ono što je na telefonu. Bez prijave smiju samo pozivi koji joj prethode.
+function _netBezPrijave(url, options) {
+  try {
+    if (!_appEntered || !sbUser) return false;
+    const m = String((url && url.url) || url || '').match(/\/rest\/v1\/(rpc\/)?(\w+)/);
+    if (!m || (m[1] && (m[2] === 'get_login_email' || m[2] === 'ime_zauzeto'))) return false;
+    const h = options && options.headers;
+    const a = String((h && (typeof h.get === 'function' ? h.get('Authorization') : h.Authorization || h.authorization)) || '');
+    return a.split('.').length !== 3;   // prijavljen korisnik nosi JWT, bez prijave ide javni ključ
+  } catch (e) { return false; }
+}
+function _netDozvoliZahtjev(url, options) {
+  if (url && _netBezPrijave(url, options)) return false;
   // OS kaže offline (to ne laže): browser bi i sam pao odmah, ALI supabase-js
   // takav neuspjeh ponavlja 3 puta (1+2+4 s) — izmjereno: oporavak prekinutog
   // snimanja bez signala se zato pojavljivao tek poslije ~16 s. Odbijanje na
@@ -347,11 +362,13 @@ function _netPonoviPlocice() {
 let _netVracenaT = null, _netVracenaZadnji = 0;
 function _netVezaVracena() {
   if (_netVracenaT || Date.now() - _netVracenaZadnji < 60000) return;
-  _netVracenaT = setTimeout(() => {
+  _netVracenaT = setTimeout(async () => {
     _netVracenaT = null;
     _netVracenaZadnji = Date.now();
     _netPonoviPlocice();
     if (typeof sbUser === 'undefined' || !sbUser) return;
+    // Bez važeće prijave server ne daje ništa: obnovi je zapamćenim PIN-om, bez pitanja.
+    if (sbUser._cachedStub && typeof _sesijaPinom === 'function') { try { if (await _sesijaPinom(false)) return; } catch(e) {} }
     _serverPodsjetnik();
     try { if (typeof _processOfflineQueue === 'function') _processOfflineQueue(true); } catch(e) {}
     try { if (typeof _reloadCoreData === 'function') _reloadCoreData(); } catch(e) {}
@@ -904,6 +921,10 @@ async function serverPosalji() {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     showToast('📴 Nema veze — sve ostaje sačuvano na telefonu, pošalji kad bude signala');
     return {ok:false};
+  }
+  if (sbUser._cachedStub && typeof _sesijaPinom === 'function') {
+    _mrezaSila(60000);
+    if (!await _sesijaPinom(true)) { showToast('⚠ Prijava je istekla. Sve ostaje na telefonu, pošalji kad potvrdiš PIN uz signal'); return {ok:false}; }
   }
   const pripremaOwner = sbUser.id;
   serverPosalji._priprema = true;
@@ -1665,8 +1686,12 @@ async function initAuth() {
     // D2-J: proaktivno re-subscribe realtime kanala nakon token refresh-a, umjesto da se
     // oslanjamo samo na reaktivni _onRtStatus fallback (koji čeka da kanal prvo pukne).
     if (event === 'TOKEN_REFRESHED' && sbUser) {
-      try { sbStartRealtime(); } catch(e) {}
+      // Prijava se obnovila tek kad je signal došao: od sada važe podaci sa servera.
+      if (sbUser._cachedStub && _appEntered && session?.user?.id === sbUser.id) { sbUser = session.user; await _upgradeToOnlineSession(); }
+      else try { sbStartRealtime(); } catch(e) {}
     }
+    // Server više ne priznaje prijavu: rad ostaje na telefonu, a slanje će tražiti PIN.
+    if (event === 'SIGNED_OUT' && sbUser && _appEntered && !sbUser._cachedStub) sbUser = { id: sbUser.id, email: sbUser.email || '', _cachedStub: true };
     // Zapamćena kopija računa za prebacivanje mora pratiti rotaciju refresh tokena (jednokratan).
     if ((event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') && session && sbUser && typeof _racuniSnimiTrenutni === 'function') _racuniSnimiTrenutni(session);
   });
@@ -3167,7 +3192,7 @@ async function _sesijaPinom(pitaj) {
   if (saved?.pin && await probaj(saved.pin)) return true;
   if (!pitaj) return false;
   for (let n = 0; n < 3; n++) {
-    const pin = await _dlgPrompt('Za admin pristup treba veza sa serverom. Unesi svoj PIN (ostaješ prijavljen):', '', { title: 'Potvrdi PIN', inputType: 'password', inputMode: 'numeric', okLabel: 'Potvrdi' });
+    const pin = await _dlgPrompt('Prijava na server je istekla. Unesi svoj PIN (ostaješ prijavljen, ništa se ne briše):', '', { title: 'Potvrdi PIN', inputType: 'password', inputMode: 'numeric', okLabel: 'Potvrdi' });
     if (pin == null || pin === '') return false;
     if (await probaj(pin)) return true;
     showToast('PIN nije prihvaćen ili nema veze.');
@@ -4104,10 +4129,12 @@ async function sbInitData() {
   try {
     // Projekti se učitavaju PRVI — _aktivniProjektId mora biti validan
     // prije nego što vlake izračunaju vidljivost u _updVlakeMapVisibility()
+    let lokalne = null;
+    try { _projektiIzKesa(); lokalne = _vlakeLokalno(); } catch (e) { console.warn('vlake sa telefona', e); }
     await sbLoadProjekti();
     // Sve ostale operacije paralelno — smanjuje waterfall
     await Promise.all([
-      sbLoadVlake(),
+      sbLoadVlake(false, lokalne),
       sbLoadLog(),
       sbLoadTextLabelsDB(),
       sbLoadKolege(),
@@ -4192,10 +4219,23 @@ async function _projClanoviUcitaj(lista) {
   lista.forEach(p => { p.clanovi = po[p.id] || []; });
   return true;
 }
+// Sačuvani projekti se vide ODMAH: na slabom signalu server odgovara i poslije pola minute, a dotle
+// je tab Projekat nudio samo "Novi projekat" (v6.7.5). Aktivni odjel se ovdje nikad ne skida.
+function _projektiIzKesa() {
+  if (_projekti.length || !sbUser) return;
+  const kes = _projektiVratiNeposlane(_OL.load(_OL.PROJEKTI) || [])
+    .filter(p => !_deletedProjektIds.has(p.id) && (isAdmin() || p.korisnik_id === sbUser.id || (p.clanovi || []).some(c => c.korisnik_id === sbUser.id)));
+  if (!kes.length) return;
+  _projekti = kes;
+  const akt = kes.find(p => p.id === _aktivniProjektId);
+  if (akt) _applyProjektFields(akt);
+  rndProjektiList(); updProjStats(); _updFabVisibility();
+}
 async function sbLoadProjekti() {
   if (!sbUser) return;
   // ŠPD terenski korisnik nema projekte — preskoči učitavanje
   if (isSpdField()) { _projekti = []; rndProjektiList(); return; }
+  try { _projektiIzKesa(); } catch (e) { console.warn('projekti iz keša', e); }
   // Vodeći učitava svoje i dijeljene projekte istim putem kao kolege.
   // Zbirni izvještaj šumarije ima zaseban RPC i nikad ne prepisuje radni spisak.
   const myGen = ++_projLoadGen;
@@ -5612,12 +5652,14 @@ function _vsdHandlesClear() {
 // krajevi i čvorišta krakova uvijek. Zumiranje otkriva ostale. Čista funkcija.
 function _vsdRuckeIzbor(Q, uvijek, okvir) {
   const van = q => q.x < okvir[0] || q.y < okvir[1] || q.x > okvir[2] || q.y > okvir[3], out = [];
-  let z = null;
+  let z = null, zMora = false;
   Q.forEach((q, k) => {
     if (van(q)) return;
     const mora = k === 0 || k === Q.length - 1 || uvijek.has(k);
     if (!mora && z && Math.hypot(q.x - z.x, q.y - z.y) < 15) return;
-    out.push(k); z = q;
+    // Kraj i čvorište se vide cijeli: obična ručka koja bi ih prekrila se izostavlja.
+    if (mora && z && !zMora && Math.hypot(q.x - z.x, q.y - z.y) < 15) out.pop();
+    out.push(k); z = q; zMora = mora;
   });
   return out;
 }
@@ -5668,7 +5710,7 @@ function _vsdHandlesBuild() {
   if (_vsdVuce) return;
   _vsdHandlesClear();
   const v = _vsdOn && !_vsdPen && _vsdSel !== null ? vlake[_vsdSel] : null;
-  if (!v || !v.poly || v.pts.length < 2) return;
+  if (!v || !v.poly || v.pts.length < 2 || window.StudioD?.uglacava?.()) return;   // pregled uglačane linije se vidi bez ručki
   const icon = L.divIcon({ className: 'vsd-h', iconSize: [14, 14], iconAnchor: [7, 7] });
   const iconStart = L.divIcon({ className: 'vsd-h vsd-h-start', iconSize: [18, 18], iconAnchor: [9, 9] });
   const iconMid = L.divIcon({ className: 'vsd-m', html: '+', iconSize: [16, 16], iconAnchor: [8, 8] });
@@ -5682,6 +5724,7 @@ function _vsdHandlesBuild() {
     m.on('dragstart', () => { _vsdZapamti(v); vuca.start(); });
     m.on('drag', vuca.drag); m.on('dragend', vuca.kraj);
     m.on('contextmenu', ev => { L.DomEvent.stop(ev); _vsdBrisiTacku(k); });
+    window.StudioD?.rucka?.(m, k);
   });
   // "+" na sredini vidljivog segmenta: povuci ili dodirni da umetneš tačku (ranije se linija mogla samo produžiti).
   for (let k = 1; k < Q.length; k++) {
@@ -5703,8 +5746,11 @@ function _vsdBrisiTacku(k) {
   if (!v || _vsdPen) return;
   if (v.pts.length <= 2) { showToast('Vlaka mora imati bar 2 tačke'); return; }
   if (k === 0 && v.kr > 0) { showToast('Početak kraka se pomjera po roditelju, ne briše'); return; }
-  if (_vsdImaKrakove(_vsdSel)) { showToast('Vlaka ima krakove — tačke se mogu pomjerati, ne brisati'); return; }
+  // Briše se i kad vlaka ima krakove; ostaje samo tačka u kojoj krak počinje.
+  const dj = _vsdDjeca(v), krak = dj.find(x => x.junctionOnParent === k);
+  if (krak) { showToast('Ovdje počinje ' + krak.nm + ', tačka se može samo pomjeriti'); return; }
   _vsdZapamti(v);
+  dj.forEach(x => { if (x.junctionOnParent > k) { x.junctionOnParent--; scheduleVlakaSave(vlake.indexOf(x)); } });
   v.pts.splice(k, 1);
   v.poly.setLatLngs(v.pts.map(q => [q.la, q.lo]));
   scheduleVlakaSave(_vsdSel); updateVlakaLabel(_vsdSel); rndList(); updProjStats();
@@ -5788,6 +5834,8 @@ function _vsdSelect(i, pen) {
   if (i < 0) return;
   if (_vsdSel !== null && _vsdSel !== i) _vsdSelStil(_vsdSel, false);
   _vsdSel = i; actI = i;
+  // Vlaka snimljena na telefonu stiže sa servera bez podatka u kojoj njenoj tački krak počinje.
+  _vsdDjeca(cilj).forEach(x => { if (x.pts[0] && !(x.junctionOnParent >= 0 && x.junctionOnParent < cilj.pts.length)) x.junctionOnParent = _findJunctionIdx(cilj.pts, x.pts[0]); });
   _vsdPen = !!pen;
   _vsdPenBase = cilj.pts.length;
   _vsdSelStil(i, true);
@@ -6308,6 +6356,7 @@ function _vsdRender() {
       ${!_vsdPen && _vsdNagibTxt(v) ? `<div class="vsd-st vsd-ng">${_vsdNagibTxt(v)}</div>` : ''}
       <div class="vsd-st${_vsdPen ? ' pen' : ''}">${stanje}</div>
       ${nadIzabranom}
+      ${window.StudioD?.urediHtml?.(v) || ''}
     </div>
     ${window.StudioD?.nacinHtml?.() || ''}
     <div class="vsd-row vsd-main">${glavni}</div>
@@ -6340,7 +6389,7 @@ function _vsdRender() {
     <label class="vsd-auto vsd-extra"><input type="checkbox" ${_vsdAutoNext ? 'checked' : ''} onchange="vlakeStudioAutoSet(this.checked)"> Poslije završene vlake odmah počni sljedeću</label>
     <details class="vsd-help vsd-extra" ${_vsdSekOtvorena('pomoc') ? 'open' : ''} ontoggle="_vsdSekToggle('pomoc',this.open)"><summary>${dodir ? '👆 Kako crtati dodirom' : '⌨ Prečice i miš'}</summary><div>${dodir
       ? '<b>Dodir</b> tačka · <b>dvostruki dodir</b> ili <b>Završi</b> kraj · <b>dodir na liniju</b> bira vlaku · <b>povuci kružić</b> pomjera tačku · <b>+</b> umeće tačku · <b>↩</b> vraća i pomjeranje/brisanje · <b>📍 Ovdje</b> tačka na GPS poziciji · <b>zelena ručka kraka</b> pomjera njegov početak po roditelju'
-      : '<b>Klik</b> tačka · <b>dvoklik / Enter</b> kraj · <b>desni klik / Backspace</b> poništi · <b>Shift</b> bez hvatanja · <b>klik na liniju</b> bira vlaku · <b>povuci ručku</b> pomjera tačku (desni klik briše) · <b>+</b> umeće tačku · <b>Ctrl+Z / Ctrl+Y</b> vrati i ponovi · <b>brojevi pa Enter</b> tačka na upisanoj dužini · <b>R</b> okreni smjer · <b>U</b> nepokriveni dijelovi · <b>I</b> izohipse · <b>V</b> profil · <b>T</b> trasa po nagibu · <b>S</b> slobodna ruka · <b>H</b> sakrij/prikaži prozor · <b>G</b> tačka na GPS poziciji · <b>prva ručka kraka</b> pomjera početak po roditelju · <b>B</b> bafer · <b>Esc</b> izlaz'}</div></details>
+      : '<b>Klik</b> tačka · <b>dvoklik / Enter</b> kraj · <b>desni klik / Backspace</b> poništi · <b>Shift</b> bez hvatanja · <b>klik na liniju</b> bira vlaku · <b>povuci ručku</b> pomjera tačku (desni klik briše) · <b>klik pa Shift+klik</b> bira dio vlake, <b>Del</b> ga briše · <b>G</b> ugladi snimak · <b>+</b> umeće tačku · <b>Ctrl+Z / Ctrl+Y</b> vrati i ponovi · <b>brojevi pa Enter</b> tačka na upisanoj dužini · <b>R</b> okreni smjer · <b>U</b> nepokriveni dijelovi · <b>I</b> izohipse · <b>V</b> profil · <b>T</b> trasa po nagibu · <b>S</b> slobodna ruka · <b>H</b> sakrij/prikaži prozor · <b>G</b> tačka na GPS poziciji · <b>prva ručka kraka</b> pomjera početak po roditelju · <b>B</b> bafer · <b>Esc</b> izlaz'}</div></details>
     </div>`;
   const nova = panel.querySelector('.vsd-list');
   if (nova) nova.scrollTop = skrol;
@@ -6356,6 +6405,7 @@ function _vsdRender() {
   panel.dataset.tab = _vsdTab;
   _vsdPozicija();
   window.StudioD?.nacinPrimijeni?.();
+  window.StudioD?.urediCrtaj?.();
   _vsdHandlesBuild();
   _vsdRoditeljPrikazi();
   if (_vsdBuf || _vsdBufNacrtan) _vsdBufOsvjezi();
@@ -7194,10 +7244,9 @@ function _updVlakeMapVisibility() {
   if(typeof VlakaLager!=='undefined')VlakaLager.refresh();
 }
 
-async function sbLoadVlake(osvjeziSamo) {
-  // Read-only nalozi (admin, ŠPD) nemaju vlastite vlake — sve vide kroz sbLoadKolegeVlake
-  if (isReadOnly()) return;
-
+// Vlake sa telefona, bez servera. Zove se i prije učitavanja projekata, da se ne čeka mreža.
+function _vlakeLokalno() {
+  if (isReadOnly()) return [];
   // Provjeri da li lokalne vlake pripadaju trenutnom korisniku
   // Ako se korisnik promijenio (drugo login), počisti stari keš
   const _LOCAL_UID_KEY = 'tvlake_local_vlake_uid';
@@ -7210,8 +7259,14 @@ async function sbLoadVlake(osvjeziSamo) {
   }
 
   // 1. Lokalne vlake — uvijek učitaj iz localStorage (preživljavaju restart bez logina)
-  const localRows = osvjeziSamo ? [] : _loadLocalVlake();
-  if (!osvjeziSamo && localRows.length) _applyVlakeRows(localRows);
+  const localRows = _loadLocalVlake();
+  if (localRows.length) _applyVlakeRows(localRows);
+  return localRows;
+}
+async function sbLoadVlake(osvjeziSamo, vecLokalne) {
+  // Read-only nalozi (admin, ŠPD) nemaju vlastite vlake — sve vide kroz sbLoadKolegeVlake
+  if (isReadOnly()) return;
+  if (!osvjeziSamo && !vecLokalne) _vlakeLokalno();
 
   // 2. Serverske vlake — samo ako je korisnik prijavljen
   let serverRows = null;
@@ -7233,7 +7288,8 @@ async function sbLoadVlake(osvjeziSamo) {
 
   // Server/cache rows first so dedup-by-nm keeps the version with projekt_id, sbId, etc.
   // Local-only rows (no matching nm in server) are still appended after.
-  const allRows = [...(serverRows || []), ...localRows];
+  // Čita se ponovo: dok je server odgovarao, korisnik je mogao obrisati ili izmijeniti vlaku.
+  const allRows = [...(serverRows || []), ..._loadLocalVlake()];
   if (allRows.length === 0) return;
   _applyVlakeRows(allRows);
 }
