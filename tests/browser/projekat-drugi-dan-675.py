@@ -81,6 +81,13 @@ async def slucaj(p, ime, sess, osvjezi, ocekuj_projekat=True, server_projekti=No
         await g.evaluate("switchTab('projekat')"); await g.wait_for_timeout(200)
         t = await g.inner_text('#pd-title')
         if t != 'Odjel 105': los.append((ime, 'tab', t))
+    if ime == 'važeća':   # prijava istekne usred rada, signal slab, pa aplikacija osvježi podatke; zatim se prijava obnovi
+        osvj['v'] = 'pad'
+        await g.evaluate("k=>{const s=JSON.parse(localStorage.getItem(k));s.expires_at=1;s.expires_in=0;localStorage.setItem(k,JSON.stringify(s))}", 'sb-djguplhaayjvwmdlxevx-auth-token')
+        await g.evaluate("()=>{void _reloadCoreData()}"); await g.wait_for_timeout(4000)
+        if await g.evaluate(STANJE) != ok: los.append((ime, 'istekla usred rada', await g.evaluate(STANJE)))
+        osvj['v'] = 'ok'; await g.evaluate("async()=>{await sb.auth.refreshSession();await _reloadCoreData()}")
+        if await g.evaluate(STANJE) != ok or await g.evaluate("!!sbUser._cachedStub"): los.append((ime, 'poslije obnove', await g.evaluate(STANJE)))
     if osvjezi == 'odbijeno':   # slanje bez prijave traži PIN umjesto da tiho ne uradi ništa
         await g.evaluate("void serverPosalji()"); await g.wait_for_timeout(600)
         if 'PIN' not in await g.inner_text('#dlg-sheet'): los.append((ime, 'slanje ne traži PIN'))

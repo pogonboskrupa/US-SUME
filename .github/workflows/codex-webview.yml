@@ -63,6 +63,7 @@ jobs:
           psql -h localhost -U postgres -d codex_fixture -f tests/sql/ui-izgled.sql
           psql -h localhost -U postgres -d codex_fixture -f tests/sql/ukloni-brisanje-praznih.sql
           psql -h localhost -U postgres -d codex_fixture -f tests/sql/ucinak-iz-vlaka.sql
+          PGHOST=localhost PGUSER=postgres bash tests/sql/sve-migracije.sh
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'

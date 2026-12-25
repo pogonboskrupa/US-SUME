@@ -5476,7 +5476,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.7.5';
+const APP_VER = 'v6.7.6';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -7828,7 +7828,7 @@ function _loadLocalVlake() {
   <div class="imv-body">
     <div class="imv-k" data-za="izbor">
       <button type="button" class="imv-izb" id="imv-iz-kml" onclick="_impKorak('kml')"><svg class="ic"><use href="#ic-dokument"/></svg><span><b>Uvezi KML fajl</b><small>Fajl sa telefona (podržan i GPX)</small></span><i>›</i></button>
-      <button type="button" class="imv-izb" id="imv-iz-proj" onclick="_impProjekti()"><svg class="ic"><use href="#ic-folder"/></svg><span><b>Uvezi iz drugog projekta</b><small>Izaberi projekat, pa označi vlake</small></span><i>›</i></button>
+      <button type="button" class="imv-izb" id="imv-iz-proj" onclick="_impProjekti()"><svg class="ic"><use href="#ic-folder"/></svg><span><b>Uvezi iz drugog projekta</b><small>Premjesti ili kopiraj vlake</small></span><i>›</i></button>
     </div>
     <div class="imv-k" data-za="kml">
       <button class="imv-file-btn" onclick="document.getElementById('imv-file').click()">
@@ -7843,6 +7843,7 @@ function _loadLocalVlake() {
     </div>
     <div class="imv-k" data-za="vlake">
       <div class="imv-izvor"><span id="imv-izvor"></span><button type="button" id="imv-sve" onclick="_impSve()">Označi sve</button></div>
+      <div id="imv-nacin" role="group" aria-label="Način uvoza" hidden><button type="button" data-n="premjesti" onclick="_impSlozi('premjesti')">Premjesti</button><button type="button" data-n="kopija" onclick="_impSlozi('kopija')">Napravi kopiju</button></div>
       <div id="imv-stanje" role="status"></div>
     </div>
     <div class="imv-k" data-za="kml vlake">
@@ -7853,7 +7854,7 @@ function _loadLocalVlake() {
       <div id="imv-spoj" role="status"></div>
     </div>
     <div id="imv-hint" class="imv-k" data-za="kml">Linije postaju projektovane vlake: klik na kartu → Edituj za naziv, boju i tačke. T5 = vlaka, T5.1 = krak (roditeljska T5 mora postojati ili biti odabrana). Uvoz radi offline; slanje na server je ručno.</div>
-    <div class="imv-k imv-hint2" data-za="vlake">Pravi se kopija na tvoje ime, bez broja lagera; original ostaje. Desno je novi naziv, možeš ga promijeniti.</div>
+    <div class="imv-k imv-hint2" id="imv-hint2" data-za="vlake">Pravi se kopija na tvoje ime, bez broja lagera; original ostaje. Desno je novi naziv, možeš ga promijeniti.</div>
   </div>
   <div class="imv-foot">
     <button class="imv-btn-cancel" onclick="impVlakaClose()">Odustani</button>

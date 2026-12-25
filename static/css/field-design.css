@@ -4338,3 +4338,8 @@ html[data-field-theme=day] #izs-panel{--i-k:#b91c1c;--i-p:#92400e;--i-o:#15803d}
 #izs-panel footer button{flex:1;min-height:48px;border:1px solid var(--field-border,#334155);border-radius:10px;background:var(--field-bg,#0f172a);color:var(--field-ink,#e2e8f0);font:700 14px system-ui}
 #izs-panel footer .pri{flex:2;background:#15803d;border-color:#15803d;color:#fff}
 #izs-panel footer button:disabled{opacity:.55}
+
+/* Uvoz iz drugog projekta: premjesti ili kopija (v6.7.6) */
+#imv-nacin:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:8px 0;padding:4px;border-radius:12px;background:#e2e8f0}
+#imv-nacin button{min-height:40px;border:0;border-radius:9px;background:transparent;color:#334155;font:700 14px/1.2 inherit;font-family:inherit;cursor:pointer}
+#imv-nacin button[aria-pressed=true]{background:#1d4ed8;color:#fff}

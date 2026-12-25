@@ -41,7 +41,9 @@ LANGUAGE SQL SECURITY DEFINER AS $$
 $$;
 
 -- ============================================================
--- 3. Kreiranje admin naloga "Unsko sanske šume" / PIN 2501
+-- 3. Kreiranje admin naloga "Unsko sanske šume"
+--    PIN se ne piše u repozitorij (javan je): nalog dobija slučajnu lozinku,
+--    a PIN mu postavlja administrator u Dashboardu
 --    (bezbjedno — izvršava se samo ako nalog još ne postoji)
 -- ============================================================
 DO $$
@@ -66,7 +68,7 @@ BEGIN
     v_id,
     '00000000-0000-0000-0000-000000000000',
     v_email,
-    crypt('250100', gen_salt('bf')),   -- PIN "2501" + padding "00"
+    crypt(gen_random_uuid()::text, gen_salt('bf')),
     now(), now(), now(),
     'authenticated', 'authenticated',
     '{"provider":"email","providers":["email"]}',

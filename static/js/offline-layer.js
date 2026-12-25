@@ -99,6 +99,7 @@ const _OL = {
           op._verPoslana = false;
           if (old._pokusano) op._pokusano = true;
           if (old._ranijeNm) op._ranijeNm = old._ranijeNm;
+          if (old._ranijeMj) op._ranijeMj = old._ranijeMj;
           q.splice(idx, 1);
         }
       }
