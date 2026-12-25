@@ -5693,24 +5693,34 @@ function _vsdImaKrakove(i) {
 function _vsdHandlesClear() {
   _vsdHandles.concat(_vsdMids).forEach(m => { try { map.removeLayer(m); } catch(e) {} });
   _vsdHandles = []; _vsdMids = [];
+  window.StudioU?.bezHvataljke();
 }
 
 // Koje tačke dobijaju ručku: samo u prikazu i na razmaku ≥ 15 px (GPS vlaka je inače neprekinuta traka ručki);
 // krajevi i čvorišta krakova uvijek. Zumiranje otkriva ostale. Čista funkcija.
-function _vsdRuckeIzbor(Q, uvijek, okvir) {
+function _vsdRuckeIzbor(Q, uvijek, okvir, raz = 15) {
   const van = q => q.x < okvir[0] || q.y < okvir[1] || q.x > okvir[2] || q.y > okvir[3], out = [];
   let z = null, zMora = false;
   Q.forEach((q, k) => {
     if (van(q)) return;
     const mora = k === 0 || k === Q.length - 1 || uvijek.has(k);
-    if (!mora && z && Math.hypot(q.x - z.x, q.y - z.y) < 15) return;
+    if (!mora && z && Math.hypot(q.x - z.x, q.y - z.y) < raz) return;
     // Kraj i čvorište se vide cijeli: obična ručka koja bi ih prekrila se izostavlja.
-    if (mora && z && !zMora && Math.hypot(q.x - z.x, q.y - z.y) < 15) out.pop();
+    if (mora && z && !zMora && Math.hypot(q.x - z.x, q.y - z.y) < raz) out.pop();
     out.push(k); z = q; zMora = mora;
   });
   return out;
 }
 
+// Dio linije koji pripada tački k: do susjednih VIDLJIVIH tačaka. GPS vlaka između njih ima još desetak skrivenih,
+// pa bi pomjeranje jedne napravilo šiljak, a brisanje jedne se ne bi ni vidjelo. Zumiranjem se dio smanjuje.
+function _vsdRaspon(v, k) {
+  const L = _vsdRaspon.l, n = v.pts.length;
+  if (!L || L.v !== v || L.n !== n) return [Math.max(0, k - 1), Math.min(n - 1, k + 1)];
+  let a = 0, b = n - 1;
+  for (const i of L.i) { if (i < k) a = i; else if (i > k) { b = i; break; } }
+  return [a, b];
+}
 function _vsdPoslijeIzmjene(v) {
   v.poly.setLatLngs(v.pts.map(q => [q.la, q.lo]));
   scheduleVlakaSave(_vsdSel); updateVlakaLabel(_vsdSel); rndList(); updProjStats();
@@ -5718,13 +5728,24 @@ function _vsdPoslijeIzmjene(v) {
 
 // Povlačenje tačke k; krakovi koji počinju u njoj idu s njom (ranije su ostajali odvojeni od matične).
 function _vsdVucaTacke(v, m, indeks) {
-  let djeca = [];
+  let djeca = [], meko = [], pocetak = null;
+  // Skrivene tačke do susjednih idu za povučenom, sve manje što su dalje od nje.
+  const pomjeri = (la, lo) => { const t = v.pts[indeks()]; meko.forEach(x => { x.p.la = x.la + (la - pocetak.la) * x.w; x.p.lo = x.lo + (lo - pocetak.lo) * x.w; }); t.la = la; t.lo = lo; };
   const pratnja = () => { const t = v.pts[indeks()]; djeca.forEach(x => { x.pts[0].la = t.la; x.pts[0].lo = t.lo; x.poly.setLatLngs(x.pts.map(q => [q.la, q.lo])); }); };
   return {
-    start() { _vsdVuce = true; const t = v.pts[indeks()]; djeca = t ? _vsdDjeca(v).filter(x => x.pts[0] && dst(x.pts[0].la, x.pts[0].lo, t.la, t.lo) < 1) : []; },
+    start() {
+      _vsdVuce = true; const k = indeks(), t = v.pts[k]; meko = []; pocetak = t && { la: t.la, lo: t.lo };
+      if (t) for (const kraj of _vsdRaspon(v, k)) {
+        const s = Math.sign(kraj - k); if (!s) continue;
+        const put = []; let d = 0;
+        for (let i = k + s; ; i += s) { d += dst(v.pts[i - s].la, v.pts[i - s].lo, v.pts[i].la, v.pts[i].lo); if (i === kraj) break; put.push([v.pts[i], d]); }
+        put.forEach(([p, x]) => meko.push({ p, la: p.la, lo: p.lo, w: d > 0 ? 1 - x / d : 0 }));
+      }
+      djeca = t ? _vsdDjeca(v).filter(x => x.pts[0] && dst(x.pts[0].la, x.pts[0].lo, t.la, t.lo) < 1) : [];
+    },
     drag() {
       const ll = m.getLatLng(), t = v.pts[indeks()]; if (!t) return;
-      t.la = ll.lat; t.lo = ll.lng;
+      pomjeri(ll.lat, ll.lng);
       v.poly.setLatLngs(v.pts.map(q => [q.la, q.lo])); pratnja();
     },
     kraj() {
@@ -5735,11 +5756,12 @@ function _vsdVucaTacke(v, m, indeks) {
       const moja = new Set(djeca.map(x => vlake.indexOf(x)));
       const sn = pocetakKraka ? _vsdKrakPocetak(v, cur)
         : _vsdSnapTo(cur, _vsdLines(_vsdSel, cur, _VSD_SNAP_PX).filter(l => !moja.has(l.i)), _vsdProj(), _VSD_SNAP_PX);
-      if (sn) { t.la = sn.la; t.lo = sn.lo; }
+      if (sn) pomjeri(sn.la, sn.lo);
       if (pocetakKraka) v.junctionOnParent = _findJunctionIdx(vlake[_parentOf(v)].pts, v.pts[0]);
       pratnja();
       djeca.forEach(x => { const i = vlake.indexOf(x); x.junctionOnParent = k; scheduleVlakaSave(i); updateVlakaLabel(i); });
       _vsdPoslijeIzmjene(v);
+      window.StudioU?.izaberi(k);   // Delete odmah poslije pomjeranja briše baš tu tačku
       _vsdRender();
     }
   };
@@ -5762,7 +5784,17 @@ function _vsdHandlesBuild() {
   const iconStart = L.divIcon({ className: 'vsd-h vsd-h-start', iconSize: [18, 18], iconAnchor: [9, 9] });
   const iconMid = L.divIcon({ className: 'vsd-m', html: '+', iconSize: [16, 16], iconAnchor: [8, 8] });
   const proj = _vsdProj(), Q = v.pts.map(p => proj(p.la, p.lo)), vel = map.getSize();
-  const izbor = _vsdRuckeIzbor(Q, new Set([..._vsdDjeca(v).map(x => x.junctionOnParent), ...(window.StudioU?.uvijek() || [])]), [-60, -60, vel.x + 60, vel.y + 60]).slice(0, _VSD_HANDLE_MAX);
+  // Raspored tačaka zavisi samo od zuma i broja tačaka, ne od izbora: klik ne smije premjestiti ostale tačke.
+  const spojevi = new Set(_vsdDjeca(v).map(x => x.junctionOnParent)), z = map.getZoom(), pr = _vsdRaspon.s;
+  // Ni povlačenje ga ne mijenja, inače bi uz pomjerenu tačku iskočila nova.
+  const sve = pr && pr.v === v && pr.n === v.pts.length && pr.z === z && [...spojevi].every(k => pr.i.includes(k)) ? pr.i
+    : _vsdRuckeIzbor(Q, spojevi, [-Infinity, -Infinity, Infinity, Infinity], 30);
+  _vsdRaspon.s = { v, n: v.pts.length, z, i: sve };
+  const jos = (window.StudioU?.uvijek() || []).filter(k => !sve.includes(k)), blizu = k => jos.some(j => Math.hypot(Q[j].x - Q[k].x, Q[j].y - Q[k].y) < 14);
+  const vidljive = sve.filter(k => !k || k === Q.length - 1 || spojevi.has(k) || !blizu(k));
+  _vsdRaspon.l = { v, n: v.pts.length, i: vidljive };
+  const izbor = vidljive.concat(jos)
+    .filter(k => Q[k].x > -60 && Q[k].y > -60 && Q[k].x < vel.x + 60 && Q[k].y < vel.y + 60).slice(0, _VSD_HANDLE_MAX);
   izbor.forEach(k => {
     const p = v.pts[k];
     const m = L.marker([p.la, p.lo], { icon: k === 0 && v.kr > 0 ? iconStart : icon, draggable: true, keyboard: false, zIndexOffset: 800, title: 'Povuci da pomjeriš · desni klik briše' }).addTo(map);
@@ -5786,6 +5818,7 @@ function _vsdHandlesBuild() {
     m.on('drag', vuca.drag); m.on('dragend', vuca.kraj);
     m.on('click', ev => { L.DomEvent.stop(ev); const ll = m.getLatLng(); _vsdUmetni(v, k, ll.lat, ll.lng); _vsdPoslijeIzmjene(v); _vsdRender(); });
   }
+  window.StudioU?.oznaci();
 }
 
 // Mjesta gdje krakovi počinju kao STVARNE tačke. Nacrtan krak zna početi između dvije tačke, pa bi
@@ -5812,14 +5845,20 @@ function _vsdZamijeni(v, nove, spoj) {
 }
 function _vsdBrisiTacku(k) {
   const v = _vsdSel !== null ? vlake[_vsdSel] : null;
-  if (!v || _vsdPen) return;
-  if (v.pts.length <= 2) { showToast('Vlaka mora imati bar 2 tačke'); return; }
-  if (k === 0 && v.kr > 0) { showToast('Početak kraka se pomjera po roditelju, ne briše'); return; }
+  if (!v || _vsdPen) return null;
+  if (v.pts.length <= 2) { showToast('Vlaka mora imati bar 2 tačke'); return null; }
+  if (k === 0 && v.kr > 0) { showToast('Početak kraka se pomjera po roditelju, ne briše'); return null; }
   // Briše se i kad vlaka ima krakove; ostaje samo tačka u kojoj krak počinje.
   const t = v.pts[k], { pts, spoj } = _vsdSpojevi(v), krak = [...spoj].find(([, q]) => q === t);
-  if (krak) { showToast('Ovdje počinje ' + krak[0].nm + ', tačka se može samo pomjeriti'); return; }
-  _vsdZamijeni(v, pts.filter(p => p !== t), spoj);
+  if (krak) { showToast('Ovdje počinje ' + krak[0].nm + ', tačka se može samo pomjeriti'); return null; }
+  // Sa tačkom idu i skrivene do susjednih: linija između njih postaje ravna, kako se i vidi na karti.
+  const [a, b] = _vsdRaspon(v, k), zad = v.pts.length - 1, stoje = new Set(spoj.values()); if (v.kr > 0) stoje.add(v.pts[0]);
+  const van = new Set(v.pts.slice(k ? a + 1 : 0, k === zad ? zad + 1 : b).filter(p => !stoje.has(p)));
+  const nove = pts.filter(p => !van.has(p)), dalje = k === zad ? v.pts[a] : v.pts[b];
+  if (nove.length < 2) { showToast('Vlaka mora imati bar 2 tačke'); return null; }
+  _vsdZamijeni(v, nove, spoj);
   _vsdRender();
+  return nove.indexOf(dalje);   // sljedeća tačka, da se Delete može ponavljati
 }
 
 // Preimenuje vlaku i sve njene krakove (T1.2 → T7.2). false = neki naziv je zauzet ili upis nije prošao.

@@ -43,8 +43,25 @@ async def jedan(p, tema):
     assert await ev(SPOJ), 'spoj kraka sa servera nije prepoznat'
     # Izbor jedne tačke i brisanje, iako vlaka ima krak
     await rucka(60); assert await page.locator('.vsd-h.izb').count() == 1 and 'Izabrana tačka' in await page.inner_text('.vsd-uredi')
-    await panel(); await page.keyboard.press('Delete'); assert await n() == n0 - 1 and await ev(SPOJ)
-    await page.keyboard.press('Control+z'); assert await n() == n0 and await ev(SPOJ)
+    await panel(); r = await ev("(()=>{const v=vlake[_vsdSel],k=StudioU.uvijek()[0];return [..._vsdRaspon(v,k),k]})()")
+    assert r[1] - r[0] > 3, 'između vidljivih tačaka su skrivene'
+    await page.keyboard.press('Delete'); assert await n() == n0 - (r[1] - r[0] - 1) and await ev(SPOJ), (n0, await n(), r)   # nestaje sve do susjednih vidljivih
+    await page.keyboard.press('Delete'); assert await n() < n0 - (r[1] - r[0]) and await ev(SPOJ), 'Delete se može ponavljati'
+    await page.keyboard.press('Control+z'); await page.keyboard.press('Control+z'); assert await n() == n0 and await ev(SPOJ)
+    # Povlačenje: skrivene tačke idu za njom (nema šiljka), i kad se linija uhvati između vidljivih tačaka
+    for na_liniji in (False, True):
+        await page.keyboard.press('Escape') if await page.locator('.vsd-h.izb').count() else None
+        q = await ev("""nl=>{const v=vlake[_vsdSel],l=_vsdRaspon.l.i.filter(k=>v.pts[k].la>44.9+230/111195),k=nl?Math.round((l[1]+l[2])/2):l[2],c=map.latLngToContainerPoint([v.pts[k].la,v.pts[k].lo]),r=document.getElementById('map').getBoundingClientRect();return [c.x+r.x,c.y+r.y]}""", na_liniji)
+        await page.mouse.move(q[0] - 3, q[1]); await page.mouse.move(*q); await page.wait_for_timeout(120)
+        assert await page.locator('.vsd-hv').count() == (1 if na_liniji else 0)
+        await page.mouse.down(); await page.mouse.move(q[0] + 25, q[1], steps=5); await page.mouse.move(q[0] + 50, q[1], steps=5); await page.mouse.up(); await page.wait_for_timeout(200)
+        x = await ev("(()=>{const v=vlake[_vsdSel],P=v.pts.map(p=>map.latLngToContainerPoint([p.la,p.lo])),k=StudioU.uvijek()[0],[a,b]=_vsdRaspon(v,k);let m=0;for(let i=a+1;i<=b;i++)m=Math.max(m,Math.hypot(P[i].x-P[i-1].x,P[i].y-P[i-1].y));return [Math.max(...P.map(p=>p.x))+document.getElementById('map').getBoundingClientRect().x,m,b-a,Math.min(P[k].x-P[a].x,P[k].x-P[b].x)]})()")
+        assert abs(x[0] - q[0] - 50) < 6 and x[2] > 3 and x[1] < 45 and x[3] > 30, (na_liniji, q, x)
+        assert await n() in (n0, n0 + 1) and await ev(SPOJ)
+        await slika('povuceno'); await page.keyboard.press('Control+z'); assert await n() == n0 and abs(await duz() - d0) < 1e-6
+    # Bez izabrane tačke Delete ne dira vlaku
+    await page.keyboard.press('Escape') if await page.locator('.vsd-h.izb').count() else None
+    await page.keyboard.press('Delete'); assert await n() == n0 and not await ev("document.getElementById('dlg-sheet').classList.contains('show')")
     # Dio preko čvorišta: briše se sve osim tačke u kojoj počinje krak
     await rucka(170); await rucka(230, True); await panel(); await slika('dio')
     t = await page.inner_text('.vsd-uredi'); assert 'Izabran dio' in t and 'Obriši dio' in t, t
@@ -70,10 +87,10 @@ async def jedan(p, tema):
     await rucka(80); await rucka(150, True); await page.keyboard.press('g'); assert 'izabrani dio' in await page.inner_text('.vsd-ugl')
     rep = "()=>vlake.find(v=>v.nm==='T1').pts.filter(p=>p.la>44.9+155/111195).map(p=>p.la+','+p.lo).join()"; r0 = await ev(rep)
     await page.keyboard.press('Enter'); assert await n() < n0 - 40 and await ev(rep) == r0 and await ev(SPOJ)
-    # Povlačenje ručke i dalje radi, klik poslije njega nije izbor
-    q = await ev("()=>{const r=_vsdHandles.at(-2).getElement().getBoundingClientRect();return [r.x+7,r.y+7]}")
+    # Povlačenje ručke i dalje radi, povučena tačka ostaje izabrana
+    q = await ev("()=>{const r=_vsdHandles.map(m=>[m,Math.abs((m.getLatLng().lat-44.9)*111195-270)]).sort((a,b)=>a[1]-b[1])[0][0].getElement().getBoundingClientRect();return [r.x+7,r.y+7]}")
     await page.mouse.move(*q); await page.mouse.down(); await page.mouse.move(q[0] + 40, q[1], steps=4); await page.mouse.up(); await page.wait_for_timeout(150)
-    assert await page.locator('.vsd-h.izb').count() == 0
+    assert await page.locator('.vsd-h.izb').count() == 1, 'povučena tačka ostaje izabrana za Delete'
     # Uređena vlaka ide na server kao ista vlaka
     await ev("()=>vlakeStudioClose()"); await page.wait_for_timeout(2800)
     q = await ev("_OL.loadQueue().filter(o=>o.type==='upsert_vlaka'&&o.payload.nm==='T1').map(o=>[o.payload.id,o.payload.pts.length===vlake.find(v=>v.nm==='T1').pts.length])")

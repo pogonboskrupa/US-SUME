@@ -4376,10 +4376,17 @@ html:not([data-field-theme=day]) #vsd-panel .vsd-tu .vsd-b.war{background:#22324
 /* v6.7.8: vlake kolega u podtabu Uredi */
 #vsd-panel .vsd-au{margin-left:6px;font-size:11.5px;font-weight:600;opacity:.75}
 
-/* v6.7.9: odjeli prikazani na karti, prelaz u tabu Projekat */
+/* v6.8.0: odjeli prikazani na karti, prelaz u tabu Projekat */
 .pr-nakarti{display:flex;gap:6px;align-items:center;overflow-x:auto;margin:0 0 8px;padding-bottom:2px}
 .pr-nakarti[hidden]{display:none}
 .pr-nakarti small{flex:none;color:var(--field-muted);font-size:12px}
 .pr-nakarti button{flex:none;display:grid;text-align:left;min-height:44px;padding:4px 12px;border-radius:12px;border:1.5px solid var(--field-border);background:transparent;color:var(--field-ink);font:600 12px system-ui,sans-serif;cursor:pointer}
 .pr-nakarti button b{font-size:14px}
 .pr-nakarti button[aria-pressed=true]{border-color:#15803d;box-shadow:inset 0 0 0 1px #15803d}
+/* v6.8.0: Uredi vlake */
+#vsd-panel .vsd-kako{margin:0;padding-left:18px;font-size:13px;line-height:1.55}
+.vsd-h.vsd-hv{opacity:.85;border-style:dashed}
+#vsd-panel .vsd-vise>summary{min-height:36px;display:flex;align-items:center;cursor:pointer;font-weight:700;font-size:13px}
+#vsd-panel .vsd-vise>summary::after{content:"▾";margin-left:6px}#vsd-panel .vsd-vise[open]>summary::after{content:"▴"}
+#vsd-panel .vsd-vise>div{display:flex;flex-wrap:wrap;gap:6px}#vsd-panel .vsd-vise .vsd-b{flex:1 1 auto;min-width:max-content;padding:8px;font-size:12.5px;white-space:nowrap}
+@media (max-width:700px){#vsd-panel .vsd-vise>summary{min-height:44px}}

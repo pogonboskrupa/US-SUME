@@ -28,6 +28,23 @@
     else izb = { v, n: v.pts.length, a: k, b: k };
     spajanje = false; otvori(); _vsdRender();
   }
+  function izaberi(k) { const v = sel(); if (v && _vsdTab === 'uredi' && !pre && !ugl && !korak && k >= 0) izb = { v, n: v.pts.length, a: k, b: k }; }
+  // Miš uhvati liniju bilo gdje, ne samo na vidljivoj tački: hvataljka prati kursor duž linije.
+  let hvat = null, hvatOkvir = 0, hvatE = null;
+  function bezHvataljke() { hvat = skini(hvat); }
+  function hvataljka() {
+    const v = sel(); if (_vsdVuce) return;
+    if (!on() || !v || _vsdPen || _vsdTab !== 'uredi' || pre || ugl || korak) { bezHvataljke(); return; }
+    const c = map.latLngToContainerPoint(hvatE), blizu = m => { const q = map.latLngToContainerPoint(m.getLatLng()); return Math.hypot(q.x - c.x, q.y - c.y) < 13; };
+    const q = _vsdHandles.some(blizu) || _vsdMids.some(blizu) ? null : _vsdSnapTo({ la: hvatE.lat, lo: hvatE.lng }, [{ i: _vsdSel, pts: v.pts }], _vsdProj(), 9);
+    if (!q) { bezHvataljke(); return; }
+    if (hvat) { hvat.q = q; hvat.setLatLng([q.la, q.lo]); return; }
+    const m = hvat = L.marker([q.la, q.lo], { icon: L.divIcon({ className: 'vsd-h vsd-hv', iconSize: [14, 14], iconAnchor: [7, 7] }), draggable: true, keyboard: false, zIndexOffset: 750, title: 'Povuci da pomjeriš, klik bira' }).addTo(map);
+    m.q = q; let k = -1; const vuca = _vsdVucaTacke(v, m, () => k);
+    m.on('dragstart', () => { k = m.q.vertex ? m.q.seg : m.q.seg + 1; if (m.q.vertex) _vsdZapamti(v); else _vsdUmetni(v, k, m.q.la, m.q.lo); vuca.start(); });
+    m.on('drag', vuca.drag); m.on('dragend', vuca.kraj);
+    m.on('click', e => { L.DomEvent.stop(e); klik({ latlng: m.getLatLng(), originalEvent: e.originalEvent }); });
+  }
   function rucka(m, k) {
     m.options.title = desk() ? 'Povuci da pomjeriš · klik bira · Shift+klik bira dio · desni klik briše' : 'Povuci da pomjeriš, dodirni da izabereš';
     const el = m.getElement?.(), s = izbor(); if (el) { el.title = m.options.title; if (s && k >= s.a && k <= s.b) el.classList.add('izb'); }
@@ -53,14 +70,15 @@
   const stoji = (v, spoj) => { const z = new Set(spoj.values()); if (v.kr > 0) z.add(v.pts[0]); return z; };   // tačke koje se ne brišu
   const krakoviU = (spoj, pts, a, b) => [...spoj].filter(([, t]) => { const j = pts.indexOf(t); return j > a && j < b; }).map(([x]) => x);
   const imena = l => l.map(x => x.nm).join(', ');
-  function brisivih(s) { const z = stoji(s.v, _vsdSpojevi(s.v).spoj); return s.v.pts.slice(s.a, s.b + 1).filter(p => !z.has(p)).length; }
+  function brisivih(s) { const z = stoji(s.v, _vsdSpojevi(s.v).spoj); if (s.a === s.b) return z.has(s.v.pts[s.a]) ? 0 : 1; return s.v.pts.slice(s.a, s.b + 1).filter(p => !z.has(p)).length; }
   const vraca = () => desk() ? ' (Ctrl+Z vraća)' : ' (↩ vraća)';
   function brisiIzbor() {
     const s = izbor(); if (!s) return;
+    if (s.a === s.b) { const k = _vsdBrisiTacku(s.a); if (k === null) return; izaberi(k); _vsdRender(); showToast('Tačka obrisana' + vraca()); return; }
     const { pts, spoj } = _vsdSpojevi(s.v), z = stoji(s.v, spoj), van = new Set(s.v.pts.slice(s.a, s.b + 1).filter(p => !z.has(p))), nove = pts.filter(p => !van.has(p));
     if (nove.length < 2) { showToast('Vlaka mora imati bar 2 tačke. Cijelu vlaku briše „Obriši“'); return; }
     const n = van.size; if (!n) { showToast('Ovdje počinje krak, tačka se može samo pomjeriti'); return; }
-    izb = null; _vsdZamijeni(s.v, nove, spoj); _vsdRender(); showToast((n === 1 ? 'Tačka obrisana' : 'Obrisano tačaka: ' + n) + vraca());
+    izb = null; _vsdZamijeni(s.v, nove, spoj); _vsdRender(); showToast('Dio obrisan' + vraca());
   }
   // strana: 'poc' skida sve prije izabrane tačke, 'kraj' sve poslije nje
   function skrati(strana) {
@@ -152,6 +170,7 @@
   }
   let okvir = 0;
   function mis(e) {
+    if (desk() && !pre) { hvatE = e.latlng; if (!hvatOkvir) hvatOkvir = requestAnimationFrame(() => { hvatOkvir = 0; hvataljka(); }); }
     if (!pre || !desk()) return; preMis = { la: e.latlng.lat, lo: e.latlng.lng };
     if (!okvir) okvir = requestAnimationFrame(() => { okvir = 0; if (pre) preCrtaj(); });
   }
@@ -191,6 +210,8 @@
 
   // ── Prikaz podtaba ─────────────────────────────────────────────────────────
   const dugme = (f, t, o = {}) => `<button type="button" class="vsd-b${o.k ? ' ' + o.k : ''}" onclick="${f}"${o.off ? ' disabled' : ''}${o.tit ? ` title="${o.tit}"` : ''}>${t}${o.kbd ? `<kbd>${o.kbd}</kbd>` : ''}</button>`;
+  let otvoreno = false;   // „Više" ostaje kako ga je korisnik ostavio, i kad se panel ponovo iscrta
+  const vise = () => `<details class="vsd-vise"${otvoreno ? ' open' : ''} ontoggle="StudioU.visePamti(this.open)"><summary>Više</summary><div>`;
   function radHtml(v) {
     if (pre) return `<div class="vsd-uredi"><strong>Precrtaj dio</strong><small>${desk() ? 'Klikni' : 'Dodirni'} novu trasu redom, od jednog do drugog kraja. Siva linija je ono što se mijenja.</small>
       <div>${dugme('StudioU.preNazad()', pre.nove.length ? '↩ Zadnju tačku' : 'Odustani')}${dugme('StudioU.prePrimijeni()', pre.nove.length ? '✓ Primijeni (' + pre.nove.length + ')' : '✓ Ravna linija', { k: 'ok', kbd: '↵' })}</div></div>`;
@@ -206,33 +227,39 @@
     }
     const s = izbor();
     if (korak) return `<div class="vsd-uredi"><strong>Izaberi dio</strong><small>${desk() ? 'Klikni' : 'Dodirni'} na liniji ${korak === 1 ? 'mjesto gdje dio počinje' : 'mjesto gdje se dio završava'}.</small><div>${dugme('StudioU.bezIzbora()', 'Odustani')}</div></div>`;
-    if (!s) return `<div class="vsd-uredi"><strong>Tačke</strong><small>${desk() ? 'Klik na tačku ili liniju je bira, Shift+klik bira dio do nje. Povuci tačku da je pomjeriš.' : 'Dodirni liniju da izabereš tačku. Povuci kružić da ga pomjeriš, <b>+</b> dodaje tačku.'}</small>
+    if (!s) return `<div class="vsd-uredi">${desk() ? '<ul class="vsd-kako"><li><b>Povuci</b> tačku ili liniju da je pomjeriš</li><li><b>Klik</b> pa <b>Delete</b> briše tačku</li><li><b>Shift+klik</b> bira cijeli dio</li><li><b>Ctrl+Z</b> vraća</li></ul>' : '<ul class="vsd-kako"><li><b>Povuci</b> tačku da je pomjeriš</li><li><b>Dodirni</b> je pa <b>Obriši</b></li><li><b>↩</b> vraća</li></ul>'}
       <div>${dugme('StudioU.dio()', '▭ Izaberi dio')}${dugme('StudioU.ugladi()', '〰 Ugladi', { kbd: 'G', tit: 'Ispravi krivudanje GPS snimka (G)' })}${dugme('_vsdPenDown()', '▶ Nastavi', { kbd: 'C', tit: 'Nastavi crtati od kraja vlake' })}</div></div>`;
-    const n = brisivih(s), vise = s.b > s.a;
-    if (vise) return `<div class="vsd-uredi"><strong>Izabran dio · ${s.b - s.a + 1} tač. · ${fmtL(calcL(v.pts.slice(s.a, s.b + 1)))}</strong>
+    const n = brisivih(s);
+    if (s.b > s.a) return `<div class="vsd-uredi"><strong>Izabran dio · ${s.b - s.a + 1} tač. · ${fmtL(calcL(v.pts.slice(s.a, s.b + 1)))}</strong>
       <div>${dugme('StudioU.brisiIzbor()', '🗑 Obriši dio', { k: 'war', off: !n, kbd: 'Del' })}${dugme('StudioU.precrtaj()', '✏ Precrtaj dio', { tit: 'Nacrtaj novu trasu između krajeva dijela' })}${s.b - s.a > 1 ? dugme('StudioU.ugladi()', '〰 Ugladi dio', { kbd: 'G' }) : ''}${dugme('StudioU.bezIzbora()', 'Poništi izbor')}</div></div>`;
     const od = calcL(v.pts.slice(0, s.a + 1)), kraj = s.a === v.pts.length - 1;
-    return `<div class="vsd-uredi"><div class="vsd-tac">${dugme('StudioU.pomak(-1)', '‹', { off: !s.a, tit: 'Prethodna tačka' })}<strong>Izabrana tačka ${s.a + 1} od ${v.pts.length}<small>${!s.a ? 'početak vlake' : kraj ? 'kraj vlake' : fmtL(od) + ' od početka'}</small></strong>${dugme('StudioU.pomak(1)', '›', { off: kraj, tit: 'Sljedeća tačka' })}</div>
-      <div>${dugme('StudioU.brisiIzbor()', '🗑 Obriši tačku', { k: 'war', off: !n, kbd: 'Del', tit: n ? '' : 'Ovdje počinje krak' })}${dugme('StudioU.dio()', '▭ Dio odavde')}
-      ${s.a && !kraj ? dugme("StudioU.skrati('kraj')", 'Odreži do kraja', { tit: 'Vlaka završava ovdje' }) + (v.kr ? '' : dugme("StudioU.skrati('poc')", 'Odreži od početka', { tit: 'Vlaka počinje ovdje' })) + dugme('StudioU.podijeli()', '✂ Podijeli ovdje', { tit: 'Ostatak postaje nova vlaka' }) : ''}${dugme('StudioU.bezIzbora()', 'Poništi izbor')}</div></div>`;
+    return `<div class="vsd-uredi"><div class="vsd-tac">${dugme('StudioU.pomak(-1)', '‹', { off: !s.a, tit: 'Prethodna tačka' })}<strong>Izabrana tačka<small>${!s.a ? 'početak vlake' : kraj ? 'kraj vlake' : fmtL(od) + ' od početka'}</small></strong>${dugme('StudioU.pomak(1)', '›', { off: kraj, tit: 'Sljedeća tačka' })}</div>
+      <div>${dugme('StudioU.brisiIzbor()', '🗑 Obriši tačku', { k: 'war', off: !n, kbd: 'Del', tit: n ? '' : 'Ovdje počinje krak' })}${dugme('StudioU.bezIzbora()', '✓ Gotovo', { kbd: 'Esc' })}</div>
+      ${vise()}${dugme('StudioU.dio()', '▭ Dio odavde')}${s.a && !kraj ? dugme("StudioU.skrati('kraj')", 'Odreži do kraja', { tit: 'Vlaka završava ovdje' }) + (v.kr ? '' : dugme("StudioU.skrati('poc')", 'Odreži od početka', { tit: 'Vlaka počinje ovdje' })) + dugme('StudioU.podijeli()', '✂ Podijeli ovdje', { tit: 'Ostatak postaje nova vlaka' }) : ''}</div></details></div>`;
   }
   function html(v, red, listaHtml) {
     if (!v || v.pts.length < 2) return `<div class="vsd-sec"><span>Koju vlaku uređuješ?</span><small>${desk() ? 'klikni' : 'dodirni'} na karti ili ovdje</small></div>${listaHtml}`;
     const r = red.map(x => x.i).filter(i => vlake[i].pts.length > 1), k = r.indexOf(_vsdSel), susj = d => r[(k + d + r.length) % r.length];
     const rad = pre || ugl || spajanje || korak || izbor();   // dok se radi nad dijelom, panel je nizak i linija se vidi
     return radHtml(v) + (rad ? '' : `<div class="vsd-sec"><span>Cijela vlaka</span></div><div class="vsd-cijela">
-      ${dugme('_vsdPreimenuj()', '✎ Ime', { kbd: 'F2', tit: v.kr ? 'Promijeni broj kraka' : 'Promijeni naziv, krakovi ga prate' })}${dugme(`_lagerUredi(${_vsdSel})`, '🏷 Lager')}${dugme('_vsdZoomSel()', '⌖ Zumiraj', { kbd: 'F' })}
-      ${dugme('StudioU.okreni()', '⇄ Okreni', { off: v.kr > 0, kbd: 'R', tit: v.kr ? 'Krak uvijek počinje na svojoj vlaci' : 'Zamijeni početak i kraj (R)' })}${v._tudja ? '' : dugme('StudioU.spoji()', '🔗 Spoji', { tit: 'Spoji sa drugom vlakom u jednu' })}${v._tudja ? '' : dugme('_vsdObrisi()', '🗑 Obriši', { k: 'war', tit: 'Obriši cijelu vlaku' })}</div>
+      ${dugme('_vsdPreimenuj()', '✎ Ime', { kbd: 'F2', tit: v.kr ? 'Promijeni broj kraka' : 'Promijeni naziv, krakovi ga prate' })}${dugme(`_lagerUredi(${_vsdSel})`, '🏷 Lager')}${dugme('_vsdZoomSel()', '⌖ Zumiraj', { kbd: 'F' })}</div>${vise()}
+      ${dugme('StudioU.okreni()', '⇄ Okreni', { off: v.kr > 0, kbd: 'R', tit: v.kr ? 'Krak uvijek počinje na svojoj vlaci' : 'Zamijeni početak i kraj (R)' })}${v._tudja ? '' : dugme('StudioU.spoji()', '🔗 Spoji', { tit: 'Spoji sa drugom vlakom u jednu' })}${v._tudja ? '' : dugme('_vsdObrisi()', '🗑 Obriši vlaku', { k: 'war', tit: 'Obriši cijelu vlaku' })}</div></details>
       ${r.length > 1 ? `<div class="vsd-susj">${dugme(`_vsdSelect(${susj(-1)},false)`, '‹ ' + _escHtml(vlake[susj(-1)].nm))}${dugme('StudioU.sve()', '☰ Sve vlake')}${dugme(`_vsdSelect(${susj(1)},false)`, _escHtml(vlake[susj(1)].nm) + ' ›')}</div>` : ''}`);
   }
+  // Žuto je dio koji se pomjera ili briše; kod jedne tačke zavisi od zuma, pa se crta i poslije njega.
+  function oznaci() {
+    izbSloj = skini(izbSloj); const s = izbor(); if (!s || ugl || pre || _vsdTab !== 'uredi') return;
+    const [a, b] = s.a === s.b ? _vsdRaspon(s.v, s.a) : [s.a, s.b];
+    izbSloj = linija(s.v.pts.slice(a, b + 1), { color: '#fde047', weight: 9, opacity: s.a === s.b ? .5 : .75 }).addTo(map);
+  }
   function crtaj() {   // zove se iz _vsdRender, poslije panela
-    izbSloj = skini(izbSloj); uglSloj = skini(uglSloj);
+    uglSloj = skini(uglSloj);
     const v = sel();
     if (izb && !izbor()) { izb = null; if (korak === 2) korak = 0; }
     if (ugl && !uglNovo()) ugl = null;
     if (pre && (pre.v !== v || _vsdPen || pre.n !== v.pts.length)) pre = null;
     if (!v || _vsdPen || _vsdTab !== 'uredi') { korak = 0; spajanje = false; }
-    const s = izbor(); if (s && s.b > s.a && !ugl && !pre) izbSloj = linija(s.v.pts.slice(s.a, s.b + 1), { color: '#fde047', weight: 9, opacity: .75 }).addTo(map);
+    oznaci();
     if (ugl) uglPregled();
     if (!pre) preMis = null; preCrtaj();
     document.getElementById('map')?.classList.toggle('vsd-bira', !!(pre || korak));
@@ -242,7 +269,8 @@
     if (pre) { if (k === 'Escape') { pre = null; _vsdRender(); return true; } if (k === 'Enter') { prePrimijeni(); return true; } if (k === 'Backspace') return preNazad(); return false; }
     if (k === 'Escape' && (ugl || korak || spajanje || izbor())) { if (ugl) ugl = null; else if (korak || spajanje) { korak = 0; spajanje = false; } else izb = null; _vsdRender(); return true; }
     if (k === 'Enter' && ugl) { uglPrimijeni(); return true; }
-    if (k === 'Delete' && izbor()) { brisiIzbor(); return true; }
+    if ((k === 'Delete' || k === 'Backspace') && izbor()) { brisiIzbor(); return true; }
+    if (k === 'Delete' && sel() && _vsdTab === 'uredi') { showToast('Klikni tačku, pa Delete'); return true; }   // ne briše cijelu vlaku slučajno
     if ((k === 'g' || k === 'G') && sel()) { ugladi(); return true; }
     if ((k === 'r' || k === 'R') && sel()) { okreni(); return true; }
     return false;
@@ -263,13 +291,13 @@
   function bezIzbora() { ocisti(); _vsdRender(); }
   function sve() { ocisti(); _vsdSelStil(_vsdSel, false); _vsdSel = null; _vsdRender(); }
   function pomak(d) {
-    const s = izbor(), k = s ? s.a + d : -1; if (!s || k < 0 || k >= s.v.pts.length) return;
+    const s = izbor(); if (!s) return; const k = _vsdRaspon(s.v, s.a)[d < 0 ? 0 : 1]; if (k === s.a) return;
     izb = { v: s.v, n: s.v.pts.length, a: k, b: k }; const p = L.latLng(s.v.pts[k].la, s.v.pts[k].lo);
     if (!map.getBounds().pad(-.15).contains(p)) map.panTo(p); _vsdRender();
   }
   root.StudioU = {
-    rucka, klik, mis, html, crtaj, tipka, kraj() { ocisti(); izbSloj = skini(izbSloj); uglSloj = skini(uglSloj); preSloj = skini(preSloj); preMis = null; document.getElementById('map')?.classList.remove('vsd-bira'); },
+    rucka, klik, mis, html, crtaj, tipka, kraj() { ocisti(); bezHvataljke(); izbSloj = skini(izbSloj); uglSloj = skini(uglSloj); preSloj = skini(preSloj); preMis = null; document.getElementById('map')?.classList.remove('vsd-bira'); },
     bezRucki: () => !!(ugl || pre), uvijek: () => { const s = izbor(); return s ? [s.a, s.b] : []; }, crtaDio: () => !!pre,
-    brisiIzbor, skrati, podijeli, spoji, spojiSa, precrtaj, preNazad, prePrimijeni, ugladi, uglPostavi, uglPrimijeni, okreni, dio, bezIzbora, sve, pomak
+    izaberi, bezHvataljke, oznaci, visePamti: x => { otvoreno = x; }, brisiIzbor, skrati, podijeli, spoji, spojiSa, precrtaj, preNazad, prePrimijeni, ugladi, uglPostavi, uglPrimijeni, okreni, dio, bezIzbora, sve, pomak
   };
 })(window);

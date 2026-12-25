@@ -5477,7 +5477,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.7.9';
+const APP_VER = 'v6.8.0';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -6213,7 +6213,7 @@ function _loadLocalVlake() {
 <li data-n="1.">U aktivnom <b>Projektu</b> pritisni <b>Nacrtaj vlake – desktop</b>. Prozor pomjeraš povlačenjem zaglavlja (dvoklik ga vraća), a <b>—</b> ga sakrije na malu traku dok crtaš. U njemu je pregled odjela: broj vlaka i krakova, dužina mreže, gustoća (m/ha) i koliko vlaka ima lager.</li>
 <li data-n="2."><b>Nova</b> pravi glavnu vlaku, <b>Krak L/D</b> krak izabrane vlake. Naziv predlaže aplikacija, a možeš upisati svoj. Početak kraka se uvijek lijepi na matičnu vlaku.</li>
 <li data-n="3.">Dodiruj kartu za tačke. <b>Poništi</b> vraća zadnju izmjenu, <b>Završi</b> zatvara vlaku. <b>📍 Ovdje</b> dodaje tačku na tvojoj GPS poziciji.</li>
-<li data-n="4."><b>Uredi</b> (podtab, ili dugme pored <b>Nacrtaj vlake</b> u Projektu) ispravlja snimljenu ili nacrtanu vlaku. Dodirni liniju: izabranu tačku pomjeraš, brišeš, odrežeš vlaku od nje ili je tu <b>Podijeliš</b> u dvije. <b>Izaberi dio</b> sa dva dodira označi dionicu za <b>Obriši dio</b>, <b>Precrtaj dio</b> ili <b>Ugladi</b>. Ispod su <b>Ime</b> (krakovi ga prate), <b>Lager</b>, <b>Okreni</b>, <b>Spoji</b> i <b>Obriši</b>. Zakrivljena strelica vraća zadnju izmjenu; dijeljenje i spajanje pitaju prije, jer se ne vraćaju. Vlasnik projekta i admin tu ispravljaju i vlake kolega: vlaka ostaje na ime kolege, a obrisati, podijeliti i spojiti je može samo on.</li>
+<li data-n="4."><b>Uredi</b> (podtab, ili dugme pored <b>Nacrtaj vlake</b> u Projektu) ispravlja snimljenu ili nacrtanu vlaku. Povuci tačku da je pomjeriš. Klikni je (dodirni) pa <b>Obriši tačku</b> ili tipka <b>Delete</b>. Zumiraj za sitnije ispravke. Pod <b>Više</b> su rezanje i <b>Podijeli</b>. <b>Izaberi dio</b> sa dva dodira označi dionicu za <b>Obriši dio</b>, <b>Precrtaj dio</b> ili <b>Ugladi</b>. Ispod su <b>Ime</b> (krakovi ga prate), <b>Lager</b>, <b>Okreni</b>, <b>Spoji</b> i <b>Obriši</b>. Zakrivljena strelica vraća zadnju izmjenu; dijeljenje i spajanje pitaju prije, jer se ne vraćaju. Vlasnik projekta i admin tu ispravljaju i vlake kolega: vlaka ostaje na ime kolege, a obrisati, podijeliti i spojiti je može samo on.</li>
 </ol>
 <div class="help-row"><div class="help-txt"><b>Alati</b><span><b>Bafer</b> pokazuje doseg oko vlaka i crveno preklapanje. <b>Izvoz drvne mase</b> određuje smjer strelica i tačku dvosmjera. <b>Oznake vlaka i lageri</b> nude popis lagera, <b>Popuni</b> brojeve i pomjeranje/okretanje oznaka. Dugme <b>Lager</b> uz izabranu vlaku stavlja lager na početak vlake, a kod kraka na njegov kraj; <b>＋ Dodaj lager na drugom kraju</b> je za vlaku koja ide s jednog puta na drugi. <b>Stil vlaka</b> mijenja boju i debljinu.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Na računaru</b><span><b>Po nagibu</b> (T) sam nađe trasu do miša koja ne prelazi zadani nagib, <b>Slobodna ruka</b> (S) crta dok držiš dugme miša. Klik dodaje tačku, dvoklik ili Enter završava, desni klik ili Ctrl+Z poništava, Shift isključuje hvatanje, Esc izlazi. Sve prečice su u sekciji <b>Prečice i miš</b> na dnu panela.</span></div></div>

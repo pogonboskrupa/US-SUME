@@ -1,4 +1,4 @@
-"""v6.7.9: admin iz Korisnika prikaže odjele na karti (dva projekta istog odjela); tab Projekat ih otvara sa svim vlakama."""
+"""v6.8.0: admin iz Korisnika prikaže odjele na karti (dva projekta istog odjela); tab Projekat ih otvara sa svim vlakama."""
 import asyncio, os, runpy
 from pathlib import Path
 from playwright.async_api import async_playwright

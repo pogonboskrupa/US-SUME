@@ -41,7 +41,11 @@ async def jedan(p, w, h, tema):
         q = await ev("([x,y])=>{const p=map.latLngToContainerPoint([44.9+y/111195,16+x/111195/Math.cos(44.9*Math.PI/180)]),r=document.getElementById('map').getBoundingClientRect();return [p.x+r.x,p.y+r.y]}", [x, y])
         await page.mouse.click(*q); await page.wait_for_timeout(150)
 
-    async def klik(ime): await page.locator('#vsd-panel').get_by_role('button', name=ime).first.click(); await page.wait_for_timeout(120)
+    async def klik(ime):
+        b = page.locator('#vsd-panel').get_by_role('button', name=ime, include_hidden=True).first
+        if not await b.is_visible(): await page.locator('.vsd-vise summary').first.click()
+        await b.click(); await page.wait_for_timeout(120)
+    async def ponisti(): await ev('StudioU.bezIzbora()')
     async def dijalog(tekst):   # na sporom računaru se tekst upiše tek poslije otvaranja
         await page.wait_for_function("t=>document.getElementById('dlg-sheet').classList.contains('show')&&document.getElementById('dlg-msg').innerText.includes(t)", arg=tekst); await page.wait_for_timeout(300)
 
@@ -57,8 +61,8 @@ async def jedan(p, w, h, tema):
     n0, d0 = await n(), await duz(); await slika('vlaka')
     # Tačka dodirom na liniju, susjedna tačka, brisanje pa vraćanje
     await dodir(0, 60); t = await page.inner_text('.vsd-uredi'); assert 'Izabrana tačka' in t, t
-    k = await ev("+document.querySelector('.vsd-tac strong').innerText.match(/\\d+/)[0]"); await klik('›'); assert await ev("+document.querySelector('.vsd-tac strong').innerText.match(/\\d+/)[0]") == k + 1
-    await slika('tacka'); await klik('Obriši tačku'); assert await n() == n0 - 1; await page.locator('.vsd-undo').click(); assert await n() == n0 and await ev(SPOJ)
+    k = await ev('StudioU.uvijek()[0]'); await klik('›'); assert await ev('StudioU.uvijek()[0]') > k
+    await slika('tacka'); await klik('Obriši tačku'); assert await n() < n0; await page.locator('.vsd-undo').click(); assert await n() == n0 and await ev(SPOJ)
     # Dio: dva dodira, promašaj ga ne prekida, precrtavanje pored spoja
     await klik('Izaberi dio'); await dodir(0, 240); await dodir(30, 300) if not tel else None; await dodir(0, 320); await slika('dio')
     t = await page.inner_text('.vsd-uredi'); assert 'Izabran dio' in t, t
@@ -68,8 +72,8 @@ async def jedan(p, w, h, tema):
     await page.locator('.vsd-undo').click(); assert await n() == n0
     # Preko čvorišta se ne precrtava ni ne skraćuje
     await klik('Izaberi dio'); await dodir(0, 150); await dodir(0, 260); await klik('Precrtaj dio'); assert 'T1.1' in await page.inner_text('#toast-msg') and await page.locator('text=Siva linija').count() == 0
-    await klik('Poništi izbor'); await dodir(0, 100 if tel else 60); await klik('Odreži do kraja'); assert await n() == n0 and 'T1.1' in await page.inner_text('#toast-msg')
-    await klik('Poništi izbor'); await dodir(0, 330); await klik('Odreži do kraja'); assert abs(await ev(f"({T1}.pts.at(-1).la-44.9)*111195") - 330) < 6; await page.locator('.vsd-undo').click(); assert await n() == n0
+    await ponisti(); await dodir(0, 100 if tel else 60); await klik('Odreži do kraja'); assert await n() == n0 and 'T1.1' in await page.inner_text('#toast-msg')
+    await ponisti(); await dodir(0, 330); await klik('Odreži do kraja'); assert abs(await ev(f"({T1}.pts.at(-1).la-44.9)*111195") - 330) < 6; await page.locator('.vsd-undo').click(); assert await n() == n0
     # Uglačavanje i na telefonu
     await klik('Ugladi'); await slika('ugladi'); await klik('Primijeni'); assert await n() < n0 / 2 and await ev(SPOJ)
     # Novi naziv povuče i krak

@@ -45,7 +45,7 @@ async def jedan(p, w, h, tema, uloga):
     assert (await ev(STANJE))['red'] == [], 'sam izbor ne smije ništa mijenjati'
     # Kolegina T2: nema Obriši i Spoji; pomjeranje spoja povuče krak; ispravka ide u svoj red, ne među moje vlake
     await ev("_vsdSelect(vlake.findIndex(v=>v.nm==='T2'),false)")
-    t = await panel.inner_text(); assert 'Marko Kolega' in t and 'Obriši' not in t and 'Spoji' not in t and (await ev("document.querySelector('#vsd-panel .vsd-main').textContent.includes('Nova')")) != adm, t
+    t = await panel.text_content(); assert 'Marko Kolega' in t and 'Obriši vlaku' not in t and 'Spoji' not in t and (await ev("document.querySelector('#vsd-panel .vsd-main').textContent.includes('Nova')")) != adm, t
     await sirina('kolegina')
     await ev("()=>{const v=vlake[_vsdSel],{pts,spoj}=_vsdSpojevi(v);_vsdZamijeni(v,pts.slice(0,9),spoj);_vsdRender()}")
     await page.locator('.vsd-undo').first.click(); assert await ev("vlake[_vsdSel].pts.length") == 12
