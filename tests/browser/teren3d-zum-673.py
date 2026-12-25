@@ -40,14 +40,8 @@ async def main():
   POM="""()=>{const pr=()=>USFTeren3D._prikaz(),cv=document.querySelector('#t3d canvas');window.__pod=(x,y)=>{const r=cv.getBoundingClientRect();return pr().naTeren(x-r.left,y-r.top)};
    window.__gdje=q=>{const p=pr(),s=p.st,r=cv.getBoundingClientRect(),Y=p.visY(q[0],q[1]);p.crtaj();const m=s.m,v=[q[0],Y,q[1],1],o=[0,0,0,0];for(let i=0;i<4;i++)for(let k=0;k<4;k++)o[i]+=m[k*4+i]*v[k];return [r.left+(o[0]/o[3]+1)/2*r.width,r.top+(1-o[1]/o[3])/2*r.height,s.dist,o[3]]};
    window.__oko=()=>{const p=pr(),s=p.st,b=p.tgt(),c=Math.cos(s.pitch),X=b[0]+s.px+s.dist*c*Math.sin(s.yaw),Z=b[2]+s.pz+s.dist*c*Math.cos(s.yaw);return b[1]+(s.py||0)+s.dist*Math.sin(s.pitch)-p.visY(X,Z)}}"""
-  # Prelaz kamere je na opterećenoj mašini duži: čekaj da pogled stoji 5 mjerenja zaredom, ne fiksno vrijeme.
-  async def smiri(page):
-   prije,isto=None,0
-   for _ in range(150):
-    await page.wait_for_timeout(80);k=await page.evaluate("()=>{const s=USFTeren3D._prikaz().st;return [s.dist,s.yaw,s.pitch,s.px,s.py,s.pz].map(v=>Math.round((v||0)*100)).join()}")
-    isto=isto+1 if k==prije else 0;prije=k
-    if isto>=5:return
-   raise AssertionError('pogled se ne smiruje')
+  # Prelaz kamere na opterećenoj mašini traje duže: čeka se njegov stvarni kraj, ne vrijeme.
+  smiri=lambda page:page.wait_for_function("USFTeren3D._prikaz().mirno()",timeout=20000)
   blizu=lambda g,x,y,t:abs(g[0]-x)<=t and abs(g[1]-y)<=t
   # ── telefon ──
   ctx,page,err=await otvori(390,800);await page.evaluate(POM)

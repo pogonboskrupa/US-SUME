@@ -1409,6 +1409,7 @@
     // meki prelaz kamere (dugmad Sjever / Odozgo / Cijelo / Ja); dodir ga odmah prekida
     let kamRaf = 0;
     const kamStani = () => { if (kamRaf) { cancelAnimationFrame(kamRaf); kamRaf = 0; } };
+    pr.mirno = () => !kamRaf;
     function kamDo(c) {
       kamStani();
       const st = pr.st, od = {}, t0 = performance.now(), ms = jeLite() ? 1 : 380, du = {};
