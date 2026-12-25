@@ -42,9 +42,12 @@ async def jedan(p, w, h, tema):
         await page.mouse.click(*q); await page.wait_for_timeout(150)
 
     async def klik(ime): await page.locator('#vsd-panel').get_by_role('button', name=ime).first.click(); await page.wait_for_timeout(120)
-    async def potvrdi(tekst):
-        await page.wait_for_function("document.getElementById('dlg-sheet').classList.contains('show')"); t = await page.inner_text('#dlg-msg'); assert tekst in t, t
-        await page.wait_for_timeout(300); await page.click('#dlg-ok'); await page.wait_for_timeout(500)
+    async def dijalog(tekst):   # na sporom računaru se tekst upiše tek poslije otvaranja
+        await page.wait_for_function("t=>document.getElementById('dlg-sheet').classList.contains('show')&&document.getElementById('dlg-msg').innerText.includes(t)", arg=tekst); await page.wait_for_timeout(300)
+
+    async def imena(l): await page.wait_for_function("l=>vlake.map(v=>v.nm).sort().join()===l", arg=l); await page.wait_for_timeout(300)
+
+    async def potvrdi(tekst): await dijalog(tekst); await page.click('#dlg-ok')
     zum = "()=>{map.setView([44.9018-(innerWidth<700?.0007:0),16.0002],17,{animate:false})}"
     # Ulaz iz Projekta: prvo spisak, pa izabrana vlaka
     await ev("switchTab('projekat')"); await page.wait_for_timeout(200); await page.click('#pd-uredi-vlake-btn'); await page.wait_for_timeout(300)
@@ -70,15 +73,15 @@ async def jedan(p, w, h, tema):
     # Uglačavanje i na telefonu
     await klik('Ugladi'); await slika('ugladi'); await klik('Primijeni'); assert await n() < n0 / 2 and await ev(SPOJ)
     # Novi naziv povuče i krak
-    await klik('Ime'); await page.wait_for_function("document.getElementById('dlg-sheet').classList.contains('show')"); await page.fill('#dlg-input', '7'); await page.click('#dlg-ok'); await page.wait_for_timeout(500)
+    await klik('Ime'); await dijalog('Novi naziv'); await page.fill('#dlg-input', '7'); await page.click('#dlg-ok'); await imena('T7,T7.1')
     assert await ev("vlake.map(v=>v.nm).sort()") == ['T7', 'T7.1'] and await ev("_parentOf(vlake.find(v=>v.nm==='T7.1'))===vlake.findIndex(v=>v.nm==='T7')")
     # Podijeli na 120 m: ostatak je nova T1, a krak (200 m) prelazi na nju
     uk = await ev("calcL(vlake.find(v=>v.nm==='T7').pts)")
-    await dodir(0, 120); await klik('Podijeli ovdje'); await potvrdi('T7.1')
+    await dodir(0, 120); await klik('Podijeli ovdje'); await potvrdi('T7.1'); await imena('T1,T1.1,T7')
     r = await ev("(()=>{const f=n=>vlake.find(v=>v.nm===n),k=f('T1.1');return [vlake.map(v=>v.nm).sort(),calcL(f('T7').pts)+calcL(f('T1').pts),dst(k.pts[0].la,k.pts[0].lo,f('T1').pts[k.junctionOnParent].la,f('T1').pts[k.junctionOnParent].lo),f('T7').sbId,f('T1').sbId,k.sbId]})()")
     assert r[0] == ['T1', 'T1.1', 'T7'] and abs(r[1] - uk) < .5 and r[2] < 1 and r[3] == 'a1' and r[4] is None and r[5] == 'a2', r
     # Spoji nazad: ista dužina, krak se vraća, višak se briše
-    await klik('Spoji'); await slika('spoji'); assert 'dodiruje se' in await page.inner_text('.vsd-kand'); await page.locator('.vsd-kand button').first.click(); await potvrdi('T1.1')
+    await klik('Spoji'); await slika('spoji'); assert 'dodiruje se' in await page.inner_text('.vsd-kand'); await page.locator('.vsd-kand button').first.click(); await potvrdi('T1.1'); await imena('T7,T7.1')
     r = await ev("(()=>{const f=n=>vlake.find(v=>v.nm===n),k=f('T7.1'),q=f('T7').pts[k.junctionOnParent];return [vlake.map(v=>v.nm).sort(),calcL(f('T7').pts),dst(k.pts[0].la,k.pts[0].lo,q.la,q.lo),vlake[_vsdSel].nm,f('T7').poly.getLatLngs().length===f('T7').pts.length]})()")
     assert r[0] == ['T7', 'T7.1'] and abs(r[1] - uk) < .5 and r[2] < 1 and r[3] == 'T7' and r[4], r
     await slika('kraj')
