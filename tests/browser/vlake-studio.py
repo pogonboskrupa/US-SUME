@@ -16,7 +16,7 @@ let bufRadius=40,deadLayers=[],_dozBufRadius=40,_vpBufferId=null,_dozBufLayers=[
 const __boje={lagerScale:100,lagerLabel:11,weight:2,dash:'dash'},__place=[];const _loadBoje=()=>__boje,_bojaChange=(k,v)=>{__boje[k]=v};const VlakaLager={styleFor:()=>({scale:__boje.lagerScale,font:__boje.lagerLabel}),startPlace:k=>__place.push(k),isPicking:()=>false,cancelPick:()=>{}};
 const _lagerZauzeti=async()=>({used:new Set(['L1']),offline:false});
 '''
-for n in ['_lag2','_lagTxt','_lagPtNovo','_vsdSnimakUz','dst','calcL','fmtL','_escHtml','addPt','_parentOf','_nextKrakNm','_nextMainBr','_findJunctionIdx','_vlCmpNm','_vlRedoslijed','_dropEmptyVlaka','showSnapRing','hideSnapRing','_lagerRefTacka','_bufGetColor','_bufGetOpacity','buildBufPoly','_bufPotpis','_kesUpisi','geoJsonToLeaflet','drawBuffers','clearBuffers','_bufSirinaOk','_bufSelPostavi','_bufTrazi','_syncBufRadiusEverywhere','ptAtFrac','ptDist']:js+='\n'+b.function(n)
+for n in ['_snapToNearestPtOnLine','_vsdSpojevi','_vsdZamijeni','_lag2','_lagTxt','_lagPtNovo','_vsdSnimakUz','dst','calcL','fmtL','_escHtml','addPt','_parentOf','_nextKrakNm','_nextMainBr','_findJunctionIdx','_vlCmpNm','_vlRedoslijed','_dropEmptyVlaka','showSnapRing','hideSnapRing','_lagerRefTacka','_bufGetColor','_bufGetOpacity','buildBufPoly','_bufPotpis','_kesUpisi','geoJsonToLeaflet','drawBuffers','clearBuffers','_bufSirinaOk','_bufSelPostavi','_bufTrazi','_syncBufRadiusEverywhere','ptAtFrac','ptDist']:js+='\n'+b.function(n)
 js+='\n'+b.section('var _vsdOn =','// ─── Uvoz vlake iz fajla')
 html='<!DOCTYPE html><html><head><meta name="viewport" content="width=device-width,initial-scale=1"><meta charset="utf-8"><link rel="stylesheet" href="/static/libs/leaflet.min.css"><style>'+b.styles+'#main{position:fixed;inset:0}#map{position:absolute;inset:0}</style></head><body>'+b.sprite+'<div id="main"><div id="map"><div id="manual-draw-panel" style="display:none"></div></div></div><script src="/static/libs/leaflet.min.js"></script><script src="/static/libs/turf.min.js"></script><script src="/static/js/vlaka-direction.js"></script><script>'+js+'</script></body></html>'
 async def main():
@@ -148,7 +148,7 @@ async def main():
     const f=_vsdLagerPopuni(k,new Map(),new Set());return k.map(v=>f.get(v))})()''')
   assert r==['L1','L1','L3'],r
   if os.environ.get('VSD_SHOT'):await page.screenshot(path=os.environ['VSD_SHOT'])
-  # --- ručke: povlačenje pomjera tačku, desni klik je briše, krak blokira brisanje
+  # --- ručke: povlačenje pomjera tačku, desni klik je briše, spoj kraka ostaje
   await ev('_vsdSelect(0,false)');await page.wait_for_timeout(60)
   assert await page.locator('.vsd-h').count()==4,await page.locator('.vsd-h').count()
   h=await page.locator('.vsd-h').nth(0).bounding_box();x0=h['x']+7;y0=h['y']+7
@@ -164,7 +164,9 @@ async def main():
   assert await page.locator('#vsd-panel .vsd-undo').count()==0
   n=await ev('vlake[0].pts.length')
   await page.locator('.vsd-h').nth(3).click(button='right');await page.wait_for_timeout(60)
-  assert await ev('vlake[0].pts.length')==n,'T1 ima krak — brisanje tačke blokirano'
+  s=await ev('(()=>{const k=vlake[1],q=vlake[0].pts[k.junctionOnParent];return [vlake[0].pts.length,!!q&&dst(q.la,q.lo,k.pts[0].la,k.pts[0].lo)<1]})()')
+  assert s==[n,True],s   # v6.7.5: jedna tačka manje, a krak nacrtan između dvije tačke dobija svoju tačku spoja
+  await page.keyboard.press('Control+z');assert await ev('vlake[0].pts.length')==n
   # --- preimenovanje i brisanje: vlaka sa krakom se ne briše, krak da
   await ev('window.__prompt="T9"');await ev('_vsdSelect(1,false)')
   await page.locator('.vsd-h').nth(1).click(button='right');await page.wait_for_timeout(60)

@@ -102,25 +102,18 @@
       _vsdRender();
     });
   }
-  const zast = v => new Set(_vsdDjeca(v).map(x => x.junctionOnParent));
-  function brisivih(s) { const z = zast(s.v); let n = 0; for (let k = s.a; k <= s.b; k++) if (!z.has(k) && !(k === 0 && s.v.kr > 0)) n++; return n; }
-  // Zamjena tačaka uz krakove: novi niz nosi iste objekte na čvorištima, pa se indeks početka kraka nađe ponovo.
-  function zamijeni(v, nove) {
-    const dj = _vsdDjeca(v).map(x => [x, v.pts[x.junctionOnParent]]);
-    _vsdZapamti(v); v.pts = nove;
-    dj.forEach(([x, t]) => { const j = t ? nove.indexOf(t) : -1; if (j >= 0 && j !== x.junctionOnParent) { x.junctionOnParent = j; scheduleVlakaSave(vlake.indexOf(x)); } });
-    _vsdPoslijeIzmjene(v);
-  }
+  const stoji = (v, spoj) => { const z = new Set(spoj.values()); if (v.kr > 0) z.add(v.pts[0]); return z; };   // tačke koje se ne brišu
+  function brisivih(s) { const z = stoji(s.v, _vsdSpojevi(s.v).spoj); return s.v.pts.slice(s.a, s.b + 1).filter(p => !z.has(p)).length; }
   function brisiIzbor() {
     const s = izbor(); if (!s) return;
-    const z = zast(s.v), nove = s.v.pts.filter((p, k) => k < s.a || k > s.b || z.has(k) || (k === 0 && s.v.kr > 0));
+    const { pts, spoj } = _vsdSpojevi(s.v), z = stoji(s.v, spoj), van = new Set(s.v.pts.slice(s.a, s.b + 1).filter(p => !z.has(p))), nove = pts.filter(p => !van.has(p));
     if (nove.length < 2) { showToast('Vlaka mora imati bar 2 tačke. Cijelu vlaku briše „Obriši“'); return; }
-    const n = s.v.pts.length - nove.length; if (!n) { showToast('Ovdje počinje krak, tačka se može samo pomjeriti'); return; }
-    izb = null; zamijeni(s.v, nove); _vsdRender(); showToast(n === 1 ? 'Tačka obrisana (Ctrl+Z vraća)' : 'Obrisano tačaka: ' + n + ' (Ctrl+Z vraća)');
+    const n = van.size; if (!n) { showToast('Ovdje počinje krak, tačka se može samo pomjeriti'); return; }
+    izb = null; _vsdZamijeni(s.v, nove, spoj); _vsdRender(); showToast(n === 1 ? 'Tačka obrisana (Ctrl+Z vraća)' : 'Obrisano tačaka: ' + n + ' (Ctrl+Z vraća)');
   }
   // Uglačavanje između čvorišta, da spojevi krakova i krajevi ostanu tačno gdje jesu.
   function uglacaj(pts, stoje, a, b, krug, eps) {
-    const m = [a, ...[...stoje].filter(k => k > a && k < b).sort((x, y) => x - y), b], out = pts.slice(0, a + 1);
+    const m = [a, ...pts.map((p, k) => k).filter(k => k > a && k < b && stoje.has(pts[k])), b], out = pts.slice(0, a + 1);
     for (let i = 1; i < m.length; i++) {
       const dio = pts.slice(m[i - 1], m[i] + 1), kraj = pts[m[i]];
       const g = dio.length > 2 ? _uglObradi(dio, krug, eps).slice(1) : [kraj];
@@ -130,7 +123,8 @@
   }
   function uglNovo() {
     const v = ugl && vlake[_vsdSel]; if (!v || ugl.v !== v || _vsdPen || v.pts.length !== ugl.n) return null;
-    return { v, nove: uglacaj(v.pts, zast(v), ugl.a, ugl.b, ugl.krug, ugl.eps) };
+    const { pts, spoj } = _vsdSpojevi(v);
+    return { v, spoj, nove: uglacaj(pts, new Set(spoj.values()), pts.indexOf(v.pts[ugl.a]), pts.indexOf(v.pts[ugl.b]), ugl.krug, ugl.eps) };
   }
   function uglOtvori() {
     const v = vlake[_vsdSel]; if (!on() || !v || _vsdPen) return;
@@ -147,7 +141,7 @@
   function uglPostavi(k, x) { if (!ugl) return; ugl[k] = +x; const e = document.getElementById('vsd-ugl-' + k); if (e) e.textContent = +x ? x + ' m' : 'isklj.'; uglPregled(); }
   function uglPrimijeni() {
     const r = uglNovo(); if (!r) return; const n = r.v.pts.length - r.nove.length; ugl = izb = null;
-    zamijeni(r.v, r.nove); _vsdRender(); showToast(n ? 'Uglačano, tačaka manje: ' + n + ' (Ctrl+Z vraća)' : 'Nema šta uglačati');
+    _vsdZamijeni(r.v, r.nove, r.spoj); _vsdRender(); showToast(n ? 'Uglačano, tačaka manje: ' + n + ' (Ctrl+Z vraća)' : 'Nema šta uglačati');
   }
   function urediHtml(v) {
     if (!on() || !v || _vsdPen || v.pts.length < 2) return '';
@@ -314,6 +308,6 @@
     izb = ugl = null; izbSloj = skini(izbSloj); uglSloj = skini(uglSloj); posao++; map.off('mousedown', rukaDolje); map.off('mouseup', rukaGore); map.off('moveend', teren); if (potez?.s) map.removeLayer(potez.s); potez = null; nacin = 'prava'; trasaKes = null; demK = ''; if (!map.dragging.enabled()) map.dragging.enable(); if (pokSloj) { map.removeLayer(pokSloj); pokSloj = null; } pok = { k: '', stanje: '' }; otkucano = '';
     upaljeno.forEach(id => _ovlState[id] && _instToggle(id, false)); upaljeno.clear();   // sloj koji je korisnik upalio ranije ostaje
   }
-  root.StudioD = { uglacava: () => !!ugl, rucka, urediHtml, urediCrtaj, uglacaj, ugladi: uglOtvori, uglPostavi, uglPrimijeni, brisiIzbor, bezIzbora, html, radnjeHtml, redNagib, panel, tipka, mis, klik, duzina, pogled, sloj, nepokriveno, dio, granice, okreni, kraj, nacin: postaviNacin, nacinHtml, nacinPrimijeni, granicaTrase, put, tekst, trasa, najveci,
+  root.StudioD = { uglacava: () => !!ugl, rucka, urediHtml, urediCrtaj, ugladi: uglOtvori, uglPostavi, uglPrimijeni, brisiIzbor, bezIzbora, html, radnjeHtml, redNagib, panel, tipka, mis, klik, duzina, pogled, sloj, nepokriveno, dio, granice, okreni, kraj, nacin: postaviNacin, nacinHtml, nacinPrimijeni, granicaTrase, put, tekst, trasa, najveci,
     on, otkucano: () => otkucano, tacka: () => { otkucano = ''; }, stanje: () => pok };
 })(window);

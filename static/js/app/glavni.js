@@ -5741,19 +5741,37 @@ function _vsdHandlesBuild() {
   }
 }
 
+// Mjesta gdje krakovi počinju kao STVARNE tačke. Nacrtan krak zna početi između dvije tačke, pa bi
+// brisanje ili uglačavanje susjedne odmaklo vlaku od njega. Vraća kopiju niza; vlaku ne mijenja.
+function _vsdSpojevi(v) {
+  const pts = v.pts.slice(), spoj = new Map();
+  _vsdDjeca(v).forEach(x => {
+    const q = x.pts[0]; if (!q || !pts.length) return;
+    const n = pts[_findJunctionIdx(pts, q)];
+    let bi = 0, bd = 3;   // dalje od 3 m krak nije na vlaci: ne pravi šiljak do njega
+    if (dst(n.la, n.lo, q.la, q.lo) >= 0.5) for (let i = 1; i < pts.length; i++) {
+      const m = _snapToNearestPtOnLine([pts[i - 1], pts[i]], q.la, q.lo), d = dst(m.la, m.lo, q.la, q.lo);
+      if (d < bd) { bd = d; bi = i; }
+    }
+    if (!bi) { spoj.set(x, n); return; }
+    const t = { la: q.la, lo: q.lo, al: q.al || pts[bi].al }; pts.splice(bi, 0, t); spoj.set(x, t);
+  });
+  return { pts, spoj };
+}
+function _vsdZamijeni(v, nove, spoj) {
+  _vsdZapamti(v); v.pts = nove;
+  spoj.forEach((t, x) => { const j = nove.indexOf(t); if (j >= 0 && j !== x.junctionOnParent) { x.junctionOnParent = j; scheduleVlakaSave(vlake.indexOf(x)); } });
+  _vsdPoslijeIzmjene(v);
+}
 function _vsdBrisiTacku(k) {
   const v = _vsdSel !== null ? vlake[_vsdSel] : null;
   if (!v || _vsdPen) return;
   if (v.pts.length <= 2) { showToast('Vlaka mora imati bar 2 tačke'); return; }
   if (k === 0 && v.kr > 0) { showToast('Početak kraka se pomjera po roditelju, ne briše'); return; }
   // Briše se i kad vlaka ima krakove; ostaje samo tačka u kojoj krak počinje.
-  const dj = _vsdDjeca(v), krak = dj.find(x => x.junctionOnParent === k);
-  if (krak) { showToast('Ovdje počinje ' + krak.nm + ', tačka se može samo pomjeriti'); return; }
-  _vsdZapamti(v);
-  dj.forEach(x => { if (x.junctionOnParent > k) { x.junctionOnParent--; scheduleVlakaSave(vlake.indexOf(x)); } });
-  v.pts.splice(k, 1);
-  v.poly.setLatLngs(v.pts.map(q => [q.la, q.lo]));
-  scheduleVlakaSave(_vsdSel); updateVlakaLabel(_vsdSel); rndList(); updProjStats();
+  const t = v.pts[k], { pts, spoj } = _vsdSpojevi(v), krak = [...spoj].find(([, q]) => q === t);
+  if (krak) { showToast('Ovdje počinje ' + krak[0].nm + ', tačka se može samo pomjeriti'); return; }
+  _vsdZamijeni(v, pts.filter(p => p !== t), spoj);
   _vsdRender();
 }
 
