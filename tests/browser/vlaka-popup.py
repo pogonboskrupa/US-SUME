@@ -36,7 +36,7 @@ async def main():
             if SNIMI: await g.wait_for_timeout(400); await g.screenshot(path=f'{SNIMI}/popup-{w}-{tema}.png')
             r = await g.evaluate("""(()=>{const e=document.getElementById('vlaka-popup'),r=e.getBoundingClientRect(),a=document.getElementById('action-bar').getBoundingClientRect();
               return {van:r.left<0||r.right>innerWidth||r.top<0||r.bottom>innerHeight,preko:e.scrollWidth-e.clientWidth,traka:innerWidth<=640&&a.height&&r.bottom>a.top,visina:r.height,
-              male:[...e.querySelectorAll('button')].filter(b=>b.getBoundingClientRect().height<43).map(b=>b.innerText||b.className),odsjecen:[...e.querySelectorAll('button')].filter(b=>b.scrollWidth>b.clientWidth+1).map(b=>b.innerText)}})()""")
+              male:[...e.querySelectorAll('button')].filter(b=>b.offsetParent&&b.getBoundingClientRect().height<43).map(b=>b.innerText||b.className),odsjecen:[...e.querySelectorAll('button')].filter(b=>b.scrollWidth>b.clientWidth+1).map(b=>b.innerText)}})()""")
             assert not r['van'] and r['preko'] <= 1 and not r['traka'] and not r['male'] and not r['odsjecen'], (w, r)
             # Projektant pomjera mjesto; prelazak na drugi smjer i nazad ga čuva.
             await g.evaluate("(()=>{const s=document.querySelector('.vp-dir-range');s.value=60;s.dispatchEvent(new Event('input'))})()")
