@@ -4375,3 +4375,11 @@ html:not([data-field-theme=day]) #vsd-panel .vsd-uredi small{color:#c3cfdf}
 html:not([data-field-theme=day]) #vsd-panel .vsd-tu .vsd-b.war{background:#22324b;color:#fda4a4;box-shadow:none;border:1px solid #7f3b45}}
 /* v6.7.8: vlake kolega u podtabu Uredi */
 #vsd-panel .vsd-au{margin-left:6px;font-size:11.5px;font-weight:600;opacity:.75}
+
+/* v6.7.9: odjeli prikazani na karti, prelaz u tabu Projekat */
+.pr-nakarti{display:flex;gap:6px;align-items:center;overflow-x:auto;margin:0 0 8px;padding-bottom:2px}
+.pr-nakarti[hidden]{display:none}
+.pr-nakarti small{flex:none;color:var(--field-muted);font-size:12px}
+.pr-nakarti button{flex:none;display:grid;text-align:left;min-height:44px;padding:4px 12px;border-radius:12px;border:1.5px solid var(--field-border);background:transparent;color:var(--field-ink);font:600 12px system-ui,sans-serif;cursor:pointer}
+.pr-nakarti button b{font-size:14px}
+.pr-nakarti button[aria-pressed=true]{border-color:#15803d;box-shadow:inset 0 0 0 1px #15803d}
