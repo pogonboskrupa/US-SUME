@@ -19,13 +19,13 @@ function init(uid,store){
  return h;
 }
 function recorder(e){
- Object.assign(e,{recOn:true,recPaused:false,actI:0,GPS_MAX_ACC:15,GPS_MIN_DIST:3,GPS_MAX_JUMP:25,GPS_MAX_SPEED:2.5,
+ Object.assign(e,{recOn:true,recPaused:false,actI:0,GPS_MAX_ACC:15,GPS_MIN_DIST:3,GPS_MAX_SPEED:2.5,
    GPS_GAP_WARN_MS:60000,MPDEG:111320,_VL_RETRACE_MIN_W:6,_VL_RETRACE_MAX_W:9,_forestMode:true,
-   _lastFixRaw:null,_pendingJumpFix:null,_lastRecTime:0,_lastPtAcceptedAt:0,_vlSesijaPocetak:{},_vlRetrace:null,
-   _parentReturnIdx:null,_parentReturnTrimToIdx:-1,bufLayers:[],activeTool:null,_vlDw:null,GPS_SLAB_ACC:35,GPS_SLAB_CEKA_MS:12000,_VL_DW_MIN_N:5,_VL_DW_MIN_MS:20000,_recNastavakGap:false,_vlNastavakJavljen:{},
+   _lastFixRaw:null,_vlSig:null,_vlSigFix:[],_vlOt:null,_kret:{dobar:0,zadAkt:0,akt:0},_VL_OT_KAZNA:90,_vlNeup:[],_VL_NEUP_MIN:25,_vlDoLinije:()=>99,_VL_NASTAVAK_MAX_M:30,_lastRecTime:0,_lastPtAcceptedAt:0,_vlSesijaPocetak:{},_vlRetrace:null,
+   _parentReturnIdx:null,_parentReturnTrimToIdx:-1,bufLayers:[],activeTool:null,_vlDw:null,GPS_SLAB_ACC:35,GPS_SLAB_CEKA_MS:12000,_VL_DW_MIN_N:5,_VL_DW_MIN_MS:20000,_recNastavakGap:false,
    _parentOf:()=>-1,_scheduleOvlRnd(){},updBan(){},updateVlakaLabel(){},scheduleVlakaSave(){},_markGpsGapOnMap(){}});
  source(e,['dst','calcL','_gpsDistMul','_rtLa','_rtLo','_vlRetraceSirina','_vlRetraceTest','_vlUgaoSkretanja',
-   '_vlVrhSumnjiv','_vlRetraceObreziVrh','_vlRetraceSkiniSiljak','_vlRetraceZastita','addPt','_polyUZivo','_polyPremjesti','_polyVratiSve','_recUpisJavi', '_recUpisPostavi', '_vlAccPrag','_vlNajblizaURodu','_vlOdlazakKorak','_vlakaProcessGpsPoint','_vlDwR','_vlDwTeziste','_vlDwKvalifikuje','_vlDwellKorak','_vlDwZavrsi',
+   '_vlVrhSumnjiv','_vlRetraceObreziVrh','_vlRetraceSkiniSiljak','_vlRetraceZastita','addPt','_polyUZivo','_polyPremjesti','_polyVratiSve','_recUpisJavi', '_recUpisPostavi', '_vlAccPrag','_vlNajblizaURodu','_vlNeupSpremi','_vlNeupUzmi','_vlOdlazakKorak','_vlSigDodaj','_vlOtReset','_vlOtMoguce','_vlOtRazmak','_vlOtDoseg','_vlOtCijena','_vlOtVrijedi','_vlOtociNiz','_vlOtSlozi','_vlOtKorak','_vlakaUpisiFiks','_vlOkukaDodaj','_vlOkukaZavrsi','_vlakaProcessGpsPoint','_vlDwR','_vlDwTeziste','_vlDwKvalifikuje','_vlDwellKorak','_vlDwZavrsi',
    '_crashSaveVlaka','_recoverVlakaSnapshot']);
  Object.assign(e,{_CRASH_VLAKA_KEY:'tvlake_crash_vlaka_v2',_crashUpisPaoV:false,
    getVlakaWeight:()=>3,getVlakaDashArray:()=>null,_vlakeRenderer:{}});
@@ -43,22 +43,22 @@ const check=(n)=>{report.checks.push(n);console.log('OK '+n);};
   const route=line(e,'T'+(i+1),500,i*.002),planned=route.pts;route.pts=[];
   route.poly.addLatLng=()=>{};e.vlake.push(route);e.actI=i;e._lastFixRaw=null;e._lastRecTime=0;e._lastPtAcceptedAt=0;e._vlRetrace=null;
   planned.forEach((p,j)=>e._vlakaProcessGpsPoint(p.la,p.lo,6,p.al,1.2,1000000+i*1000000+j*4000));
-  assert.equal(route.pts.length,planned.length);assert.ok(Math.abs(e.calcL(route.pts)-500)<.01);
+  assert.equal(route.pts.length,planned.length);assert.ok(Math.abs(e.calcL(route.pts)-500)<1.5)   // trasa testa je po kugli, dst je po elipsoidu (v6.7.0);
   e._crashSaveVlaka();snap=JSON.parse(e.localStorage.getItem(e._CRASH_VLAKA_KEY));assert.equal(snap.pts.length,126);
   await e.sbFlushVlaka(i);
  }
  report.timings.record_and_persist_cpu_ms=performance.now()-start;
  assert.equal(h.requests.length,0);assert.equal(e.ol.loadQueue(true).length,6);
- assert.ok(Math.abs(e.vlake.reduce((s,v)=>s+e.calcL(v.pts),0)-3000)<.01);
+ assert.ok(Math.abs(e.vlake.reduce((s,v)=>s+e.calcL(v.pts),0)-3000)<9);
  check('3.000 m kroz stvarni GPS filter: 6 × 500 m, 756 tačaka, offline bez ijednog zahtjeva');
  const long=init('owner');recorder(long.e);long.e.navigator.onLine=false;
  const longRoute=line(long.e,'T100',3000),fixes=longRoute.pts;longRoute.pts=[];longRoute.poly.addLatLng=()=>{};long.e.vlake.push(longRoute);
  const fixTimes=[];
  fixes.forEach((p,j)=>{const t=performance.now();long.e._vlakaProcessGpsPoint(p.la,p.lo,6,p.al,1.2,1000000+j*4000);fixTimes.push(performance.now()-t);});
- assert.equal(longRoute.pts.length,751);assert.ok(Math.abs(long.e.calcL(longRoute.pts)-3000)<.01);
+ assert.equal(longRoute.pts.length,751);assert.ok(Math.abs(long.e.calcL(longRoute.pts)-3000)<9);
  const count=longRoute.pts.length,p=fixes.at(-1);
  long.e._vlakaProcessGpsPoint(p.la+.1,p.lo,40,p.al,1.2,4100000);assert.equal(longRoute.pts.length,count,'loša GPS tačnost ne smije dodati lažni skok');
- long.e._vlakaProcessGpsPoint(p.la+4/6371000*180/Math.PI,p.lo,6,p.al,1.2,4120000);assert.equal(longRoute.pts.at(-1).gap,true,'prekid GPS-a ostaje označen');
+ for(let k=0;k<6;k++)long.e._vlakaProcessGpsPoint(p.la+(4+k*4)/6371000*180/Math.PI,p.lo,6,p.al,1.2,4120000+k*4000);assert.ok(longRoute.pts.slice(count).some(q=>q.gap),'prekid GPS-a ostaje označen');
  fixTimes.sort((a,b)=>a-b);report.timings.single_3000m_gps_fix_p95_cpu_ms=fixTimes[Math.floor(fixTimes.length*.95)];
  check('Jedna vlaka 3.000 m / 751 tačka: bez interneta; netačan GPS odbačen, prekid satelitskog signala označen');
  const restarted=init('owner',h.store);recorder(restarted.e);restarted.e.navigator.onLine=false;
@@ -67,7 +67,7 @@ const check=(n)=>{report.checks.push(n);console.log('OK '+n);};
  assert.equal(restarted.e.ol.loadQueue(true).length,6);
  const crash=init('owner');recorder(crash.e);const idx=crash.e._recoverVlakaSnapshot(snap);
  crash.e.vlake[idx].pts=snap.pts.map(([la,lo,al])=>({la,lo,al}));assert.equal(crash.e._saveLocalVlake(),true);
- assert.equal(crash.e.vlake[idx].projektId,'P');assert.ok(Math.abs(crash.e.calcL(crash.e.vlake[idx].pts)-500)<.01);
+ assert.equal(crash.e.vlake[idx].projektId,'P');assert.ok(Math.abs(crash.e.calcL(crash.e.vlake[idx].pts)-500)<1.5);
  check('Restart: svih 756 tačaka i 6 operacija obnovljeno; crash snapshot čuva projekat i 500 m');
  // OS prikazuje online, ali server ne odgovara. Deset ručnih pokušaja.
  const r=restarted.e;r.navigator.onLine=true;restarted.e.reply=()=>({data:null,error:{message:'network timeout'}});
@@ -93,7 +93,7 @@ const check=(n)=>{report.checks.push(n);console.log('OK '+n);};
  const colleague=Array.from({length:4},(_,i)=>({id:'C'+i,korisnik_id:'member',projekt_id:'P',nm:'T'+(i+7),br:i+7,kr:0,
    projektant_ime:'Amir Kolega',pts:line(r,'T'+(i+7),600,.014+i*.002).pts,rev:1}));
  restarted.database.push(...colleague);start=performance.now();await r.serverPreuzmiDijeljeno();report.timings.receive_mock_cpu_ms=performance.now()-start;
- assert.equal(r.kolegeVlake.length,4);assert.ok(Math.abs(Object.values(r.kolegeVlakeMap).reduce((s,v)=>s+r.calcL(v.pts),0)-2400)<.01);
+ assert.equal(r.kolegeVlake.length,4);assert.ok(Math.abs(Object.values(r.kolegeVlakeMap).reduce((s,v)=>s+r.calcL(v.pts),0)-2400)<7);
  assert.ok(Object.values(r.kolegeVlakeMap).every(v=>v.poly.clickKey&&v.ime==='Amir Kolega'));
  const ownBefore=JSON.stringify(r.vlake.map(v=>v.pts));await r.serverPreuzmiDijeljeno();assert.equal(r.kolegeVlake.length,4);assert.equal(JSON.stringify(r.vlake.map(v=>v.pts)),ownBefore);
  check('Primljeno 4 × 600 m kolege: 604 tačke, tačan projektant, klik, 5.400 m ukupno bez duplikata');
@@ -103,7 +103,7 @@ const check=(n)=>{report.checks.push(n);console.log('OK '+n);};
  const offline=init('owner',restarted.store.size?restarted.store:h.store);recorder(offline.e);offline.e.navigator.onLine=false;
  offline.e.reply=()=>({data:null,error:{message:'network offline'}});await offline.e.sbLoadKolegeVlake();
  assert.equal(offline.e.kolegeVlake.length,4);
- assert.ok(Math.abs(Object.values(offline.e.kolegeVlakeMap).reduce((s,v)=>s+offline.e.calcL(v.pts),0)-2400)<.01);
+ assert.ok(Math.abs(Object.values(offline.e.kolegeVlakeMap).reduce((s,v)=>s+offline.e.calcL(v.pts),0)-2400)<7);
  check('Neuspjelo preuzimanje čuva keš; novi offline proces vraća svih 2.400 m kolege');
  const gate=init('owner').e;source(gate,['_netSvjezi','_netMedijanMs','_netKvalitet','_mrezaProbaj','_mrezaSila','_netDozvoliZahtjev']);
  gate._netUzorci=[{ok:true,ms:4000,t:Date.now()}];assert.equal(gate._netKvalitet(),'slaba');assert.equal(gate._netDozvoliZahtjev(),false);

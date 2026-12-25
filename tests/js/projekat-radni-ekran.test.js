@@ -8,7 +8,7 @@ const e = { console, sbUser: { id: 'A' }, _aktivniProjektId: null, _pdProjektId:
   localStorage: { getItem: k => store.get(k) ?? null, setItem(k, v) { if (e.puno) throw Error('Quota'); store.set(k, v); } },
   _OL: { QUEUE, PROJEKTI: 'p', loadQueue: () => JSON.parse(store.get(QUEUE) || '[]'), save: (k, v) => store.set(k, JSON.stringify(v)) } };
 vm.createContext(e);
-vm.runInContext(['_escHtml', '_projSkicaSvg', '_projUrediSacuvaj', '_projektiVratiNeposlane', '_projPid', '_projGranica'].map(fn).join('\n'), e);
+vm.runInContext(['_escHtml', '_projSkicaSvg', '_projUrediSacuvaj', '_projektiVratiNeposlane', '_projPid', '_projGranica', '_odjelBroj', '_odjelGranica'].map(fn).join('\n') + ';var _odjelGrKes={};var graniceOdjeli=[],kmlLs=[];', e);
 const red = () => JSON.parse(store.get(QUEUE) || '[]'), P = o => ({ id: 'P', korisnik_id: 'A', odjel: '105', gj: 'Una', povrsina: 42.5, datum: '2026-10-01', ...o });
 
 // skica

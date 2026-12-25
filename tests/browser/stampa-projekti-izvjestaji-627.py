@@ -14,7 +14,7 @@ const rows=nm.map((n,i)=>({id:'v'+i,projekt_id:'P1',korisnik_id:u,projektant_ime
 window._pmProjectRows=p=>rows.filter(r=>r.projekt_id===p.id);
 rows.forEach(r=>vlake.push({nm:r.nm,br:r.br,kr:r.kr,projektId:'P1',sbId:r.id,pts:r.pts,lager:r.lager,color:'#f97316',poly:L.polyline(r.pts.map(q=>[q.la,q.lo]),{color:'#f97316'}).addTo(map)}));
 dnevniLog=[0,1,2,3,4,5,6].map(d=>({date:_izvIso(new Date(now-d*dan)),entries:[{projektant:'Ana Anić',meters:900,activeMin:200,odjel:'105',gj:'GRMEČ JASENICA',projekt_id:'P1',sumarija:'Bosanska Krupa'}]}));
-window._rpc=[];sb.rpc=async(n,a)=>{if(n!=='izvjestaj_aktivnost')return{error:{message:'x'}};_rpc.push(a);const d=[];
+window._rpc=[];sb.rpc=async(n,a)=>{if(n!=='izvjestaj_aktivnost')return{error:{code:'PGRST202',message:'x'}};_rpc.push(a);const d=[];
  for(let x=new Date(a.p_od+'T12:00:00');_izvIso(x)<=a.p_do;x.setDate(x.getDate()+1)){if(x.getDay()%6===0)continue;['Ana Anić','Edin Edić','Mirza Hodžić'].forEach((ime,i)=>{d.push({datum:_izvIso(x),ime_prezime:ime,vrsta:'vlaka',vrijednost:900-i*200,odjel:'105',sumarija:'Bosanska Krupa'});if(i<2)d.push({datum:_izvIso(x),ime_prezime:ime,vrsta:'doznaka',vrijednost:1.5+i,odjel:'42',sumarija:'Bosanska Krupa'});});}
  return{data:d};};
 map.setView([44.9,16.2],15);}'''
@@ -96,6 +96,22 @@ async def main():
             assert await page.evaluate("(()=>{const s=document.querySelector('.stk-korak select');return s.clientWidth})()") >= 58
             if w < 900:
                 assert await page.evaluate("document.getElementById('stampa-kontrole').offsetHeight") < 310
+            # v6.6.1: odjel se upisuje rukom i obavezan je za naslov; dva prsta mijenjaju mjerilo u koracima 2 500
+            assert await page.evaluate("[_stp.odjel,_stp.gj].join('')") == '' and await page.input_value('#stk-odjel') == ''
+            await page.evaluate("()=>{window.__pr=0;AndroidPrint.print=()=>__pr++}"); await page.locator('.stk-stampaj').click()
+            assert await page.evaluate("__pr===0&&document.activeElement.id==='stk-odjel'&&document.activeElement.classList.contains('fali')")
+            await page.fill('#stk-odjel', '14a'); assert 'Odjel 14a' in await page.locator('#print-naslov').inner_text()
+            cdp = await page.context.new_cdp_session(page); await page.evaluate("_stpMjerilo(10000)"); mj = []
+            k = await page.evaluate("(()=>{const r=document.getElementById('map').getBoundingClientRect();return [r.left+r.width/2,r.top+r.height/2]})()")
+            for d0, d1 in ((30, 60), (60, 30)):
+                T = lambda d: [{'x': k[0] - d, 'y': k[1], 'id': 1}, {'x': k[0] + d, 'y': k[1], 'id': 2}]
+                await cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': T(d0)})
+                for q in range(1, 9):
+                    await cdp.send('Input.dispatchTouchEvent', {'type': 'touchMove', 'touchPoints': T(d0 + (d1 - d0) * q / 8)}); mj.append(await page.evaluate('_stp.mjerilo'))
+                await cdp.send('Input.dispatchTouchEvent', {'type': 'touchEnd', 'touchPoints': []}); mj.append(await page.evaluate('_stp.mjerilo'))
+            assert mj[8] == 5000 and mj[-1] == 10000 and all(m % 2500 == 0 for m in mj), mj
+            assert await page.evaluate("Math.abs(_stpMjeriloZaZoom(map.getZoom(),map.getCenter().lat)-_stp.mjerilo)<5"), 'karta prati mjerilo'
+            await page.locator('.stk-stampaj').click(); await page.wait_for_function('__pr===1', timeout=15000)
             for _ in range(5): await page.click('[aria-label="Krupnije mjerilo"]')
             assert 'van lista' in await page.locator('#stk-stanje').inner_text()
             await page.locator('#stampa-kontrole button', has_text='Uspravno').click()

@@ -51,7 +51,7 @@ const SRC_NET = [
   'let _netUzorci = []; let _netProbaDo = 0, _netSilaDo = 0; let _netVracenaT = null, _netVracenaZadnji = 0;',
   extractFn('_netZabiljezi'), extractFn('_netSvjezi'), extractFn('_netMedijanMs'), extractFn('_netKvalitet'),
   extractFn('_mrezaProbaj'), extractFn('_mrezaStanje'), extractFn('_mrezaSila'),
-  extractFn('_netDozvoliZahtjev'), extractFn('_netZaboraviKvarove'), extractFn('_netVezaVracena'),
+  extractFn('_netBezPrijave'), extractFn('_netDozvoliZahtjev'), extractFn('_netZaboraviKvarove'), extractFn('_netVezaVracena'),
 ].join('\n');
 
 function makeNet({ onLine = true } = {}) {
@@ -328,7 +328,7 @@ function makeInit(opts) {
     setTimeout: (fn) => { log.push('zakazan-oporavak'); fn(); },
   };
   const k = Object.keys(g);
-  const api = new Function(...k, extractFn('sbInitData') + '\nreturn { sbInitData };')(...k.map(x => g[x]));
+  const api = new Function(...k, 'const _projektiIzKesa=()=>{}, _vlakeLokalno=()=>[];' + extractFn('sbInitData') + '\nreturn { sbInitData };')(...k.map(x => g[x]));
   return { api, log };
 }
 
@@ -400,10 +400,10 @@ function makeVlakeLoader(odgovor) {
     _loadLocalVlake: () => { citanja.push('lokalne'); return lokalne; },
     _applyVlakeRows: rows => primjene.push(rows),
     _OL: { VLAKE: 'kes', save() {}, load: () => { citanja.push('kes'); return lokalne; } },
-    sb: { from: () => { const q = { select: () => q, eq: () => q,
-      then: (ok, fail) => Promise.resolve().then(odgovor).then(ok, fail) }; return q; } },
+    sb: { from: () => { let od = 0; const q = { select: () => q, eq: () => q, order: () => q, range: a => { od = a; return q; },
+      then: (ok, fail) => Promise.resolve().then(() => od ? { data: [] } : odgovor()).then(ok, fail) }; return q; } },
   };
-  const api = new Function(...Object.keys(g), extractFn('sbLoadVlake') + ';return sbLoadVlake;')(...Object.values(g));
+  const api = new Function(...Object.keys(g), extractFn('_vlakePreuzmiStranice') + extractFn('_vlakeLokalno') + extractFn('sbLoadVlake') + ';return sbLoadVlake;')(...Object.values(g));
   return { api, primjene, citanja };
 }
 await t('pozadinski tok poziva osvježavanje bez ponovnog lokalnog restore-a', async () => {

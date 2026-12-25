@@ -1,4 +1,4 @@
-"""Tab Projekat (v6.2.0): jedan radni ekran, podtabovi, lista, "Radi ovdje", izmjena odjela, sve bez interneta."""
+"""Tab Projekat (v6.2.0): jedan radni ekran, podtabovi, lista, "Aktiviraj projekat", izmjena odjela, sve bez interneta."""
 import asyncio, importlib.util
 from pathlib import Path
 from playwright.async_api import async_playwright

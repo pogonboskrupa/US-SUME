@@ -57,7 +57,7 @@ async def main(slike=None):
         # Tabela i Studio dijele izbor; lager se upisuje dvoklikom.
         await page.locator('#dsk-tab-b').click(); await page.wait_for_timeout(300); red = page.locator('#dsk-tab-t tbody tr')
         await red.nth(0).click(); await page.wait_for_timeout(150); assert await ev('vlake[_vsdSel].nm') == 'T1'
-        await page.locator('#dsk-tab-t tbody tr').nth(2).locator('td').nth(7).dblclick(); await page.locator('#dsk-tab-t td input').fill('L7'); await page.keyboard.press('Enter'); await page.wait_for_timeout(500)
+        await page.locator('#dsk-tab-t tbody tr').nth(2).locator('td').nth(8).dblclick(); await page.locator('#dsk-tab-t td input').fill('L7'); await page.keyboard.press('Enter'); await page.wait_for_timeout(500)
         assert await ev(f"vlake[{T2}].lager") == 'L7' and 'L7' in await red.nth(2).inner_text()
         m = await ev("[document.getElementById('map').getBoundingClientRect().bottom,document.getElementById('dsk-prof').getBoundingClientRect().top,document.getElementById('dsk-prof').getBoundingClientRect().bottom,document.getElementById('dsk-tab').getBoundingClientRect().top,document.getElementById('vsd-panel').getBoundingClientRect().bottom]"); assert m[0] <= m[1] + 1 and m[2] <= m[3] + 1 and m[4] <= m[1], m
         if slike: await page.screenshot(path=slike + '4.png')

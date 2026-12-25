@@ -76,7 +76,7 @@
     q.filter(op => op.type === 'upsert_vlaka' && op.payload?.korisnik_id === uid).forEach(op => put(op.payload,true));
     (vlake || []).forEach((v,index) => {
       if(v._deleted || v.projektId!==project.id)return;
-      put({id:v.sbId,korisnik_id:uid,projekt_id:v.projektId,nm:v.nm,br:v.br,kr:v.kr,lager:v.lager,pts:v.pts,projektant_ime:v.projektantIme,
+      put({id:v.sbId,korisnik_id:uid,projekt_id:v.projektId,nm:v.nm,br:v.br,kr:v.kr,lager:v.lager,lager_pt:v.lagerPt||null,na_putu:!!v.naPutu,pts:v.pts,projektant_ime:v.projektantIme,
         updated_at:v.updatedAt,boja:v.color,_pendingTimer:typeof _vlakaSaveTimers!=='undefined' && !!_vlakaSaveTimers[index]},true);
     });
     const rows = [...items.values()].map(r => {

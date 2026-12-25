@@ -464,7 +464,7 @@ t('procesor reda čita red JEDNOM po stavci (ranije dva puta)', async () => {
     let citanja = 0;
     const g = {
       Date, sbUser: { id: 'u1' }, sbProfile: { sumarija: 'S' },
-      _OL: { QUEUE: 'q', loadQueue: () => { citanja++; return red.map(o => ({ ...o })); }, removeFromQueue: (id) => { red = red.filter(o => o._qid !== id); },
+      _OL: { QUEUE: 'q', load: () => [], save: () => true, loadQueue: () => { citanja++; return red.map(o => ({ ...o })); }, removeFromQueue: (id) => { red = red.filter(o => o._qid !== id); },
         bumpRetry: () => false, odgodi: () => {} },
       sb: { from: () => {let id;const q={delete:()=>q,eq:(k,v)=>{if(k==='id')id=v;return q;},select:async()=>({data:[{id}],error:null})};return q;} },
       localStorage: { getItem: () => '[]', setItem: () => {} },
@@ -488,7 +488,7 @@ t('procesor reda čita red JEDNOM po stavci (ranije dva puta)', async () => {
 t('koordinate na karti bez toLocaleString (prvi Intl poziv pri pokretanju)', () => {
   const src = extractFn('updMGI').split('\n').filter(r => !/^\s*\/\//.test(r)).join('\n');
   assert.ok(!/toLocale/.test(src));
-  assert.ok(/_stpBroj\(c\.y\)/.test(src));
+  assert.ok(/_koordKratko\(k\.y\)/.test(src) && /_stpBroj/.test(extractFn("_koordKratko")));
 });
 
 sekcija('\nv1.9.5 — odjava i podsjetnik:');

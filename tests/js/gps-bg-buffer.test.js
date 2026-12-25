@@ -128,7 +128,7 @@ const SRC_CRASH = [
   extractFn('_vlakaOporavakKandidati'),
   // Filtriranje je posao živog puta (vlaka-snimanje-615.py); ovdje je bitno ŠTA stigne do njega.
   'async function _vlakaDopuniOporavak(i, k) { k.forEach(p => vlake[i].pts.push({ la: p.la, lo: p.lo, al: p.al })); return k.length; }',
-  'const _VL_NASTAVI_MS = 7200000, fmtL = String, calcL = () => 0; let recPaused = false; function _vlakaNastaviOporavak() { return false; }',
+  'const _VL_NASTAVI_MS = 7200000, fmtL = String, calcL = () => 0; let recPaused = false; function _vlakaNastaviOporavak() { return false; } let _vlNeup = []; const _vlOdlazakKorak = {};',
 ].join('\n');
 
 function makeCrash({ snapV = null, snapT = null, buf = [], potvrdi = true, pauze = null, vlake = [] }) {

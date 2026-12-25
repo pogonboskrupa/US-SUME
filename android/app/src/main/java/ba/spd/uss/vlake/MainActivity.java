@@ -114,6 +114,23 @@ public class MainActivity extends Activity {
     // dok je sWebView "osiroćen" u pozadini (vidi napomenu gore); nova Activity
     // instanca poslije ponovnog otvaranja app-a čita ISTU vrijednost.
     private static volatile boolean isRecordingActive = false;
+    // Stranica traži da radi i bez ekrana (dijeljenje kretanja) — vidi GpsBridge.radiUPozadini.
+    private static volatile boolean radiUPozadini = false;
+    private boolean cuva = false;
+
+    // Bez snimanja: sat vremena zaštite od gašenja dok je ekran ugašen ili je otvorena druga aplikacija.
+    private void cuvajAplikaciju(boolean ukljuci) {
+        if (ukljuci == cuva) return;
+        if (ukljuci && (isRecordingActive || isFinishing()
+                || ContextCompat.checkSelfPermission(this, Manifest.permission.ACCESS_FINE_LOCATION)
+                        != PackageManager.PERMISSION_GRANTED)) return;
+        cuva = ukljuci;
+        Intent i = new Intent(this, GpsService.class);
+        i.setAction(ukljuci ? "cuvaj" : "pusti");
+        i.putExtra("radi", radiUPozadini);
+        // startService, ne startForegroundService: ako Android odbije prvi plan, ne smije srušiti aplikaciju.
+        try { startService(i); } catch (RuntimeException e) { cuva = false; }
+    }
     private static final String APP_URL =
             "https://appassets.androidplatform.net/assets/index.html";
 
@@ -272,6 +289,7 @@ public class MainActivity extends Activity {
                 // onPause() bi ZAUVIJEK preskakao webView.onPause() (GPS + JS rade u
                 // pozadini trajno = prazna baterija). Nova stranica = snimanje ne postoji.
                 isRecordingActive = false;
+                radiUPozadini = false;
                 super.onPageStarted(view, url, favicon);
             }
         });
@@ -450,6 +468,7 @@ public class MainActivity extends Activity {
             if (filename.endsWith(".geojson")) return "application/geo+json";
             if (filename.endsWith(".json")) return "application/json";
             if (filename.endsWith(".csv")) return "text/csv";
+            if (filename.endsWith(".docx")) return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
             if (filename.endsWith(".txt")) return "text/plain";
             return "application/octet-stream";
         }
@@ -1164,6 +1183,7 @@ public class MainActivity extends Activity {
             if (filename.endsWith(".geojson")) return "application/geo+json";
             if (filename.endsWith(".json")) return "application/json";
             if (filename.endsWith(".csv")) return "text/csv";
+            if (filename.endsWith(".docx")) return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
             return "application/octet-stream";
         }
     }
@@ -1298,6 +1318,9 @@ public class MainActivity extends Activity {
             intent.putExtra("body", body);
             try { startService(intent); } catch (RuntimeException ignored) {}
         }
+
+        @JavascriptInterface
+        public void radiUPozadini(boolean da) { radiUPozadini = da; }
 
         @JavascriptInterface
         public boolean hasBackgroundLocation() {
@@ -1714,6 +1737,7 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (webView != null) webView.onResume();
+        cuvajAplikaciju(false);
         hideSystemUI();
     }
 
@@ -1724,9 +1748,10 @@ public class MainActivity extends Activity {
         // geolocation, što bi prekinulo watchPosition() čim korisnik izađe iz
         // app-a. Foreground servis (GpsService) + partial wake lock drže CPU
         // budnim, a nepauzirani WebView drži JS/GPS watch živim u pozadini.
-        if (!isRecordingActive && webView != null) {
+        if (!isRecordingActive && !radiUPozadini && webView != null) {
             webView.onPause();
         }
+        cuvajAplikaciju(true);
         super.onPause();
     }
 

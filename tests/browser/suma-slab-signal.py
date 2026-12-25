@@ -25,8 +25,8 @@ async def main():
         for ac in (5,12):
             for seed in (50,100,150):
                 r=await ev(f"return __krak({seed},{ac})");assert len(r['duz'])==2 and 90<=r['duz'][1]<=120 and max(r['spoj'])<.5,(ac,seed,r)
-                r=await ev(f"return __krak({seed},{ac},[[0,45],[-20,70],[-30,100]])")   # stvarno skretanje = nov krak
-                assert len(r['duz'])==3 and 90<=r['duz'][1]<=120 and r['duz'][2]>60 and max(r['spoj'])<.5,(ac,seed,r)
+                r=await ev(f"return __krak({seed},{ac},[[0,45],[-20,70],[-30,100]])")   # skretanje sa vlake: krak se ne otvara sam
+                assert len(r['duz'])==2 and 90<=r['duz'][1]<=120 and max(r['spoj'])<.5,(ac,seed,r)
         # 2: gusta šuma ±20–35 m: vlaka se snima (prije 0 tačaka) i to se vidi na traci i u kvalitetu
         r=await ev("__nova();_gpsStabPending=false;const o=__hod(240,20,34);o.kv=_vlKvalitet(vlake[actI].pts).dobar;stopRec();return o")
         assert r['n']>=8 and r['p95']<25 and r['kv'] is False,r
@@ -37,7 +37,7 @@ async def main():
         r=await ev("__trag();const o=__hod(200,20,34,{trag:1});const pr=(_tragPts[0][0]-44.9)*111320;_tragOn=false;return [o.p95,pr]")
         assert r[0]<25 and r[1]<20,r
         # 4: 2D fiks bez visine ne upisuje nulu
-        r=await ev("const v=__nova();_altEma=null;const f=(y,al,k)=>onP({timestamp:Date.now()+k,coords:{latitude:44.9+y/111320,longitude:16.13,accuracy:4,altitude:al,speed:null,heading:null}});_gpsStabPending=false;for(let i=0;i<14;i++){_lastRecTime=0;_lastFixRaw=null;f(i*4,i%3===2?null:500,i)}const a=v.pts.map(p=>p.al);stopRec();return a")
+        r=await ev("const v=__nova();_altEma=null;const f=(y,al,k)=>onP({timestamp:Date.now()+k*4000,coords:{latitude:44.9+y/111320,longitude:16.13,accuracy:4,altitude:al,speed:null,heading:null}});_gpsStabPending=false;for(let i=0;i<14;i++){_lastRecTime=0;_lastFixRaw=null;f(i*4,i%3===2?null:500,i)}const a=v.pts.map(p=>p.al);stopRec();return a")
         assert len(r)>=8 and min(r)>=499,r
         # 5: istek roka ne pokreće GPS ispočetka; trag ima nadzor i uzima tačke native servisa
         r=await ev("""let w=0,c=0;const g=navigator.geolocation,W=g.watchPosition,C=g.clearWatch;g.watchPosition=()=>{w++;return 5};g.clearWatch=()=>{c++};gpsOn=true;wid=1;recOn=false;__trag();

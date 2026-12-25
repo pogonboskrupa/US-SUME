@@ -55,16 +55,16 @@ function env(opts) {
   const toasts = [];
   const v = { nm: 'T1', pts: (opts.pocetne || []).map(q => ({ ...q })), poly: { setLatLngs() {}, addLatLng() {} } };
   const vlake = [v].concat(opts.ostale || []);
-  const imena = ['_rtLa', '_rtLo', '_vlVrhSumnjiv', '_vlRetraceSkiniSiljak', '_vlRetraceSirina', '_vlRetraceTest', '_vlUgaoSkretanja', '_vlRetraceObreziVrh',
-    '_vlRetraceZastita', '_recUpisJavi', '_recUpisPostavi', '_vlAccPrag', '_vlNajblizaURodu', '_vlOdlazakKorak', '_vlakaProcessGpsPoint', 'dst', '_vlDwR', '_vlDwTeziste', '_vlDwKvalifikuje', '_vlDwellKorak', '_vlDwZavrsi'];
+  const imena = ['_rtLa', '_rtLo', '_vlVrhSumnjiv', '_vlRetraceSkiniSiljak', '_vlRetraceSirina', '_vlRetraceTest', '_vlSigDodaj', '_vlOtReset', '_vlOtMoguce','_vlOtRazmak','_vlOtDoseg','_vlOtCijena','_vlOtVrijedi', '_vlOtociNiz', '_vlOtSlozi', '_vlOtKorak', '_vlakaUpisiFiks', '_vlOkukaDodaj', '_vlOkukaZavrsi', '_vlUgaoSkretanja', '_vlRetraceObreziVrh',
+    '_vlRetraceZastita', '_recUpisJavi', '_recUpisPostavi', '_vlAccPrag', '_vlNajblizaURodu', '_vlNeupSpremi','_vlNeupUzmi','_vlOdlazakKorak', '_vlakaProcessGpsPoint', 'dst', '_vlDwR', '_vlDwTeziste', '_vlDwKvalifikuje', '_vlDwellKorak', '_vlDwZavrsi'];
   const src =
-    'const MPDEG = 111320, GPS_MAX_ACC = ' + konst('GPS_MAX_ACC') + ', GPS_MAX_JUMP = ' + konst('GPS_MAX_JUMP') +
+    'const MPDEG = 111320, GPS_MAX_ACC = ' + konst('GPS_MAX_ACC') +
     ', GPS_MAX_SPEED = ' + konst('GPS_MAX_SPEED') + ', GPS_MIN_DIST = ' + konst('GPS_MIN_DIST') +
     ', GPS_GAP_WARN_MS = ' + konst('GPS_GAP_WARN_MS') +
     ', _VL_RETRACE_MIN_W = 6, _VL_RETRACE_MAX_W = 9;\n' +
-    'let recOn = true, recPaused = false, actI = 0, _lastFixRaw = null, _pendingJumpFix = null, ' +
+    'let recOn = true, recPaused = false, actI = 0, _lastFixRaw = null, _vlSig = null, _vlSigFix = [], _vlOt = null, _kret = { dobar: 0, zadAkt: 0, akt: 0 }, _VL_OT_KAZNA = 90, _vlNeup = [], _VL_NEUP_MIN = 25, calcL = p => p.slice(1).reduce((s, q, i) => s + dst(p[i].la, p[i].lo, q.la, q.lo), 0), ' +
     '_lastRecTime = 0, _lastPtAcceptedAt = 0, _parentReturnIdx = null, _parentReturnTrimToIdx = -1, ' +
-    '_vlRetrace = null, _vlSesijaPocetak = {}, _vlNastavakJavljen = {}, _vlDw = null, _recNastavakGap = false;\n' + HTML.match(/const _VL_DW_MIN_N[^;]+;/)[0] + '\nconst _VL_NASTAVAK_MAX_M = ' + konst('_VL_NASTAVAK_MAX_M') + ';\n' +
+    '_vlRetrace = null, _vlSesijaPocetak = {}, _vlDw = null, _recNastavakGap = false;\n' + HTML.match(/const _VL_DW_MIN_N[^;]+;/)[0] + '\nconst _VL_NASTAVAK_MAX_M = ' + konst('_VL_NASTAVAK_MAX_M') + ';\n' +
     'const GPS_SLAB_ACC = 35, GPS_SLAB_CEKA_MS = 12000; function _vlStranaOdLinije() { return "L"; }\n' +
     'function noviKrakStrana(s, n, q) { vlake.push({ nm: vlake[actI].nm + ".1", br: vlake[actI].br, kr: 1, junctionOnParent: 0, pts: [{ ...q }], poly: { setLatLngs() {}, addLatLng() {} } }); actI = vlake.length - 1; }\n' +
     'const _forestMode = false; function _gpsDistMul() { return 0.35; }\n' +
@@ -182,7 +182,7 @@ t('pravi oštar ugao od 90° ostaje (nije povratak)', () => {
   assert.strictEqual(e.toasts.length, 0);
 });
 
-t('dug povratak pa skretanje sa SREDINE linije → vlaka ostaje na vrhu, skretanje je nov krak (nema tetive)', () => {
+t('dug povratak pa skretanje sa SREDINE linije → vlaka ostaje na vrhu, skretanje se ne snima dok se ne pritisne krak (nema tetive)', () => {
   const r = rnd(9);
   const e = env();
   e.pusti([{ x: 0, y: 0 }].concat(hod(0, 0, 40, 0, 1, 0.5, r)));
@@ -190,10 +190,8 @@ t('dug povratak pa skretanje sa SREDINE linije → vlaka ostaje na vrhu, skretan
   e.pusti(hod(15, 0, 15, 25, 1, 0.5, r));
   const xy = mjere(e.v).xy;
   assert.ok(Math.abs(xy[xy.length - 1].x - 40) < 3 && xy.every(p => Math.abs(p.y) < 4), 'vlaka mora ostati na svom vrhu');
-  assert.strictEqual(e.vlake.length, 2, 'skretanje je nov krak');
-  const k = mjere(e.vlake[1]).xy;
-  assert.ok(Math.abs(k[0].x - 15) < 4 && Math.abs(k[0].y) < 3, 'krak počinje na liniji, gdje se sišlo');
-  assert.ok(k.length >= 3 && k[k.length - 1].y > 20 && k[1].y < 14, 'krak ima i tačke skupljene prije nego je počeo');
+  assert.strictEqual(e.vlake.length, 1, 'krak nastaje samo ručno (v6.5.2)');
+  assert.strictEqual(e.toasts.filter(x => /ne snima se/.test(x)).length, 1, e.toasts.join('|'));
 });
 
 t('duži povratak javlja ZAŠTO linija čeka (jednom), kratak okret ne smeta porukom', () => {
@@ -282,14 +280,16 @@ t('kratak rep (≤30 m) se i dalje odsijeca i nastavlja od spoja', () => {
   assert.ok(m.xy[m.xy.length - 1].y > 25, 'nastavak sa spoja nije snimljen');
 });
 
-t('nastavak postojeće vlake 60 m od kraja: spoj označen kao prekid, uz poruku (jednom)', () => {
+t('nastavak 60 m od kraja: ne upisuje se ravna linija, a snima se čim korisnik dođe do kraja (v6.5.3)', () => {
   const r = rnd(35);
   const e = env({ pocetne: ravna(40) });
   e.pusti(hod(40, 60, 70, 60, 1, 0.5, r));
-  const prva = e.v.pts[41];
-  assert.ok(prva && prva.gap, 'prva tačka nastavka nije označena kao prekid');
-  assert.strictEqual(e.toasts.filter(x => /od kraja vlake/.test(x)).length, 1, e.toasts.join(' | '));
-  assert.ok(!e.v.pts.slice(42).some(p => p.gap), 'ostale tačke ne smiju biti prekid');
+  assert.strictEqual(e.v.pts.length, 41, 'upisano daleko od kraja vlake');
+  assert.strictEqual(e.toasts.filter(x => /kraj vlake je/.test(x)).length, 1, e.toasts.join(' | '));
+  e.pusti(hod(70, 60, 40, 0, 1, 0.5, r).concat(hod(40, 0, 90, 0, 1, 0.5, r)));
+  const m = mjere(e.v);
+  assert.ok(m.xy[m.xy.length - 1].x > 80, 'od kraja vlake se ne snima dalje');
+  assert.ok(!m.xy.some((q, i) => i && Math.hypot(q.x - m.xy[i - 1].x, q.y - m.xy[i - 1].y) > 15), 'ravna linija do kraja vlake');
 });
 
 t('nastavak blizu kraja (5 m): bez oznake i bez poruke', () => {
@@ -297,7 +297,7 @@ t('nastavak blizu kraja (5 m): bez oznake i bez poruke', () => {
   const e = env({ pocetne: ravna(40) });
   e.pusti(hod(45, 0, 70, 0, 1, 0.5, r));
   assert.ok(!e.v.pts.some(p => p.gap), 'lažna oznaka prekida');
-  assert.ok(!e.toasts.some(x => /od kraja vlake/.test(x)), e.toasts.join(' | '));
+  assert.ok(!e.toasts.some(x => /kraj vlake je/.test(x)), e.toasts.join(' | '));
 });
 
 t('pojednostavljenje na kraju: samo dio iz sesije, spoj kraka ostaje na istoj tački', () => {
@@ -312,7 +312,7 @@ t('pojednostavljenje na kraju: samo dio iz sesije, spoj kraka ostaje na istoj ta
   const krak = { nm: 'T1.1', projektId: 'p', pts: [{ ...pts[70] }, uLL(70, 20)], junctionOnParent: 70 };
   const vl = [mat, krak];
   const f = new Function('vlake', 'turf', 'MPDEG', '_forestMode',
-    ['dst', '_findJunctionIdx', '_parentOf', '_vlakaSimplifyTolM', '_simplifyRecordedPts', '_vlSimplifySesija', '_zbijPetljeProlaz', '_zbijPetlje'].map(extractFn).join('\n') +
+    ['dst', '_findJunctionIdx', '_parentOf', '_vlakaSimplifyTolM', '_simplifyRecordedPts', '_vlIzgladi', '_vlSimplifySesija', '_zbijPetljeProlaz', '_zbijPetlje'].map(extractFn).join('\n') +
     '\nreturn _vlSimplifySesija;')(vl, turf, 111320, false);
   const prije = pts.slice(0, 31).map(p => p.la + ',' + p.lo).join('|');
   assert.ok(f(0, 30), 'ništa nije pojednostavljeno');

@@ -52,6 +52,15 @@ function otvori(ime) {
 }
 const jePng = d => d && d[0] === 0x89 && d[1] === 0x50;
 
+t('MBTiles čiji je tiles POGLED (map + images) daje iste pločice', async () => {
+  const m = otvori('mbtiles-pogled.mbtiles'), r = await m.init();
+  assert.strictEqual(r.fmt, 'mbtiles'); assert.strictEqual(r.meta.maxzoom, 13);
+  for (const [x, y] of [[4460, 2938], [4462, 2940], [4464, 2942]]) {
+    const d = await m.tile(13, x, y), k = (x + y) % 7;
+    assert.ok(jePng(d)); assert.strictEqual(d.length, 48 + k * 300); assert.strictEqual(d[d.length - 1], k);
+  }
+  assert.strictEqual(await m.tile(13, 4470, 2940), null);
+});
 t('worker FileReaderSync čita stvarnu SQLite bazu bez async Blob poziva', async () => {
   let reads=0;
   class Reader { readAsArrayBuffer(part) { reads++;return part.bytes; } }

@@ -8,6 +8,7 @@ let _izvPrije  = null;        // ukupno u prethodnom periodu {vl, doz}
 let _izvOsoba  = '';          // ključ izabranog projektanta (filter)
 let _izvSum    = '';          // šumarija (samo admin)
 let _izvDan    = '';          // izabrani dan sa grafikona
+let _izvStaro  = false;       // server bez migracije 20261224: vlaka se čita iz starog dnevnika
 let _izvSeq    = 0;           // brzo listanje: stariji odgovor ne smije pregaziti noviji
 
 const _DANI_PUNI = ['nedjelja','ponedjeljak','utorak','srijeda','četvrtak','petak','subota'];
@@ -84,8 +85,24 @@ function _izvToolbar() {
   document.getElementById('izv-danas').hidden = tekuci;
 }
 async function _izvPovuci(r) {
-  const { data, error } = await sb.rpc('izvjestaj_aktivnost', { p_od: r.od, p_do: r.doo });
-  if (error) throw error;
+  // Server vraća najviše 1000 redova po odgovoru: mjesec za cijelu firmu bi tiho ostao bez ostatka.
+  const sve = async fn => {
+    const out = [];
+    for (;;) {
+      let q = sb.rpc(fn, { p_od: r.od, p_do: r.doo });
+      if (q && typeof q.range === 'function') q = q.range(out.length, out.length + 999);
+      const { data, error } = await q;
+      if (error) throw error;
+      out.push(...(data || []));
+      if ((data || []).length < 1000) return out;
+    }
+  };
+  let data;
+  try { data = await sve('ucinak_projektanata'); _izvStaro = false; }
+  catch (e) {
+    if (e.code !== 'PGRST202' && !/schema cache|does not exist/i.test(e.message || '')) throw e;
+    data = await sve('izvjestaj_aktivnost'); _izvStaro = true;
+  }
   // Vodeći: i na klijentu isključivo svoja šumarija (server već filtrira)
   return (data || []).filter(x => !(isVodeci() && sbProfile?.sumarija) || (x.sumarija || '') === sbProfile.sumarija);
 }
@@ -105,7 +122,7 @@ async function _izvFetch() {
     _izvPrije = p; _izvRenderBody();
   } catch (e) {}
 }
-const _izvProdji = r => (!_izvSum || r.sumarija === _izvSum) && (!_izvOsoba || _izvKljuc(r) === _izvOsoba);
+const _izvProdji = r => (!_izvSum || (r.sumarija || '—') === _izvSum) && (!_izvOsoba || _izvKljuc(r) === _izvOsoba);
 function _izvFiltrirano() { return Array.isArray(_izvRows) ? _izvRows.filter(_izvProdji) : []; }
 function _izvOsobaSet(k) { _izvOsoba = _izvOsoba === k ? '' : k; _izvRenderBody(); }
 function _izvSumSet(s) { _izvSum = s; _izvOsoba = ''; _izvRenderBody(); }
@@ -138,13 +155,14 @@ function _izvRenderBody() {
   const isAdm = !!sbProfile?.is_admin, r = _izvRangeOf(_izvMode, _izvAnchor);
   const sumarije = isAdm ? [...new Set(_izvRows.map(x => x.sumarija || '—'))].sort((a, b) => a.localeCompare(b, 'bs')) : [];
   const izborSum = sumarije.length > 1 ? `<select class="izv-sum" aria-label="Šumarija" onchange="_izvSumSet(this.value)"><option value="">Sve šumarije</option>${sumarije.map(s => `<option value="${_escHtml(s)}"${s === _izvSum ? ' selected' : ''}>${_escHtml(s)}</option>`).join('')}</select>` : '';
-  if (!_izvRows.length) return prazno('Nema aktivnosti u ovom periodu.');
-  const rows = _izvFiltrirano(), saz = _izvSazmi(rows), svi = _izvSazmi(_izvRows.filter(x => !_izvSum || x.sumarija === _izvSum));
+  const staro = _izvStaro ? '<p class="izv-staro">Nove vlake ovdje nisu uračunate. ' + (isAdm ? 'Pokreni migraciju 20261224_ucinak_iz_vlaka.sql na serveru.' : 'Admin treba ažurirati server.') + '</p>' : '';
+  if (!_izvRows.length) return prazno(staro + 'Nema aktivnosti u ovom periodu.');
+  const rows = _izvFiltrirano(), saz = _izvSazmi(rows), svi = _izvSazmi(_izvRows.filter(x => !_izvSum || (x.sumarija || '—') === _izvSum));
   const prije = _izvPrije ? _izvSazmi(_izvPrije.filter(_izvProdji)) : null;
   const naziv = _izvMode === 'sedmica' ? 'sedmica prije' : 'mjesec prije';
   const kpi = (v, l, p) => `<div class="izv-kpi"><small>${l}</small><b>${v}</b>${p ? `<em>${p}</em>` : ''}</div>`;
   const osoba = _izvOsoba ? saz.osobe[0] || svi.osobe.find(o => o.kljuc === _izvOsoba) : null;
-  let h = izborSum;
+  let h = staro + izborSum;
   if (_izvOsoba) h += `<button type="button" class="izv-filter" onclick="_izvOsobaSet(_izvOsoba)">Samo ${_esc(osoba?.ime || '')} <span>prikaži sve</span></button>`;
   h += `<div class="izv-kpis">${kpi(saz.vl ? _izvFmtKm(saz.vl) : '—', 'Vlaka', prije ? naziv + ' ' + _izvFmtKm(prije.vl) : '')}${kpi(saz.doz ? _izvFmtHa(saz.doz) : '—', 'Doznaka', prije ? naziv + ' ' + _izvFmtHa(prije.doz) : '')}${kpi(saz.dani.length, 'Radnih dana', '')}${kpi(saz.vl && saz.dani.length ? _izvFmtKm(saz.vl / saz.dani.filter(d => d.vl > 0).length) : '—', 'Vlaka po danu', 'na dane kad je bilo vlaka')}</div>`;
   h += '<div class="izv-grafovi">' + _izvGraf('Vlaka po danu', 'vl', 'vl', _izvFmtKm, saz, r) + _izvGraf('Doznaka po danu', 'doz', 'doz', _izvFmtHa, saz, r) + '</div>';

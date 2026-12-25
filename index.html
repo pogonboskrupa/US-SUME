@@ -56,6 +56,7 @@
 <script src="static/libs/shapefile.min.js" onerror="_libErr('Shapefile')"></script>
 <script src="static/js/reliable-fetch.js"></script>
 <script src="static/js/dem-quality.js"></script>
+<script src="static/js/explorer-teren.js"></script>
 <script src="static/js/explorer-navigation.js"></script>
 <script src="static/js/access-policy.js"></script>
 <script src="static/js/doznaka-bands.js"></script>
@@ -127,285 +128,111 @@ window.addEventListener('DOMContentLoaded',function(){
 .leaflet-proxy { will-change: transform; }
 .leaflet-fade-anim .leaflet-tile,.leaflet-fade-anim .leaflet-popup { transition: none !important; }
 
-/* === AUTH SCREEN === */
+/* === AUTH SCREEN === (v6.5.9: svijetla polja i krupna slova za rad na suncu, brda umjesto animiranog sjaja) */
 #auth-screen {
   display:flex; position:fixed; inset:0; z-index:99999;
-  background:#080f0a; align-items:center; justify-content:center;
-  overflow-y:auto; font-family:'DM Sans',Arial,Roboto,sans-serif;
+  background:#0d2618; align-items:center; justify-content:center;
+  overflow-y:auto; font-family:'DM Sans',Arial,Roboto,sans-serif; color:#eef6ef;
 }
-#auth-screen * { opacity:1; }
-/* Background layers */
-.auth-bg { position:absolute; inset:0; z-index:0; overflow:hidden; pointer-events:none; }
-.auth-bg-grid {
-  position:absolute; inset:-50%; width:200%; height:200%;
-  background-image:
-    linear-gradient(rgba(58,158,80,0.04) 1px,transparent 1px),
-    linear-gradient(90deg,rgba(58,158,80,0.04) 1px,transparent 1px);
-  background-size:40px 40px;
-  animation:authGridDrift 60s linear infinite;
-}
-@keyframes authGridDrift { 0%{transform:translate(0,0)} 100%{transform:translate(40px,40px)} }
-.auth-bg-glow {
-  position:absolute; border-radius:50%; filter:blur(80px);
-}
-.auth-bg-glow-1 {
-  width:500px; height:500px;
-  background:radial-gradient(circle,#3a9e50,transparent 70%);
-  top:-150px; left:-100px; opacity:0.10;
-  animation:authGlowPulse 8s ease-in-out infinite alternate;
-}
-.auth-bg-glow-2 {
-  width:400px; height:400px;
-  background:radial-gradient(circle,#1a5c2a,transparent 70%);
-  bottom:-100px; right:-80px; opacity:0.10;
-  animation:authGlowPulse 10s ease-in-out infinite alternate-reverse;
-}
-@keyframes authGlowPulse {
-  from{opacity:0.06;transform:scale(0.95)} to{opacity:0.16;transform:scale(1.05)}
-}
-/* Card wrapper */
-.auth-card-wrap {
-  position:relative; z-index:1;
-  width:100%; max-width:380px; padding:12px;
-  /* animacija uklonjena — uzrokovala opacity:0 u WebView */
-}
-@keyframes authCardIn {
-  from{opacity:0;transform:translateY(28px) scale(0.97)}
-  to{opacity:1;transform:translateY(0) scale(1)}
-}
-/* Status bar */
-.auth-sbar {
-  display:flex; justify-content:space-between; align-items:center;
-  padding:0 4px 6px;
-}
-@keyframes authFadeIn { from{opacity:0} to{opacity:1} }
-/* Statusna traka govori STVARNO stanje veze, ne fiksan natpis. Ranije je
-   pisalo "SISTEM AKTIVAN" sa zelenom pulsirajućom tačkom BEZ IJEDNE provjere —
-   na terenu bez signala to je bila čista laž, a upravo tamo korisnik i gleda
-   je li problem u vezi ili u njemu. Stanja puni _authStatusSync() iz izmjerenog
-   kvaliteta veze (_netKvalitet, v1.4.6) — isti izvor koji koristi i tačkica u
-   gornjoj traci app-a. */
-.auth-sbadge {
-  display:flex; align-items:center; gap:6px;
-  font-family:'JetBrains Mono',monospace; font-size:10px;
-  color:rgba(180,205,183,0.5); letter-spacing:0.08em;
-}
-.auth-sbadge.st-nema  { color:rgba(248,113,113,0.8); }
-.auth-sbadge.st-slaba { color:rgba(251,191,36,0.8); }
-.auth-sdot {
-  width:6px; height:6px; border-radius:50%;
-  background:#3a9e50; box-shadow:0 0 8px #3a9e50;
-  animation:authDotBlink 2s ease-in-out infinite;
-}
-.auth-sbadge.st-nema  .auth-sdot { background:#f87171; box-shadow:0 0 8px #f87171; animation:none; }
-.auth-sbadge.st-slaba .auth-sdot { background:#fbbf24; box-shadow:0 0 8px #fbbf24; }
-.auth-sbadge.st-cekaj .auth-sdot { background:#64748b; box-shadow:none; }
-@keyframes authDotBlink { 0%,100%{opacity:1} 50%{opacity:0.35} }
-.auth-ver {
-  font-family:'JetBrains Mono',monospace; font-size:10px;
-  color:rgba(180,205,183,0.7); letter-spacing:0.06em;
-}
-/* Card */
-.auth-card {
-  background:#0d1a0f;
-  border:1px solid rgba(74,163,90,0.18);
-  border-radius:18px; padding:22px 22px 18px;
-  position:relative; overflow:hidden;
-  box-shadow:
-    0 0 0 1px rgba(58,158,80,0.06),
-    0 24px 80px rgba(0,0,0,0.65),
-    inset 0 1px 0 rgba(255,255,255,0.04);
-}
-.auth-card::before {
-  content:''; position:absolute; top:0; left:0; right:0; height:3px;
-  background:linear-gradient(90deg,transparent 0%,#3a9e50 30%,#4eca65 50%,#3a9e50 70%,transparent 100%);
-  opacity:0.8;
-}
-.auth-card::after {
-  content:''; position:absolute; top:0; right:0;
-  width:120px; height:120px;
-  background:radial-gradient(circle at top right,rgba(58,158,80,0.08),transparent 70%);
-  border-radius:0 20px 0 0;
-}
-/* Header */
-.auth-hdr { text-align:center; margin-bottom:14px; display:flex; flex-direction:column; align-items:center; }
-.auth-logo-box {
-  width:158px; height:158px; margin:0 auto 22px;
-  background:transparent; border:none; border-radius:0;
-  display:flex; align-items:center; justify-content:center;
-  position:relative; overflow:visible;
-}
-.auth-logo-box img {
-  width:auto; height:158px; border-radius:14px; object-fit:contain;
-  position:relative; z-index:1;
-  filter:drop-shadow(0 6px 18px rgba(0,0,0,0.5));
-}
-/* Blaga zelena svjetlost iza loga — ista boja/estetika kao pozadinski
-   auth-bg-glow slojevi, samo manja i centrirana iza logotipa da mu da
-   malo više vizuelne težine bez mijenjanja same slike. */
-.auth-logo-box::before {
-  content:''; position:absolute; inset:-14px;
-  background:radial-gradient(circle,rgba(58,158,80,0.28),transparent 72%);
-  filter:blur(18px); z-index:0;
-}
-
-
-.auth-divline {
-  display:flex; align-items:center; gap:10px; width:100%;
-}
-.auth-divline::before,.auth-divline::after {
-  content:''; flex:1; height:1px; background:rgba(74,163,90,0.18);
-}
-.auth-divlabel {
-  font-family:'JetBrains Mono',monospace; font-size:9px;
-  letter-spacing:0.2em; color:rgba(180,205,183,0.45); text-transform:uppercase;
-}
-/* Form fields */
-.auth-form-body { }
-.auth-field { margin-bottom:9px; }
-.auth-field-lbl {
-  display:flex; align-items:baseline; gap:6px;
-  margin-bottom:4px; font-size:10px; font-weight:600;
-  letter-spacing:0.1em; text-transform:uppercase;
-  color:rgba(180,205,183,0.7);
-}
-.auth-field-hint { font-size:10px; font-weight:400; color:rgba(180,205,183,0.4); text-transform:none; letter-spacing:0; }
+#auth-screen * { opacity:1; box-sizing:border-box; }
+/* Bez animacija i zamućenja: ekran se crta jednom */
+.auth-bg { position:fixed; inset:0; z-index:0; overflow:hidden; pointer-events:none; background:linear-gradient(180deg,#1d4a5c 0%,#2d6a63 30%,#1f5138 58%,#0d2618 100%); }
+.auth-bg svg { position:absolute; left:0; bottom:0; width:100%; height:78%; display:block; }
+.auth-card-wrap { position:relative; z-index:1; width:100%; max-width:392px; padding:12px; margin:auto; }
+/* Stanje veze je IZMJERENO (_authStatusSync nad _netKvalitet), nikad fiksan natpis. */
+.auth-sbar { display:flex; justify-content:space-between; align-items:center; padding:0 6px 7px; }
+.auth-sbadge { display:flex; align-items:center; gap:7px; font-size:12px; font-weight:600; color:#dcefe0; }
+.auth-sbadge.st-nema { color:#fecaca; }
+.auth-sbadge.st-slaba { color:#fde68a; }
+.auth-sdot { width:8px; height:8px; border-radius:50%; background:#4ade80; }
+.auth-sbadge.st-nema .auth-sdot { background:#f87171; }
+.auth-sbadge.st-slaba .auth-sdot { background:#fbbf24; }
+.auth-sbadge.st-cekaj .auth-sdot { background:#94a3b8; }
+.auth-ver { font-size:12px; color:#dcefe0; }
+.auth-card { background:#102a1b; border:1px solid #2f5b41; border-radius:20px; padding:18px 18px 14px; position:relative; box-shadow:0 18px 50px rgba(0,0,0,.45); }
+.auth-hdr { display:flex; align-items:center; gap:13px; margin-bottom:16px; }
+.auth-logo-box { flex:0 0 64px; height:64px; }
+.auth-logo-box img { width:64px; height:64px; border-radius:15px; display:block; }
+.auth-divline { min-width:0; display:flex; flex-direction:column; gap:1px; }
+.auth-divline b { font-size:21px; line-height:1.15; font-weight:800; color:#fff; letter-spacing:-.01em; }
+.auth-divlabel { font-size:14px; color:#bfe0c8; }
+.auth-field { margin-bottom:12px; }
+.auth-dva { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.auth-field-lbl { display:flex; align-items:baseline; gap:6px; margin-bottom:5px; font-size:14px; font-weight:600; color:#e3f1e6; }
+.auth-field-hint { font-size:12px; font-weight:400; color:#b6d3bd; }
 .auth-input-wrap { position:relative; }
-/* SVG (sprite), ne emoji — emoji se na OEM WebView-ima crta različito ili kao
-   prazan kvadratić; cijela app je zbog toga prebačena na sprite (v3.83.0/
-   v3.84.0), a login ekran je jedini bio ostao na 👤/📋/🔐. */
-.auth-input-icon {
-  position:absolute; left:13px; top:50%; transform:translateY(-50%);
-  opacity:0.45; pointer-events:none; color:#8fbf97;
-  transition:opacity 0.2s,color 0.2s; display:flex;
-}
-.auth-input-icon .ic { width:17px; height:17px; margin:0; }
+/* SVG (sprite), ne emoji — emoji se na OEM WebView-ima crta različito ili kao prazan kvadratić. */
+.auth-input-icon { position:absolute; left:13px; top:50%; transform:translateY(-50%); pointer-events:none; color:#3f6b4d; display:flex; }
+.auth-input-icon .ic { width:18px; height:18px; margin:0; }
 #auth-screen input:not([type=checkbox]):not([type=radio]) {
-  width:100%; background:#111c13; min-height:48px;
-  border:1.5px solid rgba(74,163,90,0.22); border-radius:10px;
-  padding:12px 12px 12px 42px;
-  color:#e8f0e9; font-family:'DM Sans',Arial,Roboto,sans-serif;
-  font-size:15px; outline:none;
-  transition:border-color 0.2s,box-shadow 0.2s,background 0.2s;
+  width:100%; background:#f4f9f4; min-height:50px;
+  border:2px solid #f4f9f4; border-radius:12px; padding:11px 12px 11px 42px;
+  color:#0f2417; font-family:'DM Sans',Arial,Roboto,sans-serif; font-size:17px; font-weight:600; outline:none;
   -webkit-appearance:none;
 }
-/* 15px, ne 13px: iOS/WebView zumira formu kad je font manji od 16px, a na
-   terenskom suncu sa rukavicama sitan tekst je ionako teži za pogoditi.
-   min-height 48px je Android preporučeni minimum dodirnog cilja. */
-#auth-screen input:not([type=checkbox]):not([type=radio])::placeholder {
-  color:rgba(180,205,183,0.3); font-size:14px;
-}
-#auth-screen input:not([type=checkbox]):not([type=radio]):focus {
-  border-color:rgba(74,163,90,0.75); background:#0f1f11;
-  box-shadow:0 0 0 3px rgba(74,163,90,0.14);
-}
-#auth-screen input:focus + .auth-input-icon,
-.auth-input-wrap:focus-within .auth-input-icon { opacity:0.9; color:#4eca65; }
-#auth-pin { padding-right:84px !important; }
+#auth-screen .auth-dva input:not([type=checkbox]):not([type=radio]) { padding-left:13px; }
+#auth-screen input:not([type=checkbox]):not([type=radio])::placeholder { color:#5d7363; font-size:15px; font-weight:400; letter-spacing:0; }
+#auth-screen input:not([type=checkbox]):not([type=radio]):focus { border-color:#4ade80; box-shadow:0 0 0 3px rgba(74,222,128,.35); background:#fff; }
+#auth-pin { padding-right:88px !important; }
 .auth-eye {
-  position:absolute; right:6px; top:50%; transform:translateY(-50%);
-  min-width:70px; height:44px; border:none; border-radius:8px; cursor:pointer;
-  background:rgba(74,163,90,0.14); color:#7dd68a; font-size:11px; font-weight:700;
-  letter-spacing:0.08em; font-family:'JetBrains Mono',monospace;
+  position:absolute; right:4px; top:50%; transform:translateY(-50%);
+  min-width:76px; height:44px; border:none; border-radius:9px; cursor:pointer;
+  background:#dcebdf; color:#14532d; font:700 12px 'DM Sans',Arial,Roboto,sans-serif;
 }
-.auth-eye:active { background:rgba(74,163,90,0.3); }
+.auth-eye:active { background:#bfdcc6; }
 /* PIN je polje tipa text maskirano CSS-om: svako input[type=password] Chrome/Google
    upravitelj lozinki tretira kao lozinku ("Predloži jaku lozinku"), a PIN nije lozinka. */
 .pin-maska { -webkit-text-security: disc; text-security: disc; }
-.auth-pin-input {
-  font-family:'JetBrains Mono',monospace !important;
-  letter-spacing:0.3em !important; font-size:17px !important;
-}
+.auth-pin-input { letter-spacing:0.22em !important; font-size:20px !important; }
 #auth-screen select {
-  width:100%; background:#111c13; min-height:48px;
-  border:1.5px solid rgba(74,163,90,0.22); border-radius:10px;
-  padding:12px 10px; color:#e8f0e9;
-  font-family:'DM Sans',Arial,Roboto,sans-serif; font-size:15px; outline:none;
+  width:100%; background:#f4f9f4; min-height:50px; border:2px solid #f4f9f4; border-radius:12px;
+  padding:11px 10px; color:#0f2417; font-family:'DM Sans',Arial,Roboto,sans-serif; font-size:16px; font-weight:600; outline:none;
 }
-/* Remember me */
-.auth-remember-row {
-  display:flex; align-items:center; gap:10px;
-  margin:8px 0 12px;
-}
-/* Checkbox sam je 22px, ali ga red obuhvata sa padding-om da cijeli red
-   ("Ostani prijavljen…") bude dodirna meta — sa rukavicama se u 18px kvadratić
-   ne pogađa iz prve. */
-.auth-remember-row { padding:6px 2px; border-radius:8px; cursor:pointer; }
-.auth-remember-row:active { background:rgba(58,158,80,0.07); }
-.auth-cbx {
-  width:22px; height:22px; border:1.5px solid rgba(74,163,90,0.35);
-  border-radius:6px; background:#111c13; cursor:pointer; flex-shrink:0;
-  display:flex; align-items:center; justify-content:center;
-  transition:border-color 0.2s,background 0.2s;
-  font-size:13px; font-weight:700; color:#fff;
-}
-.auth-cbx.checked { background:#3a9e50; border-color:#3a9e50; }
-/* Kvačica se CRTA (rotiran ugao), ne ispisuje kao znak "✓" — na OEM WebView-u
-   font koji taj znak nema daje prazan kvadratić, ista zamka zbog koje su sve
-   ikonice u app-u SVG sprite, a ne emoji. Prazan zeleni kvadrat se ne čita kao
-   "uključeno" — na screenshotu je izgledao samo kao obojena kutija. */
+#auth-screen select:focus { border-color:#4ade80; }
+/* Cijeli red je dodirna meta (kvadratić se sa rukavicama ne pogađa iz prve) */
+.auth-red { display:flex; align-items:center; justify-content:space-between; gap:8px; margin:-2px 0 10px; }
+.auth-remember-row { display:flex; align-items:center; gap:10px; min-height:44px; padding:0 6px 0 2px; border-radius:8px; cursor:pointer; }
+.auth-cbx { width:24px; height:24px; border:2px solid #8fbf9b; border-radius:7px; cursor:pointer; flex-shrink:0; display:flex; align-items:center; justify-content:center; }
+.auth-cbx.checked { background:#22a34a; border-color:#22a34a; }
+/* Kvačica se CRTA (rotiran ugao): font bez znaka "✓" na OEM WebView-u daje prazan kvadratić. */
 .auth-cbx::after {
-  content:''; width:5px; height:10px; margin-top:-2px;
-  border:solid #fff; border-width:0 2.5px 2.5px 0;
-  transform:rotate(45deg); opacity:0; transition:opacity 0.15s;
+  content:''; width:6px; height:11px; margin-top:-2px;
+  border:solid #fff; border-width:0 2.5px 2.5px 0; transform:rotate(45deg);
 }
-.auth-cbx.checked::after { opacity:1; }
-.auth-cbx-lbl {
-  font-size:14px; color:rgba(200,222,203,0.85); cursor:pointer; user-select:none;
-}
+#auth-screen .auth-cbx:not(.checked)::after { visibility:hidden; }
+.auth-cbx-lbl { font-size:14px; color:#e3f1e6; cursor:pointer; user-select:none; }
+.auth-zab { min-height:44px; display:flex; align-items:center; padding:0 2px; font-size:14px; color:#a7e3b8; text-decoration:underline; text-underline-offset:3px; }
 /* Primary button */
 .auth-btn-primary {
-  width:100%; padding:14px; min-height:50px;
-  background:linear-gradient(135deg,#2e8b42,#3a9e50 50%,#3aad52);
-  border:none; border-radius:10px; color:#fff;
-  font-family:'DM Sans',Arial,Roboto,sans-serif; font-size:14px; font-weight:600;
-  letter-spacing:0.08em; cursor:pointer;
-  position:relative; overflow:hidden;
-  transition:transform 0.15s,box-shadow 0.15s;
-  box-shadow:0 4px 24px rgba(58,158,80,0.35),inset 0 1px 0 rgba(255,255,255,0.15);
+  width:100%; padding:13px; min-height:52px; background:#15803d; border:none; border-radius:13px; color:#fff;
+  font-family:'DM Sans',Arial,Roboto,sans-serif; font-size:17px; font-weight:700; cursor:pointer; box-shadow:0 3px 0 #14702f;
 }
-.auth-btn-primary::before {
-  content:''; position:absolute; top:0; left:-100%;
-  width:100%; height:100%;
-  background:linear-gradient(90deg,transparent,rgba(255,255,255,0.12),transparent);
-  transition:left 0.5s ease;
-}
-.auth-btn-primary:hover::before { left:100%; }
-.auth-btn-primary:hover { transform:translateY(-1px); box-shadow:0 8px 32px rgba(58,158,80,0.45),inset 0 1px 0 rgba(255,255,255,0.15); }
-.auth-btn-primary:active { transform:translateY(1px); }
-.auth-btn-primary-inner { position:relative; z-index:1; display:flex; align-items:center; justify-content:center; gap:8px; }
-/* Or separator */
-.auth-or-sep {
-  display:flex; align-items:center; gap:12px; margin:14px 0;
-}
-.auth-or-sep::before,.auth-or-sep::after { content:''; flex:1; height:1px; background:rgba(74,163,90,0.18); }
-.auth-or-txt { font-size:10px; color:rgba(180,205,183,0.35); letter-spacing:0.15em; font-family:'JetBrains Mono',monospace; }
+.auth-btn-primary:hover { background:#166534; }
+.auth-btn-primary:active { transform:translateY(2px); box-shadow:0 1px 0 #14532d; }
+.auth-btn-primary-inner { display:flex; align-items:center; justify-content:center; gap:8px; }
+.auth-btn-primary-inner span { display:flex; }
+.auth-btn-primary[aria-busy=true] { background:#3f6b4d; box-shadow:none; }
+.auth-btn-primary[aria-busy=true] .auth-btn-primary-inner span { width:18px; height:18px; border:3px solid rgba(255,255,255,.35); border-top-color:#fff; border-radius:50%; animation:authKrug .9s linear infinite; }
+.auth-btn-primary[aria-busy=true] .auth-btn-primary-inner span svg { display:none; }
+@keyframes authKrug { to { transform:rotate(360deg); } }
 /* Secondary button */
 .auth-btn-secondary {
-  width:100%; padding:12px; min-height:46px;
-  background:transparent; border:1.5px solid rgba(74,163,90,0.22);
-  border-radius:10px; color:rgba(200,222,203,0.8);
-  font-family:'DM Sans',Arial,Roboto,sans-serif; font-size:14px;
-  font-weight:500; cursor:pointer;
-  transition:border-color 0.2s,color 0.2s,background 0.2s;
+  width:100%; padding:11px; min-height:48px; background:transparent; border:1.5px solid #5f9371; border-radius:13px; color:#e3f1e6;
+  font-family:'DM Sans',Arial,Roboto,sans-serif; font-size:15px; font-weight:600; cursor:pointer;
 }
-.auth-btn-secondary:hover { border-color:rgba(74,163,90,0.5); color:#4eca65; background:rgba(58,158,80,0.05); }
-/* Registracija (v2.9.6): zlatna kao grb — uočljiva, ali i dalje ispod Prijave. */
+.auth-btn-secondary:active { background:rgba(255,255,255,.08); }
+/* Registracija: zlatna kao grb, uočljiva, ali ispod Prijave. */
 .auth-btn-reg {
-  width:100%; min-height:56px; display:flex; align-items:center; gap:12px; text-align:left;
-  padding:10px 14px; border-radius:12px; cursor:pointer;
-  background:linear-gradient(135deg,rgba(212,166,58,0.18),rgba(212,166,58,0.08));
-  border:1.5px solid #d4a63a; color:#f5d98b;
+  width:100%; min-height:54px; display:flex; align-items:center; gap:11px; text-align:left; margin-top:12px;
+  padding:7px 13px; border-radius:13px; cursor:pointer; background:rgba(212,166,58,.12); border:1.5px solid #d4a63a; color:#f5d98b;
   font-family:'DM Sans',Arial,Roboto,sans-serif;
-  box-shadow:0 2px 14px rgba(212,166,58,0.18);
-  transition:background .15s,transform .15s;
 }
 .auth-btn-reg:active { transform:translateY(1px); background:rgba(212,166,58,0.26); }
-.auth-btn-reg-ico { flex:0 0 36px; height:36px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:#d4a63a; color:#1b2a17; }
+.auth-btn-reg-ico { flex:0 0 32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:#d4a63a; color:#1b2a17; }
 .auth-btn-reg-ico .ic { width:20px; height:20px; }
 .auth-btn-reg-txt { flex:1; min-width:0; display:flex; flex-direction:column; gap:2px; }
 .auth-btn-reg-txt b { font-size:15px; font-weight:700; color:#fbe3a0; }
-.auth-btn-reg-txt small { font-size:12px; color:rgba(245,217,139,0.78); }
+.auth-btn-reg-txt small { font-size:12px; color:#f5d98b; }
 .auth-btn-reg-arr .ic { width:18px; height:18px; }
 /* Izbor profila: terenski (narandžasto) jasno odvojen od šumarija (zeleno). */
 .reg-prof-grupa { display:flex; flex-direction:column; gap:8px; }
@@ -427,7 +254,7 @@ window.addEventListener('DOMContentLoaded',function(){
 .reg-sum-wrap { margin-top:4px; padding:10px 12px; border-radius:10px; border:1px solid rgba(74,163,90,0.35); background:rgba(58,158,80,0.06); }
 .reg-sum-wrap[hidden] { display:none; }
 .reg-koraci { display:flex; gap:6px; margin-bottom:12px; }
-.reg-kor { flex:1; text-align:center; font-size:12px; font-weight:700; padding:6px 4px; border-radius:8px; background:rgba(255,255,255,0.05); color:rgba(200,222,203,0.6); border:1px solid transparent; }
+.reg-kor { flex:1; text-align:center; font-size:12px; font-weight:700; padding:6px 4px; border-radius:8px; background:rgba(255,255,255,0.05); color:#c5dbca; border:1px solid transparent; }
 .reg-kor.on { background:rgba(78,202,101,0.18); color:#e8f5ea; border-color:rgba(78,202,101,0.5); }
 .reg-izabrano { font-size:13px; font-weight:700; color:#e8f5ea; background:rgba(78,202,101,0.12); border:1px solid rgba(78,202,101,0.35); border-radius:10px; padding:8px 12px; margin-bottom:10px; }
 #reg-korak1[hidden], #reg-korak2[hidden] { display:none; }
@@ -436,33 +263,35 @@ window.addEventListener('DOMContentLoaded',function(){
 .reg-prof:not(.on) { opacity:.9; }
 
 /* Error */
-.auth-err {
-  color:#f87171; font-size:12px; text-align:center;
-  margin-top:10px; display:none; background:rgba(220,38,38,0.1);
-  border:1px solid rgba(220,38,38,0.3); border-radius:6px; padding:7px 10px;
-}
-/* Footer */
-.auth-card-foot {
-  margin-top:10px; display:flex; justify-content:center; gap:20px;
-}
-.auth-foot-lnk {
-  font-family:'JetBrains Mono',monospace; font-size:9px;
-  color:rgba(180,205,183,0.32); letter-spacing:0.1em; text-transform:uppercase;
-}
-/* Nizak ekran ILI otvorena tastatura: logo od 158px tad pojede prostor koji
-   treba poljima, pa se skuplja umjesto da forma ode ispod pregiba. Registracija
-   (najduža forma: 4 polja + select + napomena) je mjerilo, ne login. */
+.auth-err { display:none; margin-top:11px; padding:9px 12px; border-radius:10px; background:#7f1d1d; color:#fff; font-size:14px; line-height:1.4; }
+.auth-err.info { background:#1f4a33; }
+.auth-card-foot { margin-top:12px; display:flex; }
+.auth-foot-lnk { font-size:11.5px; color:#a9c9b1; text-align:center; }
+/* Otvorena tastatura ili nizak ekran: polja i dugme Prijava moraju stati, ostalo se sklanja. */
 @media (max-height:700px) {
-  .auth-logo-box { height:104px; width:auto; margin-bottom:12px; }
-  .auth-logo-box img { height:104px; }
-  .auth-card { padding:16px 18px 14px; }
-  .auth-hdr { margin-bottom:10px; }
+  .auth-card { padding:14px 16px 12px; }
+  .auth-hdr { margin-bottom:11px; }
+  .auth-logo-box { flex-basis:48px; height:48px; }
+  .auth-logo-box img { width:48px; height:48px; border-radius:12px; }
+  .auth-field { margin-bottom:9px; }
 }
 @media (max-height:560px) {
-  .auth-logo-box { height:70px; margin-bottom:8px; }
-  .auth-logo-box img { height:70px; }
-  .auth-sbar { display:none; }
-  .auth-card-foot { display:none; }
+  .auth-hdr,.auth-sbar,.auth-card-foot { display:none; }
+  .auth-card-wrap { padding:8px; }
+  .auth-red { margin:-4px 0 4px; }
+}
+/* Računar: lijevo brda i ime aplikacije, desno prijava */
+.auth-lijevo { display:none; }
+@media (min-width:1000px) and (min-height:561px) {
+  #auth-screen { justify-content:flex-start; }
+  .auth-card-wrap { max-width:430px; margin:auto 7vw auto auto; }
+  .auth-card { padding:26px 26px 18px; }
+  .auth-lijevo { display:block; position:relative; z-index:1; margin-left:7vw; max-width:min(46vw,560px); }
+  .auth-lijevo img { width:104px; height:104px; border-radius:24px; display:block; margin-bottom:22px; box-shadow:0 10px 30px rgba(0,0,0,.35); }
+  .auth-lijevo b { display:block; font-size:clamp(40px,4.4vw,62px); line-height:1.05; font-weight:800; color:#fff; letter-spacing:-.02em; }
+  .auth-lijevo p { margin:12px 0 0; font-size:19px; line-height:1.45; color:#dcefe0; }
+  .auth-hdr :is(.auth-logo-box,b) { display:none; }
+  .auth-divlabel { font-size:22px; font-weight:800; color:#fff; }
 }
 
 
@@ -771,8 +600,6 @@ html.render-lite :is(.vrow,.treg-row,.doz-odjel-card,.tv-card) {
   content-visibility:visible!important; contain-intrinsic-size:none!important;
 }
 html.render-lite * {-webkit-backdrop-filter:none!important;backdrop-filter:none!important;}
-html.render-lite .auth-bg-glow,html.render-lite .auth-logo-box::before {filter:none!important;animation:none!important;}
-html.render-lite .auth-bg-grid {animation:none!important;}
 /* Moja lokacija: pulsirajući prsten oko tačke dok je GPS uključen */
 .loc-puls{transform-box:fill-box;transform-origin:center;opacity:0;pointer-events:none;animation:locPuls 2s ease-out infinite;}
 .loc-puls2{animation-delay:1s;}
@@ -932,11 +759,6 @@ html.render-lite :is(#rb-dot,#ab-trag-stats .ab-ts-lbl,.trn-rec,.live-dot,.btn.r
 .vpick-action--new { border-color:#ea580c; }
 .vpick-action--new .vpick-action-ico { background:#431407;color:#fb923c; }
 .vpick-action--new:hover { border-color:#f97316;background:#1c1008; }
-.vpick-action--nastavi { border-color:#d97706; }
-.vpick-action--nastavi .vpick-action-ico { background:#451a03;color:#fbbf24; }
-.vpick-action--nastavi:hover { border-color:#fbbf24;background:#1a1303; }
-.vpick-action--back { border-color:#475569;padding:8px 14px; }
-.vpick-action--back .vpick-action-ico { width:28px;height:28px;font-size:20px;font-weight:bold;color:#94a3b8;background:none; }
 /* Section label */
 .vpick-sep-label { padding:6px 4px 2px;font-size:10px;color:#475569;text-transform:uppercase;letter-spacing:0.06em;font-weight:600; }
 /* Vlaka row */
@@ -950,8 +772,6 @@ html.render-lite :is(#rb-dot,#ab-trag-stats .ab-ts-lbl,.trn-rec,.live-dot,.btn.r
 .vpick-rec { background:#059669;color:#fff;border:none;border-radius:8px;padding:6px 12px;font-size:11px;font-weight:700;cursor:pointer;white-space:nowrap;transition:all 0.12s; }
 .vpick-rec:hover { background:#047857; }
 .vpick-rec:active { transform:scale(0.92); }
-.vpick-rec--nastavi { background:#92400e;color:#fbbf24; }
-.vpick-rec--nastavi:hover { background:#78350f; }
 /* Search row */
 .vpick-search-row { padding:0 16px 8px;flex-shrink:0;display:flex;gap:6px;align-items:center; }
 .vpick-search-row input { flex:1;background:#1e293b;color:#e2e8f0;border:1px solid #334155;border-radius:10px;padding:9px 12px;font-size:14px;font-family:monospace;outline:none;transition:border-color 0.15s; }
@@ -1212,12 +1032,13 @@ html.render-lite :is(#rb-dot,#ab-trag-stats .ab-ts-lbl,.trn-rec,.live-dot,.btn.r
 #rec-banner.paused .rec-stanje { background:rgba(245,158,11,0.18); color:#fcd34d; }
 #rec-banner.paused .rec-stanje .st-snima { display:none; }
 #rec-banner.paused .rec-stanje .st-pauza { display:inline; }
-.rec-stanje :is(.st-gps,.st-brzo,.st-slab) { display:none; }
-#rec-banner:is(.ceka-gps,.prebrzo,.slab-gps):not(.paused) { border-color:#facc15; }
-#rec-banner:is(.ceka-gps,.prebrzo,.slab-gps):not(.paused) .rec-stanje { background:#facc15; color:#1c1400; }
-#rec-banner:is(.ceka-gps,.prebrzo,.slab-gps):not(.paused) .rec-stanje .rdot { background:#1c1400; }
-#rec-banner:is(.ceka-gps,.prebrzo,.slab-gps):not(.paused) .rec-stanje .st-snima { display:none; }
-#rec-banner.ceka-gps:not(.paused) .rec-stanje .st-gps, #rec-banner.prebrzo:not(.paused) .rec-stanje .st-brzo, #rec-banner.slab-gps:not(.paused) .rec-stanje .st-slab { display:inline; }
+.rec-stanje :is(.st-gps,.st-brzo,.st-slab,.st-miruje,.st-van) { display:none; }
+#rec-banner:is(.ceka-gps,.prebrzo,.slab-gps,.van):not(.paused) { border-color:#facc15; }
+#rec-banner:is(.ceka-gps,.prebrzo,.slab-gps,.van):not(.paused) .rec-stanje { background:#facc15; color:#1c1400; }
+#rec-banner:is(.ceka-gps,.prebrzo,.slab-gps,.van):not(.paused) .rec-stanje .rdot { background:#1c1400; }
+#rec-banner:is(.ceka-gps,.prebrzo,.slab-gps,.miruje,.van):not(.paused) .rec-stanje .st-snima { display:none; }
+#rec-banner.miruje:not(.paused) .rec-stanje { background:#475569; color:#fff; }
+#rec-banner.ceka-gps:not(.paused) .rec-stanje .st-gps, #rec-banner.prebrzo:not(.paused) .rec-stanje .st-brzo, #rec-banner.slab-gps:not(.paused) .rec-stanje .st-slab, #rec-banner.miruje:not(.paused) .rec-stanje .st-miruje, #rec-banner.van:not(.paused) .rec-stanje .st-van { display:inline; }
 #rec-nm-btn { min-width:0; }
 #rec-boja { width:10px; height:10px; border-radius:3px; flex-shrink:0; background:#fbbf24; }
 #rec-nm { font-size:17px; }
@@ -1286,9 +1107,9 @@ body.ab-on #rec-row2 .rb { flex:1 1 0; }
 #lager-dlg.rs-sheet { top:auto; transform:none; left:0; right:0; min-width:0; max-width:none; border:none; border-top:1px solid #1e293b; z-index:9601; }
 @media (min-width:600px) { #lager-dlg.rs-sheet { max-width:480px; margin:0 auto; } }
 #lager-bg { z-index:9600; }
-#lager-input { width:100%; box-sizing:border-box; padding:13px 14px; background:#0b1222; border:1.5px solid #334155; border-radius:12px;
+#lager-input,#lager-input2 { width:100%; box-sizing:border-box; padding:13px 14px; background:#0b1222; border:1.5px solid #334155; border-radius:12px;
   color:#f1f5f9; font:700 20px/1 ui-monospace,monospace; outline:none; }
-#lager-input:focus { border-color:#22c55e; }
+#lager-input:focus,#lager-input2:focus { border-color:#22c55e; }
 .vpick-row.krak { margin-left:18px; }
 .vpick-row.krak .vpick-nm::before { content:'↳ '; color:#64748b; font-weight:400; }
 #vpick-sub { color:#64748b; font-size:12px; font-weight:500; margin-top:2px; }
@@ -2537,7 +2358,6 @@ body.stampa-on .stp-el.stp-prazno { display:none; }
 }
 #print-naslov .pn-1 { font-size:14pt; font-weight:bold; letter-spacing:0.2pt; overflow-wrap:anywhere; line-height:1.25; }
 #print-naslov .pn-opis { font-size:10pt; line-height:1.4; margin-top:1.2mm; white-space:pre-wrap; overflow-wrap:anywhere; }
-#print-naslov .pn-2 { font-size:7.5pt; color:#444; margin-top:0.6mm; white-space:nowrap; }
 #print-legend {
   bottom:5mm; right:5mm; background:#fff; border:0.35mm solid #111;
   box-shadow:0 0 0 0.8mm rgba(255,255,255,0.9); padding:2.5mm 4mm 2mm; font-size:8.5pt; max-width:42%; box-sizing:border-box;
@@ -3741,11 +3561,6 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 .ttm-foot { display:flex;align-items:center;gap:6px;flex-wrap:wrap; }
 .ttm-foot b { color:#cbd5e1; }
 .ttm-foot .leg { margin-left:auto;color:#475569; }
-.foto-popup-btn {
-  background:#7f1d1d;border:none;color:#fca5a5;border-radius:4px;
-  padding:3px 10px;cursor:pointer;font-size:11px;margin-top:6px;
-}
-.foto-popup-btn:active { opacity:0.7; }
 /* ── Tačka nav panel ── */
 #tacka-nav-panel {
   display:none;position:fixed;left:0;right:0;bottom:0;z-index:1700;
@@ -3804,8 +3619,6 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
   white-space:nowrap;pointer-events:none;
 }
 
-.fpp-info { background:#1e3a5f; color:#93c5fd; }
-.fpp-share { background:#1e3a5f; color:#93c5fd; }
 
 #foto-fullscreen {
   display:none; position:fixed; inset:0; z-index:99500;
@@ -4396,11 +4209,15 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 <!-- ===== AUTH SCREEN ===== -->
 <div id="auth-screen">
   <!-- Background -->
-  <div class="auth-bg">
-    <div class="auth-bg-grid"></div>
-    <div class="auth-bg-glow auth-bg-glow-1"></div>
-    <div class="auth-bg-glow auth-bg-glow-2"></div>
+  <div class="auth-bg" aria-hidden="true">
+    <svg viewBox="0 0 400 300" preserveAspectRatio="none">
+      <path fill="#3b7f73" d="M0 118 38 92l26 14 44-48 30 26 26-18 52 44 34-22 46 34 38-30 66 46v170H0z"/>
+      <path fill="#2a6650" d="M0 172 44 136l38 22 50-46 42 40 48-24 40 30 52-42 86 62v122H0z"/>
+      <path fill="#1c4d36" d="M0 214 60 178l46 26 58-38 60 44 56-28 48 26 72-34v126H0z"/>
+      <path fill="#12361f" d="M0 256 70 226l70 24 72-30 68 30 60-22 60 20v52H0z"/>
+    </svg>
   </div>
+  <div class="auth-lijevo"><img src="icon-512.png" alt=""><b>Dendro Map</b><p>Vlake, doznaka i rad na terenu, sa signalom ili bez njega.</p></div>
 
   <div class="auth-card-wrap">
     <!-- Status bar -->
@@ -4420,38 +4237,38 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         <div class="auth-logo-box">
           <img src="icon-512.png" alt="DENDRO MAP">
         </div>
-        <!-- Nova korisnička ikona; naziv firme je dostupan u profilu. -->
         <div class="auth-divline">
+          <b>Dendro Map</b>
           <span class="auth-divlabel" id="auth-divlabel">Prijava u sistem</span>
         </div>
       </div>
 
       <!-- LOGIN FORMA -->
       <div id="auth-login-form" class="auth-form-body">
+        <div class="auth-dva">
         <div class="auth-field">
-          <div class="auth-field-lbl">Ime</div>
+          <label class="auth-field-lbl" for="auth-ime">Ime</label>
           <div class="auth-input-wrap">
-            <span class="auth-input-icon"><svg class="ic"><use href="#ic-korisnik"/></svg></span>
-            <input id="auth-ime" name="dm-ime" type="text" placeholder="Vaše ime" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" data-lpignore="true" data-1p-ignore="true" onkeydown="_authEnter(event,'auth-prezime')">
+            <input id="auth-ime" name="dm-ime" type="text" placeholder="Ime" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" data-lpignore="true" data-1p-ignore="true" onkeydown="_authEnter(event,'auth-prezime')">
           </div>
         </div>
         <div class="auth-field">
-          <div class="auth-field-lbl">Prezime <span class="auth-field-hint">— prazno za org. naloge</span></div>
+          <label class="auth-field-lbl" for="auth-prezime">Prezime</label>
           <div class="auth-input-wrap">
-            <span class="auth-input-icon"><svg class="ic"><use href="#ic-dokument"/></svg></span>
-            <input id="auth-prezime" name="dm-prezime" type="text" placeholder="Vaše prezime" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" data-lpignore="true" data-1p-ignore="true" onkeydown="_authEnter(event,'auth-pin')">
+            <input id="auth-prezime" name="dm-prezime" type="text" placeholder="Prezime" autocomplete="off" autocapitalize="words" autocorrect="off" spellcheck="false" enterkeyhint="next" data-lpignore="true" data-1p-ignore="true" onkeydown="_authEnter(event,'auth-pin')">
           </div>
         </div>
+        </div>
         <div class="auth-field">
-          <div class="auth-field-lbl">PIN</div>
+          <label class="auth-field-lbl" for="auth-pin">PIN</label>
           <div class="auth-input-wrap">
             <span class="auth-input-icon"><svg class="ic"><use href="#ic-kljuc"/></svg></span>
             <input id="auth-pin" name="dm-pin" type="text" inputmode="numeric"
-              class="auth-pin-input pin-maska" placeholder="• • • • • •" maxlength="8"
+              class="auth-pin-input pin-maska" placeholder="4 do 8 cifara" maxlength="8"
               autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"
               enterkeyhint="go" data-lpignore="true" data-1p-ignore="true"
               onkeydown="if(event.key==='Enter')doLogin()">
-            <button type="button" class="auth-eye" id="auth-pin-eye" onclick="_authPinPrikazi()" aria-label="Prikaži PIN" tabindex="-1">PRIKAŽI</button>
+            <button type="button" class="auth-eye" id="auth-pin-eye" onclick="_authPinPrikazi()" aria-label="Prikaži PIN" tabindex="-1">Prikaži</button>
           </div>
         </div>
 
@@ -4459,28 +4276,27 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
              rukavicama pogodi iz prve. Kvadratić NEMA svoj onclick — inače bi
              se klik na njega izvršio dvaput (i na njemu i na redu) i stanje bi
              se vratilo nazad. -->
+        <div class="auth-red">
         <div class="auth-remember-row" onclick="_authToggleZapamti()">
           <div class="auth-cbx checked" id="auth-cbx-el"></div>
           <input type="checkbox" id="auth-zapamti" style="display:none;" checked>
-          <span class="auth-cbx-lbl">Ostani prijavljen na ovom uređaju</span>
+          <span class="auth-cbx-lbl">Ostani prijavljen</span>
+        </div>
+          <a href="#" class="auth-zab" onclick="_zaboravljenPin(event)">Zaboravljen PIN?</a>
         </div>
 
-        <button type="button" class="auth-btn-primary" onclick="doLogin()">
+        <button type="button" class="auth-btn-primary" id="auth-prijava" onclick="doLogin()">
           <div class="auth-btn-primary-inner">Prijava <span><svg class="ic"><use href="#ic-naprijed"/></svg></span></div>
         </button>
-        <div class="auth-or-sep"><span class="auth-or-txt">ILI</span></div>
+        <div class="auth-err" id="auth-err" role="alert"></div>
         <!-- Registracija je ranije bila prozirno dugme sa blijedim tekstom, pa ga
              novi korisnici nisu primjećivali ispod "Prijava". Sad je zlatna (boja
              grba), sa ikonicom i objašnjenjem — a i dalje SEKUNDARNA prema Prijavi. -->
         <button type="button" class="auth-btn-reg" onclick="authShowReg()">
           <span class="auth-btn-reg-ico"><svg class="ic"><use href="#ic-korisnik"/></svg></span>
-          <span class="auth-btn-reg-txt"><b>Novi korisnik? Registruj se</b><small>Pristup odobrava administrator</small></span>
+          <span class="auth-btn-reg-txt"><b>Novi korisnik</b><small>Registracija · odobrava administrator</small></span>
           <span class="auth-btn-reg-arr" aria-hidden="true"><svg class="ic"><use href="#ic-naprijed"/></svg></span>
         </button>
-        <div style="text-align:center;margin-top:10px;">
-          <a href="#" onclick="_zaboravljenPin(event)" style="color:#64748b;font-size:12px;text-decoration:none;">Zaboravljen PIN?</a>
-        </div>
-        <div class="auth-err" id="auth-err"></div>
       </div>
 
       <!-- REGISTRACIJA FORMA -->
@@ -4538,19 +4354,19 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         </div>
         <div id="reg-korak2" hidden>
           <div class="reg-izabrano" id="reg-izabrano"></div>
+        <div class="auth-dva">
         <div class="auth-field">
-          <div class="auth-field-lbl">Ime *</div>
+          <label class="auth-field-lbl" for="reg-ime">Ime *</label>
           <div class="auth-input-wrap">
-            <span class="auth-input-icon"><svg class="ic"><use href="#ic-korisnik"/></svg></span>
-            <input id="reg-ime" placeholder="Vaše ime">
+            <input id="reg-ime" placeholder="Ime">
           </div>
         </div>
         <div class="auth-field">
-          <div class="auth-field-lbl">Prezime *</div>
+          <label class="auth-field-lbl" for="reg-prezime">Prezime *</label>
           <div class="auth-input-wrap">
-            <span class="auth-input-icon"><svg class="ic"><use href="#ic-dokument"/></svg></span>
-            <input id="reg-prezime" placeholder="Vaše prezime">
+            <input id="reg-prezime" placeholder="Prezime">
           </div>
+        </div>
         </div>
         <div class="auth-field">
           <div class="auth-field-lbl">PIN * <span class="auth-field-hint">(4–8 cifara)</span></div>
@@ -4594,7 +4410,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
       </div>
 
       <div class="auth-card-foot" style="flex-direction:column;align-items:center;gap:4px;">
-        <span class="auth-foot-lnk">Developed by Nedim Ćehić, dipl.ing.šum.</span>
+        <span class="auth-foot-lnk">Izradio Nedim Ćehić, dipl.ing.šum.</span>
         <span class="auth-foot-lnk">© 2026 ŠPD Unsko-sanske šume d.o.o.</span>
       </div>
     </div>
@@ -4750,7 +4566,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         <div id="projekti-list">
           <div style="color:#475569;font-size:12px;text-align:center;padding:14px;">Učitavam projekte...</div>
         </div>
-        <button class="btn" onclick="impVlakaOpen()" style="width:100%;margin-top:8px;background:#0f3460;border:1px solid #1e3a5f;color:#60a5fa;font-size:12px;padding:8px;"><svg class="ic"><use href="#ic-uvezi"/></svg> Uvezi vlake (KML)</button>
+        <button class="btn" onclick="impVlakaOpen()" style="width:100%;margin-top:8px;background:#0f3460;border:1px solid #1e3a5f;color:#60a5fa;font-size:12px;padding:8px;"><svg class="ic"><use href="#ic-uvezi"/></svg> Uvezi vlake</button>
       </div>
 
       <!-- FORMA ZA NOVI PROJEKAT -->
@@ -4793,8 +4609,9 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         <div class="pr-zag"><div class="pr-naslov"><b id="pd-title">—</b><small id="pd-info"></small></div><button type="button" class="pr-svi" onclick="showProjektiList(true)">Svi projekti</button></div>
         <button type="button" class="pr-skica" id="proj-skica" onclick="zoomNaOdjel()" aria-label="Otvori odjel na karti" hidden></button>
         <div class="proj-pregled" id="proj-pregled" aria-label="Pregled projekta"></div>
-        <button type="button" class="btn b" id="pd-aktiviraj-btn" onclick="aktivirajProjekt()" hidden>Radi ovdje</button>
-        <nav class="workflow-nav proj-akcije" id="proj-akcije" aria-label="Radnje aktivnog projekta"><button type="button" class="pa-glavna" id="pr-snimi" onclick="_projQuickRec()"><svg class="ic"><use href="#ic-pocni"/></svg> <span>Snimi vlaku</span></button><button type="button" id="pd-studio-btn" onclick="vlakeStudioOpen()" title="Crtanje svih vlaka i krakova odjela">Crtaj</button><button type="button" onclick="DepartmentReport.open()">Izvještaj</button></nav>
+        <button type="button" class="btn b" id="pd-aktiviraj-btn" onclick="aktivirajProjekt()" hidden>Aktiviraj projekat</button>
+        <nav class="workflow-nav proj-akcije" id="proj-akcije" aria-label="Radnje aktivnog projekta"><button type="button" class="pa-glavna" id="pr-snimi" onclick="_projQuickRec()"><svg class="ic"><use href="#ic-pocni"/></svg> <span>Snimi vlaku</span></button></nav>
+        <button type="button" id="pd-studio-btn" onclick="vlakeStudioOpen()" title="Crtanje svih vlaka i krakova odjela"><svg class="ic" aria-hidden="true"><use href="#ic-crtaj"/></svg><span>Nacrtaj vlake – desktop</span></button>
         <div class="pr-fali" id="proj-fali" hidden></div>
         <div id="pd-dist-warn" style="display:none;"></div>
         <div class="pr-tabovi" id="proj-tabovi" role="tablist" aria-label="Dijelovi projekta" onkeydown="_projTabTipka(event)"><button type="button" role="tab" id="pr-tab-vlake" data-t="vlake" aria-controls="project-routes" onclick="_projTab('vlake')">Vlake</button><button type="button" role="tab" id="pr-tab-tim" data-t="tim" aria-controls="proj-tim" onclick="_projTab('tim')">Tim</button><button type="button" role="tab" id="pr-tab-dnevnik" data-t="dnevnik" aria-controls="project-log" onclick="_projTab('dnevnik')">Dnevnik</button><button type="button" role="tab" id="pr-tab-vise" data-t="vise" aria-controls="proj-vise" onclick="_projTab('vise')">Više</button></div>
@@ -4888,7 +4705,8 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
           <button type="button" class="pr-red" id="pd-draw-vlaka-btn" onclick="startManualVlakaDraw()"><svg class="ic"><use href="#ic-crtaj"/></svg><span>Nacrtaj jednu vlaku nišanom</span></button>
         <div class="pr-gr">Podaci</div>
           <button type="button" class="pr-red" id="pd-uredi-btn" onclick="_projUredi()"><svg class="ic"><use href="#ic-postavke"/></svg><span>Uredi podatke odjela</span></button>
-          <button type="button" class="pr-red" id="pd-import-vlake-btn" onclick="impVlakaOpen(_pdProjektId)"><svg class="ic"><use href="#ic-uvezi"/></svg><span>Uvezi vlake (KML)</span></button>
+          <button type="button" class="pr-red" id="pd-import-vlake-btn" onclick="impVlakaOpen(_pdProjektId)"><svg class="ic"><use href="#ic-uvezi"/></svg><span>Uvezi vlake</span></button>
+          <button type="button" class="pr-red" id="pd-word-btn" onclick="VlakeWord.otvori(_projPid())"><svg class="ic"><use href="#ic-dokument"/></svg><span>Dužina vlaka (Word)</span></button>
           <button type="button" class="pr-red" onclick="exportProjektKml()"><svg class="ic"><use href="#ic-sacuvaj"/></svg><span>Izvezi KML ovog odjela</span></button>
           <button type="button" class="pr-red" id="pd-share-code-btn" onclick="shareProjektCode()" style="display:none;"><svg class="ic"><use href="#ic-kljuc"/></svg><span>Podijeli šifrom (teren)</span></button>
         <div class="pr-gr">Projekat</div>
@@ -5435,6 +5253,10 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
       <div id="dem-legend" style="display:none;"></div>
       <!-- Štampa (v1.8.0) — elementi lista, vidljivi samo u pregledu/štampi -->
       <div id="print-naslov" class="stp-el stp-prazno"></div>
+      <svg id="stp-cb-defs" class="stp-el" width="0" height="0" aria-hidden="true"><defs>
+        <filter id="stp-cb-filter" x="0" y="0" width="1" height="1" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncR type="table" tableValues="0 1"/><feFuncG type="table" tableValues="0 1"/><feFuncB type="table" tableValues="0 1"/></feComponentTransfer></filter>
+        <pattern id="stp-cb-sraf" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M-2 2L2 -2M0 8L8 0M6 10L10 6" stroke="#555" stroke-width="1" fill="none"/></pattern>
+      </defs></svg>
       <div id="print-legend" class="stp-el stp-prazno"></div>
       <div id="print-north" class="stp-el">
         <svg viewBox="0 0 20 26"><polygon points="10,0 17,26 10,20 3,26" fill="#111"/></svg>
@@ -5459,7 +5281,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
       <div id="nv-badge">
         <span id="nv-net" aria-hidden="true"></span>
         <span class="nv-cell nv-cell-nv" title="Nadmorska visina"><span class="nv-ic">⛰</span><span id="nv-val">— m</span></span>
-        <span class="nv-cell nv-cell-xy" id="nv-koord" onclick="_nvKopirajKoord()" title="MGI koordinate — dodirni za kopiranje" role="button" aria-label="Kopiraj koordinate">
+        <span class="nv-cell nv-cell-xy" id="nv-koord" onclick="_nvKopirajKoord()" title="Koordinate — dodirni za kopiranje" role="button" aria-label="Kopiraj koordinate">
           <span class="nv-lbl">Y</span><span id="omgi-y" class="nv-coord">—</span><span class="nv-lbl">X</span><span id="omgi-x" class="nv-coord">—</span>
         </span>
         <span id="map-scale-click" class="nv-cell" onclick="toggleScaleMenu(event)" title="Odaberi razmjeru">
@@ -5493,7 +5315,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
       <!-- ═══ GPS SNIMANJE BANNER ═══ -->
       <div id="rec-banner">
         <div id="rec-row1">
-          <span class="rec-stanje"><span class="rdot"></span><span class="st-snima">SNIMA</span><span class="st-pauza">PAUZA</span><span class="st-gps">ČEKA GPS</span><span class="st-slab">SLAB GPS</span><span class="st-brzo">PREBRZO</span></span>
+          <span class="rec-stanje"><span class="rdot"></span><span class="st-snima">SNIMA</span><span class="st-pauza">PAUZA</span><span class="st-gps">ČEKA GPS</span><span class="st-slab">SLAB GPS</span><span class="st-miruje">STOJIŠ</span><span class="st-van">NE SNIMA</span><span class="st-brzo">PREBRZO</span></span>
           <button id="rec-nm-btn" onclick="_recPromijeniVlaku()" title="Promijeni vlaku" style="background:none;border:none;cursor:pointer;padding:0;display:flex;align-items:center;gap:6px;">
             <span id="rec-boja"></span>
             <div id="rec-nm">T1</div>
@@ -5654,7 +5476,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.4.7';
+const APP_VER = 'v6.7.6';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -5844,7 +5666,7 @@ const LOCAL_VLAKE_KEY = 'tvlake_local_vlake';
 function _saveLocalVlake() {
   // Serijalizuje SAMO primitive — bez Leaflet objekata (poly, wpts, labelMk...)
   try {
-    const rows = vlake.map(v => ({
+    const rows = vlake.map((v, i) => ({
       nm: v.nm, br: v.br, kr: v.kr, strana: v.strana || null,
       boja: v.color, lager: v.lager || null, lager_pt: v.lagerPt || null,
       na_putu: v.naPutu || false,
@@ -5852,7 +5674,8 @@ function _saveLocalVlake() {
       projektant_ime: v.projektantIme || null,
       updated_at: v.updatedAt || new Date().toISOString(),
       rev: v.rev != null ? v.rev : null,
-      id: v.sbId || null
+      id: v.sbId || null,
+      ...(typeof _vlakaSaveTimers !== 'undefined' && _vlakaSaveTimers[i] ? { _ceka: true } : {})
     }));
     (typeof _lsUpisi === 'function' ? _lsUpisi : (k, v) => localStorage.setItem(k, v))(LOCAL_VLAKE_KEY, JSON.stringify(rows));
     return true;
@@ -5897,7 +5720,15 @@ function _loadLocalVlake() {
     <button type="button" onclick="SpdProfile.open()"><svg class="ic" aria-hidden="true"><use href="#ic-korisnik"/></svg><span>Moj ŠPD profil<small>Zapisi, karte i sigurnosna kopija</small></span>›</button>
     <button type="button" onclick="closeMenuDropdown();switchTab('teren')">Otvori Teren</button>
     <button type="button" onclick="closeMenuDropdown();switchTab('teren');TerenWorkspace.search('');TerenWorkspace.jump('trn-records')">Moji zapisi</button>
-  </div><div class="mdrop-sections"><section class="mdrop-section mdrop-sek-teren" data-sek="teren">
+  </div><div class="mdrop-sections"><section class="mdrop-section mdrop-sek-karte" data-sek="karte">
+  <div class="mdrop-hdr" role="button" tabindex="0" aria-expanded="true" onclick="_menuSek(event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();_menuSek(event)}"><svg class="dm-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-map"/></svg>Karte i slojevi</div>
+  <button type="button" class="mdrop-item" id="menu-ucitaj-kartu" data-kw="offline sqlite mbtiles karta" onclick="closeMenuDropdown();openLoadMapScreen()"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-load"/></svg></span><span class="mdrop-lbl">Učitaj kartu</span></button>
+  <button type="button" class="mdrop-item" id="menu-installed-maps" data-kw="offline nagib ekspozicija dem" onclick="closeMenuDropdown();_openLayerSheet();_lsTab('inst')"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-installed"/></svg></span><span class="mdrop-lbl">Instalirane karte</span></button>
+  <button type="button" class="mdrop-item" title="Dodaj KML fajl / SHP" data-kw="kml shp gpkg uvoz fajl" onclick="closeMenuDropdown();openLayerImport()"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-kml"/></svg></span><span class="mdrop-lbl">Dodaj KML / SHP</span></button>
+  <button type="button" class="mdrop-item" data-kw="odjel odsjek granica trazi" onclick="closeMenuDropdown();openGraniceModal()"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-boundaries"/></svg></span><span class="mdrop-lbl">Granice odjela</span></button>
+  <button type="button" class="mdrop-item" data-kw="tematska gpkg odsjeci" onclick="closeMenuDropdown();showTemModal()"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-theme"/></svg></span><span class="mdrop-lbl">Tematska karta</span></button>
+  <button type="button" class="mdrop-item" id="menu-refkarta" data-kw="slika skenirana kalibracija" onclick="closeMenuDropdown();openRefKartaPanel()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-refmap"/></svg></span><span class="mdrop-lbl">Referentna karta</span></button>
+  </section><section class="mdrop-section mdrop-sek-teren" data-sek="teren">
   <div class="mdrop-hdr" role="button" tabindex="0" aria-expanded="true" onclick="_menuSek(event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();_menuSek(event)}"><svg class="dm-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-field"/></svg>Rad na terenu</div>
   <button type="button" class="mdrop-item mdrop-siroka" id="menu-field-work" data-kw="teren pozicija biljeske gps" onclick="TerenWorkspace.open()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-field"/></svg></span><span class="mdrop-lbl">RAD NA TERENU<small>Pozicija, tragovi i bilješke</small></span><span class="mdrop-arrow" aria-hidden="true">›</span></button>
   <button type="button" class="mdrop-item" data-kw="slika foto kamera" onclick="closeMenuDropdown();startLocPhoto()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-camera"/></svg></span><span class="mdrop-lbl">Uslikaj lokaciju</span></button>
@@ -5906,14 +5737,7 @@ function _loadLocalVlake() {
   <button type="button" class="mdrop-item" id="menu-share-kretanje" data-kw="lokacija dijeli prati uzivo" onclick="closeMenuDropdown();shareSheetOpen()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-share"/></svg></span><span class="mdrop-lbl">Dijeljenje kretanja</span></button>
   <button type="button" class="mdrop-item" id="menu-explorer-mod" data-kw="navigacija 3d kamera" title="Explorer mode - 3D prikaz" onclick="closeMenuDropdown();TerenWorkspace.explorerMeni()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-explorer"/></svg></span><span class="mdrop-lbl">Explorer 3D</span></button>
   <button type="button" class="mdrop-item" id="menu-teren3d" data-kw="reljef model brda" title="3D teren — pogled karte" onclick="closeMenuDropdown();switchTab('karta');setTimeout(Teren3D.izbor,150)"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-terrain3d"/></svg></span><span class="mdrop-lbl">3D teren</span></button>
-  </section><section class="mdrop-section mdrop-sek-karte" data-sek="karte">
-  <div class="mdrop-hdr" role="button" tabindex="0" aria-expanded="true" onclick="_menuSek(event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();_menuSek(event)}"><svg class="dm-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-map"/></svg>Karte i slojevi</div>
-  <button type="button" class="mdrop-item" data-kw="offline sqlite mbtiles karta" onclick="closeMenuDropdown();openLoadMapScreen()"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-load"/></svg></span><span class="mdrop-lbl">Učitaj kartu</span></button>
-  <button type="button" class="mdrop-item" id="menu-installed-maps" data-kw="offline nagib ekspozicija dem" onclick="closeMenuDropdown();_openLayerSheet();_lsTab('inst')"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-installed"/></svg></span><span class="mdrop-lbl">Instalirane karte</span></button>
-  <button type="button" class="mdrop-item" title="Dodaj KML fajl / SHP" data-kw="kml shp gpkg uvoz fajl" onclick="closeMenuDropdown();openLayerImport()"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-kml"/></svg></span><span class="mdrop-lbl">Dodaj KML / SHP</span></button>
-  <button type="button" class="mdrop-item" data-kw="odjel odsjek granica trazi" onclick="closeMenuDropdown();openGraniceModal()"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-boundaries"/></svg></span><span class="mdrop-lbl">Granice odjela</span></button>
-  <button type="button" class="mdrop-item" data-kw="tematska gpkg odsjeci" onclick="closeMenuDropdown();showTemModal()"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-theme"/></svg></span><span class="mdrop-lbl">Tematska karta</span></button>
-  <button type="button" class="mdrop-item" id="menu-refkarta" data-kw="slika skenirana kalibracija" onclick="closeMenuDropdown();openRefKartaPanel()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-refmap"/></svg></span><span class="mdrop-lbl">Referentna karta</span></button>
+  <button type="button" class="mdrop-item mdrop-siroka" id="menu-izv-snimanja" data-kw="debug problem greska snimanje vlaka gps posalji izvjestaj" onclick="closeMenuDropdown();IzvjestajSnimanja.otvori()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-diag"/></svg></span><span class="mdrop-lbl">Izvještaj snimanja vlaka<small>Pošalji na kraju dana</small></span><span class="mdrop-arrow" aria-hidden="true">›</span></button>
   </section><section class="mdrop-section mdrop-sek-proj" data-sek="proj">
   <div class="mdrop-hdr" id="menu-project-section-title" role="button" tabindex="0" aria-expanded="true" onclick="_menuSek(event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();_menuSek(event)}"><svg class="dm-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-folders"/></svg>Projekti i izvoz</div>
   <button type="button" class="mdrop-item" id="menu-department-report" data-kw="nagib ekspozicija analiza odjel" onclick="closeMenuDropdown();DepartmentReport.open()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-report"/></svg></span><span class="mdrop-lbl">Izvještaj odjela</span></button>
@@ -5926,6 +5750,7 @@ function _loadLocalVlake() {
   <button type="button" class="mdrop-item" id="menu-ozr" data-kw="razmjera zum vidljivost" onclick="closeMenuDropdown();ozrOtvori()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-scale"/></svg></span><span class="mdrop-lbl">Prikaz oznaka u razmjeri</span></button>
   <button type="button" class="mdrop-item" data-kw="boja debljina linija trag" onclick="closeMenuDropdown();openStilLinija()"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-lines"/></svg></span><span class="mdrop-lbl">Stil linija</span></button>
   <button type="button" class="mdrop-item" data-kw="lager strelice boja" onclick="closeMenuDropdown();openVlakaStyle()"><span class="mdrop-ico dm-map-art" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 64 64" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-vlaka-style"/></svg></span><span class="mdrop-lbl">Stil i boja vlaka</span></button>
+  <button type="button" class="mdrop-item mdrop-siroka" id="menu-koord" data-kw="koordinate mgi wgs zona gauss gps postavke" onclick="closeMenuDropdown();koordSisOtvori()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-location"/></svg></span><span class="mdrop-lbl">Koordinatni sistem · <span id="menu-koord-sis">MGI zona 6</span></span></button>
   <button type="button" class="mdrop-item mdrop-siroka" id="menu-editor-item" data-kw="editor izgled traka dugmad boja providnost profil" style="display:none;" onclick="closeMenuDropdown();UiEditor.otvori()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-editor"/></svg></span><span class="mdrop-lbl">EDITOR — trake i dugmad<small>Izgled po profilu (samo admin)</small></span></button>
   </section><details class="mdrop-section mdrop-sek-rac" id="menu-racun" data-sek="rac" ontoggle="_menuSekRacun(this)">
   <summary class="mdrop-hdr"><svg class="dm-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-users"/></svg>Račun i pomoć<span class="mdrop-rac-n" id="menu-racun-n"></span></summary><div class="mdrop-rac-g">
@@ -6348,13 +6173,13 @@ function _loadLocalVlake() {
 <li data-n="3.">Hodaj krakom. Možeš napraviti i krak s kraka: npr. T4.2.1 je lijevi krak s T4.2.</li>
 <li data-n="4.">Kada završiš krak i želiš nastaviti glavnu trasu, pritisni <b>Vrati na roditelja (↩)</b>. Roditelj je vlaka/krak s kojeg si se odvojio.</li>
 <li data-n="5.">Snimanje je tada pauzirano. Vrati se do roditeljske trase pa pritisni <b>Nastavi</b>. Povratno hodanje ne treba snimati kao novi dio vlake.</li>
-</ol><div class="help-diagram"><b>Primjer</b><p>Snimaš T4, odvojiš T4.1 i završiš ga. Pritisni ↩, vrati se do spoja i nastavi T4. Ako pritisneš Stop, završavaš snimanje; za kasniji rad koristi Nastavi vlaku / krak.</p></div>
+</ol><div class="help-diagram"><b>Primjer</b><p>Snimaš T4, odvojiš T4.1 i završiš ga. Pritisni ↩, vrati se do spoja i nastavi T4. Ako pritisneš Stop, završavaš snimanje; za kasniji rad dodirni vlaku na karti i pritisni Nastavi.</p></div>
 </div></section>
 <section class="help-sec"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Nastavi ranije snimljenu vlaku</button><div class="help-sec-body">
 <ol class="help-steps">
-<li data-n="1.">Otvori <b>Snimi vlaku → Nastavi vlaku / krak</b>.</li>
-<li data-n="2.">Izaberi svoju vlaku ili krak i tačku odakle želiš nastaviti. Provjeri označeni položaj na karti.</li>
-<li data-n="3.">Dođi do izabrane tačke i potvrdi nastavak. Za novi bočni ogranak izaberi lijevi ili desni krak.</li>
+<li data-n="1.">Dodirni vlaku na karti (ili je nađi u <b>Snimi vlaku</b>).</li>
+<li data-n="2."><b>Nastavi</b> snima dalje od kraja te vlake. <b>L</b> ili <b>D</b> je novi krak: dodirom na vlaku izaberi gdje počinje, pa pritisni <b>Počni ovdje</b>.</li>
+<li data-n="3.">Ako si dalje od tog mjesta, snimanje čeka u pauzi. Dođi do njega i pritisni Nastavi.</li>
 <li data-n="4.">Prije završetka pregledaj spoj s ranijom trasom.</li>
 </ol>
 </div></section>
@@ -6381,15 +6206,15 @@ function _loadLocalVlake() {
 <li data-n="4.">Pošalji je kolegama kroz <b>Meni → Pošalji na server → Pošalji i primi</b>.</li>
 </ol>
 </div></section>
-<section class="help-sec"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Nacrtaj vlake u odjelu (Studio vlaka)</button><div class="help-sec-body">
+<section class="help-sec"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Nacrtaj vlake – desktop</button><div class="help-sec-body">
 <ol class="help-steps">
-<li data-n="1.">U aktivnom <b>Projektu</b> pritisni <b>Nacrtaj vlake u odjelu</b>. Na vrhu panela je pregled odjela: broj vlaka i krakova, dužina mreže, gustoća (m/ha) i koliko vlaka ima lager.</li>
+<li data-n="1.">U aktivnom <b>Projektu</b> pritisni <b>Nacrtaj vlake – desktop</b>. Prozor pomjeraš povlačenjem zaglavlja (dvoklik ga vraća), a <b>—</b> ga sakrije na malu traku dok crtaš. U njemu je pregled odjela: broj vlaka i krakova, dužina mreže, gustoća (m/ha) i koliko vlaka ima lager.</li>
 <li data-n="2."><b>Nova</b> pravi glavnu vlaku, <b>Krak L/D</b> krak izabrane vlake. Naziv predlaže aplikacija, a možeš upisati svoj. Početak kraka se uvijek lijepi na matičnu vlaku.</li>
 <li data-n="3.">Dodiruj kartu za tačke. <b>Poništi</b> vraća zadnju izmjenu, <b>Završi</b> zatvara vlaku. <b>📍 Ovdje</b> dodaje tačku na tvojoj GPS poziciji.</li>
 <li data-n="4.">Izaberi vlaku u listi <b>Vlake u odjelu</b> da je pomjeraš tačku po tačku, preimenuješ, zumiraš ili obrišeš. Za postojeću vlaku <b>Nastavi</b> dodaje tačke na kraj.</li>
 </ol>
-<div class="help-row"><div class="help-txt"><b>Alati</b><span><b>Bafer</b> pokazuje doseg oko vlaka i crveno preklapanje. <b>Izvoz drvne mase</b> određuje smjer strelica i tačku dvosmjera. <b>Oznake vlaka i lageri</b> nude popis lagera, <b>Popuni</b> brojeve i pomjeranje/okretanje oznaka. <b>Stil vlaka</b> mijenja boju i debljinu.</span></div></div>
-<div class="help-row"><div class="help-txt"><b>Na računaru</b><span>Klik dodaje tačku, dvoklik ili Enter završava, desni klik ili Ctrl+Z poništava, Shift isključuje hvatanje, Esc izlazi. Sve prečice su u sekciji <b>Prečice i miš</b> na dnu panela.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Alati</b><span><b>Bafer</b> pokazuje doseg oko vlaka i crveno preklapanje. <b>Izvoz drvne mase</b> određuje smjer strelica i tačku dvosmjera. <b>Oznake vlaka i lageri</b> nude popis lagera, <b>Popuni</b> brojeve i pomjeranje/okretanje oznaka. Dugme <b>Lager</b> uz izabranu vlaku stavlja lager na početak vlake, a kod kraka na njegov kraj; <b>＋ Dodaj lager na drugom kraju</b> je za vlaku koja ide s jednog puta na drugi. <b>Stil vlaka</b> mijenja boju i debljinu.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Na računaru</b><span><b>Po nagibu</b> (T) sam nađe trasu do miša koja ne prelazi zadani nagib, <b>Slobodna ruka</b> (S) crta dok držiš dugme miša. Klik dodaje tačku, dvoklik ili Enter završava, desni klik ili Ctrl+Z poništava, Shift isključuje hvatanje, Esc izlazi. Sve prečice su u sekciji <b>Prečice i miš</b> na dnu panela.</span></div></div>
 </div></section>
 <section class="help-sec"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Izvještaj odjela (nagib, ekspozicija, visine)</button><div class="help-sec-body">
 <ol class="help-steps">
@@ -7109,8 +6934,15 @@ function _loadLocalVlake() {
     <div class="rs-head-txt"><div class="rs-title" id="ld-title">🏷 Broj lagera</div><div class="rs-sub" id="ld-sub"></div></div>
     <button class="rs-x" onclick="lagerDlgSkip()" aria-label="Zatvori"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
   </div>
-  <input type="text" id="lager-input" placeholder="npr. L1" autocomplete="off" onkeydown="if(event.key==='Enter')lagerDlgOk()">
+  <div class="ld-red"><label for="lager-input" id="ld-gdje">Na početku vlake</label><button type="button" id="ld-pomjeri" onclick="_lagerDlgPomjeri()" hidden>Pomjeri na karti</button></div>
+  <input type="text" id="lager-input" placeholder="npr. L1" maxlength="12" autocomplete="off" onkeydown="if(event.key==='Enter')lagerDlgOk();else if(event.key==='Escape')lagerDlgSkip()">
   <div id="ld-nearby" style="display:none;margin-top:10px;"></div>
+  <button type="button" id="ld-dodaj" onclick="_lagerDodajDrugi()" hidden>＋ Dodaj lager na drugom kraju</button>
+  <div id="ld-red2" hidden>
+    <div class="ld-red"><label for="lager-input2">Na drugom kraju vlake</label></div>
+    <input type="text" id="lager-input2" placeholder="prazno = bez lagera" maxlength="12" autocomplete="off" onkeydown="if(event.key==='Enter')lagerDlgOk();else if(event.key==='Escape')lagerDlgSkip()">
+    <div id="ld-nearby2" style="display:none;margin-top:10px;"></div>
+  </div>
   <div class="rs-btns">
     <button class="rs-btn rs-btn--sek" onclick="lagerDlgSkip()">Preskoči</button>
     <button class="rs-btn rs-btn--pri" onclick="lagerDlgOk()"><svg class="ic"><use href="#ic-potvrdi"/></svg> Potvrdi</button>
@@ -7123,11 +6955,14 @@ function _loadLocalVlake() {
     <button class="vp-x" onclick="closeVlakaPopup()" aria-label="Zatvori"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
   </div>
   <div id="vp-info"></div>
-  <div class="vp-view-actions"><button onclick="vpZoom()">Približi</button><button id="vp-buffer" onclick="vpBuffer()">Prikaži bafer</button><button class="vp-lbl-btn" onclick="vpLabele()" title="Pomjeri oznaku duž vlake, zaokreni je ili dodaj novu">Oznake</button></div>
-  <div class="vp-btns" id="vlaka-popup-btns">
-    <button class="vp-b-edit" onclick="vpEdit()"><svg class="ic"><use href="#ic-alat"/></svg> Edituj</button>
-    <button class="vp-b-lager" onclick="vpLager()"><svg class="ic"><use href="#ic-oznaka"/></svg> Lager</button>
-    <button class="vp-b-del" onclick="vpDelete()" aria-label="Obriši vlaku">Obriši</button>
+  <div class="vp-nast" id="vp-nast" hidden></div>
+  <div class="vp-alat">
+    <div class="vp-view-actions"><button onclick="vpZoom()"><svg class="ic"><use href="#ic-meta"/></svg>Približi</button><button id="vp-buffer" onclick="vpBuffer()"><svg class="ic"><use href="#ic-buffer"/></svg><span>Bafer</span></button><button class="vp-lbl-btn" onclick="vpLabele()" title="Pomjeri oznaku duž vlake, zaokreni je ili dodaj novu"><svg class="ic"><use href="#ic-pomjeri"/></svg>Oznake</button></div>
+    <div class="vp-btns" id="vlaka-popup-btns">
+      <button class="vp-b-edit" onclick="vpEdit()"><svg class="ic"><use href="#ic-alat"/></svg>Uredi</button>
+      <button class="vp-b-lager" onclick="vpLager()"><svg class="ic"><use href="#ic-oznaka"/></svg>Lager</button>
+      <button class="vp-b-del" onclick="vpDelete()" aria-label="Obriši vlaku"><svg class="ic"><use href="#ic-obrisi"/></svg>Obriši</button>
+    </div>
   </div>
 </div>
         <!-- IZMJERI PANEL -->
@@ -7143,7 +6978,7 @@ function _loadLocalVlake() {
             <button id="msrm-nagib" tabindex="-1" aria-label="Mjeriš nagib"><svg class="ic" aria-hidden="true"><use href="#ic-nagib"/></svg></button>
           </div>
           <div class="msr-res"><div class="msr-res-val prazno" id="msr-main-val" aria-live="polite">—</div></div>
-          <div class="msr-uputa"><div class="msr-hint" id="msr-hint">Tapni kartu ili pritisni Dodaj.</div><div class="msr-res-sub" id="msr-main-sub">0 tačaka</div></div>
+          <div class="msr-uputa"><div class="msr-hint" id="msr-hint">Tapni kartu ili pritisni Dodaj.</div><div class="msr-res-sub" id="msr-main-sub"></div></div>
           <div class="msr-st" id="msr-st"></div>
           <button type="button" class="msr-x" onclick="_msrIzlaz()" aria-label="Zatvori mjerenje"><svg class="ic" aria-hidden="true"><use href="#ic-zatvori"/></svg></button>
         </div>
@@ -7466,7 +7301,7 @@ function _loadLocalVlake() {
     <div class="mqm-mj"><select id="mqm-gj-sel" aria-label="Gospodarska jedinica" onchange="_gjSelChange('mqm');_mqmMjesto()"></select>
       <input id="mqm-odjel" aria-label="Odjel" placeholder="Odjel, npr. 14a" oninput="_mqmMjesto()">
       <input id="mqm-gj-cust" style="display:none;" aria-label="Naziv GJ" placeholder="Unesi naziv GJ" oninput="_mqmMjesto()"></div>
-    <div class="mqm-red"><div id="mqm-boje" class="mqm-boje"></div></div>
+    <div class="mqm-red"><div id="mqm-boje" class="mqm-boje"></div><div class="mqm-rupa" id="mqm-rupa" hidden></div></div>
     <div class="mqm-red"><select id="mqm-dash" aria-label="Vrsta linije" onchange="_mqmStil('dash',this.value)"><option value="">Puna</option><option value="10 6">Crtice</option><option value="2 7">Tačke</option></select>
       <label class="mqm-kl"><span>Debljina <b id="mqm-deb-v">4</b> px</span><input type="range" id="mqm-deb" min="1" max="12" step="1" value="4" oninput="_mqmStil('weight',+this.value)"></label>
       <label class="mqm-kl" id="mqm-fill-red"><span>Ispuna <b id="mqm-fill-v">18</b> %</span><input type="range" id="mqm-fill" min="0" max="100" step="5" value="18" oninput="_mqmStil('fillOpacity',this.value/100)"></label></div>
@@ -7475,19 +7310,6 @@ function _loadLocalVlake() {
     <button id="mqm-delete-btn" type="button" onclick="_mqmDelete()" style="display:none;" aria-label="Obriši mjerenje"><svg class="ic" aria-hidden="true"><use href="#ic-obrisi"/></svg></button>
     <button type="button" class="mqm-pre" onclick="_mqmClose()">Preskoči</button>
     <button type="button" class="mqm-ok" onclick="_mqmSave()"><svg class="ic" aria-hidden="true"><use href="#ic-potvrdi"/></svg> Sačuvaj</button>
-  </div>
-</div>
-
-<!-- === Confirm delete mjerenja === -->
-<div id="msr-del-confirm" onclick="if(event.target===this)_msrCancelDelete()"
-  style="display:none;position:fixed;inset:0;z-index:9900;background:rgba(0,0,0,0.35);backdrop-filter:blur(4px);align-items:center;justify-content:center;">
-  <div style="background:#fff;border-radius:18px;padding:26px 22px;width:min(320px,88vw);box-shadow:0 12px 48px rgba(0,0,0,0.18),0 0 0 1px rgba(0,0,0,0.04);">
-    <div style="font-size:16px;font-weight:800;color:#1e293b;margin-bottom:6px;">Obriši mjerenje?</div>
-    <div style="font-size:13px;color:#64748b;margin-bottom:20px;line-height:1.5;">Ova akcija se ne može poništiti.</div>
-    <div style="display:flex;gap:10px;">
-      <button onclick="_msrConfirmDelete()" style="flex:1;background:linear-gradient(135deg,#b91c1c,#ef4444);color:#fff;border:none;border-radius:12px;padding:12px;font-size:15px;font-weight:700;cursor:pointer;box-shadow:0 2px 8px rgba(239,68,68,0.3);">Obriši</button>
-      <button onclick="_msrCancelDelete()" style="flex:1;background:#f1f5f9;color:#475569;border:1.5px solid #e2e8f0;border-radius:12px;padding:12px;font-size:14px;cursor:pointer;">Odustani</button>
-    </div>
   </div>
 </div>
 
@@ -7704,7 +7526,7 @@ function _loadLocalVlake() {
 <div id="ex-alati" role="group" aria-label="Izgled 3D prikaza">
   <button id="ex-tilt" type="button" onclick="Explorer.tilt()" aria-label="Nagib kamere" title="Nagib kamere"><span id="ex-tilt-val">48°</span></button>
   <button id="ex-vert" type="button" onclick="_exVertCikl()" aria-label="Vertikalno uvećanje reljefa" style="display:none">2×</button>
-  <button id="ex-relief" type="button" aria-pressed="false" onclick="_exReljef()" aria-label="Sjenčenje reljefa" title="Reljef: sjenčenje terena">⛰</button>
+  <button id="ex-relief" type="button" aria-pressed="false" onclick="_exReljef()" aria-label="Brda u 3D" title="Brda u 3D uključena/isključena">⛰</button>
 </div>
 <div id="ex-cilj" hidden aria-hidden="true"><b id="ex-cilj-nm"></b><i></i></div>
 <div id="explorer-you" hidden aria-hidden="true"><span></span><b>TI</b></div>
@@ -7726,7 +7548,6 @@ function _loadLocalVlake() {
 <div id="tacka-modal-bg" onclick="_tackaCancelModal()"></div>
 <div id="tacka-modal" role="dialog" aria-modal="true" aria-label="Nova tačka">
   <div class="tkm-h">
-    <span class="tkm-ik"><svg class="ic" aria-hidden="true"><use href="#ic-pozicija"/></svg></span>
     <input id="tacka-nm-input" type="text" aria-label="Naziv tačke" placeholder="Naziv (nije obavezan)" autocomplete="off" maxlength="40"
       oninput="_tackaBrziOsvjezi()" onkeydown="if(event.key==='Enter'){_tackaConfirm();}">
     <button type="button" class="tkm-x" onclick="_tackaCancelModal()" aria-label="Zatvori"><svg class="ic" aria-hidden="true"><use href="#ic-zatvori"/></svg></button>
@@ -7955,8 +7776,12 @@ function _loadLocalVlake() {
 <!-- ══ OZNAKE PANEL ══════════════════════════════════════════════════ -->
 <div id="oznake-bg" onclick="closeOznakePanel()"></div>
 <div id="oznake-panel" role="dialog" aria-modal="true" aria-label="Preglednik KML oznaka">
-  <header id="oznake-header"><h2>Preglednik KML oznaka</h2><small id="oz-total-badge">0 stavki</small><button class="oz-close" onclick="closeOznakePanel()" aria-label="Zatvori preglednik">×</button></header>
-  <div class="ml-toolbar"><input id="library-search" type="search" placeholder="Traži naziv, odjel ili opis…" aria-label="Pretraži oznake" oninput="_librarySearch(this.value)"><div id="library-tabs" role="tablist" aria-label="Vrsta oznaka"></div><div class="ml-sort-row"><select aria-label="Sortiraj" id="library-sort" onchange="_librarySort(this.value)"><option value="proximity">Najbliže sredini karte</option><option value="department">Po odjelu</option><option value="date">Po datumu — novije prvo</option><option value="name">Po nazivu</option></select><button onclick="closeOznakePanel();openLayerImport()">+ Dodaj fajl</button></div><div class="ml-bulk"><span id="library-summary"></span><div><button onclick="_libraryGroup(true)">Prikaži rezultate</button><button onclick="_libraryGroup(false)">Sakrij rezultate</button></div></div></div>
+  <header id="oznake-header"><h2>Preglednik KML oznaka</h2><small id="library-summary"></small><button class="oz-close" onclick="closeOznakePanel()" aria-label="Zatvori preglednik">×</button></header>
+  <div class="ml-toolbar">
+    <div class="ml-red"><input id="library-search" type="search" placeholder="Traži naziv, odjel ili opis" aria-label="Pretraži oznake" oninput="_librarySearch(this.value)"><button class="ml-dodaj" onclick="closeOznakePanel();openLayerImport()" aria-label="Dodaj fajl">＋ Fajl</button></div>
+    <div id="library-tabs" role="tablist" aria-label="Vrsta oznaka"></div>
+    <div class="ml-red ml-bulk"><select aria-label="Sortiraj" id="library-sort" onchange="_librarySort(this.value)"><option value="proximity">Najbliže karti</option><option value="department">Po odjelu</option><option value="date">Najnovije</option><option value="name">Po nazivu</option></select><button onclick="_libraryGroup(true)" aria-label="Prikaži rezultate">Prikaži sve</button><button onclick="_libraryGroup(false)" aria-label="Sakrij rezultate">Sakrij sve</button></div>
+  </div>
   <section class="ml-folder-area" aria-label="Fajlovi i oznake na karti"><div id="library-list" aria-live="polite"></div><button id="library-more" class="ml-load-more" onclick="_libraryMore()" hidden>Prikaži još</button></section>
 </div>
 
@@ -7992,23 +7817,44 @@ function _loadLocalVlake() {
 </div>
 
 
-<!-- Uvoz vlake iz fajla (KML / GPX — npr. AlpineQuest snimka) -->
+<!-- Uvoz vlake iz fajla (KML / GPX — npr. AlpineQuest snimka) ili iz drugog projekta -->
 <div id="imv-overlay" onclick="impVlakaClose()"></div>
-<div id="imv-modal" role="dialog" aria-modal="true">
+<div id="imv-modal" role="dialog" aria-modal="true" aria-labelledby="imv-naslov" data-k="izbor">
   <div class="imv-head">
-    <div class="imv-title">📥 Uvezi vlake (KML)</div>
-    <button class="imv-x" onclick="impVlakaClose()"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
+    <button type="button" id="imv-nazad" aria-label="Nazad" onclick="_impNazad()">‹</button>
+    <div class="imv-title" id="imv-naslov">Uvezi vlake</div>
+    <button class="imv-x" aria-label="Zatvori uvoz vlaka" onclick="impVlakaClose()"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
   </div>
   <div class="imv-body">
-    <button class="imv-file-btn" onclick="document.getElementById('imv-file').click()">
-      <span style="font-size:18px;"><svg class="ic"><use href="#ic-dokument"/></svg></span> Odaberi KML fajl (podržan i GPX)
-    </button>
-    <input type="file" id="imv-file" accept=".kml,.gpx" multiple style="display:none" onchange="impVlakaFile(event)">
-    <div id="imv-fname"></div>
-    <div class="imv-lbl">Vlake se dodaju ovom projektu</div>
-    <select id="imv-proj" class="imv-select" onchange="if(_impTracks.length)_impRenderTracks()"></select>
-    <div id="imv-tracks"></div>
-    <div id="imv-hint">Linije postaju projektovane vlake: klik na kartu → Edituj za naziv, boju i tačke. T5 = vlaka, T5.1 = krak (roditeljska T5 mora postojati ili biti odabrana). Uvoz radi offline; slanje na server je ručno.</div>
+    <div class="imv-k" data-za="izbor">
+      <button type="button" class="imv-izb" id="imv-iz-kml" onclick="_impKorak('kml')"><svg class="ic"><use href="#ic-dokument"/></svg><span><b>Uvezi KML fajl</b><small>Fajl sa telefona (podržan i GPX)</small></span><i>›</i></button>
+      <button type="button" class="imv-izb" id="imv-iz-proj" onclick="_impProjekti()"><svg class="ic"><use href="#ic-folder"/></svg><span><b>Uvezi iz drugog projekta</b><small>Premjesti ili kopiraj vlake</small></span><i>›</i></button>
+    </div>
+    <div class="imv-k" data-za="kml">
+      <button class="imv-file-btn" onclick="document.getElementById('imv-file').click()">
+        <span style="font-size:18px;"><svg class="ic"><use href="#ic-dokument"/></svg></span> Odaberi KML fajl (podržan i GPX)
+      </button>
+      <input type="file" id="imv-file" accept=".kml,.gpx" multiple style="display:none" onchange="impVlakaFile(event)">
+      <div id="imv-fname"></div>
+    </div>
+    <div class="imv-k" data-za="proj">
+      <input type="search" id="imv-trazi" class="imv-select" placeholder="Traži odjel ili GJ" aria-label="Traži projekat" autocomplete="off" oninput="_impProjektiRender()">
+      <div id="imv-projekti"></div>
+    </div>
+    <div class="imv-k" data-za="vlake">
+      <div class="imv-izvor"><span id="imv-izvor"></span><button type="button" id="imv-sve" onclick="_impSve()">Označi sve</button></div>
+      <div id="imv-nacin" role="group" aria-label="Način uvoza" hidden><button type="button" data-n="premjesti" onclick="_impSlozi('premjesti')">Premjesti</button><button type="button" data-n="kopija" onclick="_impSlozi('kopija')">Napravi kopiju</button></div>
+      <div id="imv-stanje" role="status"></div>
+    </div>
+    <div class="imv-k" data-za="kml vlake">
+      <div class="imv-lbl">Vlake se dodaju ovom projektu</div>
+      <select id="imv-proj" class="imv-select" onchange="if(_impTracks.length)_impRenderTracks()"></select>
+      <div id="imv-ko-red" hidden><label class="imv-lbl" for="imv-ko">Ko je radio ove vlake</label><input id="imv-ko" class="imv-trk-nm" type="text" maxlength="60" placeholder="Ostavi prazno ako si ti" autocomplete="off"></div>
+      <div id="imv-tracks"></div>
+      <div id="imv-spoj" role="status"></div>
+    </div>
+    <div id="imv-hint" class="imv-k" data-za="kml">Linije postaju projektovane vlake: klik na kartu → Edituj za naziv, boju i tačke. T5 = vlaka, T5.1 = krak (roditeljska T5 mora postojati ili biti odabrana). Uvoz radi offline; slanje na server je ručno.</div>
+    <div class="imv-k imv-hint2" id="imv-hint2" data-za="vlake">Pravi se kopija na tvoje ime, bez broja lagera; original ostaje. Desno je novi naziv, možeš ga promijeniti.</div>
   </div>
   <div class="imv-foot">
     <button class="imv-btn-cancel" onclick="impVlakaClose()">Odustani</button>
@@ -8034,7 +7880,7 @@ function _loadLocalVlake() {
 
 <!-- Fullscreen foto preglednik -->
 <div id="foto-fullscreen" onclick="if(event.target===this)closeFotoFullscreen()">
-  <button id="foto-fullscreen-close" onclick="closeFotoFullscreen()"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
+  <button id="foto-fullscreen-close" type="button" aria-label="Zatvori sliku" onclick="closeFotoFullscreen()"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
   <button id="foto-fullscreen-prev" type="button" class="fz-nav fz-prev" aria-label="Prethodna slika" onclick="_fotoAlbumIdi(-1)" hidden>‹</button>
   <button id="foto-fullscreen-next" type="button" class="fz-nav fz-next" aria-label="Sljedeća slika" onclick="_fotoAlbumIdi(1)" hidden>›</button>
   <img id="foto-fullscreen-img" src="" alt="">
@@ -8115,6 +7961,7 @@ function _loadLocalVlake() {
 <script src="static/js/vlaka-direction.js"></script>
 <div id="lager-position-toolbar" hidden><b id="lager-position-title"></b><p>Dodirni novo mjesto lagera na karti.</p><button type="button" onclick="VlakaLager.cancelPick()">Odustani</button></div>
 <script src="static/js/vlaka-lager.js"></script>
+<script src="static/js/vlake-word.js"></script>
 <script src="static/js/map-catalog.js"></script>
 <script src="static/js/project-terrain.js"></script>
 <script src="static/js/smjer-voznje.js"></script>
@@ -8123,9 +7970,11 @@ function _loadLocalVlake() {
 <script src="static/js/teren3d-adapter.js"></script>
 <script src="static/js/vodi-me.js"></script>
 <script src="static/js/desktop.js"></script>
+<script src="static/js/studio-desktop.js"></script>
 <script src="static/js/izvjestaji.js"></script>
 <script src="static/js/doznaka-plan.js"></script>
 <script src="static/js/debug-provjere.js"></script>
 <script src="static/js/debug-snimak.js"></script>
+<script src="static/js/izvjestaj-snimanja.js"></script>
 </body>
 </html>

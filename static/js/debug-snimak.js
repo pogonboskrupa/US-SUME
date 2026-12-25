@@ -1,12 +1,12 @@
 // ─── DEBUG → Snimanje: „crna kutija“ snimanja vlake i traga ─────────────────
 // Bilježi svaki GPS fiks i šta je aplikacija s njim uradila (upisan / odbijen i zašto), pauze, odlazak u
 // pozadinu i gašenje aplikacije. Iz toga se poslije vidi ZAŠTO vlaka ima rupu ili ravnu liniju — ranije se to
-// pogađalo iz slike. Ostaje na telefonu (zadnjih 6 snimanja, IndexedDB); šalje se samo na izričit dodir.
+// pogađalo iz slike. Ostaje na telefonu (zadnja 3 dana, a najmanje 6 snimanja, IndexedDB); šalje se samo na izričit dodir.
 // U vrućem putu je samo dodavanje u niz; na disk ide u komadima (30 s ili 40 fiksova).
 const DebugSnimak = (() => {
-  const NAJVISE = 6, KOMAD = 40, KLJUC_OFF = 'tvlake_dsn_off', KLJUC_PROBA = 'tvlake_dsn_proba';
-  const RAZLOG = { ok: 'upisano', malo: 'premali pomak', stoji: 'stajanje u mjestu', stazom: 'hod po već snimljenom', odlazak: 'povratak do vozila',
-    gps: 'slaba tačnost', brzo: 'prebrzo', skok: 'GPS skok', ne: 'nije upisano' };
+  const NAJVISE = 6, CUVA_MS = 3 * 864e5, KAPA = 90, KOMAD = 40, KLJUC_OFF = 'tvlake_dsn_off', KLJUC_PROBA = 'tvlake_dsn_proba';
+  const RAZLOG = { ok: 'upisano', malo: 'premali pomak', stoji: 'stajanje u mjestu', miruje: 'telefon miruje, GPS je odlutao', stazom: 'hod po već snimljenom', odlazak: 'povratak do vozila',
+    gps: 'slaba tačnost', brzo: 'prebrzo', skok: 'GPS skok', signal: 'čeka dobar signal', ne: 'nije upisano' };
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const sat = (t, sek) => { const d = new Date(t), p = n => String(n).padStart(2, '0'); return p(d.getHours()) + ':' + p(d.getMinutes()) + (sek ? ':' + p(d.getSeconds()) : ''); };
   const dan = t => { const d = new Date(t); return String(d.getDate()).padStart(2, '0') + '.' + String(d.getMonth() + 1).padStart(2, '0') + '.'; };
@@ -34,6 +34,9 @@ const DebugSnimak = (() => {
     t.objectStore('dijelovi').index('s').openCursor(id).onsuccess = e => { const c = e.target.result; if (c) { c.delete(); c.continue(); } };
   });
 
+  // Radni dan ima i po 20 snimanja; izvještaj na kraju dana mora imati sva (izvjestaj-snimanja.js).
+  const visak = (S, sad) => S.filter((x, i) => i >= KAPA || (i >= NAJVISE && sad - x.poc > CUVA_MS));
+
   // ── Bilježenje ──
   const tek = { vlaka: null, trag: null };
   let red = Promise.resolve();
@@ -42,12 +45,17 @@ const DebugSnimak = (() => {
     if (tek[tip] || !ukljuceno()) return;
     const id = Date.now() * 2 + (tip === 'trag' ? 1 : 0);       // vlaka i trag mogu početi u istoj ms
     const s = tek[tip] = { meta: { id, tip, poc: Date.now(), kraj: null, zad: Date.now(), ver: typeof APP_VER !== 'undefined' ? APP_VER : '', nm: naziv(tip), n: 0, dog: [] }, f: [], t: Date.now() };
+    if (tip === 'vlaka') s.meta.od = pocetna(), s.meta.gps8 = zadnji8();
     if (document.hidden) dogadjaj('pozadina', '', tip);
-    red = red.then(async () => { await tx(['sesije'], 'readwrite', t => { t.objectStore('sesije').put(s.meta); }); for (const x of (await sesije()).slice(NAJVISE)) await brisi(x.id); }).catch(() => {});
+    red = red.then(async () => { await tx(['sesije'], 'readwrite', t => { t.objectStore('sesije').put(s.meta); }); for (const x of visak(await sesije(), Date.now())) await brisi(x.id); }).catch(() => {});
   }
   const naziv = tip => { try { return tip === 'vlaka' ? (vlake[actI]?.nm || 'Vlaka') : 'Trag'; } catch (e) { return tip; } };
+  // Vlaka koja se nastavlja: bez njenog kraja se snimak ne može ponoviti kako je bilo na terenu.
+  function pocetna() { try { const v = vlake[actI]; return v && v.pts.length ? { nm: v.nm, n: v.pts.length, p: v.pts.slice(-300).map(q => [+q.la.toFixed(7), +q.lo.toFixed(7)]) } : null; } catch (e) { return null; } }
+  // Zadnji fiksevi prije početka/nastavka: po njima se sudi da li je signal miran i ima li skoka
+  const zadnji8 = () => { try { return JSON.stringify(_vlSigFix.map(p => [p.t, +p.la.toFixed(7), +p.lo.toFixed(7), +p.ac.toFixed(1)])); } catch (e) { return ''; } };
   function dogadjaj(vrsta, opis, tip) {
-    for (const k of tip ? [tip] : ['vlaka', 'trag']) if (tek[k] && tek[k].meta.dog.length < 400) tek[k].meta.dog.push([Date.now(), vrsta, opis || '']);
+    for (const k of tip ? [tip] : ['vlaka', 'trag']) if (tek[k] && tek[k].meta.dog.length < 1200) tek[k].meta.dog.push([Date.now(), vrsta, opis || '']);
   }
   function zapisi(tip, x) {
     if (!tek[tip]) pocni(tip);
@@ -80,25 +88,34 @@ const DebugSnimak = (() => {
         try { poslije && poslije(arguments, p, r); } catch (e) {}
         return r;
       };
+      Object.assign(window[ime], f);   // funkcija čuva stanje na sebi (npr. .kret); snimanje može već teći
     };
     const kas = t => t ? Math.max(0, Math.round((Date.now() - t) / 100) / 10) : 0, z = (x, n) => Math.round(x * n) / n;
+    // korak telefona u trenutku fiksa [broj pokreta, sekundi od zadnjeg]: od njega zavisi „stoji“ i „miruje“
+    const senzor = () => { const s = Date.now(); return typeof _kret !== 'undefined' && _kret.dobar > 0 && s - _kret.dobar < 3000 ? [_kret.akt, Math.min(999, Math.round((s - _kret.zadAkt) / 1000))] : []; };
     omot('_vlakaProcessGpsPoint', () => { const ide = recOn && actI !== null; if (ide) _vlIshod = ''; return ide; }, (a, ide) => {
       if (!ide || (recPaused && !a[6])) return;
       const t = a[5] || (typeof _onPLastFixTs !== 'undefined' && _onPLastFixTs) || Date.now();
-      zapisi('vlaka', [t, z(a[0], 1e6), z(a[1], 1e6), Math.round(a[2]), a[4] == null ? null : z(a[4], 10), a[3] ? Math.round(a[3]) : null, _vlIshod || 'ok', a[6] ? 1 : 0, a[6] ? 0 : kas(t)]);
+      zapisi('vlaka', [t, z(a[0], 1e7), z(a[1], 1e7), z(a[2], 10), a[4] == null ? null : z(a[4], 10), a[3] ? Math.round(a[3]) : null, _vlIshod || 'ok', a[6] ? 1 : 0, a[6] ? 0 : kas(t), ...senzor()]);
     });
     // _addTragPoint(la, lo, ac, al, sp, vrijeme, izBafera)
     omot('_addTragPoint', () => _tragOn ? _tragPts.length : -1, (a, n) => {
       if (n < 0 || (_tragPaused && !a[6])) return;
       const t = a[5] || Date.now();
-      zapisi('trag', [t, z(a[0], 1e6), z(a[1], 1e6), Math.round(a[2]), a[4] == null ? null : z(a[4], 10), a[3] ? Math.round(a[3]) : null, _tragPts.length > n ? 'ok' : 'ne', a[6] ? 1 : 0, 0]);
+      zapisi('trag', [t, z(a[0], 1e7), z(a[1], 1e7), z(a[2], 10), a[4] == null ? null : z(a[4], 10), a[3] ? Math.round(a[3]) : null, _tragPts.length > n ? 'ok' : 'ne', a[6] ? 1 : 0, 0]);
     });
     omot('_bgRecStart', null, () => { if (recOn) pocni('vlaka'); if (_tragOn) pocni('trag'); });
     omot('_bgRecStopIfIdle', () => { if (!recOn) zavrsi('vlaka'); if (!_tragOn) zavrsi('trag'); });
     const cija = w => w === _recPauseWin ? 'vlaka' : w === _tragPauseWin ? 'trag' : null;
     omot('_pauziOtvoriProzor', null, a => { const k = cija(a[0]); if (k) { dogadjaj('pauza', '', k); isprazni(k); } });
-    omot('_pauziZatvoriProzor', a => { const k = cija(a[0]); if (k && a[0].some(x => x.end == null)) dogadjaj('nastavak', '', k); });
+    omot('_pauziZatvoriProzor', a => { const k = cija(a[0]); if (k && a[0].some(x => x.end == null)) dogadjaj('nastavak', k === 'vlaka' ? zadnji8() : '', k); });
     omot('_restartGpsWatch', null, (a, p, r) => { if (r !== false) dogadjaj('gps-ponovo', String(a[0] || '')); });
+    // Dodiri tokom snimanja: šta je korisnik uradio i šta je iz toga nastalo
+    const akt = () => recOn && vlake[actI], ime = () => vlake[actI]?.nm || '';
+    omot('noviKrakStrana', () => akt() || null, (a, v) => { if (v) dogadjaj(vlake[actI] !== v ? 'krak' : 'krak-odbijen', a[0] + ' ' + ime() + (a[2] ? ' @' + a[2].la.toFixed(6) + ',' + a[2].lo.toFixed(6) : ''), 'vlaka'); });
+    omot('vratiSeNaRoditelja', () => akt() || null, (a, v) => { if (v && vlake[actI] !== v) dogadjaj('nazad', ime(), 'vlaka'); });
+    omot('_vlPrebaciNa', () => akt() || null, (a, v) => { if (v && vlake[actI] !== v) dogadjaj('vlaka', ime(), 'vlaka'); });
+    omot('_recUpisPostavi', () => _recUpis.stanje, (a, bio) => { if (recOn && a[0] !== bio && (a[0] === 'van' || bio === 'van')) dogadjaj(a[0] === 'van' ? 'ne-snima' : 'snima', '', 'vlaka'); });
     document.addEventListener('visibilitychange', () => { if (!tek.vlaka && !tek.trag) return; dogadjaj(document.hidden ? 'pozadina' : 'ekran'); isprazni('vlaka'); isprazni('trag'); });
     addEventListener('error', () => dogadjaj('greska', 'greška u kodu'));
     probaPrekinuta();
@@ -158,7 +175,7 @@ const DebugSnimak = (() => {
   async function render() {
     const el = document.getElementById('snimanje-card'); if (!el) return;
     try {
-      await red; const S = await sesije(); lista = [];
+      await red; const S = (await sesije()).slice(0, NAJVISE); lista = [];
       for (const m of S) { const tece = Object.values(tek).some(t => t && t.meta.id === m.id); lista.push({ m: tece ? Object.values(tek).find(t => t && t.meta.id === m.id).meta : m, o: analiza(m, await fiksovi(m.id), tece), tece }); }
     } catch (e) { lista = lista || []; }
     const RED = { kvar: 0, paznja: 1, ok: 2 };
@@ -200,7 +217,7 @@ const DebugSnimak = (() => {
   async function posalji(i) {
     const x = lista && lista[i]; if (!x) return;
     const F = await fiksovi(x.m.id), ime = 'snimak-' + String(x.m.nm).replace(/[^\w.-]/g, '_') + '-' + new Date(x.m.poc).toISOString().slice(0, 16).replace(/\D/g, '') + '.json';
-    const t = JSON.stringify({ vrsta: 'us-sume-snimak', v: 1, uredjaj: navigator.userAgent, meta: x.m, nalazi: x.o.nalazi, polja: ['t', 'la', 'lo', 'ac', 'brzina', 'visina', 'ishod', 'izBafera', 'kasni'], f: F });
+    const t = JSON.stringify({ vrsta: 'us-sume-snimak', v: 1, uredjaj: navigator.userAgent, meta: x.m, nalazi: x.o.nalazi, polja: ['t', 'la', 'lo', 'ac', 'brzina', 'visina', 'ishod', 'izBafera', 'kasni', 'pokreta', 'mirujeSek'], f: F });
     if (!await _dlgConfirm('Snimak sadrži tačnu putanju kretanja (' + F.length + ' pozicija). Pošalji ga samo onome ko istražuje grešku.', { title: 'Pošalji snimak', okLabel: 'Nastavi' })) return;
     if (typeof AndroidShare !== 'undefined' && AndroidShare.shareFile) { try { AndroidShare.shareFile(ime, 'data:application/json;base64,' + btoa(unescape(encodeURIComponent(t))), ime, 'Snimak za provjeru'); return; } catch (e) {} }
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([t], { type: 'application/json' })); a.download = ime; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
@@ -271,7 +288,7 @@ const DebugSnimak = (() => {
       probaRez = [['kvar', 'Proba započeta u ' + sat(t) + ' je prekinuta: telefon je ugasio aplikaciju. Isto se dešava i sa snimanjem — isključi ograničenje baterije.']];
     } catch (e) {}
   }
-  return { zakaci, render, naKarti, skloni, posalji, ukljuci, tekst, zadnje, probaPocni, probaKraj, _t: { analiza, opis, probaOcijeni, tek, sesije, fiksovi, spreman: () => red } };
+  return { zakaci, render, analiza, opis, sesije, fiksovi, spreman: () => red, visak, RAZLOG, naKarti, skloni, posalji, ukljuci, tekst, zadnje, probaPocni, probaKraj, _t: { analiza, opis, probaOcijeni, tek, sesije, fiksovi, spreman: () => red } };
 })();
 if (typeof window !== 'undefined' && typeof window._vlakaProcessGpsPoint === 'function') {
   if (typeof DebugZapis !== 'undefined') DebugZapis.omotaj();

@@ -14,5 +14,5 @@ assert(!/setInterval\([^)]*glide/i.test(ex) && !/requestAnimationFrame\([^)]*gli
 assert(/id="ex-relief"[^>]*onclick="_exReljef\(\)"/.test(html) && html.indexOf('id="ex-relief"') < html.indexOf('id="explorer-you"'), 'dugme Reljef u gornjoj traci Explorera (ne širi donji panel)');
 assert(/function _exReljef\(\)\s*\{\s*_exReljefOn = !_exReljefOn/.test(src), 'Reljef koristi vlastito sjenčenje iz DEM-a (v5.0.11)');
 assert(/isRelief: \(\) => \{ _exReljefPrimijeni\(\); return !!_exReljefOn; \}/.test(src), 'stanje dugmeta prati sloj');
-assert(/let _exReljefSloj = null, _exReljefOn = false;/.test(src), 'sjenčenje je zadano isključeno (bez troška)');
+assert(/let _exReljefSloj = null, _exReljefOn = true;/.test(src) && /'tvlake_ex_brda'\) !== '0'/.test(src), 'brda su zadano uključena (v6.5.9), izbor se pamti');
 console.log('OK explorer glide + reljef');

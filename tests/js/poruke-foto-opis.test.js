@@ -64,7 +64,7 @@ function mk(opts) {
   assert(/name="Opis"/.test(ex('_fotoToKml')) && /f\.opis/.test(ex('_tragToKml')));
   assert(/opis\?\{opis\}/.test(ex('_saveFotos')) && /opis:opis\|\|''/.test(ex('_restoreFotos')));
   assert(/_fotoOpisPitaj\(ts\);\s*return;/.test(ex('onLocPhotoSelected')), 'opis se nudi i za sliku u tragu');
-  assert(/_fotoOpisUredi\(\$\{fkey\}\)/.test(ex('_setupFotoPopup')), 'popup ima dugme Opis');
+  assert(ex('_fotoPopupHtml').includes("_fotoOpisUredi(' + fkey + ')"), 'popup ima dugme Opis');
   // brzi izbor opisa (v4.8.1)
   const g = new Function('const _FOTO_OPIS_MAX = 500;' + ex('_fotoOpisNormalizuj') + 'const _FOTO_OPIS_BRZI = [\'Loš šumski red\', \'Silazak sa vlake\', \'Sanitar\', \'Bezdana\', \'Bespravna sječa\'];' + ex('_fotoOpisSastavi') + ex('_fotoOpisRastavi') + ';return {_fotoOpisSastavi,_fotoOpisRastavi};')();
   assert.strictEqual(g._fotoOpisSastavi(['Sanitar'], ''), 'Sanitar');

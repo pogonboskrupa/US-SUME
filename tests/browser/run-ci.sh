@@ -9,9 +9,28 @@ SAMI="kml-tacke-canvas field-five-hours field-offline-5400 slow-render-289 resiz
 PARALELNO=(
   tests/browser/terenski-alati-626.py
   tests/browser/stampa-projekti-izvjestaji-627.py
+  tests/browser/izvjestaji-odjel-655.py
   tests/browser/pet-sekcija-628.py
   tests/browser/teren-629.py
   tests/browser/izmjeri-630.py
+  tests/browser/kartice-karta-656.py
+  tests/browser/tacka-657.py
+  tests/browser/uvoz-projekat-664.py
+  tests/browser/krak-bez-vlake-665.py
+  tests/browser/pregled-vlaka-666.py
+  tests/browser/studio-desktop-667.py
+  tests/browser/lager-668.py
+  tests/browser/word-669.py
+  tests/browser/mjerenje-vlaka-670.py
+  tests/browser/ravne-linije-670.py
+  tests/browser/snimanje-uredjaj-670.py
+  tests/browser/zivot-snimanja-670.py
+  tests/browser/radni-dan-671.py
+  tests/browser/teren3d-zum-673.py
+  tests/browser/projekat-drugi-dan-675.py
+  tests/browser/studio-uredi-675.py
+  tests/browser/spajanje-projekata-676.py
+  tests/browser/izvjestaj-snimanja-672.py
   tests/browser/vlake-631.py
   tests/browser/pregled-632.py
   tests/browser/doznaka-640.py
@@ -35,6 +54,12 @@ PARALELNO=(
   tests/browser/vlaka-snimanje-615.py
   tests/browser/snimanje-boje-642.py
   tests/browser/pm-pogledi.py
+  tests/browser/korisnik-projekti-648.py
+  tests/browser/miruje-nastavi-649.py
+  tests/browser/izdanje-650.py
+  tests/browser/krak-mjesto-651.py
+  tests/browser/nastavak-ravna-653.py
+  tests/browser/nasumicno-slanje-654.py
   tests/browser/primljene-fotografije.py
   tests/browser/kml-lijeno.py
   tests/browser/terrain-workspace-243.py
@@ -45,6 +70,11 @@ PARALELNO=(
   tests/browser/explorer-lite.py
   tests/browser/explorer-643.py
   tests/browser/studio-desktop-644.py
+  tests/browser/studio-desktop-658.py
+  tests/browser/login-659.py
+  tests/browser/explorer-brda-659.py
+  tests/browser/bez-dodira-660.py
+  tests/browser/vlake-studio.py
   tests/browser/explorer-okret.py
   tests/browser/nalog-modal.py
   tests/browser/explorer-239.py

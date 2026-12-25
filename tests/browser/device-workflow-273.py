@@ -81,7 +81,7 @@ async def main():
    # Full app zoom handlers must keep print strokes thin after changing scale.
    await page.evaluate("()=>{_delCancel();stampaOtvori();map.setZoom(map.getZoom()+1,{animate:false});}")
    await page.wait_for_timeout(350)
-   assert await page.evaluate("vlake[0].poly.options.weight===1.4&&vlake[0].poly.options.dashArray==='6 4'&&vlake[0].poly.options.vlakaOutline===false&&vlake[0]._steepPolys[0].options.opacity===0")
+   assert await page.evaluate("vlake[0].poly.options.weight===1.6&&vlake[0].poly.options.dashArray==='5 2.5'&&vlake[0].poly.options.vlakaOutline===true&&vlake[0]._steepPolys[0].options.opacity===0")
    await page.evaluate("()=>{_stpZatvoriInterno();dlV(0);}")
    assert await page.evaluate("vlake[0]._steepPolys[0].options.opacity===1")
 

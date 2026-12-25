@@ -26,8 +26,8 @@ t('_authEnter fokusira sljedeće polje i guta Enter', () => {
 t('_authPinPrikazi prebacuje password/text i natpis', () => {
   const set = new Set(['pin-maska']); const pin = { classList: { contains: c => set.has(c), toggle: (c, on) => on ? set.add(c) : set.delete(c) }, focus() {} }, btn = { textContent: 'PRIKAŽI', setAttribute() {} };
   const f = new Function('document', fn('_authPinPrikazi') + '; return _authPinPrikazi;')({ getElementById: id => id === 'auth-pin' ? pin : btn });
-  f(); ok(!set.has('pin-maska') && btn.textContent === 'SAKRIJ', 'prikazi');
-  f(); ok(set.has('pin-maska') && btn.textContent === 'PRIKAŽI', 'sakrij');
+  f(); ok(!set.has('pin-maska') && btn.textContent === 'Sakrij', 'prikazi');
+  f(); ok(set.has('pin-maska') && btn.textContent === 'Prikaži', 'sakrij');
 });
 t('dugme za prikaz PIN-a je dodirna meta ≥ 44 px', () => ok(/\.auth-eye \{[^}]*height:44px/.test(src), 'visina'));
 t('Java: WebView isključuje Android autofill', () => ok(/setImportantForAutofill\(View\.IMPORTANT_FOR_AUTOFILL_NO_EXCLUDE_DESCENDANTS\)/.test(fs.readFileSync(path.join(__dirname, '../../android/app/src/main/java/ba/spd/uss/vlake/MainActivity.java'), 'utf8')), 'java'));

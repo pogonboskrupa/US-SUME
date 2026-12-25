@@ -180,8 +180,9 @@
     const tacke = [];
     odabrane.forEach(v => {
       if (!v.lager || (v.kr > 0 && !v.naPutu)) return;
-      const q = v.lagerPt || (v.naPutu && v.kr > 0 ? v.pts[v.pts.length - 1] : v.pts[0]);
+      const q = (v.lagerPt && !v.lagerPt.a ? v.lagerPt : null) || (v.naPutu && v.kr > 0 ? v.pts[v.pts.length - 1] : v.pts[0]);
       if (q) tacke.push({ la: q.la, lo: q.lo, oz: String(v.lager), boja: '#f59e0b', opis: v.nm });
+      if (!(v.kr > 0) && v.lagerPt && v.lagerPt.l2) { const z = v.pts[v.pts.length - 1]; tacke.push({ la: z.la, lo: z.lo, oz: String(v.lagerPt.l2), boja: '#f59e0b', opis: v.nm }); }
     });
     const duz = odabrane.reduce((z, v) => z + (typeof calcL === 'function' ? calcL(v.pts) : 0), 0);
     root.USFTeren3D.otvori(ring, 'Vlake u odjelu' + (duz ? ' · ' + Math.round(duz) + ' m' : ''), { bezPoligona: true, linije, tacke, prelet: null });

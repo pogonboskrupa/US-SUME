@@ -238,3 +238,9 @@ html body #menu-dropdown #menu-azuriraj.ima-novu:nth-child(n){border-color:#fff3
 /* Duga riječ (npr. "Administrator") se uz krupnija slova prelama umjesto da izađe iz pločice. */
 html body #menu-dropdown .mdrop-item{min-width:0}
 html body #menu-dropdown .mdrop-item .mdrop-lbl{min-width:0;max-width:100%;overflow-wrap:anywhere}
+
+/* Učitaj kartu: izdvojena punom plavom (Ažuriraj je zlatno), u svim temama i šablonima Menija (v6.6.1) */
+html body #menu-dropdown #menu-ucitaj-kartu:nth-child(n):not(#u1):not(#u2):not(#u3):not(#u4):not(#u5):not(#u6):not(#u7){background:#0369a1!important;border-color:#7dd3fc!important;color:#fff!important}
+html body #menu-dropdown #menu-ucitaj-kartu:nth-child(n):not(#u1):not(#u2):not(#u3):not(#u4):not(#u5):not(#u6):not(#u7):is(:hover,:active){background:#075985!important}
+html body #menu-dropdown #menu-ucitaj-kartu:nth-child(n):not(#u1):not(#u2):not(#u3):not(#u4):not(#u5):not(#u6):not(#u7) .mdrop-lbl{color:#fff!important;font-weight:800}
+html body #menu-dropdown #menu-ucitaj-kartu:nth-child(n):not(#u1):not(#u2):not(#u3):not(#u4):not(#u5):not(#u6):not(#u7) .mdrop-ico{background:#e0f2fe!important;color:#075985!important;--dm-accent:#0284c7}

@@ -16,5 +16,5 @@ const pts = [{lat:44,lng:16},{lat:44,lng:16.001},{lat:44,lng:16.01}];
 const pola = f._msrPolaLinije(pts); ok(pola.i === 1 && pola.lng > 16.004 && pola.lng < 16.006, 'pola dužine na drugom segmentu');
 const S = f._msrUzorci(pts); ok(S.length >= 6 && S[0].d === 0 && Math.abs(S[S.length-1].d - f._msrPts2Len(pts)) < 1, 'uzorci od početka do kraja');
 ok(!/_msrProfilOsvjezi\(\);/.test(pick('_msrUpdPanel')), 'panel NE crta profil (previsok modal)');
-ok(/Profil terena/.test(pick('_msrPopupHtml')), 'popup ima profil za dist/nagib');
+ok(/_msrRegProfil/.test(pick('_msrPopupHtml')), 'popup ima profil za dist/nagib');
 console.log('ok');

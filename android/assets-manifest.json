@@ -36,6 +36,8 @@
     "static/libs/sql-wasm.js",
     "static/libs/sql-wasm.wasm",
     "static/js/server-panel.js",
+    "static/js/vlake-word.js",
+    "static/doc/vlake-obrazac.docx",
     "static/js/ui-editor.js",
     "static/js/local-layer-import.js",
     "static/js/doznaka-project-boundary.js",
@@ -53,6 +55,7 @@
     "static/js/doznaka-boundary.js",
     "static/js/vlaka-outline.js",
     "static/js/vlaka-direction.js",
+    "static/js/explorer-teren.js",
     "static/js/explorer-navigation.js",
     "static/js/access-policy.js",
     "static/js/terrain-workspace.js",
@@ -65,6 +68,7 @@
     "static/js/teren3d-adapter.js",
     "static/js/vodi-me.js",
     "static/js/desktop.js",
+    "static/js/studio-desktop.js",
     "static/js/izvjestaji.js",
     "static/css/teren3d.css",
     "static/js/department-report-worker.js",
@@ -75,6 +79,7 @@
     "static/js/debug-provjere.js",
     "static/js/debug-zapis.js",
     "static/js/debug-snimak.js",
+    "static/js/izvjestaj-snimanja.js",
     "static/js/app/tematska-karta.js",
     "static/js/app/glavni.js"
   ]

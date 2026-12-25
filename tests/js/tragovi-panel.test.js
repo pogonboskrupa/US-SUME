@@ -69,8 +69,8 @@ function makeEnv(st) {
     'var _tvOtvoren = ' + JSON.stringify(st.otvoren || null) + ', _tvTrazi = ' + JSON.stringify(st.trazi || '') + ';',
     ['_tragIme', '_tragVrijeme', '_tvBoja', '_tvTragMs', '_tvPeriod'].map(extractFn).join('\n'), extractVar('_TV_MJESECI'), extractVar('_tvMsrFilt'), extractVar('_tvSkMemo')].join('\n')
     .replace("var _tragoviTab = 'trg';", "var _tragoviTab = " + JSON.stringify(st.tab || 'trg') + ";")
-    + '\n' + ['_tvMsrVrijednost', '_tragoviMsrRowHtml', '_tvMsrLista', '_tvSkica', '_tragoviRender', '_tragoviRowHtml', '_tragoviUpdBtn', '_msrBrojTacaka', '_msrUpdGlavni'].map(extractFn).join('\n')
-    + '\nreturn { _tvPeriod, _tvTragMs, _tvMsrVrijednost, _tragoviRender, _tragoviUpdBtn, _msrBrojTacaka, _msrUpdGlavni };';
+    + '\n' + ['_tvMsrVrijednost', '_tragoviMsrRowHtml', '_tvMsrLista', '_tvSkica', '_tragoviRender', '_tragoviRowHtml', '_tragoviUpdBtn', '_msrUpdGlavni'].map(extractFn).join('\n')
+    + '\nreturn { _tvPeriod, _tvTragMs, _tvMsrVrijednost, _tragoviRender, _tragoviUpdBtn, _msrUpdGlavni };';
   const keys = Object.keys(scope);
   const api = new Function(...keys, src)(...keys.map(k => scope[k]));
   return { api, els };
@@ -190,11 +190,6 @@ t('sedam tragova sedam dana = najviše 3 zaglavlja, najnovije prvo, sa ukupnom d
 });
 
 console.log('\nPanel mjerenja — rezultat uživo:');
-
-t('množina tačaka: 1 tačka / 3 tačke / 5 tačaka / 12 tačaka / 22 tačke', () => {
-  const { api } = makeEnv({});
-  assert.deepStrictEqual([1, 3, 5, 12, 22].map(api._msrBrojTacaka), ['1 tačka', '3 tačke', '5 tačaka', '12 tačaka', '22 tačke']);
-});
 
 t('distanca: rezultat od 2 tačke, prije toga crtica', () => {
   const a = makeEnv({ msrPts: [{ lat: 44.9, lng: 16.1 }], msrMode: 'dist' });

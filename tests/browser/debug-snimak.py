@@ -47,11 +47,11 @@ async def main():
   # 6: jedan izvještaj sadrži sve
   t=await page.evaluate("DebugProvjere.tekst()")
   for x in ('══ GREŠKE',"reading 'x'",'prije toga:','══ SNIMANJE','ugašena usred snimanja','══ BRZINA'):assert x in t,(x,t[:800])
-  # 7: trag se bilježi isto; najviše 6 snimanja
+  # 7: trag se bilježi isto; dan sa više od 6 snimanja ostaje cijeli, starija od 3 dana idu
   await page.evaluate(V.PRIPREMA)
   r=await ev("""window.AndroidGps=undefined;for(let i=0;i<7;i++){__nova();__w={x:0,y:0,t:Date.now()-60e3};__walk([[0,0],[0,10]]);stopRec();await new Promise(r=>setTimeout(r,5))}
-   _fabSnimTragBegin();for(let i=0;i<20;i++)_addTragPoint(44.9+i*2e-5,16,5,200,1,Date.now()+i*2000);fabSnimTrag();await DebugSnimak._t.spreman();const S=await DebugSnimak._t.sesije(),z=await DebugSnimak.zadnje();return [S.length,S[0].tip,z.o.tac>5,(await DebugSnimak._t.fiksovi(S[5].id)).length>0]""")
-  assert r==[6,'trag',True,True],r
+   _fabSnimTragBegin();for(let i=0;i<20;i++)_addTragPoint(44.9+i*2e-5,16,5,200,1,Date.now()+i*2000);fabSnimTrag();await DebugSnimak._t.spreman();const S=await DebugSnimak._t.sesije(),z=await DebugSnimak.zadnje();return [S.length-6>=2,DebugSnimak.visak([...Array(8)].map((_,i)=>({id:8-i,poc:i>=6?0:9e8})),9e8).map(x=>x.id).reverse(),S[0].tip,z.o.tac>5,(await DebugSnimak._t.fiksovi(S[5].id)).length>0]""")
+  assert r==[True,[1,2],'trag',True,True],r
   assert [e for e in err if "reading 'x'" not in str(e)]==[],err
   await b.close();print('debug-snimak OK')
 asyncio.run(main())

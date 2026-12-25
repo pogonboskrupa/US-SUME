@@ -32,7 +32,7 @@ async def main():
             await page.evaluate("() => { openFotoFullscreen(1001, false); }")
             await page.wait_for_function("document.getElementById('foto-fullscreen').style.display==='flex'")
             bt = page.locator('#foto-fullscreen-odjel'); await bt.wait_for()
-            assert '3 slika' in await bt.inner_text(), await bt.inner_text()
+            assert '3 slike' in await bt.inner_text(), await bt.inner_text()
             assert 'odjel 105' in await page.locator('#foto-fullscreen-meta').inner_text()
             await page.wait_for_function("document.getElementById('foto-fullscreen-brojac').textContent==='1 / 4'")
             await bt.click()

@@ -119,7 +119,28 @@ function create(options){
  const map=options.map,g=id=>document.getElementById(id);
  let yaw=0,baseAngle=0,baseInit=false;
  let okret=false,lastRender=0,layDirty=true,layT=0,layY=0,mapRect=null;
- const view=camera(map,{turn:d=>{yaw=norm(yaw+d);okret=true;lastView=0;schedule();},lite:()=>isLite()});
+ const okreni=d=>{yaw=norm(yaw+d);okret=true;lastView=0;schedule();};
+ /* Dva prikaza istog interfejsa: pravi teren (explorer-teren.js) i, dok se on ne pripremi ili kad nema visina, nagnuta ravna karta. */
+ const ravna=camera(map,{turn:okreni,lite:()=>isLite()});
+ const brda=root.ExplorerTeren?.create(map,{turn:okreni,lite:()=>isLite(),vert:()=>options.vert?.(),preskoci:l=>!!options.isGpsMarker?.(l),
+  frame:()=>zastava('none'),pao:()=>{lastCamera=null;lastView=0;schedule();}})||null;
+ let sad=ravna,brdaOd=0,brdaNe=0;const BRDA_KEY='tvlake_ex_brda_ok';
+ const zeliBrda=()=>!!brda&&options.brda?.()!==false;
+ const view={
+  get active(){return sad.active;},get changing(){return sad.changing;},get angle(){return sad.angle;},get revision(){return sad.revision;},get size(){return sad.size;},get pitchDeg(){return sad.pitchDeg;},get brda(){return sad===brda&&!!brda;},
+  setPitch(d){ravna.setPitch(d);brda?.setPitch(Math.max(20,Math.min(56,+d||48)));},
+  // Vraća false dok se teren priprema na uređaju na kojem je već radio: bolje kratko mirna karta nego skok iz jednog prikaza u drugi.
+  start(pos){
+   if(zeliBrda()&&!brda.ready&&Date.now()>brdaNe){
+    if(!brda.busy){brdaOd=Date.now();const t=session;brda.prepare(pos).then(ok=>{if(t!==session){if(!target)brda.dispose();return;}try{ok?root.localStorage.setItem(BRDA_KEY,'1'):root.localStorage.removeItem(BRDA_KEY);}catch(e){}if(!ok){brdaNe=Date.now()+60000;options.bezBrda?.();}else if(sad.active)sad.stop();lastCamera=null;lastView=0;schedule();});}
+    let znan=false;try{znan=root.localStorage.getItem(BRDA_KEY)==='1';}catch(e){}
+    if(znan&&Date.now()-brdaOd<4000){root.setTimeout(()=>{lastView=0;schedule();},4100);return false;}
+   }
+   sad=zeliBrda()&&brda.ready?brda:ravna;view.setPitch(savedTilt());sad.start();return true;
+  },
+  update(...a){sad.update(...a);},resize(){sad.resize();},screenPoint(l){return sad.screenPoint(l);},stop(){sad.stop();},
+  zamijeni(){const bio=sad.active;sad.stop();brdaNe=0;if(!zeliBrda())brda?.dispose();return bio;}
+ };
  let target=null,follow=true,visible=true,timer=null,goal=null,course=null,previous=null,lastView=0,lastCamera=null,lastPosT=0,lastPosEnd=0,lastGlide=0,pending=null,deferred=null,session=0,blocked=false,chrome=null,fieldRoom=0,overlays=[];
  const preferenceKey='tvlake_explorer_view_v1',tiltKey='tvlake_explorer_tilt_v1',TILTS_FULL=[32,48,56],TILTS_LITE=[28,36,42];
  // Automatski laki profil (v5.3.8): Explorer sam mjeri trajanje frameova dok prati; ako je prikaz trajno sporiji
@@ -154,8 +175,9 @@ function create(options){
   if(target){view.stop();lastCamera=null;view.setPitch(savedTilt());lastView=0;schedule();}
   try{options.toast?.('Explorer: uključen laki prikaz (spor uređaj, ~'+Math.round(1000/Math.max(1,avg))+' fps)');}catch(e){}
  }
- function tilts(){return isLite()?TILTS_LITE:TILTS_FULL;}
- function savedTilt(){const max=isLite()?42:56,def=isLite()?36:48;try{const v=+root.localStorage.getItem(tiltKey);return v>=20?Math.min(max,v):def;}catch(e){return def;}}
+ const slabo=()=>isLite()&&!view.brda;   // pravi teren ne traži više pločica pri jačem nagibu
+ function tilts(){return slabo()?TILTS_LITE:TILTS_FULL;}
+ function savedTilt(){const max=slabo()?42:56,def=view.brda?56:slabo()?36:48;try{const v=+root.localStorage.getItem(tiltKey);return v>=20?Math.min(max,v):def;}catch(e){return def;}}
  function interval(){return isLite()?450:250;}
  function preference(){try{return root.localStorage.getItem(preferenceKey)!=='false';}catch(e){return true;}}
  // Upis samo kad se vrijednost promijeni: i isti atribut ponovo upisan tjera novi račun stila cijele stranice.
@@ -278,18 +300,23 @@ function create(options){
     const velik=lastCamera&&Math.abs((angle-lastCamera.angle+540)%360-180)>25;
     if(sameView&&dm<80)glide=okret||(velik&&dm<1)?0:dm>=1?Math.max(300,Math.min(1500,now-lastPosT)):Math.max(interval()+40,lastPosEnd-now);
     if(dm>=1||!lastCamera){lastPosT=now;lastPosEnd=now+glide;}
-    if(!view.active)view.start();view.update(cameraPos,angle,y,glide);okret=false;lastGlide=glide;lastCamera={la:cameraPos.la,lo:cameraPos.lo,angle,y,zoom:map.getZoom(),revision:view.revision};}
+    if(!view.active&&!view.start(cameraPos))okret=false;
+    else{view.update(cameraPos,angle,y,glide);okret=false;lastGlide=glide;lastCamera={la:cameraPos.la,lo:cameraPos.lo,angle,y,zoom:map.getZoom(),revision:view.revision};}}
   }else if(usable&&follow&&deferred==null){
    deferred=root.setTimeout(()=>{deferred=null;render();},Math.max(1,interval()-(now-lastView)));
   }
   const vidi=usable&&fieldRoom>=20&&follow&&view.active,prelaz=lastGlide>0?'transform '+Math.round(lastGlide)+'ms linear':'none';
-  stavi(g('explorer-you'),vidi&&fresh&&valid&&gps,()=>view.screenPoint([pos.la,pos.lo]),prelaz,'translate(-50%,-50%)');
+  stavi(g('explorer-you'),vidi&&fresh&&valid&&gps,()=>view.brda?{x:view.size.x/2,y}:view.screenPoint([pos.la,pos.lo]),view.brda?'none':prelaz,'translate(-50%,-50%)');
   attr('explorer-you','data-heading',h?'known':'none');
   // Cilj je uspravna zastavica iznad karte (kružić na nagnutoj karti se u daljini ne vidi). Van ekrana: strelica u traci.
-  const zast=g('ex-cilj');if(zast&&!free)ui('ex-cilj-nm',target.name||'Cilj');
-  stavi(zast,vidi&&!free,()=>{const p=view.screenPoint([target.la,target.lo]),r=mapRect;return r&&p.x>24&&p.x<r.width-24&&p.y>r.height*.12&&p.y<r.height-10?p:null;},prelaz,'translate(-50%,-100%)');
+  if(!free)ui('ex-cilj-nm',target.name||'Cilj');
+  zastava(view.brda?'none':prelaz,vidi);
   const sj=g('ex-north');if(sj){css(sj,'transform','rotate('+Math.round(-view.angle)+'deg)');const p=sj.parentElement;if(p&&p.classList.contains('ex-yaw')!==(yaw!==0))p.classList.toggle('ex-yaw',yaw!==0);}
   ui('ex-tilt-val',view.pitchDeg+'°');
+ }
+ // Na pravom terenu se zastavica pomjera sa svakom slikom, zajedno sa brdima.
+ function zastava(prelaz,vidi=!!target&&visible&&!blocked&&follow&&view.active){
+  if(!target)return;stavi(g('ex-cilj'),vidi&&!target.free,()=>{const p=view.screenPoint([target.la,target.lo]),r=mapRect;return r&&p&&p.x>24&&p.x<r.width-24&&p.y>r.height*.12&&p.y<r.height-10?p:null;},prelaz,'translate(-50%,-100%)');
  }
  function schedule(){if(target&&pending==null)pending=root.requestAnimationFrame(render);}
  // Kompas javlja 30–60× u sekundi; kamera se ionako pomjera najviše 4×, pa se češće i ne računa.
@@ -299,7 +326,7 @@ function create(options){
  }
  function stop(){
   session++;okret=false;layDirty=true;mapRect=null;frameStop();document.body.classList.remove('explorer-lite');if(timer)root.clearInterval(timer);timer=null;if(pending!=null)root.cancelAnimationFrame(pending);pending=null;if(deferred!=null)root.clearTimeout(deferred);deferred=null;
-  view.stop();lastCamera=null;yaw=0;baseAngle=0;baseInit=false;if(goal){map.removeLayer(goal);goal=null;}target=null;course=null;hoda=false;previous=null;
+  view.stop();brda?.dispose();lastCamera=null;yaw=0;baseAngle=0;baseInit=false;if(goal){map.removeLayer(goal);goal=null;}target=null;course=null;hoda=false;previous=null;
   document.body.classList.remove('explorer-follow','explorer-chrome','explorer-nav','explorer-crowded','explorer-free');chrome=null;
   if(g('explorer-top'))g('explorer-top').hidden=true;
   skrij('explorer-you',true);skrij('ex-cilj',true);
@@ -346,6 +373,10 @@ function create(options){
   get yaw(){return yaw;},get tiltDeg(){return view.pitchDeg;},
   zoom(d){map.setZoom(Math.max(14,Math.min(20,map.getZoom()+d)),{animate:false});lastView=0;render();},
   overview(){if(target.free){inspect();return;}inspect();const p=options.getPosition();if(p&&finite(p.la)&&finite(p.lo))map.fitBounds(root.L.latLngBounds([[p.la,p.lo],[target.la,target.lo]]),{padding:[40,80],maxZoom:17});else map.setView([target.la,target.lo],17);},
+  // Brda uključena/isključena ili drugo uvećanje
+  promijeni(){if(!target)return;view.zamijeni();lastCamera=null;lastView=0;schedule();},
+  uvecanje(){brda?.refresh();},
+  get teren(){return view.brda?brda.stanje:null;},
   refresh:render
  };
  root.addEventListener('resize',()=>{layDirty=true;if(target){view.resize();lastView=0;schedule();}});

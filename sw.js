@@ -2,7 +2,7 @@
 // Service Worker — ŠPD Unsko-sanske šume
 // Promijeni APP_VERSION pri svakom deploymentu → okida update
 // =====================================================================
-const APP_VERSION = '6.4.7';
+const APP_VERSION = '6.7.6';
 const APP_CACHE   = 'tvlake-app-v' + APP_VERSION;
 const TILE_CACHE  = 'tvlake-tiles-v1';
 const LIB_CACHE   = 'tvlake-lib-v1';
@@ -29,6 +29,7 @@ const APP_SHELL = [
   './static/css/terrain-workspace.css',
   './static/js/spd-profile.js',
   './static/css/spd-profile.css',
+  './static/js/explorer-teren.js',
   './static/js/explorer-navigation.js',
   './static/js/access-policy.js',
   './static/js/tab-data.js',
@@ -49,6 +50,8 @@ const APP_SHELL = [
   './static/js/user-activity.js',
   './static/js/vlaka-direction.js',
   './static/js/vlaka-lager.js',
+  './static/js/vlake-word.js',
+  './static/doc/vlake-obrazac.docx',
   './static/js/vlaka-outline.js',
   './static/js/project-terrain.js',
   './static/js/smjer-voznje.js',
@@ -57,9 +60,11 @@ const APP_SHELL = [
   './static/js/debug-provjere.js',
   './static/js/debug-zapis.js',
   './static/js/debug-snimak.js',
+  './static/js/izvjestaj-snimanja.js',
   './static/js/teren3d-adapter.js',
   './static/js/vodi-me.js',
   './static/js/desktop.js',
+  './static/js/studio-desktop.js',
   './static/js/izvjestaji.js',
   './static/css/teren3d.css',
   './static/js/department-report-worker.js',

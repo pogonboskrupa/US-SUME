@@ -1,0 +1,31 @@
+-- Oponaša praznu Supabase bazu prije prve migracije (auth, uloge, tabele nastale iz Dashboarda),
+-- uključujući zadana prava koja Supabase daje ulogama anon i authenticated. Koristi je sve-migracije.sh.
+do $$ declare r text; begin foreach r in array array['authenticated','anon','service_role'] loop if not exists (select 1 from pg_roles where rolname=r) then execute 'create role '||r||' nologin'; end if; end loop; end $$;
+create schema auth; create schema extensions; create schema storage; create schema net; create schema cron;
+create extension pgcrypto schema extensions;
+create function net.http_post(url text, body jsonb default '{}', params jsonb default '{}', headers jsonb default '{}', timeout_milliseconds int default 1000) returns bigint language sql as 'select 1::bigint';
+create function auth.uid() returns uuid language sql stable as $$ select nullif(current_setting('request.jwt.claim.sub',true),'')::uuid $$;
+create function auth.role() returns text language sql stable as $$ select current_setting('role',true) $$;
+create function auth.jwt() returns jsonb language sql stable as $$ select '{}'::jsonb $$;
+create table auth.users(id uuid primary key, instance_id uuid, aud text, role text, email text, encrypted_password text, email_confirmed_at timestamptz, created_at timestamptz default now(), updated_at timestamptz, last_sign_in_at timestamptz, raw_app_meta_data jsonb, raw_user_meta_data jsonb, is_super_admin boolean, confirmation_token text, email_change text, email_change_token_new text, recovery_token text, is_sso_user boolean default false, deleted_at timestamptz, is_anonymous boolean default false, phone text, email_change_token_current text, reauthentication_token text, email_change_confirm_status int, phone_change text, phone_change_token text);
+create table auth.identities(id uuid default gen_random_uuid(), provider_id text, user_id uuid references auth.users on delete cascade, identity_data jsonb, provider text, last_sign_in_at timestamptz, created_at timestamptz, updated_at timestamptz);
+create table auth.sessions(id uuid, user_id uuid); create table auth.refresh_tokens(id bigint, user_id text);
+create table storage.buckets(id text primary key, name text, public boolean); create table storage.objects(id uuid, bucket_id text, name text, owner uuid);
+create publication supabase_realtime;
+create table korisnici(id uuid primary key references auth.users on delete cascade, ime text, prezime text, sumarija text, login_email text, boja text, is_admin boolean default false, created_at timestamptz default now());
+create table projekti(id uuid primary key default gen_random_uuid(), korisnik_id uuid references auth.users, odjel text, gj text, povrsina numeric, datum date, sumarija text, created_at timestamptz default now());
+create table projekt_clanovi(id uuid default gen_random_uuid(), projekt_id uuid references projekti on delete cascade, korisnik_id uuid references auth.users, added_by uuid, unique(projekt_id,korisnik_id));
+create table vlake(id uuid primary key default gen_random_uuid(), korisnik_id uuid references auth.users, projekt_id uuid references projekti, sumarija text, nm text, br int, kr int, boja text, pts jsonb, wpts jsonb, updated_at timestamptz default now(), unique(korisnik_id,sumarija,nm));
+create table dnevni_log(id uuid primary key default gen_random_uuid(), korisnik_id uuid references auth.users, sumarija text, datum date, odjel text, tot_len numeric, vlake_count int, projekt_id uuid, updated_at timestamptz, vlake jsonb, unique(korisnik_id,datum));
+create table text_labels(id uuid primary key default gen_random_uuid(), label_id text,  korisnik_id uuid references auth.users, sumarija text, nm text, la float, lo float);
+create table odjeli(id uuid primary key default gen_random_uuid(), created_by uuid, sumarija text, naziv text, unique(sumarija,naziv));
+create table loc_fotos(id uuid primary key default gen_random_uuid(), korisnik_id uuid references auth.users, sumarija text, ts bigint, slika text, share_all boolean, share_with uuid[], created_at timestamptz default now());
+create table ref_karte(id uuid primary key default gen_random_uuid(), korisnik_id uuid references auth.users, sumarija text, naziv text, projekt_id uuid);
+create table tragovi(id uuid primary key default gen_random_uuid(), korisnik_id uuid references auth.users, sumarija text, nm text, pts jsonb);
+create table doz_projects(id uuid primary key default gen_random_uuid(), created_by uuid references auth.users, name text, sumarija text, status text, created_at timestamptz default now());
+create table doz_project_members(id uuid primary key default gen_random_uuid(), project_id uuid references doz_projects, user_id uuid references auth.users, is_active boolean default true, role text, track_color text, order_index int, unique(project_id,user_id));
+create table doz_area_markings(id uuid primary key default gen_random_uuid(), created_by uuid, project_id uuid references doz_projects, user_id uuid references auth.users, geometry jsonb, area_type text, status text, created_at timestamptz default now(), updated_at timestamptz);
+create table doz_track_points(id uuid primary key default gen_random_uuid(), project_id uuid references doz_projects, user_id uuid references auth.users, lat float, lon float, recorded_at timestamptz, accuracy float, altitude float, speed float, heading float, created_at timestamptz default now());
+grant usage on schema public, auth, extensions, storage to anon, authenticated, service_role;
+alter default privileges in schema public grant all on tables to anon, authenticated, service_role; alter default privileges in schema public grant execute on functions to anon, authenticated, service_role;
+grant all on all tables in schema public to anon, authenticated, service_role;

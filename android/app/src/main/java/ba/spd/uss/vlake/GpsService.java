@@ -54,6 +54,22 @@ public class GpsService extends Service {
     private LocationManager locationManager;
     private LocationListener locationListener;
 
+    // ── Čuvanje aplikacije kad se NE snima ───────────────────────────────────
+    // Ugašen ekran ili druga aplikacija (kamera, poziv) = proces bez zaštite, koji telefon smije ugasiti
+    // za par minuta. Servis u prvom planu ga čuva sat vremena, bez GPS-a i bez wake lock-a (osim kad
+    // stranica traži da radi: dijeljenje kretanja).
+    static final long CUVAJ_MS = 60 * 60 * 1000L;
+    private boolean snima = false;
+    private final android.os.Handler tajmer = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable krajCuvanja = () -> { if (!snima) zavrsi(); };
+
+    private void zavrsi() {
+        tajmer.removeCallbacks(krajCuvanja);
+        releaseWakeLock();
+        stopForeground(true);
+        stopSelf();
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -73,13 +89,33 @@ public class GpsService extends Service {
                 stopSelf();
                 return START_NOT_STICKY;
             }
+            snima = true;
             acquireWakeLock();
             startNativeLocationUpdates();
             return START_STICKY;
         }
 
         String action = intent.getAction();
+        if ("cuvaj".equals(action)) {
+            if (snima) return START_STICKY;   // snimanje već drži servis
+            if (!naprijed("Dendro Map je spremna", "Čeka u pozadini — dodirni za povratak")) {
+                stopSelf();
+                return START_NOT_STICKY;
+            }
+            tajmer.removeCallbacks(krajCuvanja);
+            // Dijeljenje kretanja traje dok ga korisnik ne ugasi; samo čekanje ističe poslije sat vremena.
+            if (intent.getBooleanExtra("radi", false)) acquireWakeLock();
+            else tajmer.postDelayed(krajCuvanja, CUVAJ_MS);
+            return START_NOT_STICKY;
+        }
+        if ("pusti".equals(action)) {
+            if (snima) return START_STICKY;
+            zavrsi();
+            return START_NOT_STICKY;
+        }
+
         if ("stop".equals(action)) {
+            snima = false;
             sendBroadcastToWeb("stop");
             releaseWakeLock();
             stopNativeLocationUpdates();
@@ -106,8 +142,11 @@ public class GpsService extends Service {
         String title = intent.getStringExtra("title");
         if (title == null) title = "GPS Snimanje";
 
+        snima = true;
+        tajmer.removeCallbacks(krajCuvanja);
         acquireWakeLock();
         if (!naprijed(title, "Traktorske vlake — GPS snimanje aktivno")) {
+            snima = false;
             releaseWakeLock();
             stopSelf();
             return START_NOT_STICKY;
@@ -235,16 +274,23 @@ public class GpsService extends Service {
         PendingIntent pendingStop = PendingIntent.getService(this, 1, stopIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
 
-        return new NotificationCompat.Builder(this, CHANNEL_ID)
+        NotificationCompat.Builder b = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setContentTitle(title)
                 .setContentText(body)
                 .setSmallIcon(android.R.drawable.ic_menu_mylocation)
                 .setOngoing(true)
                 .setContentIntent(pendingOpen)
-                .addAction(android.R.drawable.ic_media_pause, "Pauza", pendingPause)
-                .addAction(android.R.drawable.ic_delete, "Stop", pendingStop)
-                .setPriority(NotificationCompat.PRIORITY_LOW)
-                .build();
+                .setPriority(NotificationCompat.PRIORITY_LOW);
+        if (snima) {
+            b.addAction(android.R.drawable.ic_media_pause, "Pauza", pendingPause)
+                    .addAction(android.R.drawable.ic_delete, "Stop", pendingStop);
+        } else {
+            Intent pusti = new Intent(this, GpsService.class);
+            pusti.setAction("pusti");
+            b.addAction(android.R.drawable.ic_delete, "Ugasi", PendingIntent.getService(this, 3, pusti,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE));
+        }
+        return b.build();
     }
 
     private void sendBroadcastToWeb(String action) {
@@ -275,6 +321,7 @@ public class GpsService extends Service {
     // Android smije ugasiti kao "obični" pozadinski servis).
     @Override
     public void onTaskRemoved(Intent rootIntent) {
+        if (!snima) { zavrsi(); return; }   // korisnik je zatvorio aplikaciju, a ne snima se
         acquireWakeLock();
         naprijed("GPS Snimanje", "Snimanje se nastavlja — app je zatvorena");
         startNativeLocationUpdates();
@@ -290,6 +337,7 @@ public class GpsService extends Service {
 
     @Override
     public void onDestroy() {
+        tajmer.removeCallbacks(krajCuvanja);
         releaseWakeLock();
         stopNativeLocationUpdates();
         super.onDestroy();
