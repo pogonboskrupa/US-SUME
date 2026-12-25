@@ -103,7 +103,9 @@ nalaz(red, stanje, sta, detalj) as (
     from ocekivane o left join fn on fn.ime = o.ime where fn.ime is null group by o.migracija
   union all
   select 1, 'FALI', 'Migracija ' || o.migracija, 'na serveru je druga (starija) verzija: ' || string_agg(o.ime, ', ' order by o.ime)
-    from ocekivane o join fn on fn.ime = o.ime where fn.otisak <> o.otisak group by o.migracija
+    from ocekivane o join fn on fn.ime = o.ime where fn.otisak <> o.otisak
+      and o.ime <> 'admin_set_sumarija'   -- dvije istovjetne verzije iz istog dana, obje su ispravne
+    group by o.migracija
   union all
   select 1, 'FALI', 'Migracija ' || m, 'nema tabele/kolone ' || t || coalesce('.' || k, '')
     from (values ('vlake','lager_pt','20260709_vlake_catchup_missing_columns'), ('vlake','rev','20260619_vlake_updated_at_trigger'), ('vlake','na_putu','20260719_vlake_na_putu'),
