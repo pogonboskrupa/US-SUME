@@ -75,6 +75,7 @@ async def slucaj(br, ime, traje, token, pin, cekaj=0):
         if s: break
         await page.wait_for_timeout(150)
     t = round(time.time() - a, 1)
+    if not vidio: print('GDJE JE STALO', await page.evaluate("JSON.stringify({t:document.getElementById('admin-panel-user-list').innerText,profil:!!sbProfile?.is_admin,kes:!!sbUser?._cachedStub,brava:sb.auth.lockAcquired,ceka:sb.auth.pendingInLock?.length,obnova:!!sb.auth.refreshingDeferred})"))
     await ctx.close()
     return ime, (vidio or ['NIŠTA'])[0], t, T['log'], err
 

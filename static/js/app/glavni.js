@@ -3248,7 +3248,7 @@ async function _prijavaStanje(rok = 45000) {
     const u = r?.data?.session?.user;
     if (u) {
       if (sbUser && u.id !== sbUser.id) return 'nema';
-      if (sbUser?._cachedStub) { sbUser = u; try { await sbLoadProfile(); } catch (e) {} }
+      if (sbUser?._cachedStub) { sbUser = u; try { await _withTimeout(sbLoadProfile(), 15000); } catch (e) {} }   // spisak ne smije čekati profil bez roka
       return 'ima';
     }
     if (!r?.error || !(r.error.name === 'AuthRetryableFetchError' || _isNetworkErr(r.error))) return 'nema';
