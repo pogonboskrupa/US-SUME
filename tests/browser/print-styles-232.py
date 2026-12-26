@@ -36,10 +36,10 @@ async def main():
   assert await page.evaluate("privateLine.options.color==='#ff0000' && privateLine.options.dashArray===null && otherLine.options.color==='#339977' && otherLine.options.dashArray==='6 3'")
   await page.wait_for_function('document.querySelector(".stp-slope-polygon path")')
   assert await page.evaluate("[...document.querySelectorAll('.stp-slope-polygon path')].every(p=>p.getAttribute('fill')==='#dc2626'&&p.getAttribute('fill-rule')==='evenodd')")
-  assert await page.evaluate("vlake[0].poly.options.weight===1.6 && vlake[0].poly.options.dashArray==='5 2.5' && vlake[0].poly.options.vlakaOutline===true")
+  assert await page.evaluate("vlake[0].poly.options.weight===2.6 && vlake[0].poly.options.dashArray===null && vlake[0].poly.options.color==='#b3006b' && kolegeVlakeMap.B.poly.options.color==='#b3006b' && vlake[0].poly.options.vlakaOutline===true")
   assert 'Sakriven sloj' not in await page.locator('#stk-uredi').inner_text()
   assert await page.evaluate("document.querySelector('.vlaka-lager-mk svg').innerHTML === [...document.querySelectorAll('#print-legend .pl-row')].find(r=>r.textContent==='Lager').querySelector('svg').innerHTML")
-  legend=await page.locator('#print-legend').inner_html();assert '#1122aa' in legend and 'stroke-dasharray="5 2.5"' in legend
+  legend=await page.locator('#print-legend').inner_html();assert '#b3006b' in legend
   assert await page.evaluate("[...document.querySelectorAll('#print-legend .pl-row')].find(r=>r.textContent==='Traktorska vlaka').querySelectorAll('line').length===2")
   # Stvarna UI promjena mijenja SVG kartu i legendu, a ne samo polje obrasca.
   await page.locator('details').first.evaluate('(e)=>e.open=true')
@@ -60,7 +60,7 @@ async def main():
   assert await page.locator('.stp-slope-polygon').count()==0
   assert await page.evaluate("[..._OVL.slope.getContainer().querySelectorAll('canvas')].every(c=>c.style.visibility!=='hidden')")
   assert await page.evaluate('vlake[0].poly.options.weight===4')
-  await page.evaluate('stampaOtvori()');assert await page.evaluate("vlake[0].poly.options.color==='#1122aa' && privateLine.options.color==='#ff0000'")
+  await page.evaluate('stampaOtvori()');assert await page.evaluate("vlake[0].poly.options.color==='#b3006b' && privateLine.options.color==='#ff0000'")
   assert not errors,errors;await browser.close()
  print('OK: Leaflet + PDF; isti lager, privatna crvena puna, stvarni stilovi kolega/KML, uređivanje i vraćanje karte, 320px bez prelijevanja')
 if __name__=='__main__':asyncio.run(main())

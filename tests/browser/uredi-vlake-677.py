@@ -57,11 +57,12 @@ async def jedan(p, w, h, tema):
     await ev("switchTab('projekat')"); await page.wait_for_timeout(200); await page.click('#pd-uredi-vlake-btn'); await page.wait_for_timeout(300)
     assert await page.locator('#vsd-panel .vsd-li').count() == 2 and 'KOJU VLAKU' in (await page.inner_text('#vsd-panel')).upper(); await slika('spisak')
     await page.locator('#vsd-panel .vsd-li').first.click(); await ev(zum); await page.wait_for_timeout(200)
-    assert await ev('_vsdTab') == 'uredi' and 'CIJELA VLAKA' in (await page.inner_text('#vsd-panel')).upper()
+    assert await ev('_vsdTab') == 'uredi' and 'ZAVRŠI UREĐIVANJE' in (await page.inner_text('#vsd-panel')).upper()
     n0, d0 = await n(), await duz(); await slika('vlaka')
     # Tačka dodirom na liniju, susjedna tačka, brisanje pa vraćanje
     await dodir(0, 60); t = await page.inner_text('.vsd-uredi'); assert 'Izabrana tačka' in t, t
-    k = await ev('StudioU.uvijek()[0]'); await klik('›'); assert await ev('StudioU.uvijek()[0]') > k
+    k = await ev('StudioU.uvijek()[0]'); await klik('Sljedeća tačka'); assert await ev('StudioU.uvijek()[0]') > k
+    assert await page.locator('.vsd-uredi .ok').evaluate("e=>[e.textContent.includes('Gotovo'),getComputedStyle(e).backgroundColor].join()") == 'true,rgb(21, 128, 61)'
     await slika('tacka'); await klik('Obriši tačku'); assert await n() < n0; await page.locator('.vsd-undo').click(); assert await n() == n0 and await ev(SPOJ)
     # Dio: dva dodira, promašaj ga ne prekida, precrtavanje pored spoja
     await klik('Izaberi dio'); await dodir(0, 240); await dodir(30, 300) if not tel else None; await dodir(0, 320); await slika('dio')
@@ -90,7 +91,10 @@ async def jedan(p, w, h, tema):
     assert r[0] == ['T7', 'T7.1'] and abs(r[1] - uk) < .5 and r[2] < 1 and r[3] == 'T7' and r[4], r
     await slika('kraj')
     # Dugme Uredi na vlaci na karti vodi u isti podtab; ponovno pokretanje čuva stanje
-    await ev("()=>{vlakeStudioClose();_vpIdx=vlake.findIndex(v=>v.nm==='T7');vpEdit()}"); await page.wait_for_timeout(300)
+    # i ostavlja kartu na istom mjestu i zumu
+    pogled = "()=>{const c=map.getCenter();return [map.getZoom(),+c.lat.toFixed(5),+c.lng.toFixed(5)]}"
+    await ev("()=>{vlakeStudioClose();switchTab('karta');map.setView([44.9012,16.0006],16,{animate:false})}"); await page.wait_for_timeout(300); p0 = await ev(pogled)
+    await ev("()=>{_vpIdx=vlake.findIndex(v=>v.nm==='T7');vpEdit()}"); await page.wait_for_timeout(500); assert await ev(pogled) == p0, (p0, await ev(pogled))
     assert await ev("_vsdOn&&_vsdTab==='uredi'&&vlake[_vsdSel].nm==='T7'")
     await ev("()=>vlakeStudioClose()"); await page.wait_for_timeout(2700)
     q = await ev("_OL.loadQueue().filter(o=>o.type==='upsert_vlaka'&&o.payload.projekt_id==='P').map(o=>[o.payload.nm,o.payload.id]).sort()"); assert q == [['T7', 'a1'], ['T7.1', 'a2']], q

@@ -192,7 +192,7 @@
     if (hit) {
       const v = sve[hit.i], tudja = !vlake.includes(v); st.push(['<b>' + esc(v.nm) + '</b> · ' + fmtL(calcL(v.pts)) + (v.lager ? ' · lager ' + esc(_lagTxt(v)) : ''), null]);
       if (tudja) st.push(['Uredi u Studiju', () => root.TudjeVlake.otvori(v.sbId)]);
-      else if (!isReadOnly()) st.push(['Uredi u Studiju', () => { vlakeStudioOpen(); const i = vlake.indexOf(v); if (_vsdOn && i >= 0) _vsdSelect(i, false); }]);
+      else if (!isReadOnly()) st.push(['Uredi u Studiju', () => vlakeStudioUredi(vlake.indexOf(v))]);
       if (!tudja) st.push(['Uzdužni profil', () => { actI = vlake.indexOf(v); tSel.clear(); crtajTabelu(); profil(true); crtajProfil(); }]);
       if (!tudja && !isReadOnly()) st.push(['Lager…', () => _lagerUredi(vlake.indexOf(v))]);
     }

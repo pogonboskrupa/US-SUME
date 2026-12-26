@@ -71,6 +71,7 @@
     "static/js/desktop.js",
     "static/js/tudje-vlake.js",
     "static/js/studio-uredi.js",
+    "static/js/stampa-oznake.js",
     "static/js/studio-desktop.js",
     "static/js/izvjestaji.js",
     "static/css/teren3d.css",

@@ -4357,22 +4357,14 @@ html body #vsd-panel[data-tab=uredi] .vsd-list{max-height:none}
 #map.vsd-bira,#map.vsd-bira .leaflet-interactive{cursor:crosshair!important}
 .vsd-h.izb{background:#fde047;border-color:#a16207;width:16px;height:16px}
 #vsd-panel .vsd-uredi{display:flex;flex-direction:column;gap:7px;padding:10px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#0f172a}
-#vsd-panel .vsd-uredi strong{font-size:13.5px}#vsd-panel .vsd-uredi small{font-size:12px;font-weight:500;line-height:1.35;color:#475569}
-#vsd-panel .vsd-uredi>div:not(.vsd-tac){display:flex;flex-wrap:wrap;gap:6px}
-#vsd-panel .vsd-uredi .vsd-b{flex:1 1 auto;min-width:max-content;padding:7px 8px;font-size:12.5px;white-space:nowrap}
-#vsd-panel .vsd-tac{display:flex;align-items:center;gap:8px}#vsd-panel .vsd-tac strong{flex:1;min-width:0;text-align:center}#vsd-panel .vsd-tac small{display:block}
-#vsd-panel .vsd-uredi .vsd-tac .vsd-b{flex:0 0 44px;min-width:44px;font-size:19px;padding:2px}
-#vsd-panel .vsd-uredi .vsd-kand{flex-direction:column}#vsd-panel .vsd-kand .vsd-b{display:flex;align-items:center;gap:4px;text-align:left;min-height:40px}#vsd-panel .vsd-kand i{margin-left:auto;font-style:normal;font-weight:500}
 #vsd-panel .vsd-ugl label{display:grid;grid-template-columns:128px 1fr 44px;align-items:center;gap:8px;font-size:12.5px}#vsd-panel .vsd-ugl label b{text-align:right;font-variant-numeric:tabular-nums}
 #vsd-panel .vsd-ugl input{min-width:0;width:100%;accent-color:#a21caf}
-#vsd-panel .vsd-cijela{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}#vsd-panel .vsd-cijela .vsd-b{min-width:0;padding:8px 4px;font-size:12.5px;white-space:nowrap}
-#vsd-panel .vsd-susj{display:grid;grid-template-columns:1fr 1.3fr 1fr;gap:6px}#vsd-panel .vsd-susj .vsd-b{min-width:0;padding:8px 4px;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #vsd-panel .vsd-tu .vsd-b:disabled{opacity:.45}
 @media (max-width:700px){#vsd-panel .vsd-head{margin:-8px -8px 0;padding:8px 8px 4px}#vsd-panel .vsd-tu .vsd-b{min-height:44px}#vsd-panel .vsd-tabbtn{font-size:12.5px;padding:0 2px}}
 @media (min-width:1000px) and (hover:hover) and (pointer:fine){
 html:not([data-field-theme=day]) #vsd-panel .vsd-uredi{background:#16233a;border-color:#2b3d58;color:#eef3fa}
 html:not([data-field-theme=day]) #vsd-panel .vsd-uredi small{color:#c3cfdf}
-html:not([data-field-theme=day]) #vsd-panel .vsd-tu .vsd-b.war{background:#22324b;color:#fda4a4;box-shadow:none;border:1px solid #7f3b45}}
+}
 /* v6.7.8: vlake kolega u podtabu Uredi */
 #vsd-panel .vsd-au{margin-left:6px;font-size:11.5px;font-weight:600;opacity:.75}
 
@@ -4384,7 +4376,6 @@ html:not([data-field-theme=day]) #vsd-panel .vsd-tu .vsd-b.war{background:#22324
 .pr-nakarti button b{font-size:14px}
 .pr-nakarti button[aria-pressed=true]{border-color:#15803d;box-shadow:inset 0 0 0 1px #15803d}
 /* v6.8.0: Uredi vlake */
-#vsd-panel .vsd-kako{margin:0;padding-left:18px;font-size:13px;line-height:1.55}
 .vsd-h.vsd-hv{opacity:.85;border-style:dashed}
 #vsd-panel .vsd-vise>summary{min-height:36px;display:flex;align-items:center;cursor:pointer;font-weight:700;font-size:13px}
 #vsd-panel .vsd-vise>summary::after{content:"▾";margin-left:6px}#vsd-panel .vsd-vise[open]>summary::after{content:"▴"}
@@ -4418,3 +4409,35 @@ html #pm-modal .pm-card-del:active{color:#fecaca}
 html[data-field-theme=day] #pm-modal .pm-card-del{color:#b91c1c}
 html #pm-modal .pm-act-btn.pm-act-del{color:#fecaca;border-color:#b91c1c;background:rgba(185,28,28,.22)}
 html[data-field-theme=day] #pm-modal .pm-act-btn.pm-act-del{color:#991b1b;border-color:#fca5a5;background:#fef2f2}
+
+/* v6.8.5: štampa — oznake crta stampa-oznake.js (raspoređene zajedno), oznake sa karte se sklanjaju */
+body.stampa-ozn #map :is(.vlaka-lbl,.vlaka-lager-mk,.vlaka-kraj-mk){visibility:hidden!important}
+body.stampa-pod #map .leaflet-tile-pane{opacity:.72}
+body.stampa-pod #map{background:#fff!important}
+
+/* v6.8.5: Studio → Uredi. Svako stanje: naslov, radnje u pločicama, pa zeleno dugme za kraj (pune boje, bez preliva). */
+#vsd-panel .vsd-uredi{gap:9px}
+#vsd-panel .vsu-n{flex:1;min-width:0}#vsd-panel .vsu-n strong{display:flex;align-items:center;gap:7px;font-size:15px;line-height:1.25}
+#vsd-panel .vsd-uredi small{display:block;font-size:12px;font-weight:500;line-height:1.35;color:#475569}
+#vsd-panel .vsu-n .dot{flex:none;width:13px;height:13px;border-radius:50%;border:1.5px solid rgba(0,0,0,.25)}
+#vsd-panel .vsd-tac{display:flex;align-items:center;gap:8px}#vsd-panel .vsd-tac:not(.vsu-gl) .vsu-n{text-align:center}#vsd-panel .vsd-tac:not(.vsu-gl) strong{display:block}
+#vsd-panel .vsd-uredi .vsd-tac .vsd-b{flex:0 0 40px;min-width:40px;min-height:44px;font-size:20px;padding:0}
+#vsd-panel .vsd-uredi .vsd-b{background:#e8eef5;color:#0f172a;font-size:13px}
+#vsd-panel p.vsd-kako{margin:0;font-size:12.5px;line-height:1.4;color:#334155}
+#vsd-panel .vsu-r{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#vsd-panel .vsu-r .vsd-b{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;padding:6px 2px;font-size:12.5px}
+#vsd-panel .vsu-r .ic{width:19px;height:19px;margin:0;color:#0369a1}#vsd-panel .vsu-r .war .ic{color:inherit}
+#vsd-panel .vsu-kraj{display:flex;gap:6px}#vsd-panel .vsu-kraj .vsd-b{flex:1 1 0;min-width:0;min-height:44px;padding:8px 6px;font-size:14px;font-weight:800}
+#vsd-panel .vsu-kraj :is(.vsd-undo,.vsd-redo),#vsd-panel .vsu-gl :is(.vsd-undo,.vsd-redo){min-width:44px;height:44px;border-radius:10px}
+#vsd-panel .vsd-uredi .vsd-b.ok{background:#15803d;color:#fff}
+#vsd-panel .vsd-uredi .vsd-b.war{background:#fee2e2;color:#991b1b;box-shadow:none}
+#vsd-panel .vsd-kand{display:flex;flex-direction:column;gap:6px}#vsd-panel .vsd-kand .vsd-b{flex:none;display:flex;align-items:center;gap:4px;text-align:left;min-height:44px;padding:8px 10px}#vsd-panel .vsd-kand i{margin-left:auto;font-style:normal;font-weight:500}
+#vsd-panel .vsd-ugl{display:flex;flex-direction:column;gap:8px}
+#vsd-panel.vsd-rad .vsd-tabs{display:none}
+#vsd-panel .vsd-uredi .vsd-vise:not([open]){margin:-4px 0}
+@media (min-width:1000px) and (hover:hover) and (pointer:fine){
+html:not([data-field-theme=day]) #vsd-panel .vsd-uredi small{color:#c3cfdf}html:not([data-field-theme=day]) #vsd-panel p.vsd-kako{color:#d5deea}
+html:not([data-field-theme=day]) #vsd-panel .vsd-uredi .vsd-b:not(.ok):not(.war){background:#22324b;color:#eef3fa}
+html:not([data-field-theme=day]) #vsd-panel .vsu-r .vsd-b:not(.war) .ic{color:#7dd3fc}
+html:not([data-field-theme=day]) #vsd-panel .vsd-uredi .vsd-b.war{background:#4a1d24;color:#fecaca}}
+#vsd-panel .vsd-uredi .vsd-ng{font:inherit}

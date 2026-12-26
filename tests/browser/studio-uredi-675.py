@@ -84,7 +84,7 @@ async def jedan(p, tema):
     await slika('uglacano')
     await page.keyboard.press('Control+z'); assert await n() == n0 and abs(await duz() - d0) < 1e-6 and await ev(SPOJ)
     # Uglačava se samo izabrani dio: ostatak ostaje isti
-    await rucka(80); await rucka(150, True); await page.keyboard.press('g'); assert 'izabrani dio' in await page.inner_text('.vsd-ugl')
+    await rucka(80); await rucka(150, True); await page.keyboard.press('g'); assert 'izabrani dio' in await page.inner_text('.vsd-uredi')
     rep = "()=>vlake.find(v=>v.nm==='T1').pts.filter(p=>p.la>44.9+155/111195).map(p=>p.la+','+p.lo).join()"; r0 = await ev(rep)
     await page.keyboard.press('Enter'); assert await n() < n0 - 40 and await ev(rep) == r0 and await ev(SPOJ)
     # Povlačenje ručke i dalje radi, povučena tačka ostaje izabrana
