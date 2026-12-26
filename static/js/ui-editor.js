@@ -16,7 +16,7 @@
   const ZADANO = {
     gornja: { dizajn: 'staklo', bg: '#2b3139', alfa: 11, blur: 2, btnBg: '#f1f5f9', btnAlfa: 10, radius: 12, rub: '#e8e2d0', rubPx: 1.5, slova: '#d8c07a', aktivna: '#5f7f63', aktivniStil: 'ispuna', linija: '#d8c07a', obris: true, fs: 0 },
     donja: { ikonaBg: '#525b67', dizajn: 'staklo', bg: '#2b3139', alfa: 11, blur: 2, btnBg: '#f1f5f9', btnAlfa: 10, radius: 14, rub: '#e8e2d0', rubPx: 1.5, slova: '#e8e2d0', obris: true, fs: 0, stanja: true, raspored: 'stupac', obojeno: 'ne' },
-    karta: { dizajn: 'staklo', blur: 2, btnBg: '#2b3139', btnAlfa: 30, radius: 12, rub: '#e8e2d0', rubPx: 1, slova: '#e8e2d0', obris: true, stil: 'zadano' },
+    karta: { dizajn: 'staklo', blur: 2, btnBg: '#2b3139', btnAlfa: 30, radius: 12, rub: '#e8e2d0', rubPx: 1, slova: '#e8e2d0', obris: true, stil: 'zadano', velicina: 100 },
     meni: { bg: '#2b3139', alfa: 100, sekBg: '#323942', btnBg: '#3f4650', btnAlfa: 100, radius: 12, rub: '#5d6672', rubPx: 1, slova: '#e8e2d0', naglasak: '#d8c07a', ikonaBg: '#525b67', fs: 0, kolone: 0, stanja: false, izgled: 'plocice', bojeSek: false },
   };
   // Raspored stavki u Meniju (v6.2.2)
@@ -127,6 +127,7 @@
   const PROVJERE = {
     dizajn: (v, d) => (DIZAJNI[v] ? v : d), izgled: (v, d) => (IZGLEDI[v] ? v : d), aktivniStil: (v, d) => (AKTIVNI[v] ? v : d),
     stil: (v, d) => (g.UiDugmad && g.UiDugmad.STILOVI[v] ? v : d),
+    velicina: (v, d) => broj(v, 60, 120, d),
     raspored: (v, d) => (RASPOREDI[v] ? v : d), obojeno: (v, d) => (OBOJENO[v] ? v : d),
     radius: (v, d) => (v >= 999 ? 999 : broj(v, 0, 30, d)),
     alfa: (v, d) => broj(v, 0, 100, d), btnAlfa: (v, d) => broj(v, 0, 100, d),
@@ -228,7 +229,15 @@
     if (D.raspored === 'spojeno') r.push(B + '{gap:0!important}', s() + '{border-width:0 0 0 1px!important;border-color:' + D.rub + '!important;border-style:solid!important;border-radius:0!important;box-shadow:none!important}', s('', prvo) + '{border-left-width:0!important}');
     return r;
   }
+  // Veličina važi u obje teme; `zoom` smanjuje dugme, crtež i razmake zajedno.
+  function cssVelicina(T, K) {
+    const zum = (t, z) => (z === 1 ? [] : [t + ' #map-ctrl-bar' + X + ' > :is(#map-layer-btns,#map-zoom-btns){zoom:' + z.toFixed(3) + '}']);
+    const v = K.velicina / 100, st = g.UiDugmad && g.UiDugmad.STILOVI[K.stil];
+    return zum('html', v).concat(st ? zum(T, v * g.UiDugmad.MJERA) : []);
+  }
+  const samoVelicina = (K) => Object.keys(ZADANO.karta).every(k => k === 'velicina' || K[k] === ZADANO.karta[k]);
   function cssKarta(T, K) {
+    if (samoVelicina(K)) return cssVelicina(T, K);   // mijenjana je samo veličina: izgled ostaje kakav je bio
     const B = T + ' #map-ctrl-bar' + X;
     const okviri = [B + ' #map-zoom-btns', B + ' #map-layer-btns > button'].join(',');
     return [
@@ -236,7 +245,7 @@
       B + ' #map-zoom-btns button{background:transparent!important;color:' + K.slova + '!important;text-shadow:' + sjena(K) + '!important}',
       B + ' button *{color:inherit!important}',
       ikonaSjena(B + ' .ic', K),
-    ].concat(g.UiDugmad ? g.UiDugmad.css(T, X, K.stil) : []);
+    ].concat(g.UiDugmad ? g.UiDugmad.css(T, X, K.stil) : [], cssVelicina(T, K));
   }
   function cssMeni(T, M) {
     const B = T + ' #menu-dropdown' + X;
@@ -409,6 +418,7 @@
     if (!izvor) return;
     const novo = Object.assign({}, p || {}); // dijelovi koji nisu izabrani ostaju kakvi jesu
     DIJELOVI[_ed.dio][1].forEach(k => { if (izvor[k]) novo[k] = izvor[k]; });
+    if (novo.karta && novo.karta.velicina === undefined && p && p.karta) novo.karta = Object.assign({}, novo.karta, { velicina: p.karta.velicina });
     _ed.nacrti[_ed.profil] = normalizuj(novo);
     promijenjeno(true);
   }
@@ -422,7 +432,7 @@
   function primijeniTrakeSablon(id) {
     const m = TRAKE_SABLONI[id]; if (!m) return;
     zapamti(); const p = nacrt();
-    meta().forEach(k => { p[k] = normDio(Object.assign({ stil: p[k] && p[k].stil }, zaCilj(m.v, k)), ZADANO[k]); });   // boje ne mijenjaju izabran izgled dugmadi
+    meta().forEach(k => { p[k] = normDio(Object.assign({ stil: p[k] && p[k].stil, velicina: p[k] && p[k].velicina }, zaCilj(m.v, k)), ZADANO[k]); });   // boje ne mijenjaju izabran izgled ni veličinu dugmadi
     promijenjeno(true);
   }
   function primijeniDonjaSablon(id) {
@@ -614,7 +624,7 @@
     const o = normDio(v, ZADANO.gornja), st = 'background:' + rgba(o.btnBg, o.btnAlfa) + ';border:' + Math.min(o.rubPx, 1.5) + 'px solid ' + o.rub + ';border-radius:' + Math.min(o.radius, 9) + 'px;color:' + o.slova + ';text-shadow:' + (o.obris ? '0 0 2px #000' : 'none') + ';';
     return '<span class="uie-mapa uie-tm"><em style="background:' + rgba(o.bg, o.alfa) + '"><i style="' + st + '">Aa</i><i style="' + st + aktivnoMini(o) + '">Aa</i><i style="' + st + '">Aa</i></em></span>';
   }
-  const istaTraka = v => { const p = _ed.nacrti[_ed.profil]; return !!p && meta().every(k => p[k] && JSON.stringify(normDio(p[k], ZADANO[k])) === JSON.stringify(normDio(zaCilj(v, k), ZADANO[k]))); };
+  const istaTraka = v => { const p = _ed.nacrti[_ed.profil]; return !!p && meta().every(k => p[k] && JSON.stringify(normDio(p[k], ZADANO[k])) === JSON.stringify(normDio(Object.assign({ stil: p[k].stil, velicina: p[k].velicina }, zaCilj(v, k)), ZADANO[k]))); };
 
   // Umanjena donja traka sa pravim ikonama, u rasporedu i bojama šablona.
   const MINI = [['dm-tractor', 'Snimi'], ['dm-tracks', 'Trag'], ['ic-uglomjer', 'Izmjeri'], ['dm-location', 'Lokac.']];
@@ -633,9 +643,10 @@
   // Izgled tri dugmeta desno na karti (ima vlastite boje, +/− i dalje prati boje ispod).
   function dugmadKarteHtml() {
     if (!g.UiDugmad || !_ed.ciljevi.has('karta')) return '';
-    const sad = ((_ed.nacrti[_ed.profil] || {}).karta || {}).stil || 'zadano';
+    const K = (_ed.nacrti[_ed.profil] || {}).karta || ZADANO.karta, sad = K.stil;
     const stavke = [['zadano', 'Zadano', 'kakva su sada']].concat(Object.keys(g.UiDugmad.STILOVI).map(k => [k, g.UiDugmad.STILOVI[k].naziv, g.UiDugmad.STILOVI[k].opis]));
-    return '<p class="uie-korak">Dugmad na karti <small>(strelica, karte, omiljene, oznake, + i −)</small></p><div class="uie-msab uie-dkar">' + stavke.map(([k, n, o]) =>
+    return '<p class="uie-korak">Dugmad na karti <small>(strelica, karte, omiljene, oznake, + i −)</small></p>' + klizac('velicina', 'Veličina dugmadi', K.velicina, 60, 120, 5) +
+      '<p class="uie-nap">Ispod 80 % ih je teže pogoditi prstom.</p><div class="uie-msab uie-dkar">' + stavke.map(([k, n, o]) =>
       '<button type="button" data-a="kstil" data-v="' + k + '" aria-pressed="' + (k === sad) + '">' + (k === 'zadano' ? '<span class="uie-mapa uie-dk"><i></i><i></i><i></i><i></i></span>' : g.UiDugmad.mini(k)) + '<span>' + n + '<small>' + o + '</small></span></button>').join('') + '</div>';
   }
   function trakeHtml() {
@@ -693,7 +704,7 @@
       '<b>' + dug(K, '+') + dug(K, '★') + '</b>' + traka(D, dug(D, 'Tragovi') + dug(D, 'Izmjeri') + dug(D, 'Lokacija')) + '</span>';
   }
   function sabloniHtml() {
-    const sad = _ed.nacrti[_ed.profil], isti = v => { if (!sad) return false; return DIJELOVI[_ed.dio][1].every(k => JSON.stringify(normDio(v[k], ZADANO[k])) === JSON.stringify(normDio(sad[k], ZADANO[k]))); };
+    const sad = _ed.nacrti[_ed.profil], isti = v => { if (!sad) return false; return DIJELOVI[_ed.dio][1].every(k => JSON.stringify(normDio(Object.assign({ velicina: sad[k] && sad[k].velicina }, v[k]), ZADANO[k])) === JSON.stringify(normDio(sad[k], ZADANO[k]))); };
     const red = (id, naziv, v) => '<button type="button" data-a="sablon" data-v="' + esc(id) + '" aria-pressed="' + isti(v) + '">' + telefon(v) + '<span>' + esc(naziv) + '</span></button>';
     const moji = mojiSabloni();
     const svijetla = id => svj(SABLONI[id].c.bg) > .4;

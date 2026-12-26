@@ -19,7 +19,7 @@ async def main():
         await page.click("#uie-bg button[data-a=tab][data-v=trake]")
         assert await page.locator('#uie-bg button[data-a=kstil]').count() == 7
         if SNIMI:
-            await page.locator('.uie-dkar').scroll_into_view_if_needed()
+            await page.evaluate("document.querySelector('#uie-bg input[data-k=velicina]').closest('label').scrollIntoView({block:'center'})")
             await page.screenshot(path=os.path.join(SNIMI, 'dk-editor.png'))
         slike = {}
         for stil in ('slicice', 'traka', 'natpis', 'krugovi', 'svijetle', 'zlato'):
@@ -29,7 +29,7 @@ async def main():
             await page.wait_for_timeout(300)
             m = await page.evaluate(MJERI)
             for d in m:
-                assert d['klik'] and d['desno'] <= 390 and d['w'] >= 40 and d['h'] >= 40, (stil, d)
+                assert d['klik'] and d['desno'] <= 390 and 34 <= d['w'] <= 48 and 34 <= d['h'] <= 48, (stil, d)
                 assert d['slika'].startswith('url(') and not d['djeca'], (stil, d)
             for i in (1, 2):
                 assert m[i]['y'] >= m[i - 1]['dno'] - 1, (stil, 'preklapanje', m)
@@ -37,7 +37,7 @@ async def main():
             c = await page.evaluate("""()=>{const g=i=>getComputedStyle(document.getElementById(i)),t=document.getElementById('tb-btn').getBoundingClientRect();
               return {w:Math.round(t.width),h:t.height,dno:t.bottom,sl:g('tb-btn').backgroundImage+g('tb-btn').backgroundColor,z:g('map-zoom-btns').backgroundImage+g('map-zoom-btns').backgroundColor,
                 panel:g('map-layer-btns').backgroundImage,znak:g('tb-btn').color,zz:getComputedStyle(document.querySelector('#map-zoom-btns button')).color,blur:g('tb-btn').backdropFilter,rad:g('map-fav-btn').borderTopLeftRadius}}""")
-            assert c['w'] == m[0]['w'] and c['h'] >= 36 and c['dno'] <= m[0]['y'] + 1 and c['znak'] == c['zz'] and c['blur'] in ('none', ''), (stil, c)
+            assert c['w'] == m[0]['w'] and c['h'] >= 30 and c['dno'] <= m[0]['y'] + 1 and c['znak'] == c['zz'] and c['blur'] in ('none', ''), (stil, c)
             assert (c['panel'].startswith('linear') and c['z'].startswith('linear')) if stil == 'traka' else c['sl'] == c['z'] and c['panel'] == 'none', (stil, c)
             assert (c['rad'] == '50%') == (stil == 'krugovi'), (stil, c)
             assert len({d['cijela'] for d in m}) == 3, (stil, 'iste slike')
@@ -57,9 +57,23 @@ async def main():
         prije = (await page.evaluate(MJERI))[0]['cijela']
         await page.evaluate("document.getElementById('layer-switch-btn').classList.toggle('sat')")
         assert (await page.evaluate(MJERI))[0]['cijela'] != prije
+        # klizač smanjuje sva dugmad zajedno (i + / -), u svakom izgledu
+        KLIZ = "(v)=>{const i=document.querySelector('#uie-bg input[data-k=velicina]');i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}))}"
+        ZUM = "document.querySelector('#map-zoom-btns button').getBoundingClientRect().width"
+        for stil in ('zadano', 'natpis', 'traka', 'slicice'):
+            await page.click(f"#uie-bg button[data-a=kstil][data-v={stil}]")
+            await page.evaluate(KLIZ, 100); m1 = await page.evaluate(MJERI); z1 = await page.evaluate(ZUM)
+            await page.evaluate(KLIZ, 75); m2 = await page.evaluate(MJERI); z2 = await page.evaluate(ZUM)
+            for x, y in zip(m1, m2):
+                assert abs(y['w'] - x['w'] * .75) <= 1 and abs(y['h'] - x['h'] * .75) <= 1 and y['desno'] <= 390, (stil, x, y)
+            assert abs(z2 - z1 * .75) <= 1, (stil, z1, z2)
+            if SNIMI:
+                await page.click("#uie-bg button[data-a=karta]"); await page.wait_for_timeout(300)
+                await page.screenshot(path=os.path.join(SNIMI, f'dk75-{stil}.png')); await page.click('#uie-nazad')
         # boje za trake ne poništavaju izabran izgled
         await page.click("#uie-bg button[data-a=tstil]")
         assert await page.get_attribute("#uie-bg button[data-a=kstil][data-v=slicice]", 'aria-pressed') == 'true'
+        assert await page.input_value('#uie-bg input[data-k=velicina]') == '75'
         # Zadano vraća staro
         await page.click("#uie-bg button[data-a=zadano]")
         await page.evaluate("document.getElementById('layer-switch-btn').classList.remove('sat')")

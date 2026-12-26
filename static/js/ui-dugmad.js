@@ -51,6 +51,9 @@
       dugmad: tri(46, 46, Array(3).fill(jedna('linear-gradient(180deg,#2a2824,#0b0b0c)', '2px solid #d8b45a', '14px')), [karta('#d8a93c', '#fbe6a2', '#15130e'), zvijezda('#d8a93c', '#fbe6a2'), oznake('#d8a93c', '#fbe6a2', '#15130e', '#a8842f')], '29px') },
   };
 
+  // Stilovi su crtani na 46 px; na karti se prikazuju umanjeni na veličinu starih dugmadi (40 px).
+  const MJERA = .87;
+
   const vazno = (css) => css.split(';').filter(Boolean).map((d) => d + '!important').join(';');
 
   // T = prefiks teme, X = tri :not(#id) kojima EDITOR pobjeđuje postojeća pravila.
@@ -92,6 +95,6 @@
     return '<span class="uie-mapa uie-dk" style="background-image:linear-gradient(rgba(246,247,240,.5),rgba(246,247,240,.5)),url(\'' + uri(TOPO) + '\')">' + (s.spojeno ? '<span class="uie-dk-panel" style="' + s.panel + '">' + strelica + dug + '</span>' : strelica + dug) + '</span>';
   }
 
-  g.UiDugmad = { STILOVI, css, mini };
+  g.UiDugmad = { STILOVI, MJERA, css, mini };
   if (typeof module !== 'undefined') module.exports = g.UiDugmad;
 })(typeof window !== 'undefined' ? window : globalThis);
