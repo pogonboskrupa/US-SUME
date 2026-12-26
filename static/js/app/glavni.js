@@ -29083,7 +29083,7 @@ function _tbSync() {
   const sad = b.classList.contains('tb-skrivena');
   try {
     const bt = document.getElementById('tb-btn');
-    if (bt) { const t = sad ? 'Prikaži gornje trake' : 'Sakrij gornje trake'; bt.title = t; bt.setAttribute('aria-label', t); bt.setAttribute('aria-pressed', sad ? 'true' : 'false'); }
+    if (bt) { const t = sad ? 'Prikaži gornje trake i dugmad' : 'Sakrij gornje trake i dugmad'; bt.title = t; bt.setAttribute('aria-label', t); bt.setAttribute('aria-pressed', sad ? 'true' : 'false'); }
   } catch (e) {}
   const kartaPrije = b._tbKartaPrije; b._tbKartaPrije = naKarti;
   if (prije !== sad || (kartaPrije !== undefined && kartaPrije !== naKarti)) { try { setTimeout(() => { try { map.invalidateSize(); } catch (e) {} }, 60); } catch (e) {} }
@@ -29095,7 +29095,7 @@ function _tbToggle() {
   _tbSync();
   if (sakrij) {
     let prvi = true; try { prvi = localStorage.getItem('tvlake_tabbar_hint') !== '1'; localStorage.setItem('tvlake_tabbar_hint', '1'); } catch (e) {}
-    try { showToast(prvi ? 'Gornje trake sakrivene — dugme sa strelicom desno ih vraća' : 'Gornje trake sakrivene'); } catch (e) {}
+    try { showToast(prvi ? 'Trake i dugmad sakriveni — dugme sa strelicom desno ih vraća' : 'Trake i dugmad sakriveni'); } catch (e) {}
   }
 }
 // Dugo držanje #tab-bar sakriva trake (v6.0.2: vraća ih dugme #tb-btn; traka koordinata se krije zajedno). Klik koji slijedi
@@ -29121,8 +29121,17 @@ function _tbDugoDrzanje(el, kad) {
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) el.addEventListener(ev, stop);
   el.addEventListener('contextmenu', e => { if (document.body.classList.contains('tb-karta')) e.preventDefault(); });
 }
+// Sličica na dugmetu za karte prati ono što je stvarno na karti (i Wayback/Sentinel-2,
+// koji ne idu kroz setLayer).
+function _slojSlicica() {
+  const b = document.getElementById('layer-switch-btn'); if (!b) return;
+  let sat = false;
+  map.eachLayer(l => { if (l instanceof L.TileLayer && /World_Imagery|lyrs=s|dataspace\.copernicus/i.test(l._url || '')) sat = true; });
+  b.classList.toggle('sat', sat);
+}
 function _tbInit() {
   if (_tbInit._ok) return; _tbInit._ok = 1;
+  try { map.on('layeradd layerremove', e => { if (e.layer instanceof L.TileLayer) _slojSlicica(); }); _slojSlicica(); } catch (e) {}
   document.addEventListener('click', e => { if (Date.now() < _tbLpGutaDo) { e.stopPropagation(); e.preventDefault(); } }, true);
   _tbDugoDrzanje(document.getElementById('tab-bar'), () => !_tbSkrivenaPostavka());
   // Pilula Lokacija se krije dok je prozor otvoren — prozor se otvara/zatvara na
