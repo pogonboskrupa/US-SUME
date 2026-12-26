@@ -635,8 +635,8 @@
     if (!g.UiDugmad || !_ed.ciljevi.has('karta')) return '';
     const sad = ((_ed.nacrti[_ed.profil] || {}).karta || {}).stil || 'zadano';
     const stavke = [['zadano', 'Zadano', 'kakva su sada']].concat(Object.keys(g.UiDugmad.STILOVI).map(k => [k, g.UiDugmad.STILOVI[k].naziv, g.UiDugmad.STILOVI[k].opis]));
-    return '<p class="uie-korak">Dugmad na karti <small>(karte, omiljene, oznake)</small></p><div class="uie-msab uie-dkar">' + stavke.map(([k, n, o]) =>
-      '<button type="button" data-a="kstil" data-v="' + k + '" aria-pressed="' + (k === sad) + '">' + (k === 'zadano' ? '<span class="uie-mapa uie-dk"><i></i><i></i><i></i></span>' : g.UiDugmad.mini(k)) + '<span>' + n + '<small>' + o + '</small></span></button>').join('') + '</div>';
+    return '<p class="uie-korak">Dugmad na karti <small>(strelica, karte, omiljene, oznake, + i −)</small></p><div class="uie-msab uie-dkar">' + stavke.map(([k, n, o]) =>
+      '<button type="button" data-a="kstil" data-v="' + k + '" aria-pressed="' + (k === sad) + '">' + (k === 'zadano' ? '<span class="uie-mapa uie-dk"><i></i><i></i><i></i><i></i></span>' : g.UiDugmad.mini(k)) + '<span>' + n + '<small>' + o + '</small></span></button>').join('') + '</div>';
   }
   function trakeHtml() {
     const t = prikaz(), traka = 'alfa' in t, sve = _ed.ciljevi.size === Object.keys(CILJEVI).length;

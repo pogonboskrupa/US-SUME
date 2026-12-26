@@ -367,6 +367,7 @@ function _netVezaVracena() {
     _netVracenaZadnji = Date.now();
     _netPonoviPlocice();
     if (typeof sbUser === 'undefined' || !sbUser) return;
+    if (typeof _prijavaPonovo === 'function') _prijavaPonovo();
     // Bez važeće prijave server ne daje ništa: obnovi je zapamćenim PIN-om, bez pitanja.
     if (sbUser._cachedStub && typeof _sesijaPinom === 'function') { try { if (await _sesijaPinom(false)) return; } catch(e) {} }
     _serverPodsjetnik();
@@ -1672,7 +1673,11 @@ async function initAuth() {
 
   // 1. Pokušaj Supabase sesiju
   if(!sb){ if(!_appEntered) _showAuthScreen(); return; }
-  sb.auth.onAuthStateChange(async (event, session) => {
+  // Biblioteka ovaj događaj javlja dok drži bravu nad prijavom, a svaki upit serveru čeka tu istu bravu.
+  // Upit pokrenut (i čekan) odavde zato zaglavi i sebe i sve poslije njega — ujutro, kad se istekla prijava
+  // obnovi, prvi ekran je ostajao na "Učitavam" (v6.8.3). Posao zato ide tek kad se brava pusti.
+  sb.auth.onAuthStateChange((event, session) => { setTimeout(() => _authDogadjaj(event, session), 0); });
+  const _authDogadjaj = async (event, session) => {
     // Uslov uključuje _cachedStub: kod offline-first ulaska sbUser JEST postavljen
     // (iz keša), ali to nije prava sesija — kad Supabase potvrdi stvarnu, ovdje se
     // radi tiha nadogradnja umjesto da se događaj preskoči.
@@ -1697,7 +1702,7 @@ async function initAuth() {
     if (event === 'SIGNED_OUT' && sbUser && _appEntered && !sbUser._cachedStub) sbUser = { id: sbUser.id, email: sbUser.email || '', _cachedStub: true };
     // Zapamćena kopija računa za prebacivanje mora pratiti rotaciju refresh tokena (jednokratan).
     if ((event === 'TOKEN_REFRESHED' || event === 'SIGNED_IN') && session && sbUser && typeof _racuniSnimiTrenutni === 'function') _racuniSnimiTrenutni(session);
-  });
+  };
 
   // Sesija je pronađena lokalno prije auth callbacka. Ne čekaj mrežu niti
   // INITIAL_SESSION događaj da potvrdi identitet profila.
@@ -3178,6 +3183,11 @@ let _adminUsers = null; // zadnji fetch — render/filter bez ponovnog RPC poziv
 async function _sesijaPinom(pitaj) {
   if (!sb || !sbProfile?.ime) return false;
   const uid = sbUser?.id;
+  // Prvo sačekaj da se prijava obnovi sama; PIN se traži samo kad je server stvarno više ne priznaje.
+  const spor = pitaj ? setTimeout(() => showToast('Obnavljam prijavu na server…'), 2500) : 0;
+  const stanje = await _prijavaStanje(pitaj ? 20000 : 8000);
+  clearTimeout(spor);
+  if (stanje !== 'nema') return stanje === 'ima';
   const probaj = async pin => {
     try {
       const { data: email } = await _withTimeout(sb.rpc('get_login_email', { p_ime: sbProfile.ime, p_prezime: sbProfile.prezime }), 8000);
@@ -3211,6 +3221,7 @@ async function _adminPozovi(ime) {
   for (let k = 0; k < 2; k++) {
     const t0 = Date.now();
     _mrezaSila(60000);
+    if (typeof _prijavaPonovo === 'function') _prijavaPonovo();
     try { r = await _withTimeout(sb.rpc(ime), 40000); }
     catch (e) { r = { error: { message: String(e?.message || e) } }; }
     const s = ((Date.now() - t0) / 1000).toFixed(1);
@@ -3220,6 +3231,33 @@ async function _adminPozovi(ime) {
     if (!r.error || !_isNetworkErr(r.error)) break;
   }
   return r;
+}
+
+// Prijava istekne preko noći, pa je prvi upit ujutro čeka da se obnovi. Na sporoj vezi to traje, i to nije
+// razlog da se traži PIN. 'ima' | 'nema' (stvarno treba PIN) | 'mreza' (server se ne javlja).
+// Kad obnova prijave jednom padne, biblioteka 60 s vraća istu grešku i ne pita server ni kad je signal već tu.
+function _prijavaPonovo() { try { if (sb?.auth?.lastRefreshFailure) sb.auth.lastRefreshFailure = null; } catch (e) {} }
+async function _prijavaStanje(rok = 45000) {
+  if (!sb?.auth?.getSession) return sbUser && !sbUser._cachedStub ? 'ima' : 'nema';
+  const kraj = Date.now() + rok;
+  for (;;) {
+    let r;
+    _mrezaSila(30000);
+    _prijavaPonovo();
+    try { r = await _withTimeout(sb.auth.getSession(), Math.max(1000, kraj - Date.now())); } catch (e) { return 'mreza'; }
+    const u = r?.data?.session?.user;
+    if (u) {
+      if (sbUser && u.id !== sbUser.id) return 'nema';
+      if (sbUser?._cachedStub) { sbUser = u; try { await sbLoadProfile(); } catch (e) {} }
+      return 'ima';
+    }
+    if (!r?.error || !(r.error.name === 'AuthRetryableFetchError' || _isNetworkErr(r.error))) return 'nema';
+    if (Date.now() + 3000 > kraj) return 'mreza';
+    await new Promise(ok => setTimeout(ok, 2000));
+  }
+}
+function _adminNeuspjeh(el, poruka) {
+  el.innerHTML = `<div style="text-align:center;padding:16px 0;"><p style="color:#f87171;font-size:12px;margin:0 0 10px;">${_escHtml(poruka)}</p><button type="button" class="btn" onclick="adminLoadUsers()" style="padding:10px 18px;">Pokušaj ponovo</button></div>`;
 }
 
 async function adminLoadUsers() {
@@ -3243,12 +3281,12 @@ async function adminLoadUsers() {
   // Admin RPC-ovi traže PRAVU Supabase sesiju (auth.uid() na serveru). Offline-first
   // ulaz na keširanom profilu (_cachedStub) ima admin tab, ali server ga ne poznaje
   // → "Pristup odbijen — samo admin". Prvo pokušaj preuzeti sačuvanu sesiju.
-  if (sbUser?._cachedStub) {
-    try {
-      const { data: ss } = await _withTimeout(sb.auth.getSession(), 4000);
-      if (ss?.session?.user && ss.session.user.id === sbUser.id) { sbUser = ss.session.user; try { await sbLoadProfile(); } catch (e) {} }
-    } catch (e) {}
-  }
+  const seq0 = adminLoadUsers._sesija = (adminLoadUsers._sesija || 0) + 1;
+  const cekaP = setTimeout(() => { if (adminLoadUsers._sesija === seq0) el.innerHTML = '<p style="color:#64748b;font-size:12px;text-align:center;padding:16px 0;">⏳ Obnavljam prijavu na server…</p>'; }, 2500);
+  const prijava = await _prijavaStanje();
+  clearTimeout(cekaP);
+  if (adminLoadUsers._sesija !== seq0 || !sbProfile?.is_admin) return;   // korisnik je u međuvremenu ponovo otvorio
+  if (prijava === 'mreza') { _adminNeuspjeh(el, 'Prijava se nije mogla obnoviti jer server ne odgovara. Provjeri internet.'); return; }
   const _nemaSesije = () => {
     el.innerHTML = '<div style="text-align:center;padding:16px 8px;"><p style="color:#fbbf24;font-size:13px;line-height:1.5;margin:0 0 12px;">⚠ Nisi prijavljen na server (radiš na sačuvanom profilu), pa server ne prepoznaje admin pristup.<br>Odjavi se i prijavi ponovo dok imaš internet.</p><button type="button" class="btn" onclick="doLogout()" style="padding:10px 18px;">Odjavi se i prijavi ponovo</button></div>';
   };
@@ -3269,7 +3307,7 @@ async function adminLoadUsers() {
   if (error) {
     if (/Pristup odbijen/i.test(error.message || '')) { _nemaSesije(); return; }
     const poruka = _isNetworkErr(error) ? 'Server nije odgovorio ni iz drugog pokušaja.' : 'Greška: ' + error.message;
-    el.innerHTML = `<div style="text-align:center;padding:16px 0;"><p style="color:#f87171;font-size:12px;margin:0 0 10px;">${_escHtml(poruka)}</p><button type="button" class="btn" onclick="adminLoadUsers()" style="padding:10px 18px;">Pokušaj ponovo</button></div>`;
+    _adminNeuspjeh(el, poruka);
     return;
   }
   const actRows=activity.error?[]:activity.data||[];
@@ -7131,11 +7169,11 @@ function deaktivirajProjekt() {
 async function _projBrisanjeProvjera(id) {
   for (let krug = 0; krug < 2; krug++) {
     let r = null;
-    try { _mrezaSila(30000); r = await _withTimeout(sb.from('vlake').select('id,korisnik_id').eq('projekt_id', id), 15000); } catch (e) {}
+    try { _mrezaSila(30000); r = await _withTimeout(sb.from('vlake').select('id,korisnik_id,projektant_ime').eq('projekt_id', id), 15000); } catch (e) {}
     if (!r || r.error) { showToast('Brisanje projekta traži vezu sa serverom. Ništa nije obrisano.'); return null; }
     const drugdje = new Set(vlake.filter(v => v.sbId && v.projektId !== id).map(v => v.sbId));
     const ceka = (r.data || []).filter(x => drugdje.has(x.id)).length || _OL.loadQueue().filter(o => (o._ranijeMj || []).some(m => m[1] === id)).length;
-    if (!ceka) return { kolega: (r.data || []).filter(x => x.korisnik_id !== sbUser?.id).length };
+    if (!ceka) return { redovi: r.data || [], kolega: (r.data || []).filter(x => x.korisnik_id !== sbUser?.id).length };
     if (krug) break;
     if (!await _dlgConfirm('Premještene vlake (' + ceka + ') još nisu poslane na server. Poslati ih sada, pa obrisati stari projekat?', { title: 'Prvo slanje', okLabel: 'Pošalji pa obriši' })) return null;
     await serverPosalji();
@@ -27388,12 +27426,66 @@ function _pmCardHtml(p,owner,nV,nK,len,zadnja) {
   // Projekat više ljudi: brojke kartice su za cijeli odjel, pa se kaže koliko je od izabranog projektanta.
   const njih=p.njegovih===undefined||p.njegovih>=nV+nK?'':`<span class="pm-card-gj">Od ovog projektanta: ${p.njegovih} od ${nV+nK} vlaka i krakova</span>`;
   const gdje=[_pmView==='gj'&&p.gj?'':(p.gj||'Gospodarska jedinica nije unesena'),_pmView==='projektant'?'':owner].filter(Boolean).map(_escHtml).join(' · ');
-  return `<button type="button" class="pm-card${active?' pm-current':''}" data-project="${_escHtml(p.id)}" onclick="_pmOpenDetail(this.dataset.project)">
+  const brisi=isAdmin()?`<button type="button" class="pm-card-del" data-project="${_escHtml(p.id)}" onclick="_pmObrisi(this.dataset.project)" aria-label="Obriši projekat ${_escHtml(p.odjel||'')}"><svg class="ic"><use href="#ic-obrisi"/></svg></button>`:'';
+  return `${brisi?'<div class="pm-card-red">':''}<button type="button" class="pm-card${active?' pm-current':''}" data-project="${_escHtml(p.id)}" onclick="_pmOpenDetail(this.dataset.project)">
     <span class="pm-card-top"><span class="pm-card-odjel">${_escHtml(/^odjel/i.test(p.odjel || '') ? p.odjel : 'Odjel '+(p.odjel || '—'))}</span>${active?'<span class="pm-card-akt">Aktivan</span>':''}<span class="pm-card-km">${fmtL(len)}</span><span class="pm-card-arrow" aria-hidden="true">›</span></span>
     ${gdje?`<span class="pm-card-gj">${gdje}</span>`:''}${njih}
     <span class="pm-card-metrics"><span><b>${nV}</b><small>Vlaka</small></span><span><b>${nK}</b><small>Krakova</small></span><span><b>${ha>0?fmtHa(ha):'—'}</b><small>Površina</small></span><span><b>${ha>0&&len>0?Math.round(len/ha)+' m/ha':'—'}</b><small>Gustoća</small></span></span>
     <span class="pm-card-foot"><span>Kreirano ${_escHtml(fmtDateShort(p.datum))}</span>${kad?`<span class="pm-card-rad">Zadnji rad: ${_escHtml(kad)}</span>`:''}</span>
-  </button>`;
+  </button>${brisi?brisi+'</div>':''}`;
+}
+
+// Admin briše bilo koji projekat (server: admin_brise_projekat, 20261229). Vlake idu s njim, i one kolega,
+// pa se prvo pita server koliko ih ima; ako se broj do potvrde promijeni, ništa se ne briše.
+let _pmBrisem = false;
+async function _pmObrisi(id) {
+  if (!isAdmin() || _pmBrisem) return;
+  const p = (Array.isArray(_pmAdminRows) && _pmAdminRows.find(x => x.id === id)) || _projekti.find(x => x.id === id);
+  if (!p) return;
+  if (p._pendingSync) { showToast('Projekat još nije poslan na server. Obriši ga u tabu Projekat.'); return; }
+  if (recOn && id === _aktivniProjektId) { showToast('Prvo završi snimanje vlake.'); return; }
+  _pmBrisem = true;
+  try {
+    const st = await _projBrisanjeProvjera(id);
+    if (!st) return;
+    const n = st.redovi.length, po = new Map();
+    st.redovi.forEach(r => { const k = r.projektant_ime || _pmUserName(r.korisnik_id); po.set(k, (po.get(k) || 0) + 1); });
+    const odj = /^odjel/i.test(p.odjel || '') ? p.odjel : 'Odjel ' + (p.odjel || '—');
+    const ok = await _dlgConfirm(`${odj}${p.gj ? ' · ' + p.gj : ''}\nNapravio: ${p.vlasnik || _pmUserName(p.korisnik_id)}\n\n` + (n
+      ? `Trajno se briše i vlaka i krakova: ${n}\n${[...po].map(([k, v]) => k + ': ' + v).join('\n')}\n\nOvo se ne može vratiti.`
+      : 'Na serveru nema nijedne vlake u ovom projektu.') + '\nVlake koje sa telefona još nisu poslane ovdje se ne vide.', { title: 'Obrisati projekat?', danger: true, okLabel: n ? 'Obriši sve' : 'Obriši' });
+    if (!ok || !isAdmin()) return;
+    let r = null;
+    // Drugi pokušaj je bezopasan: ako je prvi prošao, a odgovor se izgubio, server kaže da projekta više nema.
+    for (let k = 0; k < 2 && (!r || (r.error && _isNetworkErr(r.error))); k++) {
+      try { _mrezaSila(60000); r = await _withTimeout(sb.rpc('admin_brise_projekat', { p_id: id, p_vlaka: n }), 40000); } catch (e) { r = { error: e }; }
+    }
+    if (r.error) {
+      showToast(r.error.code === 'PGRST202' ? '⚠ Na serveru treba pokrenuti 20261229_admin_brise_projekat.sql. Ništa nije obrisano.'
+        : _isNetworkErr(r.error) ? '⚠ Server nije odgovorio. Otvori spisak ponovo i provjeri je li projekat obrisan.' : '⚠ Nije obrisano: ' + (r.error.message || '?'));
+      return;
+    }
+    if (r.data?.promjena !== undefined) { showToast('U međuvremenu su se vlake promijenile (sad ih je ' + r.data.promjena + '). Ništa nije obrisano, pokušaj ponovo.'); return; }
+    if (!r.data?.obrisan && !r.data?.nema) { showToast('⚠ Server nije potvrdio brisanje.'); return; }
+    _pmUkloniLokalno(id);
+    showToast(odj + ' je obrisan.');
+  } finally { _pmBrisem = false; }
+}
+// Projekta više nema na serveru: skloni ga i sa ovog telefona, sa karte i iz reda za slanje.
+function _pmUkloniLokalno(id) {
+  _deletedProjektIds.add(id);
+  if (Array.isArray(_pmAdminRows)) _pmAdminRows = _pmAdminRows.filter(x => x.id !== id);
+  _projekti = _projekti.filter(x => x.id !== id);
+  _OL.save(_OL.PROJEKTI, _projekti);
+  _redUkloni(o => (o.type === 'update_projekt' && o.payload?.id === id) || (o.type === 'uredi_vlaku' && o.payload?.projekt_id === id));
+  _pmKartaIskljuci(id);
+  if (_pdProjektId === id) _pdProjektId = null;
+  if (_aktivniProjektId === id) deaktivirajProjekt();
+  _deleteVlakeByProjekt(id);
+  _setProjektVlakeHidden(id, false);
+  _kvcClear(id);
+  if (_pmDetailId === id) _pmShowList(); else _pmRenderList();
+  rndProjektiList();
 }
 
 function _pmUserName(id) {
@@ -27446,7 +27538,7 @@ async function showProjectManagement(nadzor = false, korisnik = null) {
     _pmShowList();
     const rpcName = isAdmin() ? 'admin_projekti_pregled' : 'vodeci_projekti_pregled';
     try {
-      const [{ data, error }, moji] = await Promise.all([sb.rpc(rpcName), kor ? _pmKorisnikProjekti(kor.id) : null]);
+      const [{ data, error }, moji] = await Promise.all([_adminPozovi(rpcName), kor ? _pmKorisnikProjekti(kor.id) : null]);
       if (!current()) return;
       if (error) throw error;
       // Nadzor je zaseban spisak: ne mijenja aktivni projekat, članstvo ni keš.
@@ -28134,6 +28226,7 @@ function _pmBuildDetail(p, vlakeRows, logRows) {
     ${canActivate ? `<button class="pm-act-btn ${isAkt ? 'dis' : 'g'}" ${isAkt ? 'disabled' : 'onclick="_pmAktiviraj()"'}>${isAkt ? '<svg class="ic"><use href="#ic-potvrdi"/></svg> Aktivan' : '<svg class="ic"><use href="#ic-brzo"/></svg> Aktiviraj'}</button>` : ''}
     <button class="pm-act-btn" onclick="_pmExportReport()"><svg class="ic"><use href="#ic-stampaj"/></svg> Izvještaj</button>
     <button class="pm-act-btn" onclick="_pmNagibAnaliza()"><svg class="ic"><use href="#ic-uglomjer"/></svg> Analiza nagiba</button>
+    ${isAdmin() ? `<button class="pm-act-btn pm-act-del" data-project="${_escHtml(p.id)}" onclick="_pmObrisi(this.dataset.project)"><svg class="ic"><use href="#ic-obrisi"/></svg> Obriši projekat</button>` : ''}
   </div>`;
 
   // Vlake KPI + per-vlaka tabela + lageri (zajednički renderer s Projekat tabom)
@@ -40869,6 +40962,7 @@ function _perfDiagRender(elId) {
 // Migracije koje mijenjaju samo tijelo funkcije (isti potpis) odavde se ne mogu
 // razlikovati od starije verzije — navedene su zasebno kao "ne može se provjeriti".
 const _MIGR_PROVJERE = [
+  { mig: '20261229_admin_brise_projekat', opis: 'admin briše projekat', tip: 'rpc-tip', fn: 'admin_brise_projekat', args: { p_id: 'x', p_vlaka: 'x' } },
   { mig: '20261228_uredi_vlaku_projekta', opis: 'ispravljanje vlaka kolega u projektu', tip: 'rpc-tip', fn: 'uredi_vlaku_projekta', args: { p_id: 'x', p_rev: 'x', p: {} } },
   { mig: '20261226_server_zastita', opis: 'zaštita od neprijavljenih upita', tip: 'zabranjeno', fn: '_tajna', args: { p_kljuc: '-' } },
   { mig: '20261225_izvjestaj_snimanja', opis: 'izvještaj snimanja vlaka adminu', tip: 'rpc-tip', fn: 'posalji_izvjestaj_snimanja', args: { p_naziv: '', p_sadrzaj: '' } },

@@ -33,10 +33,13 @@ async def main():
                 assert d['slika'].startswith('url(') and not d['djeca'], (stil, d)
             for i in (1, 2):
                 assert m[i]['y'] >= m[i - 1]['dno'] - 1, (stil, 'preklapanje', m)
-            ocekivano = {'traka': ('rgba(13, 22, 36, 0.92)', None), 'natpis': ('rgba(13, 22, 36, 0.92)', '14px'),
-                         'krugovi': ('rgb(180, 83, 9)', '50%'), 'svijetle': ('rgb(255, 250, 240)', '12px'), 'zlato': ('rgb(11, 11, 12)', '14px')}.get(stil)
-            if ocekivano:
-                assert m[1]['bg'] == ocekivano[0] and ocekivano[1] in (None, m[1]['rad']), (stil, m[1]['bg'], m[1]['rad'])
+            # Strelica i + / - su ista cjelina: iste sirine kao dugmad, ista podloga i boja znaka, bez stakla.
+            c = await page.evaluate("""()=>{const g=i=>getComputedStyle(document.getElementById(i)),t=document.getElementById('tb-btn').getBoundingClientRect();
+              return {w:Math.round(t.width),h:t.height,dno:t.bottom,sl:g('tb-btn').backgroundImage+g('tb-btn').backgroundColor,z:g('map-zoom-btns').backgroundImage+g('map-zoom-btns').backgroundColor,
+                panel:g('map-layer-btns').backgroundImage,znak:g('tb-btn').color,zz:getComputedStyle(document.querySelector('#map-zoom-btns button')).color,blur:g('tb-btn').backdropFilter,rad:g('map-fav-btn').borderTopLeftRadius}}""")
+            assert c['w'] == m[0]['w'] and c['h'] >= 36 and c['dno'] <= m[0]['y'] + 1 and c['znak'] == c['zz'] and c['blur'] in ('none', ''), (stil, c)
+            assert (c['panel'].startswith('linear') and c['z'].startswith('linear')) if stil == 'traka' else c['sl'] == c['z'] and c['panel'] == 'none', (stil, c)
+            assert (c['rad'] == '50%') == (stil == 'krugovi'), (stil, c)
             assert len({d['cijela'] for d in m}) == 3, (stil, 'iste slike')
             assert (m[0]['natpis'] == '"Karte"') == (stil == 'natpis'), (stil, m[0]['natpis'])
             assert (m[1]['y'] - m[0]['dno'] < 1) == (stil == 'traka'), (stil, m)

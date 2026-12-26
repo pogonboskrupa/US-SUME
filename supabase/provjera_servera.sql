@@ -13,6 +13,7 @@ ocekivane(ime, otisak, migracija) as (values
   ('_pripadnost_ispravna','63b0590528bd16af0a1bc6f01495a3d7','20261123_pripadnost_sumarija'),
   ('_radno_mjesto_ispravno','142e68b47d9afb70e8454b3d56667891','20261124_radno_mjesto'),
   ('_tajna','e8e19e9c5c0cbeedfeda5524b45c7cd0','20260729_obavjestenja'),
+  ('admin_brise_projekat','47ad81766e4cf665561e9fa2bdf57d57','20261229_admin_brise_projekat'),
   ('admin_delete_user','d7b65ca60fcebc22511c35edfd0e815e','20261013_admin_delete_user_fk'),
   ('admin_get_all_users','45c0734c3fb424671cdc2b78ce3b5122','20261005_probni_pristup_7_dana'),
   ('admin_get_user_activity','bf925d3037bd66adc6e8d414d9489b98','20261108_verzija_aplikacije'),

@@ -68,7 +68,7 @@ function makeEnv({ cached = null, saved = null, online = true, sb = null } = {})
     _loadSavedUser: () => saved,
     navigator: { onLine: online },
     console: { error: () => {}, warn: () => {}, log: () => {} },
-    setTimeout: (fn, ms) => { timers.push({ fn, ms }); return timers.length; },
+    setTimeout: (fn, ms) => { if (ms === 0) return globalThis.setTimeout(fn, 0); timers.push({ fn, ms }); return timers.length; },
 
     __log: (m) => log.push(m),
     showToast: (t) => log.push('toast:' + t),
@@ -194,7 +194,7 @@ await test('Ima signala → poslije trenutnog ulaska tiho se nadogradi na pravu 
   assert.ok(typeof authCb === 'function', 'onAuthStateChange mora biti registrovan kad ima (navodno) mreže');
 
   // Supabase potvrdi stvarnu sesiju
-  await authCb('INITIAL_SESSION', { user: { id: 'u1', email: 'u1@x.com' } });
+  await authCb('INITIAL_SESSION', { user: { id: 'u1', email: 'u1@x.com' } }); await new Promise(r => setTimeout(r, 20));
 
   assert.equal(env.log.filter(x => x === 'showApp').length, 1,
     'showApp NE smije biti pozvan drugi put (dupli restore slojeva karte)');
@@ -231,7 +231,7 @@ await test('Pristup opozvan dok se radilo offline → nadogradnja ga uhvati (pen
   // Server pri nadogradnji javi da korisnik VIŠE nije odobren
   env.__setProfileAfterLoad({ id: 'u1', odobren: false, is_admin: false });
   await env.run();
-  await authCb('INITIAL_SESSION', { user: { id: 'u1' } });
+  await authCb('INITIAL_SESSION', { user: { id: 'u1' } }); await new Promise(r => setTimeout(r, 20));
   assert.ok(env.log.includes('AUTH_SCREEN') && env.log.includes('PENDING'),
     'opozvan pristup mora odmah završiti na ekranu "čeka se odobrenje"');
   assert.ok(!env.log.includes('_reloadCoreData'),
