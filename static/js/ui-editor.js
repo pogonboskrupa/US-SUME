@@ -16,7 +16,7 @@
   const ZADANO = {
     gornja: { dizajn: 'staklo', bg: '#2b3139', alfa: 11, blur: 2, btnBg: '#f1f5f9', btnAlfa: 10, radius: 12, rub: '#e8e2d0', rubPx: 1.5, slova: '#d8c07a', aktivna: '#5f7f63', aktivniStil: 'ispuna', linija: '#d8c07a', obris: true, fs: 0 },
     donja: { ikonaBg: '#525b67', dizajn: 'staklo', bg: '#2b3139', alfa: 11, blur: 2, btnBg: '#f1f5f9', btnAlfa: 10, radius: 14, rub: '#e8e2d0', rubPx: 1.5, slova: '#e8e2d0', obris: true, fs: 0, stanja: true, raspored: 'stupac', obojeno: 'ne' },
-    karta: { dizajn: 'staklo', blur: 2, btnBg: '#2b3139', btnAlfa: 30, radius: 12, rub: '#e8e2d0', rubPx: 1, slova: '#e8e2d0', obris: true },
+    karta: { dizajn: 'staklo', blur: 2, btnBg: '#2b3139', btnAlfa: 30, radius: 12, rub: '#e8e2d0', rubPx: 1, slova: '#e8e2d0', obris: true, stil: 'zadano' },
     meni: { bg: '#2b3139', alfa: 100, sekBg: '#323942', btnBg: '#3f4650', btnAlfa: 100, radius: 12, rub: '#5d6672', rubPx: 1, slova: '#e8e2d0', naglasak: '#d8c07a', ikonaBg: '#525b67', fs: 0, kolone: 0, stanja: false, izgled: 'plocice', bojeSek: false },
   };
   // Raspored stavki u Meniju (v6.2.2)
@@ -126,6 +126,7 @@
   // Zadani dio određuje koja polja postoje; tip zadane vrijednosti određuje provjeru.
   const PROVJERE = {
     dizajn: (v, d) => (DIZAJNI[v] ? v : d), izgled: (v, d) => (IZGLEDI[v] ? v : d), aktivniStil: (v, d) => (AKTIVNI[v] ? v : d),
+    stil: (v, d) => (g.UiDugmad && g.UiDugmad.STILOVI[v] ? v : d),
     raspored: (v, d) => (RASPOREDI[v] ? v : d), obojeno: (v, d) => (OBOJENO[v] ? v : d),
     radius: (v, d) => (v >= 999 ? 999 : broj(v, 0, 30, d)),
     alfa: (v, d) => broj(v, 0, 100, d), btnAlfa: (v, d) => broj(v, 0, 100, d),
@@ -235,7 +236,7 @@
       B + ' #map-zoom-btns button{background:transparent!important;color:' + K.slova + '!important;text-shadow:' + sjena(K) + '!important}',
       B + ' button *{color:inherit!important}',
       ikonaSjena(B + ' .ic', K),
-    ];
+    ].concat(g.UiDugmad ? g.UiDugmad.css(T, X, K.stil) : []);
   }
   function cssMeni(T, M) {
     const B = T + ' #menu-dropdown' + X;
@@ -421,7 +422,7 @@
   function primijeniTrakeSablon(id) {
     const m = TRAKE_SABLONI[id]; if (!m) return;
     zapamti(); const p = nacrt();
-    meta().forEach(k => { p[k] = normDio(zaCilj(m.v, k), ZADANO[k]); });
+    meta().forEach(k => { p[k] = normDio(Object.assign({ stil: p[k] && p[k].stil }, zaCilj(m.v, k)), ZADANO[k]); });   // boje ne mijenjaju izabran izgled dugmadi
     promijenjeno(true);
   }
   function primijeniDonjaSablon(id) {
@@ -497,6 +498,7 @@
     if (a === 'profil') { _ed.profil = v; render(); prikaziProfil(v); return; }
     if (a === 'sablon') { primijeniSablon(v); return; }
     if (a === 'mstil') { primijeniMeniSablon(v); return; }
+    if (a === 'kstil') { upisi({ stil: v }); promijenjeno(true); return; }
     if (a === 'tstil') { primijeniTrakeSablon(v); return; }
     if (a === 'dstil') { primijeniDonjaSablon(v); return; }
     if (a === 'raspored' || a === 'obojeno') { upisi({ [a]: v }); promijenjeno(true); return; }
@@ -628,12 +630,21 @@
   }
   const istaDonja = v => { const p = _ed.nacrti[_ed.profil]; return !!(p && p.donja) && JSON.stringify(normDio(p.donja, ZADANO.donja)) === JSON.stringify(normDio(v, ZADANO.donja)); };
 
+  // Izgled tri dugmeta desno na karti (ima vlastite boje, +/− i dalje prati boje ispod).
+  function dugmadKarteHtml() {
+    if (!g.UiDugmad || !_ed.ciljevi.has('karta')) return '';
+    const sad = ((_ed.nacrti[_ed.profil] || {}).karta || {}).stil || 'zadano';
+    const stavke = [['zadano', 'Zadano', 'kakva su sada']].concat(Object.keys(g.UiDugmad.STILOVI).map(k => [k, g.UiDugmad.STILOVI[k].naziv, g.UiDugmad.STILOVI[k].opis]));
+    return '<p class="uie-korak">Dugmad na karti <small>(karte, omiljene, oznake)</small></p><div class="uie-msab uie-dkar">' + stavke.map(([k, n, o]) =>
+      '<button type="button" data-a="kstil" data-v="' + k + '" aria-pressed="' + (k === sad) + '">' + (k === 'zadano' ? '<span class="uie-mapa uie-dk"><i></i><i></i><i></i></span>' : g.UiDugmad.mini(k)) + '<span>' + n + '<small>' + o + '</small></span></button>').join('') + '</div>';
+  }
   function trakeHtml() {
     const t = prikaz(), traka = 'alfa' in t, sve = _ed.ciljevi.size === Object.keys(CILJEVI).length;
     return '<div class="uie-ciljevi" role="group" aria-label="Šta mijenjaš"><label class="uie-sve"><input type="checkbox" data-c="sve"' + (sve ? ' checked' : '') + '><span>Sve odjednom</span></label>' +
       Object.keys(CILJEVI).map(k => '<label><input type="checkbox" data-c="' + k + '"' + (_ed.ciljevi.has(k) ? ' checked' : '') + '><span>' + CILJEVI[k] + '</span></label>').join('') + '</div>' +
       (_ed.profil === 'admin' && _ed.ciljevi.has('donja') ? '<p class="uie-nap">Administrator na karti ima samo dugme Lokacija. Cijelu donju traku vidiš na profilu Projektant.</p>' : '') +
       upozCiljevi() +
+      dugmadKarteHtml() +
       '<p class="uie-korak">Šabloni donje trake <small>(mijenjaju samo nju)</small></p><div class="uie-msab uie-dsab">' + Object.keys(DONJA_SABLONI).map(k => { const m = DONJA_SABLONI[k]; return '<button type="button" data-a="dstil" data-v="' + k + '" aria-pressed="' + istaDonja(m.v) + '">' + donjaMini(m.v) + '<span>' + m.naziv + '<small>' + m.opis + '</small></span></button>'; }).join('') + '</div>' +
       '<p class="uie-korak">Boje za označeno</p><div class="uie-msab">' + Object.keys(TRAKE_SABLONI).map(k => '<button type="button" data-a="tstil" data-v="' + k + '" aria-pressed="' + istaTraka(TRAKE_SABLONI[k].v) + '">' + trakaMini(TRAKE_SABLONI[k].v) + '<span>' + TRAKE_SABLONI[k].naziv + '</span></button>').join('') + '</div>' +
       kartica('dizajn', 'Dizajn i oblik', (DIZAJNI[t.dizajn] || {}).naziv + ' · ' + oblikIme(t.radius),

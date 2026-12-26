@@ -3203,6 +3203,25 @@ async function _sesijaPinom(pitaj) {
   return false;
 }
 
+// Prvi upit poslije pokretanja zna trajati (uspostava veze, obnova prijave, server se budi).
+// Rok zato vodi transport (15 s bez napretka), a mrežni pad se sam ponovi jednom — ranije je
+// vlastiti rok od 8 s bez ponavljanja javljao "Server nije odgovorio" pri prvom ulasku.
+async function _adminPozovi(ime) {
+  let r;
+  for (let k = 0; k < 2; k++) {
+    const t0 = Date.now();
+    _mrezaSila(60000);
+    try { r = await _withTimeout(sb.rpc(ime), 40000); }
+    catch (e) { r = { error: { message: String(e?.message || e) } }; }
+    const s = ((Date.now() - t0) / 1000).toFixed(1);
+    if (r.error || Date.now() - t0 > 4000) {
+      try { _debugUpsert('net-korisnici', 'Korisnici: spor ili pao upit', `${ime} · pokušaj ${k + 1} · ${s} s · ${r.error ? r.error.message : 'uspjelo'}`, r.error ? 'aktivno' : 'uspjeh'); } catch (e) {}
+    }
+    if (!r.error || !_isNetworkErr(r.error)) break;
+  }
+  return r;
+}
+
 async function adminLoadUsers() {
   if (!sbProfile?.is_admin) return;
   const el = document.getElementById('admin-panel-user-list');
@@ -3216,8 +3235,6 @@ async function adminLoadUsers() {
     selSum.insertAdjacentHTML('beforeend',
       _SUMARIJE.map(s => `<option value="${_escHtml(s)}">${_escHtml(s)}</option>`).join(''));
   }
-
-  _adminLoadStats(); // paralelno, ne blokira listu
 
   // Otvaranje taba / "Osvježi" je IZRIČITA radnja: vrata transporta ne smiju je
   // odbiti zbog izmjerenog 'nema' (poslije ulaza na keširanom profilu stanje je
@@ -3242,14 +3259,17 @@ async function adminLoadUsers() {
     if (!ok) { _nemaSesije(); return; }
   }
   const owner=sbUser?.id,seq=(adminLoadUsers._seq||0)+1;adminLoadUsers._seq=seq;
-  const [{data,error},activity]=await Promise.all([
-    _withTimeout(sb.rpc('admin_get_all_users'),8000).catch(()=>({error:{message:'Server nije odgovorio. Pokušaj ponovo.'}})),
-    _withTimeout(sb.rpc('admin_get_user_activity'),8000).catch(()=>({error:true}))
-  ]);
-  if(sbUser?.id!==owner||!sbProfile?.is_admin||adminLoadUsers._seq!==seq)return;
+  const tekuci=()=>sbUser?.id===owner&&sbProfile?.is_admin&&adminLoadUsers._seq===seq;
+  const ceka=setTimeout(()=>{if(tekuci())el.innerHTML='<p style="color:#64748b;font-size:12px;text-align:center;padding:16px 0;">⏳ Server se sporo javlja — još čekam…</p>';},4000);
+  let data,error,activity;
+  try{[{data,error},activity]=await Promise.all([_adminPozovi('admin_get_all_users'),_adminPozovi('admin_get_user_activity')]);}
+  finally{clearTimeout(ceka);}
+  if(!tekuci())return;
+  _adminLoadStats(); // tek poslije spiska: na sporoj vezi mu ne otima propusnost
   if (error) {
     if (/Pristup odbijen/i.test(error.message || '')) { _nemaSesije(); return; }
-    el.innerHTML = `<p style="color:#f87171;font-size:12px;text-align:center;padding:16px 0;">Greška: ${_escHtml(error.message)}</p>`;
+    const poruka = _isNetworkErr(error) ? 'Server nije odgovorio ni iz drugog pokušaja.' : 'Greška: ' + error.message;
+    el.innerHTML = `<div style="text-align:center;padding:16px 0;"><p style="color:#f87171;font-size:12px;margin:0 0 10px;">${_escHtml(poruka)}</p><button type="button" class="btn" onclick="adminLoadUsers()" style="padding:10px 18px;">Pokušaj ponovo</button></div>`;
     return;
   }
   const actRows=activity.error?[]:activity.data||[];

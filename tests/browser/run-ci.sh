@@ -40,6 +40,7 @@ PARALELNO=(
   tests/browser/desktop-640.py
   tests/browser/server-posta-625.py
   tests/browser/ui-editor.py
+  tests/browser/ui-dugmad-682.py
   tests/browser/projekat-tab.py
   tests/browser/vlaka-popup.py
   tests/browser/raspored-617.py
@@ -58,6 +59,7 @@ PARALELNO=(
   tests/browser/snimanje-boje-642.py
   tests/browser/pm-pogledi.py
   tests/browser/korisnik-projekti-648.py
+  tests/browser/korisnici-spor-682.py
   tests/browser/miruje-nastavi-649.py
   tests/browser/izdanje-650.py
   tests/browser/krak-mjesto-651.py
