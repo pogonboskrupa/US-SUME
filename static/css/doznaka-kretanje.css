@@ -69,3 +69,9 @@ html #doz-kretanje .pkr-d .br{color:#f87171}html[data-field-theme=day] #doz-kret
 .pk-br.sad{left:-15px;top:-15px;width:30px;height:30px}.pk-br.sad b{background:#c2410c;font-size:14px;line-height:26px}.pk-br.sad i::after{left:28px;top:7px;border-width:8px;border-left:11px solid #c2410c;border-right:0}
 .pk-st{position:absolute;left:-6px;top:-7px;width:0;height:0;border:7px solid transparent;border-left:12px solid #fff;border-right:0;filter:drop-shadow(0 0 1px #7c2d12) drop-shadow(0 0 1.5px #7c2d12)}
 @media(max-width:350px){.pk-k button{width:27px}.pk-k b{font-size:13px}.pk-k small{font-size:11.5px}#doz-kretanje .pkr-d .ic{display:none}}
+/* Dnevni učinak i raspored po danima */
+.pkr-dan{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:7px;padding-top:7px;border-top:1px solid var(--field-border);font:600 13px system-ui}.pkr-dan b{font-weight:800;font-size:14.5px}.pkr-dan span{color:var(--field-muted);text-align:right}
+.pkr-u{margin-top:7px}.pkr-u small{display:block;font:600 12px system-ui;color:var(--field-muted)}.pkr-u span{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:4px}
+html #doz-kretanje .pkr-u button{min-height:40px;padding:0;border:1px solid var(--field-border);border-radius:10px;background:transparent;color:var(--field-ink);font:700 14px system-ui}
+html #doz-kretanje .pkr-u button[aria-checked=true]{background:#0f766e;border-color:#0f766e;color:#fff}
+.pkr-dn{display:flex;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:8px;background:var(--field-border);font:600 12.5px system-ui;color:var(--field-ink)}.pkr-dn b{font-weight:800}
