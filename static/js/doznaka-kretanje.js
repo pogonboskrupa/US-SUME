@@ -49,8 +49,8 @@ const smjer = p => { const a = p.dij[0][0], z = p.dij[p.dij.length - 1], b = z[z
 const KRAJ = { granica: 'granice', 'međa': 'međe', strmina: 'strmine', teren: 'vrha' };
 const odDo = p => p.krug ? 'kružni pojas' : 'od ' + KRAJ[p.a] + ' do ' + KRAJ[p.b];
 const naziv = gr => gr.length > 1 ? 'Pojasevi ' + gr[0].br + '–' + gr[gr.length - 1].br : 'Pojas ' + gr[0].br;
-// Dnevni učinak po projektantu zavisi od srednjeg prečnika: tanja šuma ~2 ha, deblja do 4 ha.
-const UCINCI = [2, 2.5, 3, 3.5, 4], ucinak = () => UCINCI.includes(d?.ucinak) ? d.ucinak : 2.5;
+// Norma po projektantu i danu prema srednjem prečniku sastojine (cm → ha).
+const NORMA = { 20: 1.5, 30: 2, 40: 2.5, 50: 3, 60: 3.5 }, precnik = () => NORMA[d?.precnik] ? d.precnik : 40, ucinak = () => NORMA[precnik()];
 const br2 = v => String(v).replace('.', ',');
 const nDana = n => n + ' ' + rijec(n, 'radni dan', 'radna dana', 'radnih dana');
 // Neurađeni prolazi raspoređeni po danima: prolaz pripada danu u kojem mu pada sredina površine.
@@ -65,7 +65,7 @@ function dani(n) {
   const red = ha.filter(Boolean); ha.forEach((x, k) => { if (x) x.br = red.indexOf(x) + 1; });
   return { dan, ha, red, n: red.length, ukupno: zbir };
 }
-function ucinakIzbor(v) { if (!d || !UCINCI.includes(v)) return; d.ucinak = v; cuvaj(); crtajRad(); crtajKarticu(); }
+function precnikIzbor(v) { if (!d || !NORMA[v]) return; d.precnik = v; cuvaj(); crtajRad(); crtajKarticu(); }
 
 // ── Kartica u tabu Rad ──
 function crtajRad() {
@@ -82,7 +82,7 @@ function crtajRad() {
     <div class="pkr-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${uk}" aria-valuenow="${n.br}"><i style="width:${Math.round(n.br / uk * 100)}%"></i></div>
     <div class="pkr-s"><b>${gr ? 'Sljedeće: ' : ''}${ime}</b><small>${star ? 'Granica odjela je promijenjena. Dodirni Izmijeni za nov plan.' : gr ? smjer(gr[0]) + ' · ' + fmtL(gr.reduce((s, p) => Math.max(s, p.m), 0)) + ' · ' + odDo(gr[0]) : 'Provjeri na karti da nije ostalo rupa.'}</small></div>
     ${prvi && !star ? `<div class="pkr-dan"><b>Danas do pojasa ${prvi.do}</b><span>${br2(prvi.ha.toFixed(1))} ha · s današnjim ${nDana(D.n)}</span></div>` : ''}
-    <div class="pkr-u" role="radiogroup" aria-label="Dnevni učinak po projektantu"><small>ha na dan po projektantu (tanja → deblja šuma)</small><span>${UCINCI.map(v => `<button type="button" role="radio" aria-checked="${v === ucinak()}" onclick="DoznakaKretanje.ucinak(${v})">${br2(v)}</button>`).join('')}</span></div>
+    <div class="pkr-u" role="radiogroup" aria-label="Srednji prečnik"><small>Srednji prečnik (cm) · ${br2(ucinak())} ha na dan po projektantu</small><span>${Object.keys(NORMA).map(Number).map(v => `<button type="button" role="radio" aria-checked="${v === precnik()}" aria-label="${v} cm" onclick="DoznakaKretanje.precnik(${v})">${v}</button>`).join('')}</span></div>
     <div class="pkr-d">${dg('naKarti', 'ic-karta', 'Na karti', 'gl')}${gr ? dg('vodi', 'ic-meta', 'Do početka') : ''}${dg('izmijeni', 'ic-postavke', 'Izmijeni')}</div>
     <details${otv ? ' open' : ''}><summary>Svi pojasevi</summary><div class="pkr-l">${otv ? spisak(n) : ''}</div>
       <div class="pkr-d">${dg('posalji', 'ic-posalji', 'Pošalji ekipi')}${dg('prikaz', d.vid === false ? 'ic-prikazi' : 'ic-sakrij', d.vid === false ? 'Prikaži' : 'Sakrij')}${dg('obrisi', 'ic-obrisi', 'Obriši', 'br')}</div></details></div>`;
@@ -159,7 +159,7 @@ async function izracunaj(p) {
     const od = typeof lastP !== 'undefined' && lastP ? [lastP.lo, lastP.la] : null, vis = await visine(); if (ko !== s || moj !== posao) return false;
     const r = await uRadniku({ ...vis, granica: g, od, ...p }); if (ko !== s || moj !== posao) return false;
     // Ručno označeni pojasevi važe samo dok su to isti pojasevi.
-    d = { par: p, r, g: gp, vid: true, ucinak: ucinak(), rucno: d && d.r.brPojaseva === r.brPojaseva && d.par.sirina === p.sirina && d.g === gp && !p.okreni === !d.par.okreni && d.par.ljudi === p.ljudi ? d.rucno : {} }; cuvaj(); return true;
+    d = { par: p, r, g: gp, vid: true, precnik: precnik(), rucno: d && d.r.brPojaseva === r.brPojaseva && d.par.sirina === p.sirina && d.g === gp && !p.okreni === !d.par.okreni && d.par.ljudi === p.ljudi ? d.rucno : {} }; cuvaj(); return true;
   } catch (e) { if (ko === s && moj === posao) { poruka = e.message; if (kart) showToast(e.message); } return false; }
   finally { if (ko === s && moj === posao) { radi = false; if (!tmr) ceka = null; osvjezi(); crtajRad(); crtajKarticu(); } }
 }
@@ -207,5 +207,5 @@ function medjaKraj() {
   crtajMedju(false); promijeni({ medje: [[dalje(t[1], t[0]), ...t, dalje(t[t.length - 2], t[t.length - 1])]] });
 }
 map.on('zoomend', () => { if (oznake) crtajOznake(); });
-root.DoznakaKretanje = { ucinak: ucinakIzbor, dani: () => dani(napredak()), sync, osvjezi, predlozi, izmijeni, naKarti, vodi, prikaz, obrisi, posalji, oznaci, zum, korak, okreni: () => promijeni({ okreni: !(ceka || d.par).okreni }), prati, reset: () => sync(), medja, medjaNazad, medjaKraj, zatvori: () => zatvoriKarticu(), stanje: () => ({ ko, d, radi, poruka, kart, n: napredak() }) };
+root.DoznakaKretanje = { precnik: precnikIzbor, dani: () => dani(napredak()), sync, osvjezi, predlozi, izmijeni, naKarti, vodi, prikaz, obrisi, posalji, oznaci, zum, korak, okreni: () => promijeni({ okreni: !(ceka || d.par).okreni }), prati, reset: () => sync(), medja, medjaNazad, medjaKraj, zatvori: () => zatvoriKarticu(), stanje: () => ({ ko, d, radi, poruka, kart, n: napredak() }) };
 })(typeof window !== 'undefined' ? window : globalThis);

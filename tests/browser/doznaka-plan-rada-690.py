@@ -56,15 +56,18 @@ async def main():
             await ev("switchTab('doznaka')"); t = await page.locator('#doz-kretanje').inner_text(); assert 'Sljedeće' in t and 'od granice do granice' in t, t
             await slika('rad-plan'); await page.locator('#doz-kretanje summary').click(); await page.wait_for_timeout(150); await slika('spisak')
             assert not await ev(losi % '#doz-kretanje button'), await ev(losi % '#doz-kretanje button')
-            # Dnevni učinak po debljini šume: više ha na dan = manje dana; spisak je podijeljen po danima.
+            # Norma po srednjem prečniku (20 cm 1,5 ha … 60 cm 3,5 ha): više ha na dan = manje dana; spisak je podijeljen po danima.
             d25 = await ev("DoznakaKretanje.dani()"); lj = await ev("DoznakaKretanje.stanje().d.par.ljudi")
             assert abs(d25['n'] - d25['ukupno'] / (2.5 * lj)) < 1, (lj, d25)
             assert all(x['ha'] <= 2.5 * lj + 2 for x in d25['red']), d25['red']
-            await page.get_by_role('radio', name='4', exact=True).click(); d4 = await ev("DoznakaKretanje.dani()")
+            await page.get_by_role('radio', name='60 cm', exact=True).click(); d4 = await ev("DoznakaKretanje.dani()")
             assert d4['n'] < d25['n'] and abs(d4['ukupno'] - d25['ukupno']) < 1e-9 and f"današnjim {d4['n']} radn" in await page.locator('#doz-kretanje').inner_text(), (d4, d25)
             assert await page.locator('.pkr-dn').count() == d4['n'] and 'Dan 1' in await page.locator('.pkr-l').inner_text()
             assert not await ev(losi % '#doz-kretanje button'), await ev(losi % '#doz-kretanje button')
             await slika('dani')
+            for cm, ha in [(20, 1.5), (30, 2), (40, 2.5), (50, 3), (60, 3.5)]:
+                await page.get_by_role('radio', name=f'{cm} cm', exact=True).click()
+                assert f"{str(ha).replace('.', ',').replace(',0', '')} ha na dan po projektantu" in await page.locator('.pkr-u').inner_text(), (cm, ha)
             pre = await ev("DoznakaKretanje.stanje().n.sada"); await page.locator('.pkr-r:not(.ok) .pkr-k').first.click(); assert await ev("DoznakaKretanje.stanje().n.br") >= 1
             await ev("""()=>{const p=DoznakaKretanje.stanje().d.r.prolazi.at(-1).at(-1),t0=Date.now()-6e6;let k=0;_dozTracks=p.dij.flat().flatMap((q,i,a)=>i?[.25,.5,.75,1].map(f=>({project_id:'d0',user_id:sbUser.id,latitude:a[i-1][1]+(q[1]-a[i-1][1])*f,longitude:a[i-1][0]+(q[0]-a[i-1][0])*f,recorded_at:new Date(t0+(k++)*9000).toISOString()})):[]);dozRenderMapLayers();dozRenderDetail()}""")
             assert await ev("(s=>s.n.got[s.d.r.brPojaseva])(DoznakaKretanje.stanje())") is True
