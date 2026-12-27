@@ -4441,3 +4441,5 @@ html:not([data-field-theme=day]) #vsd-panel .vsd-uredi .vsd-b:not(.ok):not(.war)
 html:not([data-field-theme=day]) #vsd-panel .vsu-r .vsd-b:not(.war) .ic{color:#7dd3fc}
 html:not([data-field-theme=day]) #vsd-panel .vsd-uredi .vsd-b.war{background:#4a1d24;color:#fecaca}}
 #vsd-panel .vsd-uredi .vsd-ng{font:inherit}
+/* v6.8.6: Obriši vlaku i Završi uređivanje ostaju vidljivi i kad je prozor na telefonu niži od sadržaja. */
+@media (max-width:700px){#vsd-panel .vsd-uredi>.vsu-kraj{position:sticky;bottom:-8px;z-index:2;padding:6px 0;margin-bottom:-4px;background:inherit}#vsd-panel .vsd-uredi{background:#f8fafc}}

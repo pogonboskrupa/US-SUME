@@ -5743,11 +5743,6 @@ function _vsdCtx(e) {
 }
 
 // ── Uređivanje izabrane vlake (olovka gore): ručke na tačkama ──────────────────
-function _vsdImaKrakove(i) {
-  const v = vlake[i];
-  return !!v && vlake.some(x => x !== v && x.kr > 0 && (x.projektId || null) === (v.projektId || null) && _parentOf(x) === i);
-}
-
 function _vsdHandlesClear() {
   _vsdHandles.concat(_vsdMids).forEach(m => { try { map.removeLayer(m); } catch(e) {} });
   _vsdHandles = []; _vsdMids = [];
@@ -5951,26 +5946,24 @@ function _vsdUkloni(v) {
   _vlakaTajmeriPomjeri(i);
   _saveLocalVlake();
 }
-async function _vsdObrisi() {
+// Isti prozor i ista potvrda kao brisanje iz taba Vlake i sa karte (dlV → _delConfirm).
+function _vsdObrisi() {
   const v = _vsdSel !== null ? vlake[_vsdSel] : null;
   if (!v || _vsdPen) return;
   if (v._tudja) { showToast('Vlaku ' + v.nm + ' može obrisati samo ' + v._tudja.ime); return; }
-  if (_vsdImaKrakove(_vsdSel)) { showToast('Prvo obriši krakove vlake ' + v.nm); return; }
-  const ok = await _dlgConfirm('Obrisati ' + v.nm + ' (' + fmtL(calcL(v.pts)) + ')?\nOvo je trajno.', { danger: true });
-  const i = vlake.indexOf(v);
-  if (!ok || !_vsdOn || i < 0) return;
+  dlV(_vsdSel);
+}
+function _vsdPoslijeBrisanja(v) {
   _vsdHandlesClear();
-  _vsdUkloni(v);
-  if (_vsdIstV === v) { _vsdIst = []; _vsdIstV = null; }
-  _vsdSel = null; _vsdPen = false;
-  actI = null;
-  rndList(); updProjStats();
+  if (_vsdIstV === v) { _vsdIst = []; _vsdNap = []; _vsdIstV = null; }
+  _vsdSel = null; _vsdPen = false; actI = null;
+  updProjStats(); _vsdRender();
   showToast('Vlaka ' + v.nm + ' obrisana');
-  _vsdRender();
 }
 
 function _vsdTipka(e) {
   if (!_vsdOn) return;
+  if (document.getElementById('del-modal-bg')?.classList.contains('open')) { if (e.key === 'Escape') _delCancel(); return; }
   const t = e.target, tag = t && t.tagName;
   if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (t && t.isContentEditable)) return;
   const dlg = document.getElementById('dlg-overlay');
@@ -22450,10 +22443,12 @@ function dlV(i) {
     `<b style="color:#e2e8f0;">${_escHtml(v.nm)}</b>` +
     (dist ? ` &nbsp;·&nbsp; ${dist}` : '') +
     (pts > 0 ? ` &nbsp;·&nbsp; ${pts} tačaka` : '');
+  const krakovi = vlake.filter(x => x.nm.startsWith(v.nm + '.') && (x.projektId || null) === (v.projektId || null)).map(x => x.nm);
   document.getElementById('del-modal-warn').textContent =
-    pts > 0
+    (pts > 0
       ? 'Brisanje je trajno i ne može se poništiti.'
-      : 'Ova vlaka nema snimljenih tačaka.';
+      : 'Ova vlaka nema snimljenih tačaka.')
+    + (krakovi.length ? ' Krakovi ostaju: ' + krakovi.join(', ') + '.' : '');
 
   // Uvijek zahtijevaj tipkanje — sprječava slučajno brisanje
   const inputRow = document.getElementById('del-input-row');
@@ -22513,6 +22508,7 @@ function _delConfirm() {
   stopRec();
   _saveLocalVlake();
   rndList();
+  if (typeof _vsdOn !== 'undefined' && _vsdOn) _vsdPoslijeBrisanja(_delV);
 }
 
 // === VLAKA POPUP ===

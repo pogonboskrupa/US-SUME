@@ -100,6 +100,19 @@ async def jedan(p, w, h, tema):
     q = await ev("_OL.loadQueue().filter(o=>o.type==='upsert_vlaka'&&o.payload.projekt_id==='P').map(o=>[o.payload.nm,o.payload.id]).sort()"); assert q == [['T7', 'a1'], ['T7.1', 'a2']], q
     await ev("async()=>{_saveLocalVlake();vlake.slice().forEach(_removeVlakaMapLayers);vlake.length=0;await sbLoadVlake()}")
     assert await ev("vlake.filter(v=>v.projektId==='P').map(v=>v.nm).sort()") == ['T7', 'T7.1']
+    # Brisanje cijele vlake: vidljivo dugme, isti prozor i ista potvrda kao u tabu Vlake; krak ostaje
+    await ev("()=>{switchTab('karta');_vpIdx=vlake.findIndex(v=>v.nm==='T7');vpEdit()}"); await page.wait_for_timeout(400)
+    brisi = page.locator('#vsd-panel .vsu-kraj').get_by_role('button', name='Obriši vlaku'); assert await brisi.is_visible(); await slika('brisanje-dugme')
+    assert await page.evaluate("[...document.querySelectorAll('#vsd-panel .vsu-kraj .vsd-b')].every(b=>b.scrollWidth<=b.clientWidth+1&&b.getBoundingClientRect().height<=46)")
+    r = await page.evaluate("(()=>{const p=document.getElementById('vsd-panel');p.scrollTop=0;const a=p.getBoundingClientRect();return [...p.querySelectorAll('.vsu-kraj .vsd-b')].every(b=>{const q=b.getBoundingClientRect();return q.bottom<=a.bottom+1&&document.elementFromPoint(q.x+q.width/2,q.y+q.height/2)===b})})()"); assert r, 'donji red nije vidljiv bez skrolanja'
+    await brisi.click(); await page.wait_for_timeout(250); await slika('brisanje')
+    assert 'Krakovi ostaju: T7.1' in await page.inner_text('#del-modal-warn') and await page.is_disabled('#del-confirm-btn')
+    await page.keyboard.press('Escape'); assert await ev("_vsdOn&&vlake.some(v=>v.nm==='T7')") and not await page.is_visible('#del-modal')   # odustajanje ne mijenja ništa
+    await brisi.click(); await page.fill('#del-modal-input', 'T7'); await page.click('#del-confirm-btn'); await page.wait_for_timeout(250)
+    assert await ev("[vlake.filter(v=>v.projektId==='P').map(v=>v.nm).join(),_vsdOn,_vsdSel,_vsdTab].join('|')") == 'T7.1|true||uredi'
+    assert await ev("_OL.loadQueue().filter(o=>o.type==='delete_vlaka').map(o=>o.payload.id)") == ['a1'] and await page.locator('#vsd-panel .vsd-li').count() == 1 and await page.locator('.vsd-h').count() == 0
+    await page.locator('#vsd-panel .vsd-li').first.click(); await brisi.click(); await page.fill('#del-modal-input', 'T7.1'); await page.keyboard.press('Enter'); await page.wait_for_timeout(250)
+    assert await ev("vlake.filter(v=>v.projektId==='P').length") == 0; await slika('obrisano')
     assert not err, err
     await b.close()
 
