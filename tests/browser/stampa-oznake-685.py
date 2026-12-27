@@ -40,7 +40,8 @@ async def main():
         assert not (await ev(PREKLOP))['l'] and 'nije stao' in await page.locator('#stk-stanje').inner_text()
         await ev("_stpCb(false);_stpUredi()"); await page.select_option('[aria-label="Podloga karte"]', 'puna'); assert not await ev("document.body.classList.contains('stampa-pod')")
         # Isključena stavka legende ostaje isključena
-        await ev("_stpLegStavka('lager',false);stampaZatvori()"); await page.wait_for_timeout(300)
+        await ev("_stpLegStavka('lager',false);stampaZatvori()")
+        await page.wait_for_function("getComputedStyle(document.querySelector('.vlaka-lbl')).visibility==='visible'", timeout=5000)   # proređivanje brojeva kreće 120 ms poslije pomaka
         k = await ev("[document.querySelectorAll('.so-svg').length,document.body.classList.contains('stampa-ozn'),vlake[0].poly.options.dashArray,vlake[0].poly.options.color,L.Browser.retina,getComputedStyle(document.querySelector('.vlaka-lbl')).visibility]")
         assert k == [0, False, stil[0], stil[1], stil[2], 'visible'], (k, stil)
         await ev('showPrintModal()'); assert await ev("_stp.leg.has('vlaka')&&!_stp.leg.has('lager')&&_stp.pod==='puna'")
