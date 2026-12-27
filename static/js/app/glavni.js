@@ -1083,7 +1083,14 @@ async function _processOfflineQueue(sila) {
     if (!Array.isArray(pending) || !pending.some(op =>
       ['insert_projekt','insert_doz_project'].includes(op.type) &&
       (!op._uid || op._uid === sbUser.id) && !op._blocked)) return;
-    if (!sb || sbUser._cachedStub || !_mrezaProbaj()) return;
+    if (!sb || sbUser._cachedStub) return;
+    // Slab signal: novi projekat je sitan upis i svejedno ide (najviše jednom u 30 s);
+    // _mrezaProbaj na slaboj vezi uvijek odbija, pa bi čekao ručno slanje ili jači signal.
+    if (!_mrezaProbaj()) {
+      const F = _processOfflineQueue;
+      if (typeof _mrezaStanje !== 'function' || _mrezaStanje() !== 'slaba' || Date.now() - (F._slabaT || 0) < 30000) return;
+      F._slabaT = Date.now(); _mrezaSila();
+    }
   }
   // Drugi pozivalac čeka isti prolaz, bez paralelnog inserta. Novi zapis
   // nastao tokom prolaza obrađuje se u rerun-u; poziv za članstvo može čekati.
@@ -4620,11 +4627,16 @@ function _projUredi() {
     + '<label>Odjel<input class="pinput" name="odjel" autocomplete="off" value="' + _escHtml(p.odjel || '') + '"></label>'
     + '<label>Gospodarska jedinica<input class="pinput" name="gj" list="pr-ured-gj" autocomplete="off" value="' + _escHtml(p.gj || '') + '"></label><datalist id="pr-ured-gj">' + gj.map(g => '<option value="' + _escHtml(g) + '">').join('') + '</datalist>'
     + '<div class="pr-ured-2"><label>Površina (ha)<input class="pinput" name="povrsina" inputmode="decimal" value="' + (p.povrsina ? String(p.povrsina).replace('.', ',') : '') + '"></label><label>Datum početka<input class="pinput" name="datum" type="date" value="' + _escHtml(String(p.datum || '').slice(0, 10)) + '"></label></div>'
+    + '<button type="button" class="np-poligon"><svg class="ic" aria-hidden="true"><use href="#ic-karta"/></svg><span>Površina iz poligona</span></button>'
     + '<p class="pr-ured-gr" role="alert"></p><button type="submit" class="btn g">Sačuvaj</button></form>';
   const f = bg.querySelector('form'), zatvori = () => bg.remove();
   bg.onclick = e => { if (e.target === bg) zatvori(); };
   bg.onkeydown = e => { if (e.key === 'Escape') zatvori(); };
   f.querySelector('.pr-ured-x').onclick = zatvori;
+  f.querySelector('.np-poligon').onclick = () => _povIzPoligona({
+    odjel: f.odjel.value.trim(), gj: f.gj.value.trim(), sakrij: () => { bg.hidden = true; },
+    vrati: () => { bg.hidden = false; switchTab('projekat'); showProjektDetalji(p.id); }, upisi: ha => { f.povrsina.value = String(ha).replace('.', ','); }
+  });
   f.onsubmit = e => {
     e.preventDefault();
     const g = _projUrediSacuvaj(p.id, { odjel: f.odjel.value, gj: f.gj.value, povrsina: f.povrsina.value, datum: f.datum.value });
@@ -4759,10 +4771,31 @@ function showNovProjektForm() {
   _npGjPopuni();
   _gjSrvUcitaj();
   document.getElementById('np-povrsina').value = '';
+  document.getElementById('np-pov-info').textContent = '';
   document.getElementById('np-datum').value = todayStr();
 }
 function hideNovProjektForm() {
   showProjektiList(true);
+}
+
+// Površina odjela iz poligona granica (jedan ili više odsjeka): isti izbor na karti kao za doznaku.
+// Preklopljeni poligoni se ne broje dvaput jer se površina računa od spojene granice.
+async function _povIzPoligona(o) {
+  if (recOn || _tragOn || _dozGpsOn || _msrOn || _guideOn || _dozKmlSelMode || _dozDrawType !== null || activeTool !== 'select') { showToast('Prvo završi snimanje ili crtanje'); return; }
+  await DoznakaProjectBoundary.startForReport({
+    hide: o.sakrij, cancel: o.vrati, dugme: 'Upiši površinu',
+    confirmed: (g, n) => { o.vrati(); o.upisi(Math.round(_dozCalcGeomAreaHa(g) * 100) / 100, n); }
+  });
+  // Upisan broj odjela: karta odmah stane na njega. Izbor ostaje na korisniku.
+  const g = _dozKmlSelMode && o.odjel ? _odjelGranica(o.odjel, o.gj || '') : null;
+  if (g?.bounds) { map.fitBounds(g.bounds, { padding: [30, 90], maxZoom: 16, animate: false }); DoznakaProjectBoundary.render(); }
+}
+function npPovrsinaIzPoligona() {
+  _povIzPoligona({
+    odjel: document.getElementById('np-odjel').value.trim(), gj: _npGjValue(),
+    sakrij: () => {}, vrati: () => { switchTab('projekat'); _projPrikaz('novi'); },   // polja forme ostaju kakva jesu
+    upisi: (ha, n) => { document.getElementById('np-povrsina').value = ha; document.getElementById('np-pov-info').textContent = n === 1 ? 'Iz izabranog poligona' : 'Iz ' + n + ' izabranih poligona'; }
+  });
 }
 
 let _npSaveInFlight = false;
@@ -32228,6 +32261,7 @@ function showGuideChoice() {
   document.getElementById('guide-choice-modal').style.display = 'flex';
   const search = document.getElementById('guide-routes-search');
   if (search) search.value = '';
+  if (typeof VodiMe !== 'undefined') VodiMe.koordOtvori?.(false);
   const status = document.getElementById('guide-location-status');
   if (status) status.textContent = lastP ? 'GPS spreman' : 'GPS se uključuje pri vođenju';
   if (typeof VodiMe !== 'undefined' && lastP == null && typeof gpsOn !== 'undefined' && gpsOn) setTimeout(() => { if (lastP && document.getElementById('guide-choice-modal').style.display !== 'none') { status.textContent = 'GPS spreman'; VodiMe.crtaj(); } }, 4000);

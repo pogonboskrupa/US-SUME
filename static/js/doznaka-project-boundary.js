@@ -35,6 +35,7 @@
   remember();selectedSource=0;items=sources[0].rows;_dozKmlSelLayers=[];styles.clear();visibility.clear();dozCloseCreateOdjel();switchTab('karta');map.closePopup();
   _dozKmlSelMode=true;root.GithubLayers?.sync();source(0);el('doz-kmlsel-banner').style.display='flex';el('action-bar').style.display='none';el('tab-bar').style.display='none';
   el('doz-kmlsel-label').textContent='Dodirni poligone svog odjela';
+  document.querySelector('#doz-kmlsel-banner .confirm .dks-lbl').textContent=client?.dugme||'Potvrdi granicu';
   el('doz-picker-view').checked=true;map.invalidateSize();showMap();
  }
  function allows(layer){return items.some(row=>row.layer===layer);}
@@ -55,7 +56,7 @@
   const count=_dozKmlSelLayers.length,ha=_dozKmlSelLayers.reduce((n,l)=>n+_dozCalcGeomAreaHa(l.toGeoJSON()),0),text=`${count} odsjeka / poligona · ${fmtHa(ha)}`;
   el('doz-kmlsel-info').textContent=text;el('doz-picker-count').textContent=text;
   el('doz-picker-confirm').disabled=busy||!count;document.querySelectorAll('#doz-kmlsel-banner .confirm').forEach(b=>b.disabled=busy||!count);
-  el('doz-picker-confirm').textContent=busy?'Spajam odsjeke…':'✓ Potvrdi granicu';
+  el('doz-picker-confirm').textContent=busy?'Spajam odsjeke…':'✓ '+(client?.dugme||'Potvrdi granicu');
   document.querySelectorAll('#doz-picker-list input').forEach(cb=>{cb.checked=_dozKmlSelLayers.includes(items[Number(cb.dataset.index)]?.layer);cb.disabled=busy;});
   document.querySelectorAll('#doz-boundary-picker button:not(#doz-picker-confirm),#doz-picker-source,#doz-picker-view').forEach(control=>control.disabled=busy);
   el('doz-picker-all').disabled=busy||!shown.length||shown.length>300;
@@ -100,6 +101,6 @@
    _dozCreateBoundary=result.geometry;_dozCreateAreaHa=result.areaHa??_dozCalcGeomAreaHa(result.geometry);finishUi();restoreCreate();
   }catch(e){showToast('⚠ '+e.message);}finally{busy=false;update();}
  }
- root.DoznakaProjectBoundary={start:()=>{client=null;startCore();},startForReport:c=>{if(_dozKmlSelMode||busy){showToast('Završi postojeći izbor granice');return;}client=c;startCore();},allows,toggle,update,render,source,openPicker,showMap,selectVisible,clear,cancel,confirm,download,afterDownload};
+ root.DoznakaProjectBoundary={start:()=>{client=null;startCore();},startForReport:c=>{if(_dozKmlSelMode||busy){showToast('Završi postojeći izbor granice');return;}client=c;return startCore();},allows,toggle,update,render,source,openPicker,showMap,selectVisible,clear,cancel,confirm,download,afterDownload};
  document.addEventListener('keydown',e=>{if(e.key==='Escape'&&_dozKmlSelMode&&!busy){e.preventDefault();cancel();}});
 })(typeof self!=='undefined'?self:globalThis);

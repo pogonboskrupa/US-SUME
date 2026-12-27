@@ -13,21 +13,37 @@ t('cilj potkovastog odjela je unutar odjela, ne u susjednom', () => {
   assert.ok(uPoligonu(U, V.unutra(U)));
   assert.strictEqual(V.unutra([[1, 1], [2, 2]]), null);
 });
-t('tačan broj odjela ima prednost pred brojem koji samo počinje isto', () => {
-  const V = env({ _projekti: [{ id: 'a', odjel: '105', gj: 'A' }, { id: 'b', odjel: '10', gj: 'B' }], _projGranica: p => p.id === 'a' ? kv(44.9, 16.1) : kv(45.2, 16.9) });
-  assert.deepStrictEqual(Array.from(V.ciljevi('10', { la: 44.9, lo: 16.1 }), c => c.naziv), ['Odjel 10', 'Odjel 105']);
-  assert.deepStrictEqual(Array.from(V.ciljevi('odjel 105', null), c => c.naziv), ['Odjel 105']);
+t('projekti se ne nude (izričit zahtjev): ni bez upita ni po broju', () => {
+  const V = env({ _aktivniProjektId: 'a', _projekti: [{ id: 'a', odjel: '105', gj: 'A' }], _projGranica: () => kv(44.9, 16.1), _tacke: [{ la: 44.9, lo: 16.1, nm: 'Rampa' }] });
+  assert.deepStrictEqual(Array.from(V.ciljevi('', null), c => c.naziv), ['Rampa']);
+  assert.strictEqual(V.ciljevi('105', null).length, 0);
 });
-t('bez upita: aktivni odjel, vozilo, pa najbliža tačka; dijakritika ne smeta pretrazi', () => {
-  const V = env({ _aktivniProjektId: 'a', _projekti: [{ id: 'a', odjel: '7', gj: 'Đurđevac' }], _projGranica: () => kv(45, 17), _tacke: [{ la: 44, lo: 16, nm: 'Daleko' }, { la: 44.9, lo: 16.1, nm: 'Čardak' }, { la: 44.8, lo: 16, nm: 'Vozilo' }] });
+t('bez upita: vozilo, pa najbliža tačka; dijakritika ne smeta pretrazi', () => {
+  const V = env({ _tacke: [{ la: 44, lo: 16, nm: 'Daleko' }, { la: 44.9, lo: 16.1, nm: 'Čardak' }, { la: 44.8, lo: 16, nm: 'Vozilo' }] });
   const ja = { la: 44.9, lo: 16.1 };
-  assert.deepStrictEqual(Array.from(V.ciljevi('', ja), c => c.naziv), ['Odjel 7', 'Vozilo', 'Čardak', 'Daleko']);
+  assert.deepStrictEqual(Array.from(V.ciljevi('', ja), c => c.naziv), ['Vozilo', 'Čardak', 'Daleko']);
   assert.strictEqual(V.ciljevi('cardak', ja)[0].naziv, 'Čardak');
-  assert.strictEqual(V.ciljevi('djurdj', ja).length + V.ciljevi('durdevac', ja).length, 1);
 });
-t('odjel bez granice ide na sredinu svojih vlaka, a bez ičega se ne nudi', () => {
-  const V = env({ _projekti: [{ id: 'a', odjel: '1' }, { id: 'b', odjel: '1' }], _projektVlakeRows: id => id === 'a' ? [{ pts: [{ la: 44, lo: 16 }, { la: 45, lo: 17 }] }] : [] });
-  const c = V.ciljevi('1', null); assert.strictEqual(c.length, 1); assert.strictEqual(c[0].la, 44.5);
+const proj4 = require('../../static/libs/proj4.js');
+const TW = '+ellps=bessel +towgs84=682,-203,480,0,0,0,0 +units=m +no_defs';
+proj4.defs('EPSG:31276', '+proj=tmerc +lat_0=0 +lon_0=18 +k=0.9999 +x_0=6500000 +y_0=0 ' + TW);
+proj4.defs('EPSG:31275', '+proj=tmerc +lat_0=0 +lon_0=15 +k=0.9999 +x_0=5500000 +y_0=0 ' + TW);
+t('koordinate: svaki sistem vraća isto mjesto, u svakom zapisu broja', () => {
+  const V = env({ proj4 }), P = { la: 44.8812, lo: 16.1503 }, blizu = c => { assert.ok(!c.greska, c.greska); assert.ok(V.metri(P, c) < 1.5, JSON.stringify(c)); };
+  for (const [sis, epsg] of [['z5', 'EPSG:31275'], ['z6', 'EPSG:31276']]) {
+    const [y, x] = proj4('EPSG:4326', epsg, [P.lo, P.la]).map(Math.round), g = (n, z) => String(n).replace(/\B(?=(\d{3})+$)/g, z);
+    for (const f of [String, n => g(n, ' '), n => g(n, '.'), n => g(n, ','), n => n + ',4', n => g(n, '.') + ',4', n => g(n, '\u00a0')]) blizu(V.koordinate(f(y), f(x), sis));
+    blizu(V.koordinate(x, y, sis));   // zamijenjen redoslijed
+  }
+  blizu(V.koordinate('44,8812', '16,1503', 'wgs')); blizu(V.koordinate('16.1503', '44.8812', 'wgs'));
+  blizu(V.koordinate('44°52\'52,3"', '16°9\'1,1"', 'wgs'));
+});
+t('koordinate: pogrešan sistem ili broj se kaže, ne vodi na krivo mjesto', () => {
+  const V = env({ proj4 }), g = (a, b, s) => V.koordinate(a, b, s).greska || '';
+  assert.match(g('5590828', '4970500', 'z6'), /zone 5.*MGI zona 6/); assert.match(g('6354000', '4970500', 'z5'), /zone 6/);
+  assert.match(g('6354000', '4970500', 'wgs'), /WGS 84/); assert.match(g('44,88', '16,15', 'z6'), /stepeni/);
+  assert.match(g('635400', '4970500', 'z6'), /7 cifara/); assert.match(g('', '4970500', 'z6'), /Upiši/); assert.match(g('48,2', '16,3', 'wgs'), /izvan/);
+  assert.match(g('44°75\'', '16°9\'', 'wgs'), /Upiši/);
 });
 t('udaljenost i strana svijeta', () => {
   const V = env(), a = { la: 44.9, lo: 16.1 };

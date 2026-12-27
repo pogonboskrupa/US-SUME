@@ -4593,13 +4593,14 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         <div style="display:flex;gap:8px;">
           <div style="flex:1;">
             <span class="lbl">Površina (ha)</span>
-            <input class="pinput" id="np-povrsina" type="number" step="0.1" min="0">
+            <input class="pinput" id="np-povrsina" type="number" step="0.01" min="0">
           </div>
           <div style="flex:1;">
             <span class="lbl">Datum početka</span>
             <input class="pinput" id="np-datum" type="date">
           </div>
         </div>
+        <button type="button" class="np-poligon" onclick="npPovrsinaIzPoligona()"><svg class="ic" aria-hidden="true"><use href="#ic-karta"/></svg><span>Površina iz poligona</span><small id="np-pov-info"></small></button>
         <button class="btn g" style="margin-top:10px;" onclick="saveNovProjekt()"><svg class="ic"><use href="#ic-potvrdi"/></svg> Sačuvaj projekat</button>
       </div>
 
@@ -5477,7 +5478,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.8.7';
+const APP_VER = 'v6.8.8';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -6134,7 +6135,7 @@ function _loadLocalVlake() {
 <section class="help-sec"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Dnevni mod, navigacija i štampanje</button><div class="help-sec-body">
 <div class="help-row"><div class="help-txt"><b>Rad na terenu</b><span>Projektanti otvaraju Meni → Rad na terenu, iznad Dnevnog moda. ŠPD i administrator imaju i tab Teren. Tu su pozicija, aktivni projekat, tragovi, zapažanja i Explorer. Odaberi odredište; checkbox određuje hoće li karta pratiti tvoj smjer ili ostati u običnom prikazu.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Dnevni mod</b><span>Uključi u Meniju za tamna slova na svijetloj podlozi. Ponovni pritisak vraća tamni prikaz.</span></div></div>
-<div class="help-row"><div class="help-txt"><b>Vodi me</b><span>U <b>Vodi me do odjela/lokacije</b> upiši broj odjela ili naziv tačke i dodirni red; <b>Putem</b> pravi rutu cestom (traži signal, bez njega zračna linija). Cilj možeš i dodirnuti na karti, a <b>Vodi me</b> imaju i sačuvane tačke i tragovi. Checkbox <b>Explorer prikaz</b> uključuje perspektivu i praćenje smjera. Udaljenost do cilja je zračna.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Vodi me</b><span>U <b>Vodi me do odjela/lokacije</b> dodirni odjel ili mjesto na karti, pa vođenje kreće. <b>Koordinate</b>: upiši ili zalijepi par u sistemu koji je izabran u Meniju → Koordinatni sistem. Možeš i upisati broj odjela (iz preuzetih granica) ili naziv tačke. <b>Putem</b> pravi rutu cestom (traži signal, bez njega zračna linija). <b>Vodi me</b> imaju i sačuvane tačke i tragovi. Checkbox <b>Explorer prikaz</b> uključuje perspektivu i praćenje smjera. Udaljenost do cilja je zračna.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Print / štampanje</b><span>Prvo podesi sadržaj karte. Izaberi format i razmjeru, unesi svoj opis na vrhu i opis legende. Provjeri lager, linije i legendu u pregledu prije štampe ili PDF-a.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Ažuriranje i sigurnosna kopija</b><span>Koristi <b>Meni → Ažuriraj aplikaciju</b>. Administrator ima i <b>Preuzmi APK fajl</b> za instalaciju na drugom telefonu. Korisnik i verzija su na kraju Menija. Sigurnosnu kopiju napravi prije promjene telefona ili uklanjanja aplikacije.</span></div></div>
 
@@ -7219,12 +7220,18 @@ function _loadLocalVlake() {
   <div class="guide-sheet">
     <header class="guide-header"><div><h2 id="guide-title">Vodi me</h2><span id="guide-location-status" class="guide-status"></span></div><button type="button" onclick="closeGuideChoice()" aria-label="Zatvori navigaciju"><svg class="ic"><use href="#ic-zatvori"/></svg></button></header>
     <div class="guide-body">
-      <label class="vm-trazi"><svg class="ic"><use href="#ic-trazi"/></svg><input id="guide-routes-search" type="search" autocomplete="off" aria-label="Traži odjel, tačku ili rutu" placeholder="Broj odjela, tačka ili ruta…" oninput="_guideRenderRoutes()"></label>
-      <div id="vm-ciljevi" aria-live="polite"></div>
       <div class="guide-choices">
-        <button type="button" class="guide-choice" onclick="_guideStart(true)"><span class="guide-choice-icon"><svg class="ic"><use href="#ic-pozicija"/></svg></span><span><b>Izaberi na karti</b><small>Dodirni mjesto</small></span><span aria-hidden="true">›</span></button>
+        <button type="button" class="guide-choice vm-karta" onclick="_guideStart(true)"><span class="guide-choice-icon"><svg class="ic"><use href="#ic-pozicija"/></svg></span><span><b>Dodirni odjel ili mjesto na karti</b><small>Vođenje kreće odmah</small></span><span aria-hidden="true">›</span></button>
+        <button type="button" class="guide-choice" id="vm-koo-dugme" aria-expanded="false" aria-controls="vm-koo" onclick="VodiMe.koordOtvori()"><span class="guide-choice-icon"><svg class="ic"><use href="#ic-kompas"/></svg></span><span><b>Koordinate</b><small id="vm-koo-sis"></small></span><span aria-hidden="true">›</span></button>
         <button type="button" class="guide-choice" onclick="_guideStart(false)"><span class="guide-choice-icon"><svg class="ic"><use href="#ic-zabiljezi"/></svg></span><span><b>Pripremi rutu</b><small>Početak i kraj</small></span><span aria-hidden="true">›</span></button>
       </div>
+      <form id="vm-koo" hidden onsubmit="event.preventDefault();VodiMe.koordKreni()">
+        <div class="vm-koo-polja"><label><span id="vm-koo-l1"></span><input id="vm-koo-1" inputmode="decimal" autocomplete="off" oninput="VodiMe.koordUnosPolja(this)"></label><label><span id="vm-koo-l2"></span><input id="vm-koo-2" inputmode="decimal" autocomplete="off" oninput="VodiMe.koordUnosPolja(this)"></label></div>
+        <p id="vm-koo-info" aria-live="polite"></p>
+        <div class="vm-koo-rad"><button type="button" onclick="VodiMe.koordKreni(true)">Putem</button><button type="submit" class="vm-koo-go">Vodi me</button></div>
+      </form>
+      <label class="vm-trazi"><svg class="ic"><use href="#ic-trazi"/></svg><input id="guide-routes-search" type="search" autocomplete="off" aria-label="Traži odjel, tačku ili rutu" placeholder="Broj odjela, tačka ili ruta…" oninput="_guideRenderRoutes()"></label>
+      <div id="vm-ciljevi" aria-live="polite"></div>
       <section class="guide-saved"><div class="guide-saved-heading"><h3>Sačuvane rute</h3><span id="guide-routes-count"></span></div><div id="guide-routes-list"></div></section>
     </div>
   </div>
