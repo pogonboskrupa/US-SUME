@@ -16351,7 +16351,7 @@ async function _showLagerDlg(vIdx, atStart) {
   if (u2 && _lag2(v)) _lagerBlizu(v, v.pts[v.pts.length - 1], 'ld-nearby2', 'lager-input2');
   else { const n2 = document.getElementById('ld-nearby2'); if (n2) n2.innerHTML = ''; }
   _rsList('lager-dlg', true);
-  setTimeout(() => { document.getElementById('lager-input').select(); }, 80);
+  setTimeout(() => { if (document.activeElement?.id !== 'lager-input2') document.getElementById('lager-input').select(); }, 80);
 }
 function _lagerBlizu(v, ref, elId, poljeId) {
   const nearEl = document.getElementById(elId);
