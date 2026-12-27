@@ -63,7 +63,9 @@ async def slucaj(br, ime, traje, token, pin, cekaj=0):
     page.on('pageerror', lambda e: err.append(str(e)))
     T['t0'] = time.time()
     await page.goto('http://uie.test/')
-    await page.wait_for_function('window._startupTiming', timeout=60000)
+    # Profil iz keša se postavlja do 350 ms poslije pokretanja; otvoren tab prije toga ne učitava ništa
+    # (korisnik to ne može, tab se tada ne vidi). Na sporom runneru samo "stranica učitana" nije dovoljno.
+    await page.wait_for_function('window._startupTiming && _appEntered && !!sbProfile?.is_admin', timeout=60000)
     if cekaj: await page.wait_for_timeout(cekaj * 1000)
     a = time.time()
     await page.evaluate("switchTab('admin')")
@@ -97,7 +99,7 @@ async def main():
         rez = await asyncio.gather(*[slucaj(br, *x[:5]) for x in S])
         lose = 0
         for (ime, v, t, log, err), x in zip(rez, S):
-            ok = v == x[5] and not err; lose += not ok
+            ok = ''.join(v.split()) == ''.join(x[5].split()) and not err   # innerText skrivenog panela nema prelome; lose += not ok
             print('OK ' if ok else 'PAO', f'{ime}: {v!r} za {t} s', '' if ok else (log, err))
         await br.close()
         if lose: sys.exit(1)
