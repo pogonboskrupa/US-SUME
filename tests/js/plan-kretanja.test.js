@@ -63,7 +63,7 @@ test('put uz granicu: prvi pojas ide uz put, drugi se vraća, dalje se okreće p
   const koso = (x, y) => 600 - .18 * x - .13 * y, put = [[ll(720, -20), ll(720, 520)]], r = plan(koso, { put }), p = svi(r);
   assert.equal(r.silaz, 'duz-puta'); assert.ok(r.pokriveno > .95, r.pokriveno); assert.ok(p.every(q => !q.silaz));
   const kraj = (q, i) => xy(q.dij.flat().at(i));
-  for (const [q, x] of [[p[0], 690], [p[1], 670]]) { const t = q.dij.flat().map(xy).filter(v => v[1] > 25 && v[1] < 475); assert.ok(t.length > 1 && q.m > 420 && t.every(v => Math.abs(v[0] - x) < 8), [q.br, q.m, x]); }
+  for (const [q, x] of [[p[0], 690], [p[1], 670]]) { const t = q.dij.flatMap(d => d.slice(1).flatMap((b, i) => { const A = xy(d[i]), B = xy(b); return Array.from({ length: 21 }, (_, k) => [A[0] + (B[0] - A[0]) * k / 20, A[1] + (B[1] - A[1]) * k / 20]); })).filter(v => v[1] > 25 && v[1] < 475); assert.ok(t.length > 1 && q.m > 420 && t.every(v => Math.abs(v[0] - x) < 8), [q.br, q.m, x]); }
   // Od nižeg kraja puta, pa nazad.
   assert.ok(koso(...kraj(p[0], 0)) < koso(...kraj(p[0], -1))); assert.ok(Math.abs(kraj(p[0], -1)[1] - kraj(p[1], 0)[1]) < 40);
   // Daleko od puta pojas je bliži izohipsi nego uz put: porast po metru hoda je manji.
