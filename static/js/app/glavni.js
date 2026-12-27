@@ -31608,7 +31608,9 @@ async function _stpGraniceUcitaj() {
   if (typeof _kmlLijenoUcitajSve !== 'function') return;
   const p = _stp; let n = 0;
   try { n = await _kmlLijenoUcitajSve(k => !!window.GithubLayers?.isBoundary?.(k)); } catch (e) {}
-  if (n && _stp && _stp === p) { _stpStilPrimijeni(); _stpKontroleRender(); _stpOverlays(); }
+  if (!n || !_stp || _stp !== p) return;
+  _stpStilPrimijeni(); _stpOverlays();
+  if (document.activeElement?.id !== 'stk-odjel') _stpKontroleRender();   // ponovno iscrtavanje bi prekinulo kucanje i zatvorilo tastaturu
 }
 function _stpOznake() {
   if (typeof StampaOznake === 'undefined') return;
