@@ -47,6 +47,18 @@ test('dvojica: viši se vraća po svom pojasu, prvi ide iznad njega; trojica: pr
   const j = plan(padina); assert.ok(j.vodilje.every(v => !v) && svi(j).every(p => p.tko === 1));
 });
 test('prvi pojas je na najnižoj koti', () => { const p = svi(plan(padina)); assert.equal(p[0].h, Math.min(...p.map(q => q.h))); });
+test('s putem se ne ide uprazno: od puta niz bočnu granicu, pa od dna naviše', () => {
+  const put = [[ll(-50, 540), ll(750, 540)]], r = plan(padina, { put }), [s, prvi] = svi(r);
+  assert.equal(r.silaz, 'ima'); assert.ok(s.silaz && s.tko === 1 && s.br === 1 && !prvi.silaz);
+  const a = xy(s.dij[0][0]), b = xy(s.dij[0].at(-1)); assert.ok(a[1] > 400 && b[1] < 100 && Math.abs(a[0] - b[0]) < 120, [a, b]);
+  assert.ok(Math.min(a[0], 700 - a[0]) < 40 && s.m > 350, [a, s.m]);
+  // Izohipsni pojasevi ne idu ponovo preko pojasa koji je doznačen na silasku.
+  const kraj = prvi.dij.flatMap(d => [xy(d[0]), xy(d.at(-1))]); assert.ok(kraj.every(q => Math.hypot(q[0] - b[0], q[1] - b[1]) >= 8), kraj);
+  assert.equal(r.brPojaseva, svi(r).length);
+  const t = plan(padina, { put, ljudi: 3 }); assert.deepEqual(t.prolazi[0].map(p => [p.tko, !!p.silaz]), [[1, true], [2, true], [3, true]]); assert.equal(t.prolazi[1].length, 3);
+  assert.equal(plan(padina).silaz, 'nema-puta');
+  const dole = plan(padina, { put: [[ll(-50, -30), ll(750, -30)]] }); assert.equal(dole.silaz, 'uz-put'); assert.ok(svi(dole).every(p => !p.silaz));
+});
 test('druga strana i ravan teren rade, a bez visina se plan ne izmišlja', () => {
   assert.ok(plan(padina, { okreni: true }).prolazi[0][0].dij[0][0][0] !== plan(padina).prolazi[0][0].dij[0][0][0]);
   const r = plan(() => 300); assert.ok(r.ravno && r.pokriveno > .97);

@@ -104,6 +104,27 @@ function nivoi(f, dom, W, H, tacka, v) {
   return out;
 }
 
+// Udaljenost tačke od izlomljene linije.
+function doLinije(p, l) { let n = Infinity; for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], dx = b[0] - a[0], dy = b[1] - a[1], k = dx * dx + dy * dy, t = k ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / k)) : 0; n = Math.min(n, hyp(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)); } return n; }
+const zgusni = (l, korak) => { const o = [l[0]]; for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], n = Math.max(1, Math.ceil(hyp(b[0] - a[0], b[1] - a[1]) / korak)); for (let k = 1; k <= n; k++) o.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } return o; };
+// Ide se od puta, ne uprazno: od puta niz bočnu granicu do početka prvog donjeg pojasa.
+function silazak(polys, putevi, s) {
+  let prsten = null, na = 0, blizu = Infinity;
+  for (const p of polys) { const r = zgusni(p[0], 5).slice(0, -1); r.forEach((q, i) => { const d = hyp(q[0] - s[0], q[1] - s[1]); if (d < blizu) { blizu = d; prsten = r; na = i; } }); }
+  if (!prsten) return null;
+  const dp = prsten.map(q => Math.min(...putevi.map(l => doLinije(q, l)))), prag = Math.max(25, Math.min(...dp) + 20);
+  if (Math.min(...dp) > 1500) return null;
+  let naj = null;
+  for (const smj of [1, -1]) { const l = [prsten[na]]; let m = 0; for (let k = 1; k <= prsten.length && dp[(na + smj * (k - 1) + prsten.length * 2) % prsten.length] > prag; k++) { const q = prsten[(na + smj * k + prsten.length * 2) % prsten.length]; m += hyp(q[0] - l[l.length - 1][0], q[1] - l[l.length - 1][1]); l.push(q); } if (!naj || m < naj.m) naj = { m, l: l.reverse() }; }
+  return naj;
+}
+// Pojas uz granicu, pomaknut prema unutra za zadani razmak.
+function uzGranicu(polys, l, odmak) {
+  const o = [];
+  l.forEach((q, i) => { const a = l[Math.max(0, i - 3)], b = l[Math.min(l.length - 1, i + 3)], dx = b[0] - a[0], dy = b[1] - a[1], n = hyp(dx, dy); if (!n) return; for (const z of [1, -1]) { const t = [q[0] - z * dy / n * odmak, q[1] + z * dx / n * odmak]; if (uPoligonu(polys, t[0], t[1]) && doLinije(t, l) > odmak * .7) { o.push(t); break; } } });
+  return o.length > 1 ? o : null;
+}
+
 function izracunaj(u) {
   const sirina = Number(u.sirina) || 20, ljudi = Math.max(1, Math.min(12, Math.round(Number(u.ljudi) || 1))), strmina = Number(u.strmina) || 0;
   if (sirina < 5 || sirina > 100) throw Error('Širina pojasa mora biti od 5 do 100 m.');
@@ -289,20 +310,37 @@ function izracunaj(u) {
   const od = u.od ? uM(u.od) : null, A0 = red(start, 0), A1 = red(start, 1);
   let prvo = A0.prelaz <= A1.prelaz ? 0 : 1;
   if (od && Math.min(raz(od, poc(start, 0)), raz(od, poc(start, 1))) < 2500) prvo = raz(od, poc(start, 0)) <= raz(od, poc(start, 1)) ? 0 : 1;
+  const putevi = (u.put || []).map(l => l.map(uM)).filter(l => l.length > 1);
+  const sil = putevi.length ? [0, 1].map(o => silazak(polys, putevi, poc(start, o))) : [null, null];
+  // S putem odlučuje kraći silazak; „Strana” i dalje okreće.
+  if (sil[0] && sil[1]) prvo = sil[0].m <= sil[1].m ? 0 : 1;
   if (u.okreni) prvo = 1 - prvo;
   const R0 = prvo ? A1 : A0;
 
   // ── Zapis ──
   const LL = l => l.map(q => { const a = uLL(q); return [+a[0].toFixed(6), +a[1].toFixed(6)]; }), prolazi = []; let br = 0, ukupno = 0;
+  // Ko je već na donjem kraju (put je odmah tu), ne treba silazak.
+  let trake = [], stanje = putevi.length ? 'uz-put' : 'nema-puta';
+  const S = sil[prvo];
+  if (S && S.m >= 3 * sirina) { for (let k = 0; k < ljudi; k++) { const t = uzGranicu(polys, S.l, sirina * (k + .5)); if (t) trake.push({ tko: k + 1, l: uprosti(t, 1.2) }); } if (trake.length) stanje = 'ima'; }
+  const sirinaTraka = trake.length * sirina, rez = l => {
+    if (!trake.length) return l;
+    const g = zgusni(l, 3); let a = 0, b = g.length - 1; while (a < b && doLinije(g[a], S.l) < sirinaTraka) a++; while (b > a && doLinije(g[b], S.l) < sirinaTraka) b--;
+    return b - a < 2 ? l : uprosti(g.slice(a, b + 1), 1.2);
+  };
   // Red u ekipi, od najnižeg: prvi počinje dole; kad neko prati svoj pojas, on je prvi, pa onaj koji je pratio prošli put.
   let red2 = Array.from({ length: ljudi }, (_, k) => k + 1); const vodilje = [], brPoj = new Map();
+  if (trake.length) {
+    prolazi.push(trake.map(t => { const m = duzina(t.l); ukupno += m; const o = zgusni(t.l, sirina); return { br: ++br, tko: t.tko, m: Math.round(m), h: Math.round(o.reduce((s, q) => s + h[uMrezi(q[0], q[1])], 0) / o.length), krug: false, silaz: true, a: 'put', b: 'granica', dij: [LL(t.l)] }; }));
+    vodilje.push(null);
+  }
   for (const gr of R0.out) {
     const prati = gr.vodilja !== undefined, v = prati ? red2[0] : 0, mjesta = red2.slice(0, gr.length + (prati ? 1 : 0)), gore = mjesta[mjesta.length - 1];
     vodilje.push(prati ? { br: brPoj.get(gr.vodilja), tko: v } : null);
     prolazi.push(gr.map(({ i, o }, k) => {
     const p = pojasevi[i]; let P = o ? p.dij.slice().reverse().map(d => ({ l: d.l.slice().reverse(), a: d.b, b: d.a })) : p.dij;
     if (p.krug && p.uz) { const l = P[0].l.slice(0, -1), k = l.indexOf(p.uz); if (k > 0) P = [{ ...P[0], l: l.slice(k).concat(l.slice(0, k), [l[k]]) }]; }
-    ukupno += p.m; brPoj.set(i, ++br); return { br, tko: mjesta[k + (prati ? 1 : 0)], m: Math.round(p.m), h: Math.round(vis[i]), krug: p.krug, a: P[0].a, b: P[P.length - 1].b, dij: P.map(d => LL(d.l)) };
+    P = P.map(d => ({ ...d, l: rez(d.l) })); const duz = P.reduce((s, d) => s + duzina(d.l), 0); ukupno += duz; brPoj.set(i, ++br); return { br, tko: mjesta[k + (prati ? 1 : 0)], m: Math.round(duz), h: Math.round(vis[i]), krug: p.krug, a: P[0].a, b: P[P.length - 1].b, dij: P.map(d => LL(d.l)) };
   }));
     const ost = mjesta.filter(x => x !== gore && x !== v).reverse();
     red2 = [gore, ...(v && v !== gore ? [v] : []), ...ost, ...red2.filter(x => !mjesta.includes(x))];
@@ -310,7 +348,7 @@ function izracunaj(u) {
   // Koliko odjela pojasevi stvarno obuhvate (kontrola računa, prikazuje se kad je manje od 90 %).
   let pokr = 0; const kut = new Map(), KK = sirina; uzorci.forEach((o, i) => { for (const d of pojasevi[i].dij) for (let k = 1; k < d.l.length; k++) { const a = d.l[k - 1], b = d.l[k], n = Math.max(1, Math.ceil(raz(a, b) / 5)); for (let t = 0; t <= n; t++) { const q = [a[0] + (b[0] - a[0]) * t / n, a[1] + (b[1] - a[1]) * t / n], key = Math.floor(q[0] / KK) + ':' + Math.floor(q[1] / KK); const l = kut.get(key); l ? l.push(q) : kut.set(key, [q]); } } });
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (!unut[y * W + x]) continue; const p = tacka(x, y), X = Math.floor(p[0] / KK), Y = Math.floor(p[1] / KK); let ok = false; for (let a = -1; a < 2 && !ok; a++) for (let b = -1; b < 2 && !ok; b++) for (const q of kut.get((X + a) + ':' + (Y + b)) || []) if (raz(p, q) <= sirina * .62) { ok = true; break; } if (ok) pokr++; }
-  return { sirina, ljudi, prolazi, vodilje, brPojaseva: pojasevi.length, ukupnoM: Math.round(ukupno), prelazM: Math.round(R0.prelaz), pokriveno: pokr / uk, ravno, visMin: Math.round(mn), visMax: Math.round(mx), strmo: strmo.map(l => LL(uprosti(l, 2))) };
+  return { sirina, ljudi, prolazi, vodilje, brPojaseva: br, silaz: stanje, ukupnoM: Math.round(ukupno), prelazM: Math.round(R0.prelaz), pokriveno: pokr / uk, ravno, visMin: Math.round(mn), visMax: Math.round(mx), strmo: strmo.map(l => LL(uprosti(l, 2))) };
 }
 // Visina iz Terrarium pločica (dekodirane, 256×256) — bilinearno.
 function visinaIzPlocica(z, plocice) {

@@ -45,9 +45,9 @@ function napredak() {
 }
 const raz = (a, b) => dst(a[1], a[0], b[1], b[0]);
 const STRANE = ['sjever', 'sjeveroistok', 'istok', 'jugoistok', 'jug', 'jugozapad', 'zapad', 'sjeverozapad'];
-const smjer = p => { const a = p.dij[0][0], z = p.dij[p.dij.length - 1], b = z[z.length - 1]; if (p.krug || raz(a, b) < 30) return 'ukrug'; const k = Math.PI / 180, x = (b[0] - a[0]) * Math.cos(a[1] * k), y = b[1] - a[1]; return 'prema ' + ({ istok: 'istoku', zapad: 'zapadu', sjever: 'sjeveru', jug: 'jugu' }[STRANE[Math.round((Math.atan2(x, y) / k + 360) % 360 / 45) % 8]] || STRANE[Math.round((Math.atan2(x, y) / k + 360) % 360 / 45) % 8] + 'u'); };
-const KRAJ = { granica: 'granice', 'međa': 'međe', strmina: 'strmine', teren: 'vrha' };
-const odDo = p => p.krug ? 'kružni pojas' : 'od ' + KRAJ[p.a] + ' do ' + KRAJ[p.b];
+const smjer = p => { if (p.silaz) return 'niz stranu'; const a = p.dij[0][0], z = p.dij[p.dij.length - 1], b = z[z.length - 1]; if (p.krug || raz(a, b) < 30) return 'ukrug'; const k = Math.PI / 180, x = (b[0] - a[0]) * Math.cos(a[1] * k), y = b[1] - a[1]; return 'prema ' + ({ istok: 'istoku', zapad: 'zapadu', sjever: 'sjeveru', jug: 'jugu' }[STRANE[Math.round((Math.atan2(x, y) / k + 360) % 360 / 45) % 8]] || STRANE[Math.round((Math.atan2(x, y) / k + 360) % 360 / 45) % 8] + 'u'); };
+const KRAJ = { put: 'puta', granica: 'granice', 'međa': 'međe', strmina: 'strmine', teren: 'vrha' };
+const odDo = p => p.silaz ? 'od puta, uz bočnu granicu' : p.krug ? 'kružni pojas' : 'od ' + KRAJ[p.a] + ' do ' + KRAJ[p.b];
 const naziv = gr => gr.length > 1 ? 'Pojasevi ' + gr[0].br + '–' + gr[gr.length - 1].br : 'Pojas ' + gr[0].br;
 // Ko šta radi u prolazu: svako uzima svoj pojas, a ko je bio najviše vraća se po njemu (P1 počinje najniže).
 const vodilja = i => d.par.ljudi > 1 ? d.r.vodilje?.[i] : null;
@@ -88,6 +88,7 @@ function crtajRad() {
     <div class="pkr-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${uk}" aria-valuenow="${n.br}"><i style="width:${Math.round(n.br / uk * 100)}%"></i></div>
     <div class="pkr-s"><b>${gr ? 'Sljedeće: ' : ''}${ime}</b><small>${star ? 'Granica odjela je promijenjena. Dodirni Izmijeni za nov plan.' : gr ? smjer(gr[0]) + ' · ' + fmtL(gr.reduce((s, p) => Math.max(s, p.m), 0)) + ' · ' + odDo(gr[0]) : 'Provjeri na karti da nije ostalo rupa.'}</small></div>
     ${gr && !star && ekipaTxt(gr, n.sada, n) ? `<div class="pkr-tko">${ekipaTxt(gr, n.sada, n)}</div>` : ''}
+    ${d.r.silaz === 'nema-puta' && !star ? '<div class="pkr-v">Nema učitanog KML puta, pa plan ne računa silazak od puta.</div>' : ''}
     ${prvi && !star ? `<div class="pkr-dan" style="--d:${BOJE[0]}"><b>Danas do pojasa ${prvi.do}</b><span>${br2(prvi.ha.toFixed(1))} ha · s današnjim ${nDana(D.n)}</span></div>` : ''}
     <div class="pkr-u" role="radiogroup" aria-label="Srednji prečnik"><small>Srednji prečnik (cm) · ${br2(ucinak())} ha na dan po projektantu</small><span>${Object.keys(NORMA).map(Number).map(v => `<button type="button" role="radio" aria-checked="${v === precnik()}" aria-label="${v} cm" onclick="DoznakaKretanje.precnik(${v})">${v}</button>`).join('')}</span></div>
     <div class="pkr-d">${dg('naKarti', 'ic-karta', 'Na karti', 'gl')}${gr ? dg('vodi', 'ic-meta', 'Do početka') : ''}${dg('izmijeni', 'ic-postavke', 'Izmijeni')}</div>
@@ -165,7 +166,8 @@ async function izracunaj(p) {
   const s = ko, moj = ++posao, g = granica(), gp = potpisG(); radi = true; poruka = ''; crtajRad(); crtajKarticu();
   try {
     const od = typeof lastP !== 'undefined' && lastP ? [lastP.lo, lastP.la] : null, vis = await visine(); if (ko !== s || moj !== posao) return false;
-    const r = await uRadniku({ ...vis, granica: g, od, ...p }); if (ko !== s || moj !== posao) return false;
+    let put = []; try { put = SmjerVoznje.izrezi(await DepartmentReport.putevi(), g).map(l => l.map(q => [q[1], q[0]])); } catch (e) {}
+    const r = await uRadniku({ ...vis, granica: g, od, put, ...p }); if (ko !== s || moj !== posao) return false;
     // Ručno označeni pojasevi važe samo dok su to isti pojasevi.
     d = { par: p, r, g: gp, vid: true, precnik: precnik(), rucno: d && d.r.brPojaseva === r.brPojaseva && d.par.sirina === p.sirina && d.g === gp && !p.okreni === !d.par.okreni && d.par.ljudi === p.ljudi ? d.rucno : {} }; cuvaj(); return true;
   } catch (e) { if (ko === s && moj === posao) { poruka = e.message; if (kart) showToast(e.message); } return false; }
@@ -189,7 +191,7 @@ function crtajKarticu() {
   const el = $('pk-kart'); if (!el || !d || !kart) return; const p = ceka || d.par, r = d.r, nn = napredak(), D = nn ? dani(nn) : null, X = '<button type="button" class="pk-x" onclick="DoznakaKretanje.zatvori()" aria-label="Zatvori plan rada">✕</button>';
   if (crta) { el.innerHTML = `<div class="pk-t"><b>Podijeli odjel</b><small>Dodirni kartu uz put, potok ili greben, s kraja na kraj odjela. Tu pojasevi staju.</small></div><div class="pk-d"><button type="button" onclick="DoznakaKretanje.medjaNazad()">${crta.t.length ? 'Vrati tačku' : 'Odustani'}</button><button type="button" class="ok" ${crta.t.length < 2 ? 'disabled' : ''} onclick="DoznakaKretanje.medjaKraj()">Podijeli</button></div>`; return; }
   const kor = (k, n, v, j) => `<div class="pk-k"><small>${n}</small><span><button type="button" aria-label="${n} manje" onclick="DoznakaKretanje.korak('${k}',-1)">−</button><b>${v}${j}</b><button type="button" aria-label="${n} više" onclick="DoznakaKretanje.korak('${k}',1)">＋</button></span></div>`;
-  el.innerHTML = X + `<div class="pk-t"><b>${radi ? 'Računam…' : nPojas(r.brPojaseva) + (D?.n ? ' · ' + nDana(D.n) : '')}</b><small>${r.ravno ? 'Ravan teren: pojasevi idu dužom stranom odjela' : r.visMin + '–' + r.visMax + ' m n.v. · počni od broja 1' + (r.strmo.length ? ' · crveno se preskače' : '')}</small></div>
+  el.innerHTML = X + `<div class="pk-t"><b>${radi ? 'Računam…' : nPojas(r.brPojaseva) + (D?.n ? ' · ' + nDana(D.n) : '')}</b><small>${r.ravno ? 'Ravan teren: pojasevi idu dužom stranom odjela' : r.visMin + '–' + r.visMax + ' m n.v. · ' + (r.silaz === 'ima' ? 'kreni od puta' : 'počni od broja 1') + (r.strmo.length ? ' · crveno se preskače' : '')}</small></div>
     <div class="pk-r">${kor('sirina', 'Širina', p.sirina, ' m')}${kor('ljudi', 'Ljudi', p.ljudi, '')}${kor('strmina', 'Preskoči strmo', p.strmina ? '>' + p.strmina : 'ništa', p.strmina ? '%' : '')}</div>
     <div class="pk-d"><button type="button" onclick="DoznakaKretanje.okreni()">⇄ Strana</button><button type="button" onclick="DoznakaKretanje.medja()">${p.medje.length ? 'Spoji nazad' : 'Podijeli'}</button><button type="button" class="ok" onclick="DoznakaKretanje.zatvori()">Gotovo</button></div>`;
 }

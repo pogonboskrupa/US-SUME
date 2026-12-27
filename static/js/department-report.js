@@ -365,7 +365,9 @@
   finally{if(check()){busy=false;render();}}
  }
  function reset(){++generation;cancelWorker?.();cancelRoad(false);route=null;routeShown=false;routeBusy=false;clearAutoRetry();autoAttempts=0;worker=null;busy=false;lastError='';cancelDraw(false);clearLayers();owner=null;loaded=null;state={};result=null;hide();}
- root.DepartmentReport={roadSrc,drawRoad,cancelRoad,finishRoad,undoRoad,clearRoads,routeCalc,routeView,copySummary,shareSummary,reportText,open,restore,close,hide,choose,legacy,draw,addPoint,finish,cancelDraw,calculate,cancelCalculation,view,viewMode,viewProfile,renderProfiles,selectTab,tabKey,remove,change,reset,isDrawing:()=>!!draft,undo:()=>{draft?.points.pop();drawRender();},refreshSelection,openAt,snapshot:()=>({state,result,busy})};
+ // Kamionski putevi iz učitanih KML fajlova, za plan rada.
+async function putevi(){const out=[];for(const k of roadLayers().filter(k=>/kamionsk/i.test(k.name||'')||root.GithubLayers?.role?.(k)==='roads'))out.push(...await kmlLinije(k));return out;}
+root.DepartmentReport={putevi,roadSrc,drawRoad,cancelRoad,finishRoad,undoRoad,clearRoads,routeCalc,routeView,copySummary,shareSummary,reportText,open,restore,close,hide,choose,legacy,draw,addPoint,finish,cancelDraw,calculate,cancelCalculation,view,viewMode,viewProfile,renderProfiles,selectTab,tabKey,remove,change,reset,isDrawing:()=>!!draft,undo:()=>{draft?.points.pop();drawRender();},refreshSelection,openAt,snapshot:()=>({state,result,busy})};
  map.on('resize',legendPosition);
  document.addEventListener('keydown',e=>{if(e.key==='Escape'){if(draft)cancelDraw();else if(!node('department-report').hidden)close();}});
 })(typeof window!=='undefined'?window:globalThis);

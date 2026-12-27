@@ -55,7 +55,7 @@ async def main():
             await page.get_by_role('button', name='Gotovo').click(); assert not await page.locator('#pk-kart').is_visible()
             await slika('gotovo')
             # U tabu Rad: šta je sljedeće, spisak, ručno označavanje; urađeno se čita iz snimljenih pojaseva.
-            await ev("switchTab('doznaka')"); await vise.click(); t = await page.locator('#doz-kretanje').inner_text(); assert 'Sljedeće' in t and 'od granice do granice' in t, t
+            await ev("switchTab('doznaka')"); await vise.click(); t = await page.locator('#doz-kretanje').inner_text(); assert 'Sljedeće' in t and 'od granice do granice' in t and 'Nema učitanog KML puta' in t, t
             # Dvojica: kartica kaže ko ide gdje, a viši se vraća po svom pojasu.
             tko = await page.locator('.pkr-tko').inner_text(); assert 'P1 → 1' in tko and 'P2 → 2' in tko, tko
             await slika('rad-plan'); await page.locator('#doz-kretanje summary').click(); await page.wait_for_timeout(150); await slika('spisak')
@@ -88,6 +88,15 @@ async def main():
             assert await ev("(s=>s.n.got[s.d.r.brPojaseva])(DoznakaKretanje.stanje())") is True
             await page.get_by_role('button', name='Do početka').click(); assert (await ev("window.__vodi"))[2].startswith('Početak pojasa')
             await page.get_by_role('button', name='Pošalji ekipi').click(); k = await ev("window.__kml"); assert 'Dan 1, P' in k[2] and len(set(k[2].split('<color>')[i][:8] for i in range(1, k[2].count('<color>') + 1))) > 1; assert k[0] == 'kml' and k[2].count('<Placemark>') == await ev("DoznakaKretanje.stanje().d.r.brPojaseva")
+            # S učitanim KML putem (iznad odjela) plan kreće od puta: prvo niz bočnu granicu, da se ne ide uprazno.
+            await ev("()=>{kmlLs.push({name:'kamionski putevi.kml',vis:true,grp:L.featureGroup([L.polyline([[44.9056,15.995],[44.9056,16.012]])])})}")
+            sir = await ev("DoznakaKretanje.stanje().d.par.sirina"); await page.get_by_role('button', name='Izmijeni').click(); await page.get_by_role('button', name='Širina manje').click()
+            await page.wait_for_function(f"DoznakaKretanje.stanje().d.par.sirina<{sir}&&" + KRAJ); r = await ev("DoznakaKretanje.stanje().d.r")
+            assert r['silaz'] == 'ima' and all(x.get('silaz') for x in r['prolazi'][0]) and not any(x.get('silaz') for g in r['prolazi'][1:] for x in g), r['silaz']
+            prvi = r['prolazi'][0][0]['dij'][0]; assert prvi[0][1] > prvi[-1][1] + .003, (prvi[0], prvi[-1])
+            assert 'kreni od puta' in await page.locator('#pk-kart').inner_text() and await ev("document.getElementById('pk-kart').offsetHeight") <= 205
+            await page.wait_for_timeout(300); await slika('od-puta'); await page.get_by_role('button', name='Gotovo').click(); await ev("switchTab('doznaka')"); await vise.click()
+            t = await page.locator('#doz-kretanje').inner_text(); assert 'niz stranu' in t and 'od puta, uz bočnu granicu' in t, t
             # Čuva se po odjelu: zatvaranje i ponovno otvaranje vraća plan, drugi odjel ga nema.
             await ev("dozSelectOdjel('d1')"); await page.wait_for_timeout(300); assert 'Predloži plan rada' in await page.locator('#doz-kretanje').inner_text()
             assert not await ev("!!map.getPane('doznakaKretanje').querySelector('.pk-br')")
