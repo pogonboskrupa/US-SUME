@@ -37,8 +37,9 @@ function schedule(bands,value){
    pass.slots.push({person:person.id,band:cursor,guide:false});person.bands++;person.walks++;person.areaHa+=b.areaHa;person.lengthM+=b.lengthM;anchor=cursor++;
   }
   passes.push(pass);
-  // Najviši prati svoj prethodni pojas; ostali iznad njega kružno mijenjaju red.
-  const top=pass.slots.at(-1)?.person;if(top!==undefined)queue=[top,...queue.filter(id=>id!==top)];
+  // Najviši prati svoj prethodni pojas, iznad njega onaj koji je pratio prošli put; kod trojice tako prvi poslije prvog pojasa ide na vrh.
+  const used=pass.slots.map(s=>s.person),top=used.at(-1),led=pass.slots.find(s=>s.guide)?.person;
+  if(top!==undefined)queue=[top,...(led!==undefined&&led!==top?[led]:[]),...used.filter(id=>id!==top&&id!==led).reverse(),...queue.filter(id=>!used.includes(id))];
  }
  const areaHa=bands.reduce((sum,b)=>sum+b.areaHa,0),crewDayTarget=o.crew*MIN_HA_PER_PERSON_DAY;
  // Korisnički tempo je početna vrijednost. Ako bi njime prosjek pao ispod

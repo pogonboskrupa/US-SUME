@@ -56,7 +56,10 @@ async def main():
             await slika('gotovo')
             # U tabu Rad: šta je sljedeće, spisak, ručno označavanje; urađeno se čita iz snimljenih pojaseva.
             await ev("switchTab('doznaka')"); await vise.click(); t = await page.locator('#doz-kretanje').inner_text(); assert 'Sljedeće' in t and 'od granice do granice' in t, t
+            # Dvojica: kartica kaže ko ide gdje, a viši se vraća po svom pojasu.
+            tko = await page.locator('.pkr-tko').inner_text(); assert 'P1 → 1' in tko and 'P2 → 2' in tko, tko
             await slika('rad-plan'); await page.locator('#doz-kretanje summary').click(); await page.wait_for_timeout(150); await slika('spisak')
+            l = await page.locator('.pkr-l').inner_text(); assert 'se vraća po svom pojasu' in l and 'P1 ·' in l and 'P2 ·' in l, l[:400]
             # Sakrij, prikaži i obriši su vidljivi bez otvaranja spiska.
             linija = "(()=>{let n=0;map.eachLayer(l=>{if(l.options.pane==='doznakaKretanje'&&l.getLatLngs)n++});return n})()"
             assert await page.get_by_role('button', name='Obriši', exact=True).is_visible()
@@ -84,7 +87,7 @@ async def main():
             await ev("""()=>{const p=DoznakaKretanje.stanje().d.r.prolazi.at(-1).at(-1),t0=Date.now()-6e6;let k=0;_dozTracks=p.dij.flat().flatMap((q,i,a)=>i?[.25,.5,.75,1].map(f=>({project_id:'d0',user_id:sbUser.id,latitude:a[i-1][1]+(q[1]-a[i-1][1])*f,longitude:a[i-1][0]+(q[0]-a[i-1][0])*f,recorded_at:new Date(t0+(k++)*9000).toISOString()})):[]);dozRenderMapLayers();dozRenderDetail()}""")
             assert await ev("(s=>s.n.got[s.d.r.brPojaseva])(DoznakaKretanje.stanje())") is True
             await page.get_by_role('button', name='Do početka').click(); assert (await ev("window.__vodi"))[2].startswith('Početak pojasa')
-            await page.get_by_role('button', name='Pošalji ekipi').click(); k = await ev("window.__kml"); assert 'Dan 1,' in k[2] and len(set(k[2].split('<color>')[i][:8] for i in range(1, k[2].count('<color>') + 1))) > 1; assert k[0] == 'kml' and k[2].count('<Placemark>') == await ev("DoznakaKretanje.stanje().d.r.brPojaseva")
+            await page.get_by_role('button', name='Pošalji ekipi').click(); k = await ev("window.__kml"); assert 'Dan 1, P' in k[2] and len(set(k[2].split('<color>')[i][:8] for i in range(1, k[2].count('<color>') + 1))) > 1; assert k[0] == 'kml' and k[2].count('<Placemark>') == await ev("DoznakaKretanje.stanje().d.r.brPojaseva")
             # Čuva se po odjelu: zatvaranje i ponovno otvaranje vraća plan, drugi odjel ga nema.
             await ev("dozSelectOdjel('d1')"); await page.wait_for_timeout(300); assert 'Predloži plan rada' in await page.locator('#doz-kretanje').inner_text()
             assert not await ev("!!map.getPane('doznakaKretanje').querySelector('.pk-br')")

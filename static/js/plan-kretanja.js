@@ -270,8 +270,11 @@ function izracunaj(u) {
         for (const o of [0, 1]) { const d = Math.min(raz(gdje, poc(i, o)), krugD), cij = d + pojasevi[i].nivo * sirina * KAZNA_STARTA + (dio[i] === out.dio ? 0 : 1e5); if (!naj || cij < naj.c) naj = { i, o, d, c: cij }; }
       }
       const grupa = [naj]; out.dio = dio[naj.i]; gotov[naj.i] = 1; ost--; prelaz += naj.d;
+      // Ko je u prošlom prolazu bio najviše, vraća se po svom pojasu (mjera za razmak), pa je novih pojaseva jedan manje.
+      const vrh = out.length ? out[out.length - 1].at(-1) : null;
+      if (ljudi > 1 && vrh && iznad[vrh.i].includes(naj.i)) grupa.vodilja = vrh.i;
       // Ekipa ide naporedo: jedan iznad drugog, istim smjerom, dok ima pojasa odmah iznad.
-      while (grupa.length < ljudi) {
+      while (grupa.length < ljudi - (grupa.vodilja === undefined ? 0 : 1)) {
         const z = grupa[grupa.length - 1], kand = iznad[z.i].filter(j => !gotov[j] && ispod[j].every(q => gotov[q])).sort((a, b) => pojasevi[b].m - pojasevi[a].m)[0];
         if (kand === undefined) break;
         const o = raz(poc(kand, 0), poc(z.i, z.o)) + raz(poc(kand, 1), poc(z.i, 1 - z.o)) <= raz(poc(kand, 1), poc(z.i, z.o)) + raz(poc(kand, 0), poc(z.i, 1 - z.o)) ? 0 : 1;
@@ -291,15 +294,23 @@ function izracunaj(u) {
 
   // ── Zapis ──
   const LL = l => l.map(q => { const a = uLL(q); return [+a[0].toFixed(6), +a[1].toFixed(6)]; }), prolazi = []; let br = 0, ukupno = 0;
-  for (const gr of R0.out) prolazi.push(gr.map(({ i, o }) => {
+  // Red u ekipi, od najnižeg: prvi počinje dole; kad neko prati svoj pojas, on je prvi, pa onaj koji je pratio prošli put.
+  let red2 = Array.from({ length: ljudi }, (_, k) => k + 1); const vodilje = [], brPoj = new Map();
+  for (const gr of R0.out) {
+    const prati = gr.vodilja !== undefined, v = prati ? red2[0] : 0, mjesta = red2.slice(0, gr.length + (prati ? 1 : 0)), gore = mjesta[mjesta.length - 1];
+    vodilje.push(prati ? { br: brPoj.get(gr.vodilja), tko: v } : null);
+    prolazi.push(gr.map(({ i, o }, k) => {
     const p = pojasevi[i]; let P = o ? p.dij.slice().reverse().map(d => ({ l: d.l.slice().reverse(), a: d.b, b: d.a })) : p.dij;
     if (p.krug && p.uz) { const l = P[0].l.slice(0, -1), k = l.indexOf(p.uz); if (k > 0) P = [{ ...P[0], l: l.slice(k).concat(l.slice(0, k), [l[k]]) }]; }
-    ukupno += p.m; return { br: ++br, m: Math.round(p.m), h: Math.round(vis[i]), krug: p.krug, a: P[0].a, b: P[P.length - 1].b, dij: P.map(d => LL(d.l)) };
+    ukupno += p.m; brPoj.set(i, ++br); return { br, tko: mjesta[k + (prati ? 1 : 0)], m: Math.round(p.m), h: Math.round(vis[i]), krug: p.krug, a: P[0].a, b: P[P.length - 1].b, dij: P.map(d => LL(d.l)) };
   }));
+    const ost = mjesta.filter(x => x !== gore && x !== v).reverse();
+    red2 = [gore, ...(v && v !== gore ? [v] : []), ...ost, ...red2.filter(x => !mjesta.includes(x))];
+  }
   // Koliko odjela pojasevi stvarno obuhvate (kontrola računa, prikazuje se kad je manje od 90 %).
   let pokr = 0; const kut = new Map(), KK = sirina; uzorci.forEach((o, i) => { for (const d of pojasevi[i].dij) for (let k = 1; k < d.l.length; k++) { const a = d.l[k - 1], b = d.l[k], n = Math.max(1, Math.ceil(raz(a, b) / 5)); for (let t = 0; t <= n; t++) { const q = [a[0] + (b[0] - a[0]) * t / n, a[1] + (b[1] - a[1]) * t / n], key = Math.floor(q[0] / KK) + ':' + Math.floor(q[1] / KK); const l = kut.get(key); l ? l.push(q) : kut.set(key, [q]); } } });
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { if (!unut[y * W + x]) continue; const p = tacka(x, y), X = Math.floor(p[0] / KK), Y = Math.floor(p[1] / KK); let ok = false; for (let a = -1; a < 2 && !ok; a++) for (let b = -1; b < 2 && !ok; b++) for (const q of kut.get((X + a) + ':' + (Y + b)) || []) if (raz(p, q) <= sirina * .62) { ok = true; break; } if (ok) pokr++; }
-  return { sirina, ljudi, prolazi, brPojaseva: pojasevi.length, ukupnoM: Math.round(ukupno), prelazM: Math.round(R0.prelaz), pokriveno: pokr / uk, ravno, visMin: Math.round(mn), visMax: Math.round(mx), strmo: strmo.map(l => LL(uprosti(l, 2))) };
+  return { sirina, ljudi, prolazi, vodilje, brPojaseva: pojasevi.length, ukupnoM: Math.round(ukupno), prelazM: Math.round(R0.prelaz), pokriveno: pokr / uk, ravno, visMin: Math.round(mn), visMax: Math.round(mx), strmo: strmo.map(l => LL(uprosti(l, 2))) };
 }
 // Visina iz Terrarium pločica (dekodirane, 256×256) — bilinearno.
 function visinaIzPlocica(z, plocice) {

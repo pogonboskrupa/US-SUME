@@ -35,9 +35,18 @@ test('međa dijeli odjel: prvo cijela jedna strana, pa druga', () => {
 test('kratak usjek granice ne prekida pojas; ekipa ide naporedo istim smjerom', () => {
   const g = [[0, 0], [700, 0], [700, 500], [370, 500], [360, 300], [335, 300], [330, 500], [0, 500], [0, 0]];
   assert.ok(svi(plan(padina, {}, g)).some(p => p.dij.length === 2));
-  const r = plan(padina, { ljudi: 3 }); assert.ok(r.prolazi.filter(x => x.length === 3).length >= r.prolazi.length - 2);
+  const r = plan(padina, { ljudi: 3 }); assert.equal(r.prolazi[0].length, 3); assert.ok(r.prolazi.filter((x, i) => i && x.length === 2 && r.vodilje[i]).length >= r.prolazi.length - 3);
   for (const gr of r.prolazi) assert.equal(new Set(gr.map(p => Math.sign(p.dij[0].at(-1)[0] - p.dij[0][0][0]))).size, 1);
 });
+test('dvojica: viši se vraća po svom pojasu, prvi ide iznad njega; trojica: prvi poslije prvog pojasa ide na vrh', () => {
+  const red = r => r.prolazi.map((g, i) => [r.vodilje[i] ? r.vodilje[i].tko : 0, ...g.map(p => p.tko)]);
+  const d = plan(padina, { ljudi: 2 });
+  assert.deepEqual(red(d).slice(0, 4), [[0, 1, 2], [2, 1], [1, 2], [2, 1]]);
+  d.vodilje.forEach((v, i) => { if (!v) return; assert.equal(v.br, d.prolazi[i - 1].at(-1).br); assert.equal(v.tko, d.prolazi[i - 1].at(-1).tko); });
+  assert.deepEqual(red(plan(padina, { ljudi: 3 })).slice(0, 5), [[0, 1, 2, 3], [3, 2, 1], [1, 3, 2], [2, 1, 3], [3, 2, 1]]);
+  const j = plan(padina); assert.ok(j.vodilje.every(v => !v) && svi(j).every(p => p.tko === 1));
+});
+test('prvi pojas je na najnižoj koti', () => { const p = svi(plan(padina)); assert.equal(p[0].h, Math.min(...p.map(q => q.h))); });
 test('druga strana i ravan teren rade, a bez visina se plan ne izmišlja', () => {
   assert.ok(plan(padina, { okreni: true }).prolazi[0][0].dij[0][0][0] !== plan(padina).prolazi[0][0].dij[0][0][0]);
   const r = plan(() => 300); assert.ok(r.ravno && r.pokriveno > .97);

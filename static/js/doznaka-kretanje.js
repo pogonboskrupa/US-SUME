@@ -13,7 +13,7 @@ const potpisG = () => JSON.stringify(granica());
 const cuvaj = () => { if (ko && d) _kmlcSave(kljuc(), d); };
 const rijec = (n, a, b, c) => n % 10 === 1 && n % 100 !== 11 ? a : n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 12 || n % 100 > 14) ? b : c;
 const nPojas = n => n + ' ' + rijec(n, 'pojas', 'pojasa', 'pojaseva');
-const par = () => d?.par || { sirina: _DOZ_BAND_OUTER_M || 20, ljudi: 1, strmina: 75, okreni: false, medje: [] };
+const par = () => d?.par || { sirina: Math.max(10, Math.min(40, _DOZ_BAND_OUTER_M || 20)), ljudi: 1, strmina: 75, okreni: false, medje: [] };
 
 async function sync() {
   const s = opseg();
@@ -49,6 +49,9 @@ const smjer = p => { const a = p.dij[0][0], z = p.dij[p.dij.length - 1], b = z[z
 const KRAJ = { granica: 'granice', 'međa': 'međe', strmina: 'strmine', teren: 'vrha' };
 const odDo = p => p.krug ? 'kružni pojas' : 'od ' + KRAJ[p.a] + ' do ' + KRAJ[p.b];
 const naziv = gr => gr.length > 1 ? 'Pojasevi ' + gr[0].br + '–' + gr[gr.length - 1].br : 'Pojas ' + gr[0].br;
+// Ko šta radi u prolazu: svako uzima svoj pojas, a ko je bio najviše vraća se po njemu (P1 počinje najniže).
+const vodilja = i => d.par.ljudi > 1 ? d.r.vodilje?.[i] : null;
+const ekipaTxt = (gr, i, n) => { if (!(d.par.ljudi > 1) || !gr[0].tko) return ''; const v = vodilja(i); return [v ? 'P' + v.tko + ' se vraća po svom ' + v.br : '', ...gr.filter(p => !n.got[p.br]).map(p => 'P' + p.tko + ' → ' + p.br)].filter(Boolean).join(' · '); };
 // Norma po projektantu i danu prema srednjem prečniku sastojine (cm → ha).
 const NORMA = { 20: 1.5, 30: 2, 40: 2.5, 50: 3, 60: 3.5 }, precnik = () => NORMA[d?.precnik] ? d.precnik : 40, ucinak = () => NORMA[precnik()];
 const br2 = v => String(v).replace('.', ',');
@@ -84,6 +87,7 @@ function crtajRad() {
   el.innerHTML = `<div class="pkr"><div class="pkr-t"><b>Plan rada</b><span>${n.br} od ${nPojas(uk)}</span></div>
     <div class="pkr-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${uk}" aria-valuenow="${n.br}"><i style="width:${Math.round(n.br / uk * 100)}%"></i></div>
     <div class="pkr-s"><b>${gr ? 'Sljedeće: ' : ''}${ime}</b><small>${star ? 'Granica odjela je promijenjena. Dodirni Izmijeni za nov plan.' : gr ? smjer(gr[0]) + ' · ' + fmtL(gr.reduce((s, p) => Math.max(s, p.m), 0)) + ' · ' + odDo(gr[0]) : 'Provjeri na karti da nije ostalo rupa.'}</small></div>
+    ${gr && !star && ekipaTxt(gr, n.sada, n) ? `<div class="pkr-tko">${ekipaTxt(gr, n.sada, n)}</div>` : ''}
     ${prvi && !star ? `<div class="pkr-dan" style="--d:${BOJE[0]}"><b>Danas do pojasa ${prvi.do}</b><span>${br2(prvi.ha.toFixed(1))} ha · s današnjim ${nDana(D.n)}</span></div>` : ''}
     <div class="pkr-u" role="radiogroup" aria-label="Srednji prečnik"><small>Srednji prečnik (cm) · ${br2(ucinak())} ha na dan po projektantu</small><span>${Object.keys(NORMA).map(Number).map(v => `<button type="button" role="radio" aria-checked="${v === precnik()}" aria-label="${v} cm" onclick="DoznakaKretanje.precnik(${v})">${v}</button>`).join('')}</span></div>
     <div class="pkr-d">${dg('naKarti', 'ic-karta', 'Na karti', 'gl')}${gr ? dg('vodi', 'ic-meta', 'Do početka') : ''}${dg('izmijeni', 'ic-postavke', 'Izmijeni')}</div>
@@ -91,7 +95,7 @@ function crtajRad() {
     <details${otv ? ' open' : ''}><summary>Svi pojasevi</summary><div class="pkr-l">${otv ? spisak(n) : ''}</div></details></div>`;
   const det = el.querySelector('details'); det.ontoggle = () => { const l = det.querySelector('.pkr-l'); if (det.open && !l.innerHTML) l.innerHTML = spisak(napredak()); };
 }
-const spisak = n => { const D = dani(n); let zadnji = null; return d.r.prolazi.map((gr, i) => { const k = D.dan.get(i); let h = ''; if (k != null && k !== zadnji) { zadnji = k; const x = D.ha[k]; h = `<div class="pkr-dn" style="--d:${bojaDana(D, i)}"><b>Dan ${x.br}</b><span>pojasevi ${x.od}–${x.do} · ${br2(x.ha.toFixed(1))} ha</span></div>`; } return h + gr.map(p => `<div class="pkr-r${n.got[p.br] ? ' ok' : i === n.sada ? ' sad' : ''}" style="--d:${bojaDana(D, i)}"><button type="button" class="pkr-i" onclick="DoznakaKretanje.zum(${p.br})"><b>${p.br}</b><span>${smjer(p)}<small>${odDo(p)} · ${p.h} m n.v.</small></span><em>${fmtL(p.m)}</em></button><button type="button" class="pkr-k" role="checkbox" aria-checked="${!!n.got[p.br]}" aria-label="Pojas ${p.br} urađen" onclick="DoznakaKretanje.oznaci(${p.br})"></button></div>`).join(''); }).join(''); };
+const spisak = n => { const D = dani(n); let zadnji = null; return d.r.prolazi.map((gr, i) => { const k = D.dan.get(i); let h = ''; if (k != null && k !== zadnji) { zadnji = k; const x = D.ha[k]; h = `<div class="pkr-dn" style="--d:${bojaDana(D, i)}"><b>Dan ${x.br}</b><span>pojasevi ${x.od}–${x.do} · ${br2(x.ha.toFixed(1))} ha</span></div>`; } const v = vodilja(i); if (v) h += `<div class="pkr-v">↩ P${v.tko} se vraća po svom pojasu ${v.br}</div>`; return h + gr.map(p => `<div class="pkr-r${n.got[p.br] ? ' ok' : i === n.sada ? ' sad' : ''}" style="--d:${bojaDana(D, i)}"><button type="button" class="pkr-i" onclick="DoznakaKretanje.zum(${p.br})"><b>${p.br}</b><span>${smjer(p)}<small>${d.par.ljudi > 1 && p.tko ? 'P' + p.tko + ' · ' : ''}${odDo(p)} · ${p.h} m n.v.</small></span><em>${fmtL(p.m)}</em></button><button type="button" class="pkr-k" role="checkbox" aria-checked="${!!n.got[p.br]}" aria-label="Pojas ${p.br} urađen" onclick="DoznakaKretanje.oznaci(${p.br})"></button></div>`).join(''); }).join(''); };
 function oznaci(br) { const n = napredak(); if (!n) return; d.rucno = { ...(d.rucno || {}), [br]: n.got[br] ? 0 : 1 }; cuvaj(); osvjezi(); crtajRad(); }
 const nadji = br => { for (const gr of d.r.prolazi) for (const p of gr) if (p.br === br) return p; };
 
@@ -123,7 +127,7 @@ function crtajOznake(n) {
   for (const [gr, i] of red) for (const p of gr) {
     const sad = i === n.sada, ok = n.got[p.br]; if (!sad && (z < 14 || ok)) continue;
     const l = p.dij[0], q = l[0]; if (!stane(q, sad ? 14 : 24)) continue;
-    L.marker([q[1], q[0]], { pane: OKO, interactive: false, keyboard: false, icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<span class="pk-br${sad ? ' sad' : ''}" style="--d:${ok ? '#4b5563' : bojaDana(D, i)}"><i style="transform:rotate(${naPutu(l, 25)[1]}deg)"></i><b>${p.br}</b></span>` }) }).addTo(oznake);
+    L.marker([q[1], q[0]], { pane: OKO, interactive: false, keyboard: false, icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<span class="pk-br${sad ? ' sad' : ''}" style="--d:${ok ? '#4b5563' : bojaDana(D, i)}"><i style="transform:rotate(${naPutu(l, 25)[1]}deg)"></i><b>${p.br}</b>${sad && !ok && d.par.ljudi > 1 && p.tko ? `<em>P${p.tko}</em>` : ''}</span>` }) }).addTo(oznake);
     if (sad) { const D = Math.max(...p.dij.map(x => x.reduce((s, c, k) => k ? s + raz(x[k - 1], c) : 0, 0))), g = p.dij.find(x => x.reduce((s, c, k) => k ? s + raz(x[k - 1], c) : 0, 0) === D); for (const f of [.3, .55, .8]) { const [t, u] = naPutu(g, D * f); if (stane(t, 20)) L.marker([t[1], t[0]], { pane: OKO, interactive: false, keyboard: false, icon: L.divIcon({ className: '', iconSize: [0, 0], html: `<span class="pk-st" style="transform:rotate(${u}deg)"></span>` }) }).addTo(oznake); } }
   }
 }
@@ -134,7 +138,7 @@ function vodi() { const n = napredak(), gr = n && d.r.prolazi[n.sada]; if (!gr) 
 function prikaz() { d.vid = d.vid === false; cuvaj(); osvjezi(); crtajRad(); showToast(d.vid ? 'Plan je na karti' : 'Plan je sakriven sa karte'); }
 async function obrisi() { if (!await _dlgConfirm('Plan se briše samo sa ovog telefona. Snimljeni pojasevi ostaju.', { title: 'Obrisati plan rada?', danger: true })) return; const k = kljuc(); posao++; d = null; ocisti(); await _kmlcSave(k, null); crtajRad(); }
 async function posalji() {
-  const x = _escHtml, n = napredak(), D = dani(n), kml = h => 'ff' + h.slice(5) + h.slice(3, 5) + h.slice(1, 3), k = `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${x('Plan doznake ' + odjel().name)}</name>` + d.r.prolazi.flatMap((gr, i) => gr.map(p => `<Placemark><name>${p.br}</name><description>${x((D.dan.has(i) ? 'Dan ' + D.ha[D.dan.get(i)].br + ', ' : '') + smjer(p) + ', ' + odDo(p) + ', ' + p.m + ' m')}</description><Style><LineStyle><color>${kml(n.got[p.br] ? '#6b7280' : bojaDana(D, i))}</color><width>2</width></LineStyle></Style><MultiGeometry><Point><coordinates>${p.dij[0][0].join(',')}</coordinates></Point>${p.dij.map(l => `<LineString><coordinates>${l.map(q => q.join(',')).join(' ')}</coordinates></LineString>`).join('')}</MultiGeometry></Placemark>`)).join('') + '</Document></kml>';
+  const x = _escHtml, n = napredak(), D = dani(n), kml = h => 'ff' + h.slice(5) + h.slice(3, 5) + h.slice(1, 3), k = `<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${x('Plan doznake ' + odjel().name)}</name>` + d.r.prolazi.flatMap((gr, i) => gr.map(p => `<Placemark><name>${p.br}</name><description>${x((D.dan.has(i) ? 'Dan ' + D.ha[D.dan.get(i)].br + ', ' : '') + (d.par.ljudi > 1 && p.tko ? 'P' + p.tko + ', ' : '') + smjer(p) + ', ' + odDo(p) + ', ' + p.m + ' m')}</description><Style><LineStyle><color>${kml(n.got[p.br] ? '#6b7280' : bojaDana(D, i))}</color><width>2</width></LineStyle></Style><MultiGeometry><Point><coordinates>${p.dij[0][0].join(',')}</coordinates></Point>${p.dij.map(l => `<LineString><coordinates>${l.map(q => q.join(',')).join(' ')}</coordinates></LineString>`).join('')}</MultiGeometry></Placemark>`)).join('') + '</Document></kml>';
   await podaciPosalji('kml', 'Plan doznake ' + odjel().name, k);
 }
 
@@ -189,7 +193,7 @@ function crtajKarticu() {
     <div class="pk-r">${kor('sirina', 'Širina', p.sirina, ' m')}${kor('ljudi', 'Ljudi', p.ljudi, '')}${kor('strmina', 'Preskoči strmo', p.strmina ? '>' + p.strmina : 'ništa', p.strmina ? '%' : '')}</div>
     <div class="pk-d"><button type="button" onclick="DoznakaKretanje.okreni()">⇄ Strana</button><button type="button" onclick="DoznakaKretanje.medja()">${p.medje.length ? 'Spoji nazad' : 'Podijeli'}</button><button type="button" class="ok" onclick="DoznakaKretanje.zatvori()">Gotovo</button></div>`;
 }
-const NIZ = { sirina: [10, 12, 15, 20, 25, 30, 40, 50], ljudi: [1, 2, 3, 4, 5, 6, 7, 8], strmina: [40, 50, 60, 75, 90, 0] };
+const NIZ = { sirina: [10, 12, 15, 20, 25, 30, 35, 40], ljudi: [1, 2, 3, 4, 5, 6, 7, 8], strmina: [40, 50, 60, 75, 90, 0] };
 // Novi izbor važi tek kad se plan izračuna; ako račun ne uspije, ostaje dosadašnji plan.
 function promijeni(x) { ceka = { ...(ceka || d.par), ...x }; crtajKarticu(); clearTimeout(tmr); tmr = setTimeout(posaljiNaRacun, 350); }
 function posaljiNaRacun() { clearTimeout(tmr); tmr = null; if (ceka) izracunaj(ceka); }

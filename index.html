@@ -5480,7 +5480,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.9.3';
+const APP_VER = 'v6.9.4';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -6244,7 +6244,7 @@ function _loadLocalVlake() {
 <section class="help-start"><span class="help-eyebrow">Kratke upute</span><h3>Snimi prvi pojas doznake</h3><p>Odjel je granica rada. GPS trag je tvoja putanja, a pojas je procijenjena površina rada oko nje.</p><ol class="help-steps">
 <li data-n="1.">Otvori <b>Doznaka</b> i dodirni pravi odjel. Ako ga nema, napravi ga opcijom <b>+ Novi</b> (upute ispod).</li>
 <li data-n="2.">Dogovori s kolegama raspored. U ujednačenom odjelu radite <b>jedan iznad drugog po izohipsama</b>, od nižeg dijela prema višem.</li>
-<li data-n="3.">Nisi siguran kuda krenuti? <b>Više → Predloži plan rada</b> nacrta pojaseve od najniže granice, po izohipsama, od granice do granice, i kaže koji je sljedeći. Na karti mijenjaš širinu, broj ljudi i stranu s koje se kreće, a <b>Podijeli</b> zaustavlja pojaseve na putu, potoku ili grebenu. Ispod plana izaberi <b>srednji prečnik</b> (20 cm = 1,5 ha na dan po projektantu, 30 = 2, 40 = 2,5, 50 = 3, 60 = 3,5 ha) i vidiš koliko je dana i do kojeg pojasa se stiže danas. Svaki dan ima svoju boju, na karti i u spisku. Plan se sa karte sklanja sa <b>Sakrij</b>, a briše sa <b>Obriši</b>. Plan je prijedlog prema visinama terena: na licu mjesta odlučuješ ti.</li>
+<li data-n="3.">Nisi siguran kuda krenuti? <b>Više → Predloži plan rada</b> nacrta pojaseve od najniže granice, po izohipsama, od granice do granice, i kaže koji je sljedeći. Na karti mijenjaš širinu, broj ljudi i stranu s koje se kreće, a <b>Podijeli</b> zaustavlja pojaseve na putu, potoku ili grebenu. Kad vas je više, plan piše ko uzima koji pojas (P1 počinje na najnižem): ko je bio najviše, vraća se po svom pojasu, a ostali idu iznad njega. Ispod plana izaberi <b>srednji prečnik</b> (20 cm = 1,5 ha na dan po projektantu, 30 = 2, 40 = 2,5, 50 = 3, 60 = 3,5 ha) i vidiš koliko je dana i do kojeg pojasa se stiže danas. Svaki dan ima svoju boju, na karti i u spisku. Plan se sa karte sklanja sa <b>Sakrij</b>, a briše sa <b>Obriši</b>. Plan je prijedlog prema visinama terena: na licu mjesta odlučuješ ti.</li>
 <li data-n="4.">Dođi na početak svog pojasa, pritisni <b>Snimi moj pojas</b> i sačekaj stabilan položaj. Otvara se prozor s dužinom, trajanjem i GPS preciznošću. <b>Pauza</b> prekida dodavanje tačaka, a <b>Nastavi</b> vraća snimanje. Uz <b>Prikaži kartu</b> trag se nastavlja snimati; kontrole ponovo otvori iz trake snimanja.</li>
 <li data-n="5.">Hodaj pojasom uz što manje penjanja i obavljaj doznaku. Za zastoj koristi <b>⏸</b>, zatim <b>▶</b> za nastavak.</li>
 <li data-n="6.">Na kraju pritisni <b>Završi snimanje</b>. Za sljedeći pojas ponovo pokreni <b>Snimi moj pojas</b> tek kad stigneš na njegov početak.</li>

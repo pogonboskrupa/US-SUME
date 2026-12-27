@@ -75,3 +75,6 @@ html #doz-kretanje .pkr-d .br{color:#f87171}html[data-field-theme=day] #doz-kret
 html #doz-kretanje .pkr-u button{min-height:40px;padding:0;border:1px solid var(--field-border);border-radius:10px;background:transparent;color:var(--field-ink);font:700 14px system-ui}
 html #doz-kretanje .pkr-u button[aria-checked=true]{background:#0f766e;border-color:#0f766e;color:#fff}
 .pkr-dn{display:flex;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:8px;background:var(--d);font:600 12.5px system-ui;color:#fff}.pkr-dn b{font-weight:800}
+/* Ko u ekipi uzima koji pojas */
+.pkr-tko{margin-top:5px;font:700 13px system-ui}.pkr-v{padding:2px 8px;font:600 12px system-ui;color:var(--field-muted)}
+.pk-br em{position:absolute;left:50%;top:100%;transform:translateX(-50%);padding:0 4px;border-radius:5px;background:#111827;color:#fff;font:800 11px/15px system-ui;font-style:normal}

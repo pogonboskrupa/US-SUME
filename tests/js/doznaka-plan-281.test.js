@@ -26,7 +26,7 @@ test('Dva projektanta: najviši prati svoj pojas, zatim mijenjaju red',()=>{
 });
 test('Tri projektanta i jedan projektant: kružni red, ograničen dnevni učinak',()=>{
  const bands=Array.from({length:15},()=>({component:0,areaHa:.5,lengthM:100}));const r=api.schedule(bands,{width:10,crew:3,pace:3});
- assert.deepEqual(r.passes.slice(0,4).map(p=>p.slots.map(s=>s.person)),[[0,1,2],[2,0,1],[1,2,0],[0,1,2]]);assert.equal(r.daysNeeded,1);assert.equal(r.bands.length,15);assert(r.people.every(p=>p.bands===5));assert(r.averageHaPerPersonDay>=2);
+ assert.deepEqual(r.passes.slice(0,4).map(p=>p.slots.map(s=>s.person)),[[0,1,2],[2,1,0],[0,2,1],[1,0,2]]);assert.equal(r.daysNeeded,1);assert.equal(r.bands.length,15);assert(r.people.every(p=>p.bands===5));assert(r.averageHaPerPersonDay>=2);
  const single=api.schedule(Array.from({length:7},()=>({component:0,areaHa:1,lengthM:100})),{crew:1,pace:2});assert.equal(single.daysNeeded,3);assert(single.paceAdjusted);assert(single.averageHaPerPersonDay>=2);assert(single.passes.every(p=>p.slots.length===1&&!p.slots[0].guide));
  const fresh=api.schedule(Array.from({length:7},()=>({component:0,areaHa:1,lengthM:100})),{crew:3,pace:2,leapfrog:false});assert.equal(fresh.daysNeeded,1);assert(fresh.paceAdjusted);assert(fresh.passes.every(p=>p.slots.every(s=>!s.guide)));
  const sixDays=api.schedule(Array.from({length:48},()=>({component:0,areaHa:1,lengthM:100})),{crew:4,pace:2});assert.equal(sixDays.daysNeeded,6);assert.equal(sixDays.averageHaPerPersonDay,2);assert(sixDays.paceAdjusted);
