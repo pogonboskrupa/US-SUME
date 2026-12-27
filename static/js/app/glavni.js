@@ -12399,7 +12399,7 @@ async function _crashCheck() {
       _tragLiveClear();
       _tragLine = L.polyline(_tragPts.map(p => [p[0], p[1]]), { ..._tragLiveStil(), renderer: _zivaRenderer('tragMsrLines') }).addTo(map);
       _tragOn = true; _tragPaused = false;
-      _tragBuf = [];
+      _tragBuf = []; if (typeof _tragOtReset === 'function') _tragOtReset();
       // Tačke prije prekida su već snimljene — povratak ih ne smije skidati.
       _tragRetraceReset(_tragPts.length - 1);
       // KLJUČNO: bez ovoga _tragLastT ostaje 0 (svježe učitana stranica) — prva
@@ -18165,8 +18165,9 @@ function _vlIzgladi(pts) {
     const sig = sidro(i) || !(p.ac > _VL_GLAD_OD) ? 0 : Math.min(_VL_GLAD_K * p.ac, (s[i] - s[lij[i]]) / 1.5, (s[des[i]] - s[i]) / 1.5);
     if (sig < 1) return [X[i], Y[i]];
     let w = 0, x = 0, y = 0;
-    for (let j = lij[i]; j <= des[i]; j++) {
-      const u = (s[j] - s[i]) / sig; if (Math.abs(u) > 3) continue;
+    let j = i; while (j > lij[i] && s[i] - s[j - 1] <= 3 * sig) j--;   // samo okolina: trag zna imati i 10 000 tačaka
+    for (; j <= des[i]; j++) {
+      const u = (s[j] - s[i]) / sig; if (u > 3) break;
       const t = Math.exp(-u * u / 2) / Math.max(3, pts[j].ac || p.ac) ** 2;
       w += t; x += t * X[j]; y += t * Y[j];
     }
@@ -18314,7 +18315,8 @@ function onP(p) {
   _updLocBtn();
   if (_gpsStabCb) { try { _gpsStabCb(la, lo, ac); } catch(e) {} }
   if (!_vlSig) _vlSigDodaj(la, lo, ac, p.timestamp || Date.now());
-  _addTragPoint(la, lo, ac, al, gpsSpeed);
+  // Vrijeme mjerenja, ne isporuke: poslije zastoja niti fiksevi stignu u grupi pa bi izgledali kao skok.
+  _addTragPoint(la, lo, ac, al, gpsSpeed, Math.abs(Date.now() - p.timestamp) < 600000 ? p.timestamp : undefined);
   _updMcdDist();
   if (_activeTab === 'teren') terenRender();
 
@@ -18578,6 +18580,7 @@ function _vlNeupUzmi(v, la, lo, skini) {   // komad koji se završava ovdje (pre
 function _vlOdlazakKorak(la, lo, ac, alt, nowMs, w) {
   const S = _vlOdlazakKorak.s;
   if (!S || S.idx !== actI) { _vlOdlazakKorak.s = null; return false; }
+  if (!S.od) S.od = nowMs;
   _lastPtAcceptedAt = nowMs;
   const vA = vlake[actI], tip = vA.pts[vA.pts.length - 1];
   if (S.daleko && tip && dst(tip.la, tip.lo, la, lo) <= w) { _vlNeupSpremi(true); _vlOdlazakKorak.s = null; return false; }   // došao na kraj vlake; sam prilazak se ne nudi
@@ -18709,11 +18712,15 @@ function _vlOtReset(sidro) {
 }
 function _vlOtRazmak(a, b) { const x = a.f[a.f.length - 1], y = b.f[0]; return dst(x.la, x.lo, y.la, y.lo); }
 // Koliko je metara najviše moglo prehodati između dva ostrva.
+function _vlOtOd(a) {   // zaleđena pozicija (isti broj): hodalo se i dok je stajala
+  const x = a.f[a.f.length - 1];
+  let od = x.t;
+  for (let i = a.f.length - 2; i >= 0 && a.f[i].la === x.la && a.f[i].lo === x.lo; i--) od = a.f[i].t;
+  return od;
+}
 function _vlOtDoseg(a, b) {
   const x = a.f[a.f.length - 1], y = b.f[0];
-  let od = x.t;                                                // zaleđena pozicija (isti broj): hodalo se i dok je stajala
-  for (let i = a.f.length - 2; i >= 0 && a.f[i].la === x.la && a.f[i].lo === x.lo; i--) od = a.f[i].t;
-  return 1.6 * (y.t - od) / 1000 + Math.max(10, 1.2 * Math.max(x.ac, y.ac));
+  return (a.voz || b.voz ? 35 : 1.6) * (y.t - _vlOtOd(a)) / 1000 + Math.max(10, 1.2 * Math.max(x.ac, y.ac));   // voz: samo trag
 }
 function _vlOtMoguce(a, b) { return _vlOtRazmak(a, b) <= _vlOtDoseg(a, b); }
 // Cijena spoja u sekundama hoda: hod bez signala košta malo, a pomak na granici mogućeg skoro kao skok.
@@ -18756,8 +18763,10 @@ function _vlOtSlozi(niz) {
     if (v.pts.length > n) { v.pts.length = n; if (v.poly) v.poly.setLatLngs(v.pts.map(q => [q.la, q.lo])); }
     const S = _vlOdlazakKorak.s, doT = O.u[i].f[0].t / 1000;   // sačuvani hod zadržava dio prije lošeg ostrva
     if (S && S.put) S.put = S.put.filter(q => q.t <= doT);
-    _vlNeupSpremi();
-    _vlDw = null; _vlRetrace = null; _vlOdlazakKorak.s = null;
+    _vlDw = null; _vlRetrace = null;
+    // Sišao sa vlake PRIJE lošeg ostrva: i dalje nije na njoj. Ranije se to ovdje zaboravljalo, pa je od kraja vlake
+    // nastajala ravna linija do korisnika (do 530 m).
+    if (!(S && S.od && S.od / 1000 <= doT)) { _vlNeupSpremi(); _vlOdlazakKorak.s = null; }
     if (_lastPtAcceptedAt > 0 && i) _lastPtAcceptedAt = niz[i - 1].t1;
   }
   _vlKret = {}; _lastRecTime = 0;
@@ -18765,7 +18774,7 @@ function _vlOtSlozi(niz) {
   O.u = niz.slice(0, i);
   for (; i < niz.length; i++) {
     const x = niz[i], p = niz[i - 1];
-    if (p) { _vlDwZavrsi(); if (!_vlOtMoguce(p, x)) _recNastavakGap = true; }
+    if (p) { _vlDwZavrsi(); if (!_vlOtMoguce(p, x)) _recNastavakGap = true; else if (_lastPtAcceptedAt > 0) _lastPtAcceptedAt = Math.min(_lastPtAcceptedAt, _vlOtOd(p)); }
     x.n0 = v.pts.length; O.u.push(x);
     for (const f of x.f) if (!f.stoji || !v.pts.length) _vlakaUpisiFiks(f.la, f.lo, f.ac, f.al, f.sp, f.t, true);
   }
@@ -18787,6 +18796,8 @@ function _vlOtKorak(la, lo, ac, al, sp, t, izPozadine) {
         const m = v.pts.length;
         while (v.pts.length > Math.max(O.min, c.n0 + 1) && v.pts[v.pts.length - 1].t * 1000 > c.t1 + 999) v.pts.pop();
         if (v.pts.length < m && v.poly) v.poly.setLatLngs(v.pts.map(q => [q.la, q.lo]));
+        // „Povratak" koji je počeo tek sa bijegom je pomak GPS-a, ne korisnika (ranije je dalje pisalo NE SNIMA).
+        if (_vlRetrace && _vlRetrace.od > c.t1 - 3000) _vlRetrace = null;
         _vlDwZavrsi(); O.zad = c.f[c.f.length - 1];
       }
     }
@@ -19015,7 +19026,7 @@ function _vlakaUpisiFiks(la, lo, ac, alt, gpsSpeed, tsMs, bypassPauzu) {
         // Povratak istim putem kreće od vrha unazad. Kad je mjesto na liniji mnogo dalje iza vrha nego što se
         // od vrha prešlo, to je susjedna strana okuke (ili puni krug): tačke se čuvaju dok se ne vidi šta je.
         const okuka = proj.iza > 15 && proj.iza > 1.3 * dst(vrh.la, vrh.lo, sla, slo) + 2;
-        _vlRetrace = { idx: actI, zadnja: null, br: 0, okuka: okuka ? [] : null, sum: 0, iza: 0 };
+        _vlRetrace = { idx: actI, zadnja: null, br: 0, okuka: okuka ? [] : null, sum: 0, iza: 0, od: nowMs };
         if (!okuka && _vlRetraceObreziVrh(v.pts, w, zastita)) {
           v.poly.setLatLngs(v.pts.map(q => [q.la, q.lo]));
           scheduleVlakaSave(actI);
@@ -21237,7 +21248,8 @@ function fabSnimTrag() {
       // izgubio CIJELI trag (i _bgRecStopIfIdle se ne bi pozvao → servis/
       // wake lock cure). Vlaka ekvivalent (_simplifyRecordedPts) već ima guard.
       let simp;
-      try { simp = _rdpSimplify(pts3d, 0.8); } catch(e) { simp = pts3d; }
+      // Loš signal (preko ±6 m) krivuda oko stvarnog puta: isto glačanje kao za vlaku. Dobar GPS se ne dira.
+      try { simp = _rdpSimplify(typeof _vlIzgladi === 'function' ? _vlIzgladi(pts3d) : pts3d, 0.8); } catch(e) { simp = pts3d; }
       // Vrijeme i tačnost ostaju: bez njih kartica traga ne zna početak ni trajanje.
       const final = (simp.length >= 2 ? simp : pts3d).map(p => [p.la, p.lo, p.al, p.t, p.ac]);
       const saved = _tragRegAdd(final, _tragLiveMeta);
@@ -21260,7 +21272,7 @@ function fabSnimTrag() {
     _updFabVisibility();
     if (typeof _terenUpdTragUI === 'function') _terenUpdTragUI();
     _tragPts = [];
-    _tragBuf = []; _tragKand = null;
+    _tragBuf = []; _tragKand = null; _tragOtReset();
     _tragLastT = 0;
     _tragRetraceReset(0);
     _tragLiveMeta = null;
@@ -21280,7 +21292,7 @@ function _fabSnimTragBegin() {
     _tragPaused = false; _addTragPoint.auto = null;
     _pauziResetuj(_tragPauseWin);  // zaostala pauza prethodne sesije ne smije suditi novim tačkama
     _tragPts = [];
-    _tragBuf = []; _tragKand = null;
+    _tragBuf = []; _tragKand = null; _tragOtReset();
     _tragAccReset();
     _tragLastT = 0;
     _tragRetraceReset(0);
@@ -21309,7 +21321,7 @@ function togTragPause() {
   const btn = document.getElementById('ab-trag-pauza');
   if (_tragPaused) {
     // Očisti živi vrh i resetuj filtere — bez artefakt-linije preko pauze
-    _tragLiveClear();
+    _tragLiveClear(); _tragOtReset();
     _tragBuf = [];
     _tragLastT = 0;
     _tragRetrace = null;
@@ -21404,7 +21416,7 @@ function _tragUkloniZadnje(metri) {
   // Brzinska kapija mjeri od nove zadnje tačke — sa njenim STVARNIM vremenom,
   // inače bi sljedeći fiks izgledao kao nemoguć skok i trag bi stao.
   _tragLastT = (last && last[3]) || 0;
-  _tragBuf = []; _tragKand = null;
+  _tragBuf = []; _tragKand = null; _tragOtReset();
   _tragRetraceReset(Math.min(_tragRetraceBaza, _tragPts.length - 1));
   _tragLiveClear();
   _tragLineSync();
@@ -21577,7 +21589,7 @@ function _tragAutoPauza(la, lo, ac, now, izPozadine) {
   if (A.n < 3) return true;
   _tragPaused = false; _addTragPoint.auto = null;
   _pauziZatvoriProzor(_tragPauseWin, now);
-  _tragLastT = A.t; _tragLastMoveT = now; _tragBuf = []; _addTragPoint.kret = {};
+  _tragLastT = A.t; _tragLastMoveT = now; _tragBuf = []; _addTragPoint.kret = {}; if (typeof _tragOtReset === 'function') _tragOtReset();
   _tragPauzaDugme();
   showToast('▶ Trag se opet snima — krenuo si dalje');
   return false;
@@ -21613,6 +21625,11 @@ function _addTragPoint(la, lo, ac, al, sp, nowOverride, bypassPauzu) {
   // između fiksova, a ne razmak "sad minus prije 10 minuta" kao da je jedan
   // ogroman skok u trenutku vraćanja u app.
   const now = nowOverride || Date.now();
+  if (!_tragOtSlaze && typeof _tragOtKorak === 'function') {
+    const ot = _tragOtKorak(la, lo, ac, al, sp, now, !!bypassPauzu);
+    if (ot === 'ceka') _tragLiveClear();   // bez linije do pozicije za koju se ne zna je li prava
+    if (ot) return;
+  }
 
   // 2. Filtar od 3 fiksa (v5.0.0): odbaci fiks NAJDALJI od centroida (jedan
   //    GPS skok među tri ne ulazi u trag), a preostala dva USREDNJI. Ranije se
@@ -21692,7 +21709,7 @@ function _addTragPoint(la, lo, ac, al, sp, nowOverride, bypassPauzu) {
   }
 
   // 4a. AUTO-PAUZA: ako nema stvarnog pomaka >2 min, pauziraj automatski
-  if (_tragLastMoveT > 0 && (now - _tragLastMoveT) > _TRAG_AUTOPAUSE_MS) {
+  if (!_tragOtSlaze && _tragLastMoveT > 0 && (now - _tragLastMoveT) > _TRAG_AUTOPAUSE_MS) {
     _tragLastMoveT = 0; // reset da ne prikazujemo toast svaki fix
     _tragPaused = true;
     const zt = _tragPts[_tragPts.length - 1] || [la, lo];
@@ -21712,7 +21729,7 @@ function _addTragPoint(la, lo, ac, al, sp, nowOverride, bypassPauzu) {
   }
 
   // 4b. ŽIVI VRH — linija UVIJEK ide do trenutne pozicije (marker), bez zaostajanja
-  if (_tragPts.length > 0) {
+  if (!_tragOtSlaze && _tragPts.length > 0) {
     const last = _tragPts[_tragPts.length - 1];
     const segLatLngs = [[last[0], last[1]], [la, lo]];
     if (!_tragLiveSeg) {
@@ -21722,6 +21739,81 @@ function _addTragPoint(la, lo, ac, al, sp, nowOverride, bypassPauzu) {
       _tragLiveSeg.setLatLngs(segLatLngs);
     }
   }
+}
+
+// GPS odlutao, trag (v6.8.7). Isto pravilo kao za vlaku (_vlOt): snimak se dijeli na mirne dijelove, a u tragu ostaje
+// najduži niz koji se mogao preći. Razlika je vožnja: brzina koju javi GPS (≥ 2 m/s), ili brz pomak duži od 25 s,
+// znači vozilo i upisuje se. Ranije je svaki bijeg ili skok GPS-a ostavljao krak tamo i nazad (trag i 2× duži).
+let _tragOt = null;            // { o, u, cur, pend, mir, fx: zadnjih 8, brz: početak brzog pomaka, min }
+var _tragOtSlaze = false;
+function _tragOtReset() { _tragOt = null; }
+function _tragOtSlozi(niz) {
+  const O = _tragOt;
+  let i = 0;
+  while (i < niz.length && niz[i] === O.u[i]) i++;
+  if (O.u[i]) {
+    const n = Math.max(O.min, O.u[i].n0);
+    if (_tragPts.length > n) { _tragPts.length = n; _tragLineSync(); }
+  }
+  O.u = niz.slice(0, i);
+  _tragOtSlaze = true;
+  try {
+    for (; i < niz.length; i++) {
+      const x = niz[i], z = _tragPts[_tragPts.length - 1];
+      // Novo ostrvo počinje od svojih fikseva: prosjek sa prethodnim mjestom bi dao tačku na pola puta.
+      _tragBuf = []; _tragKand = null; _tragRetraceReset(Math.min(_tragRetraceBaza, _tragPts.length - 1));
+      _tragLastT = z ? Math.min(z[3] || 0, x.t0) : 0;
+      x.n0 = _tragPts.length; O.u.push(x);
+      for (const f of x.f) if (!f.stoji || !_tragPts.length) _addTragPoint(f.la, f.lo, f.ac, f.al, f.sp, f.t, true);
+    }
+  } finally { _tragOtSlaze = false; }
+  _addTragPoint.kret = {};
+}
+// '' = fiks ide dalje u upis, inače je zadržan ili već upisan.
+function _tragOtKorak(la, lo, ac, al, sp, t, izPozadine) {
+  const O = _tragOt = _tragOt || { o: [], u: [], cur: null, pend: [], mir: 0, fx: [], brz: 0, min: _tragPts.length };
+  const sad = Date.now(), stoji = !izPozadine && _kret.dobar > 0 && sad - _kret.dobar < 3000 && sad - _kret.zadAkt > 5000;
+  const b = O.fx, z = b[b.length - 1], fx = { la, lo, ac, al, sp, t, stoji }, vozi = sp >= 2;
+  if (z && t <= z.t) return '';
+  if (z && t - z.t > 12000) { b.length = 0; O.cur = null; O.mir = 0; O.pend = []; O.brz = 0; }   // tišina GPS-a: dalje je novo ostrvo
+  b.push(fx); if (b.length > 8) b.shift();
+  let p = null, naj = 0;
+  for (let i = b.length - 2; i >= 0; i--) { p = b[i]; naj = Math.max(naj, b[i].sp || 0); if (t - p.t >= 5000) break; }
+  naj = Math.max(naj, sp || 0);
+  if (p && dst(p.la, p.lo, la, lo) > Math.max(1.9, naj >= 2 ? 2 * naj + 2 : 0) * (t - p.t) / 1000 + Math.max(4, 0.5 * ac)) {
+    const c = O.cur;
+    if (!O.brz) { O.brz = t; O.pend = []; }
+    if (c) {                                                   // bijeg traje već do 5 s: taj dio ne pripada ostrvu
+      while (c.f.length > 1 && c.f[c.f.length - 1].t > p.t) c.f.pop();
+      c.t1 = c.f[c.f.length - 1].t; O.cur = null;
+      if (O.u.includes(c)) {
+        const m = _tragPts.length;
+        while (_tragPts.length > Math.max(O.min, c.n0 + 1) && _tragPts[_tragPts.length - 1][3] > c.t1 + 999) _tragPts.pop();
+        if (_tragPts.length < m) _tragLineSync();
+        _tragRetraceReset(Math.min(_tragRetraceBaza, _tragPts.length - 1)); _tragBuf = []; _tragKand = null;
+      }
+    }
+    O.mir = 0; O.pend.push(fx);
+    if (t - O.brz < 25000) return 'ceka';
+    O.cur = { f: O.pend, t0: O.pend[0].t, t1: t, n0: _tragPts.length, voz: true };   // predugo za bijeg: vozilo
+    O.pend = []; O.brz = 0; O.o.push(O.cur);
+  } else if (!O.cur) {
+    if (O.brz) { O.brz = 0; O.pend = []; }
+    O.pend.push(fx); O.mir++;
+    if (O.mir < (O.o.length ? 3 : 1)) return 'ceka';
+    O.cur = { f: O.pend, t0: O.pend[0].t, t1: t, n0: _tragPts.length };
+    O.pend = []; O.o.push(O.cur);
+  } else { O.brz = 0; O.cur.f.push(fx); O.cur.t1 = t; }
+  if (vozi) O.cur.voz = true;
+  if (O.u[O.u.length - 1] === O.cur) return '';
+  if (O.o.length > 60) {                                       // dug dan: stari dio je konačan
+    const k = O.u[O.u.length - 20] ? O.o.indexOf(O.u[O.u.length - 20]) : 0;
+    if (k > 0) { O.min = Math.max(O.min, O.o[k].n0); O.o.splice(0, k); O.u.splice(0, O.u.indexOf(O.o[0])); }
+  }
+  const niz = _vlOtociNiz(O.o);
+  if (niz[niz.length - 1] !== O.cur) return 'ceka';
+  _tragOtSlozi(niz);
+  return 'slozeno';
 }
 
 function _tragLiveClear() {
@@ -40860,6 +40952,7 @@ const _PERF = { lt: [], ltUk: 0, ltN: 0, ltMax: 0, lag: [], fn: {}, start: Date.
             r.n++; r.ms += d; if (d > r.max) r.max = d;
           }
         };
+        Object.assign(w, f);   // funkcija čuva stanje na sebi (npr. .auto): bez ovoga se trag pauziran u prve 2 s nije sam nastavljao
         w._perfOmotan = true;
         window[n] = w;
       } catch (e) {}

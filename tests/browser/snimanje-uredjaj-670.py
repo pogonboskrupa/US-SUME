@@ -42,19 +42,20 @@ JS = r"""()=>{const MY=111139,MX=79080,DN=Date.now.bind(Date);let pom=0;Date.now
   let ist=0;for(let i=1;i<snimano.length;i++)if(snimano[i])ist+=Math.hypot(put[i][0]-put[i-1][0],put[i][1]-put[i-1][1]);
   for(const z of nove){map.removeLayer(z.poly);if(z.labelMk)map.removeLayer(z.labelMk);vlake.splice(vlake.indexOf(z),1)}actI=null;localStorage.removeItem(_CRASH_VLAKA_KEY);
   return {los,log:log.join(' '),ac:Math.round(ac0),od:Math.round(100*uk/Math.max(1,ist))}}}"""
-async def niz(p, nacin, losih, od, do):
+async def niz(p, nacin, losih, od, do, sjeme=range(1, 17)):
     b, page, err = await U.pokreni(p, {'is_admin': False, 'sumarija': 'Krupa'}, g['LS'])
     await page.set_viewport_size({'width': 390, 'height': 800}); await page.evaluate(g['PRIPREMA']); await page.evaluate(JS)
-    r = [await page.evaluate(f"__e2e({s},'{nacin}')") for s in range(1, 17)]
+    r = [await page.evaluate(f"__e2e({s},'{nacin}')") for s in sjeme]
     assert not any(x.get('err') for x in r), r
     lose = [(i + 1, x['los'][:3], x['log'][:200]) for i, x in enumerate(r) if x['los']]; duz = sorted(x['od'] for x in r)
     assert len(lose) <= losih and od <= duz[8] <= do, (nacin, duz, lose)
+    if nacin == 'f': assert duz[0] >= 88, duz
     if nacin == 'x': assert duz[0] >= 95 and duz[-1] <= 108, duz
     assert not err, err
     await b.close()
 async def main():
     async with async_playwright() as p:
         await asyncio.gather(niz(p, 'x', 0, 98, 105), niz(p, 'W', 1, 95, 106), niz(p, 'o', 1, 92, 106))
-        await niz(p, 'jkz', 0, 94, 108)
+        await asyncio.gather(niz(p, 'jkz', 0, 94, 108), niz(p, 'f', 0, 97, 105, range(203, 219)))   # f = zaleđena pozicija dok se hoda (prije: do 11 % vlake)
         print('snimanje-uredjaj-670 OK')
 asyncio.run(main())

@@ -25,7 +25,7 @@ function recorder(e){
    _parentReturnIdx:null,_parentReturnTrimToIdx:-1,bufLayers:[],activeTool:null,_vlDw:null,GPS_SLAB_ACC:35,GPS_SLAB_CEKA_MS:12000,_VL_DW_MIN_N:5,_VL_DW_MIN_MS:20000,_recNastavakGap:false,
    _parentOf:()=>-1,_scheduleOvlRnd(){},updBan(){},updateVlakaLabel(){},scheduleVlakaSave(){},_markGpsGapOnMap(){}});
  source(e,['dst','calcL','_gpsDistMul','_rtLa','_rtLo','_vlRetraceSirina','_vlRetraceTest','_vlUgaoSkretanja',
-   '_vlVrhSumnjiv','_vlRetraceObreziVrh','_vlRetraceSkiniSiljak','_vlRetraceZastita','addPt','_polyUZivo','_polyPremjesti','_polyVratiSve','_recUpisJavi', '_recUpisPostavi', '_vlAccPrag','_vlNajblizaURodu','_vlNeupSpremi','_vlNeupUzmi','_vlOdlazakKorak','_vlSigDodaj','_vlOtReset','_vlOtMoguce','_vlOtRazmak','_vlOtDoseg','_vlOtCijena','_vlOtVrijedi','_vlOtociNiz','_vlOtSlozi','_vlOtKorak','_vlakaUpisiFiks','_vlOkukaDodaj','_vlOkukaZavrsi','_vlakaProcessGpsPoint','_vlDwR','_vlDwTeziste','_vlDwKvalifikuje','_vlDwellKorak','_vlDwZavrsi',
+   '_vlVrhSumnjiv','_vlRetraceObreziVrh','_vlRetraceSkiniSiljak','_vlRetraceZastita','addPt','_polyUZivo','_polyPremjesti','_polyVratiSve','_recUpisJavi', '_recUpisPostavi', '_vlAccPrag','_vlNajblizaURodu','_vlNeupSpremi','_vlNeupUzmi','_vlOdlazakKorak','_vlSigDodaj','_vlOtReset','_vlOtMoguce','_vlOtRazmak','_vlOtOd','_vlOtDoseg','_vlOtCijena','_vlOtVrijedi','_vlOtociNiz','_vlOtSlozi','_vlOtKorak','_vlakaUpisiFiks','_vlOkukaDodaj','_vlOkukaZavrsi','_vlakaProcessGpsPoint','_vlDwR','_vlDwTeziste','_vlDwKvalifikuje','_vlDwellKorak','_vlDwZavrsi',
    '_crashSaveVlaka','_recoverVlakaSnapshot']);
  Object.assign(e,{_CRASH_VLAKA_KEY:'tvlake_crash_vlaka_v2',_crashUpisPaoV:false,
    getVlakaWeight:()=>3,getVlakaDashArray:()=>null,_vlakeRenderer:{}});

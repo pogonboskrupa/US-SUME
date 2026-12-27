@@ -5,7 +5,7 @@ Više dana: python3 radni-dan-671.py <od> <do> [sati]"""
 import asyncio,sys,json,re
 from pathlib import Path
 from playwright.async_api import async_playwright
-DANI=list(range(int(sys.argv[1]),int(sys.argv[2]))) if len(sys.argv)>2 else [2,13,16]
+DANI=list(range(int(sys.argv[1]),int(sys.argv[2]))) if len(sys.argv)>2 else [2,13,16,40]   # 40: „NE SNIMA“ pa bijeg GPS-a (prije 6.8.7 ravna linija 530 m)
 SATI=float(sys.argv[3]) if len(sys.argv)>3 else 5
 src=Path(__file__).with_name('snimanje-uredjaj-670.py');n={'__file__':str(src),'__name__':'x'}
 exec(src.read_text(encoding='utf8').split('async def niz')[0],n);g,U=n['g'],n['U']

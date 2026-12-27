@@ -28,7 +28,7 @@ function sandbox(n) {
     _crashSaveTrag: () => crash.push(env._tragPts.length), document: { getElementById: () => null },
   };
   vm.createContext(env);
-  vm.runInContext(['function _tragRetraceReset(baza){_tragRetrace=null;_tragRetraceBaza=baza>0?baza:0;}',
+  vm.runInContext(['function _tragOtReset(){}','function _tragRetraceReset(baza){_tragRetrace=null;_tragRetraceBaza=baza>0?baza:0;}',
     'var _tragRetrace=null;', fn('_tragUkloniZadnje'), fn('_tragDashArr'), fn('_tragLiveStil')].join('\n'), env);
   return { env, toasts, crash };
 }
