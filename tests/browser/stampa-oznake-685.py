@@ -50,7 +50,9 @@ async def main():
         await ev("""()=>{const d=L.polygon([[44.8,15.8],[44.81,15.8],[44.81,15.82],[44.8,15.82]]);d._kmlIsPolygon=true;d._kmlName='81';d._kmlExtData={Odjel:'81',GJ:'VOJSKOVA'};const k=kmlLs.find(x=>x.name==='granice odjela.kml');k.grp.addLayer(d);
           const pravi=k.grp;k.grp=L.featureGroup();k._lijeno=true;window._kmlLijenoUcitajSve=async f=>{let n=0;for(const x of kmlLs)if(x._lijeno&&f(x)){await new Promise(r=>setTimeout(r,150));x.grp=pravi;x._lijeno=false;n++}return n};
           _projekti.length=0;_aktivniProjektId=null}""")
-        await ev('showPrintModal()'); await page.fill('#stk-odjel', '81 Gomilla'); await ev('_stpCb(true)'); await page.wait_for_timeout(500)
+        await ev('showPrintModal()'); await page.fill('#stk-odjel', '81 Gomilla'); await ev('_stpCb(true)')
+        # Granice se učitavaju naknadno; na sporom runneru 500 ms nije bilo dovoljno, zato se čeka stanje.
+        await page.wait_for_function("StampaOznake.stanje().granica&&!!document.querySelector('.so-okolina')", timeout=15000)
         o = await ev("[StampaOznake.stanje().granica,_stpGranica()?.bounds.getSouth(),!!document.querySelector('.so-okolina'),(_stpNaOdjel(),_stp.okvirOdjel),_stp.mjerilo]")
         assert o[0] and abs(o[1] - 44.8982) < 1e-6 and o[2] and o[3] and o[4] <= 7500, o
         await ev('stampaZatvori()'); assert not err, err; await b.close()
