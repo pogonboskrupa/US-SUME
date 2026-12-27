@@ -88,6 +88,7 @@ function crtajRad() {
     <div class="pkr-bar" role="progressbar" aria-valuemin="0" aria-valuemax="${uk}" aria-valuenow="${n.br}"><i style="width:${Math.round(n.br / uk * 100)}%"></i></div>
     <div class="pkr-s"><b>${gr ? 'Sljedeće: ' : ''}${ime}</b><small>${star ? 'Granica odjela je promijenjena. Dodirni Izmijeni za nov plan.' : gr ? smjer(gr[0]) + ' · ' + fmtL(gr.reduce((s, p) => Math.max(s, p.m), 0)) + ' · ' + odDo(gr[0]) : 'Provjeri na karti da nije ostalo rupa.'}</small></div>
     ${gr && !star && ekipaTxt(gr, n.sada, n) ? `<div class="pkr-tko">${ekipaTxt(gr, n.sada, n)}</div>` : ''}
+    ${d.r.putKroz && !star ? '<div class="pkr-v">Put dijeli odjel: svaka strana se radi posebno.</div>' : ''}
     ${d.r.silaz === 'nema-puta' && !star ? '<div class="pkr-v">Nema učitanog KML puta, pa plan ne računa silazak od puta.</div>' : ''}
     ${prvi && !star ? `<div class="pkr-dan" style="--d:${BOJE[0]}"><b>Danas do pojasa ${prvi.do}</b><span>${br2(prvi.ha.toFixed(1))} ha · s današnjim ${nDana(D.n)}</span></div>` : ''}
     <div class="pkr-u" role="radiogroup" aria-label="Srednji prečnik"><small>Srednji prečnik (cm) · ${br2(ucinak())} ha na dan po projektantu</small><span>${Object.keys(NORMA).map(Number).map(v => `<button type="button" role="radio" aria-checked="${v === precnik()}" aria-label="${v} cm" onclick="DoznakaKretanje.precnik(${v})">${v}</button>`).join('')}</span></div>

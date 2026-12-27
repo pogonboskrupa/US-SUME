@@ -32,6 +32,17 @@ test('međa dijeli odjel: prvo cijela jedna strana, pa druga', () => {
   const p = svi(plan(padina, { medje: [[ll(350, -50), ll(350, 560)]] })), st = p.map(q => xy(q.dij[0][0])[0] + xy(q.dij[0].at(-1))[0] > 700);
   assert.equal(st.filter((v, i) => i && v !== st[i - 1]).length, 1); assert.ok(p.some(q => q.b === 'međa'));
 });
+test('put kroz odjel dijeli pojaseve sam, i kad se završava usred odjela; put uz granicu ne', () => {
+  const x0 = q => q.dij.flat().map(a => xy(a)[0]), lijevo = p => p.map(q => x0(q).reduce((a, b) => a + b) / x0(q).length < 350);
+  const r = plan(padina, { put: [[ll(350, -50), ll(350, 560)]] }), p = svi(r).filter(q => !q.silaz), s = lijevo(p);
+  assert.equal(r.putKroz, 1); assert.ok(p.every(q => x0(q).every(x => x <= 351) || x0(q).every(x => x >= 349)));
+  assert.equal(s.filter((v, i) => i && v !== s[i - 1]).length, 1, s.join());
+  // Put završava na pola odjela: ispod kraja se prvo završi jedna strana.
+  const dio = svi(plan(padina, { put: [[ll(350, -50), ll(350, 250)]] })).filter(q => !q.silaz && q.h < padina(350, 230)), t = lijevo(dio);
+  assert.ok(dio.length > 10 && t.filter((v, i) => i && v !== t[i - 1]).length === 1, t.join());
+  assert.equal(plan(padina, { put: [[ll(715, -20), ll(715, 520)]] }).putKroz, 0);
+  assert.equal(plan(padina, { put: [[ll(-50, -30), ll(750, -30)]] }).putKroz, 0);
+});
 test('kratak usjek granice ne prekida pojas; ekipa ide naporedo istim smjerom', () => {
   const g = [[0, 0], [700, 0], [700, 500], [370, 500], [360, 300], [335, 300], [330, 500], [0, 500], [0, 0]];
   assert.ok(svi(plan(padina, {}, g)).some(p => p.dij.length === 2));
