@@ -54,7 +54,7 @@ function zagladi(a, w, h, s) {
   return o;
 }
 // φ iz željenog smjera (nx, ny): konjugovani gradijenti nad ivicama mreže unutar domena.
-function polje(dom, nx, ny, W, H, c, poc) {
+function polje(dom, nx, ny, W, H, c, poc, fiks) {
   const N = W * H, bb = new Float64Array(N), dg = new Float64Array(N), x = poc || new Float64Array(N);
   const E = [];
   for (let i = 0; i < N; i++) {
@@ -68,13 +68,16 @@ function polje(dom, nx, ny, W, H, c, poc) {
   }
   const A = (v, o) => { o.fill(0); for (let e = 0; e < E.length; e += 3) { const i = E[e], j = E[e + 1], d = v[j] - v[i]; o[j] += d; o[i] -= d; } };
   const Ax = new Float64Array(N), r = new Float64Array(N), p = new Float64Array(N), Ap = new Float64Array(N);
+  // Zadane vrijednosti (uz put) se ne mijenjaju.
+  if (fiks) for (let i = 0; i < N; i++) if (fiks[i] === fiks[i]) x[i] = fiks[i];
   A(x, Ax); let rz = 0, r0 = 0;
-  for (let i = 0; i < N; i++) if (dg[i]) { r[i] = bb[i] - Ax[i]; p[i] = r[i] / dg[i]; rz += r[i] * p[i]; r0 += bb[i] * bb[i] / dg[i]; }
+  const slob = i => dg[i] && !(fiks && fiks[i] === fiks[i]);
+  for (let i = 0; i < N; i++) if (slob(i)) { r[i] = bb[i] - Ax[i]; p[i] = r[i] / dg[i]; rz += r[i] * p[i]; r0 += bb[i] * bb[i] / dg[i]; }
   for (let k = 0; k < 900 && rz > 1e-9 * (r0 || 1); k++) {
     A(p, Ap); let pAp = 0; for (let i = 0; i < N; i++) pAp += p[i] * Ap[i]; if (!(pAp > 0)) break;
     const al = rz / pAp; let nz = 0;
-    for (let i = 0; i < N; i++) if (dg[i]) { x[i] += al * p[i]; r[i] -= al * Ap[i]; nz += r[i] * r[i] / dg[i]; }
-    const be = nz / rz; rz = nz; for (let i = 0; i < N; i++) if (dg[i]) p[i] = r[i] / dg[i] + be * p[i];
+    for (let i = 0; i < N; i++) if (slob(i)) { x[i] += al * p[i]; r[i] -= al * Ap[i]; nz += r[i] * r[i] / dg[i]; }
+    const be = nz / rz; rz = nz; for (let i = 0; i < N; i++) if (slob(i)) p[i] = r[i] / dg[i] + be * p[i];
   }
   return x;
 }
@@ -182,6 +185,19 @@ function izracunaj(u) {
     }
   }
   const dosegG = 2.5 * sirina, bx = nx.slice(), by = ny.slice();
+  // Put uz granicu odjela je polazna linija: prvi pojas ide uz put, drugi se vraća uz njega.
+  // Ne važi kad je put na gornjoj strani (teren od njega pada), tada se do donjeg kraja silazi.
+  const putevi = (u.put || []).map(l => l.map(uM)).filter(l => l.length > 1), cesta = [];
+  if (putevi.length) for (const p of polys) {
+    const r = zgusni(p[0], c); let pov = 0; for (let i = 0; i < r.length - 1; i++) pov += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1];
+    const M = r.length - 1, k = Math.max(1, Math.round(30 / c)), uz = r.slice(0, M).map(q => Math.min(...putevi.map(l => doLinije(q, l))) < 40);
+    for (let i = 0; i < M; i++) {
+      if (!uz[i]) continue; const a = r[(i - k + M * 9) % M], b = r[(i + k) % M], dx = b[0] - a[0], dy = b[1] - a[1], l = hyp(dx, dy); if (l < c) continue;
+      const ux = (pov > 0 ? -dy : dy) / l, uy = (pov > 0 ? dx : -dx) / l, j = uMrezi(r[i][0], r[i][1]);
+      if (ux * nx[j] + uy * ny[j] > -.3) cesta.push({ x: r[i][0], y: r[i][1], ux, uy, i: j });
+    }
+  }
+  if (cesta.length * c < 4 * sirina) cesta.length = 0;
   if (donja.length) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
     const i = y * W + x; if (!dom[i]) continue; const p = tacka(x, y); let a = 0, b = 0, t = 0, md = Infinity;
     for (const q of donja) { const d = hyp(p[0] - q.x, p[1] - q.y); if (d < md) md = d; if (d < 3 * dosegG) { const w = Math.exp(-d / (.6 * sirina)) + 1e-12; a += q.ux * w; b += q.uy * w; t += w; } }
@@ -189,18 +205,33 @@ function izracunaj(u) {
     const l = hyp(a, b) || 1, w = Math.exp(-((md / dosegG) ** 2)); a = nx[i] * (1 - w) + a / l * w; b = ny[i] * (1 - w) + b / l * w;
     const m = hyp(a, b); if (m > 1e-6) { bx[i] = a / m; by[i] = b / m; }
   }
+  // Od puta se prema nagibu prelazi postepeno, a dalje od njega pojas smije ići koso najviše 10 %.
+  if (cesta.length) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const i = y * W + x; if (!dom[i]) continue; const p = tacka(x, y); let a = 0, b = 0, t = 0, md = Infinity;
+    for (const q of cesta) { const d = hyp(p[0] - q.x, p[1] - q.y); if (d < md) md = d; const w = Math.exp(-d / sirina) + 1e-12; a += q.ux * w; b += q.uy * w; t += w; }
+    if (md > 12 * sirina) continue;
+    const l = hyp(a, b) || 1, w = Math.exp(-((md / (5 * sirina)) ** 2)); a = bx[i] * (1 - w) + a / l * w; b = by[i] * (1 - w) + b / l * w;
+    let m = hyp(a, b); if (m < 1e-6) continue; a /= m; b /= m;
+    const slobodno = Math.max(0, Math.min(1, (3 * sirina - md) / (2 * sirina))), najvise = Math.asin(Math.min(1, .1 / Math.max(nagib[i], 1e-6)));
+    const kut = Math.atan2(nx[i] * b - ny[i] * a, nx[i] * a + ny[i] * b), dozv = najvise + (Math.PI - najvise) * slobodno;
+    if (Math.abs(kut) > dozv && (nx[i] || ny[i])) { const q = Math.atan2(ny[i], nx[i]) + Math.sign(kut) * dozv; a = Math.cos(q); b = Math.sin(q); }
+    bx[i] = a; by[i] = b;
+  }
+  // Uz sam put linija nivoa je udaljenost od puta, pa su prva dva pojasa (tamo i nazad) paralelna s njim.
+  let fiks = null;
+  if (cesta.length) { fiks = new Float64Array(N).fill(NaN); for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) { const i = y * W + x; if (!unut[i]) continue; const p = tacka(x, y); let d = Infinity; for (const q of cesta) d = Math.min(d, hyp(p[0] - q.x, p[1] - q.y)); if (d < 2 * sirina) fiks[i] = d; } }
   // Sam smjer izohipsi se u jarugama i na kosama ne može spojiti u polje jednakog razmaka;
   // nekoliko koraka vraća porast na 1 (širina pojasa ostaje) uz najmanje skretanje od izohipse.
-  let f = polje(dom, bx, by, W, H, c), px = bx, py = by;
+  let f = polje(dom, bx, by, W, H, c, null, fiks), px = bx, py = by;
   for (let k = 0; k < 4; k++) {
     const qx = new Float64Array(N), qy = new Float64Array(N);
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
       const i = y * W + x; if (!dom[i]) continue; const L = x && dom[i - 1] ? i - 1 : i, D = x < W - 1 && dom[i + 1] ? i + 1 : i, G = y && dom[i - W] ? i - W : i, B = y < H - 1 && dom[i + W] ? i + W : i;
       let a = D > L ? (f[D] - f[L]) / ((D - L) * c) : 0, b = B > G ? (f[B] - f[G]) / ((B - G) / W * c) : 0; const l = hyp(a, b);
       if (l < .15) { qx[i] = px[i]; qy[i] = py[i]; continue; }
-      a = a / l + bx[i] * .25; b = b / l + by[i] * .25; const m = hyp(a, b) || 1; qx[i] = a / m; qy[i] = b / m;
+      const vuci = cesta.length ? .8 : .25; a = a / l + bx[i] * vuci; b = b / l + by[i] * vuci; const m = hyp(a, b) || 1; qx[i] = a / m; qy[i] = b / m;
     }
-    f = polje(dom, qx, qy, W, H, c, f); px = qx; py = qy;
+    f = polje(dom, qx, qy, W, H, c, f, fiks); px = qx; py = qy;
   }
 
   // ── Linije pojaseva ──
@@ -209,7 +240,7 @@ function izracunaj(u) {
   const sjece = (a, b, R2) => { for (const s of R2) if (presjek(a, b, s[0], s[1]) !== null) return true; return false; };
   let fmin = Infinity, fmax = -Infinity; for (let i = 0; i < N; i++) if (unut[i]) { fmin = Math.min(fmin, f[i]); fmax = Math.max(fmax, f[i]); }
   const dv = donja.map(q => f[q.i]).sort((a, b) => a - b), nula = dv.length > 5 ? dv[Math.floor(dv.length * .3)] : fmin;
-  let prvi = nula + sirina / 2; while (prvi - sirina > fmin + sirina * .15) prvi -= sirina;
+  let prvi = cesta.length ? sirina / 2 : nula + sirina / 2; while (prvi - sirina > fmin + sirina * .15) prvi -= sirina;
   const minD = Math.max(20, sirina * 1.2), strmo = [], pojasevi = [];
   const izreziNiz = l => {   // [{l, a, b}] — dijelovi unutar odjela, sa razlogom kraja
     const out = [], zat = l.length > 3 && hyp(l[0][0] - l[l.length - 1][0], l[0][1] - l[l.length - 1][1]) < 1e-6; let tek = null, uz = '';
@@ -306,21 +337,27 @@ function izracunaj(u) {
     return { out, prelaz };
   };
   const vis = pojasevi.map((p, i) => uzorci[i].reduce((s, q) => s + h[uMrezi(q[0], q[1])], 0) / uzorci[i].length);
-  const slob = pojasevi.map((_, i) => i).filter(i => !ispod[i].length), duzi = slob.filter(i => pojasevi[i].m >= 3 * sirina), start = (duzi.length ? duzi : slob).reduce((a, b) => vis[b] < vis[a] ? b : a);
+  const slob = pojasevi.map((_, i) => i).filter(i => !ispod[i].length), duzi = slob.filter(i => pojasevi[i].m >= 3 * sirina);
+  let start = (duzi.length ? duzi : slob).reduce((a, b) => vis[b] < vis[a] ? b : a);
+  if (cesta.length) {   // kreće se pojasom koji najduže ide uz put
+    const uzPut = i => uzorci[i].filter(q => cesta.some(z => hyp(q[0] - z.x, q[1] - z.y) < 1.3 * sirina)).length;
+    const n = pojasevi.map((_, i) => uzPut(i)), naj = n.indexOf(Math.max(...n)); if (n[naj] > 1) start = naj;
+  }
   const od = u.od ? uM(u.od) : null, A0 = red(start, 0), A1 = red(start, 1);
   let prvo = A0.prelaz <= A1.prelaz ? 0 : 1;
   if (od && Math.min(raz(od, poc(start, 0)), raz(od, poc(start, 1))) < 2500) prvo = raz(od, poc(start, 0)) <= raz(od, poc(start, 1)) ? 0 : 1;
-  const putevi = (u.put || []).map(l => l.map(uM)).filter(l => l.length > 1);
-  const sil = putevi.length ? [0, 1].map(o => silazak(polys, putevi, poc(start, o))) : [null, null];
+  const sil = putevi.length && !cesta.length ? [0, 1].map(o => silazak(polys, putevi, poc(start, o))) : [null, null];
   // S putem odlučuje kraći silazak; „Strana” i dalje okreće.
   if (sil[0] && sil[1]) prvo = sil[0].m <= sil[1].m ? 0 : 1;
+  // Uz put se kreće od nižeg kraja.
+  if (cesta.length) prvo = h[uMrezi(...poc(start, 0))] <= h[uMrezi(...poc(start, 1))] ? 0 : 1;
   if (u.okreni) prvo = 1 - prvo;
   const R0 = prvo ? A1 : A0;
 
   // ── Zapis ──
   const LL = l => l.map(q => { const a = uLL(q); return [+a[0].toFixed(6), +a[1].toFixed(6)]; }), prolazi = []; let br = 0, ukupno = 0;
   // Ko je već na donjem kraju (put je odmah tu), ne treba silazak.
-  let trake = [], stanje = putevi.length ? 'uz-put' : 'nema-puta';
+  let trake = [], stanje = cesta.length ? 'duz-puta' : putevi.length ? 'uz-put' : 'nema-puta';
   const S = sil[prvo];
   if (S && S.m >= 3 * sirina) { for (let k = 0; k < ljudi; k++) { const t = uzGranicu(polys, S.l, sirina * (k + .5)); if (t) trake.push({ tko: k + 1, l: uprosti(t, 1.2) }); } if (trake.length) stanje = 'ima'; }
   const sirinaTraka = trake.length * sirina, rez = l => {

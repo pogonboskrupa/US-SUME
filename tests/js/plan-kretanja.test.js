@@ -57,7 +57,18 @@ test('s putem se ne ide uprazno: od puta niz bočnu granicu, pa od dna naviše',
   assert.equal(r.brPojaseva, svi(r).length);
   const t = plan(padina, { put, ljudi: 3 }); assert.deepEqual(t.prolazi[0].map(p => [p.tko, !!p.silaz]), [[1, true], [2, true], [3, true]]); assert.equal(t.prolazi[1].length, 3);
   assert.equal(plan(padina).silaz, 'nema-puta');
-  const dole = plan(padina, { put: [[ll(-50, -30), ll(750, -30)]] }); assert.equal(dole.silaz, 'uz-put'); assert.ok(svi(dole).every(p => !p.silaz));
+  const dole = plan(padina, { put: [[ll(-50, -30), ll(750, -30)]] }); assert.equal(dole.silaz, 'duz-puta'); assert.ok(svi(dole).every(p => !p.silaz));
+});
+test('put uz granicu: prvi pojas ide uz put, drugi se vraća, dalje se okreće prema nagibu', () => {
+  const koso = (x, y) => 600 - .18 * x - .13 * y, put = [[ll(720, -20), ll(720, 520)]], r = plan(koso, { put }), p = svi(r);
+  assert.equal(r.silaz, 'duz-puta'); assert.ok(r.pokriveno > .95, r.pokriveno); assert.ok(p.every(q => !q.silaz));
+  const kraj = (q, i) => xy(q.dij.flat().at(i));
+  for (const [q, x] of [[p[0], 690], [p[1], 670]]) { const t = q.dij.flat().map(xy).filter(v => v[1] > 25 && v[1] < 475); assert.ok(t.length > 1 && q.m > 420 && t.every(v => Math.abs(v[0] - x) < 8), [q.br, q.m, x]); }
+  // Od nižeg kraja puta, pa nazad.
+  assert.ok(koso(...kraj(p[0], 0)) < koso(...kraj(p[0], -1))); assert.ok(Math.abs(kraj(p[0], -1)[1] - kraj(p[1], 0)[1]) < 40);
+  // Daleko od puta pojas je bliži izohipsi nego uz put: porast po metru hoda je manji.
+  const porast = q => { let h = 0, m = 0; for (const d of q.dij) for (let i = 1; i < d.length; i++) { const a = xy(d[i - 1]), b = xy(d[i]); h += Math.abs(koso(...b) - koso(...a)); m += Math.hypot(b[0] - a[0], b[1] - a[1]); } return h / m; };
+  assert.ok(porast(p[0]) > .12 && porast(p.at(-3)) < .11, [porast(p[0]), porast(p.at(-3))]);
 });
 test('druga strana i ravan teren rade, a bez visina se plan ne izmišlja', () => {
   assert.ok(plan(padina, { okreni: true }).prolazi[0][0].dij[0][0][0] !== plan(padina).prolazi[0][0].dij[0][0][0]);
