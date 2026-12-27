@@ -31370,18 +31370,20 @@ function _stpSlojevi() {
   return out;
 }
 // ── Crno-bijela štampa ───────────────────────────────────────────────────────
-// Boje na sivom papiru postaju ista siva, pa se vrste linija razlikuju debljinom i crticama, vlake
-// dobiju bijeli omot, a podloga se posvijetli (zelena šuma → skoro bijela, izohipse i natpisi ostaju).
+// Boje na sivom papiru postaju ista siva, pa se vrste linija razlikuju debljinom i crticama, a podloga se
+// posvijetli (zelena šuma → skoro bijela, izohipse i natpisi ostaju).
+// Vlaka i krak su ISTA tanka puna linija (izričit zahtjev; razlikuje ih veličina broja), a jedina crna isprekidana
+// linija je granica odjela koji se štampa (crta je stampa-oznake.js). Granice susjednih odjela su tada sive.
 const _STP_CB = {
-  // Vlaka puna, krak isprekidan i tanji: na podlozi punoj crtica (šumski putevi, granice) to se vidi odmah.
-  vlaka:     { color:'#000000', weight:2.6, dashArray:null, lineCap:'butt', opacity:1, vlakaOutline:true, vlakaOmot:3 },
-  krak:      { color:'#000000', weight:1.8, dashArray:'5 2.5', lineCap:'butt', opacity:1, vlakaOutline:true, vlakaOmot:2.6 },
-  kamput:    { color:'#555555', weight:4.5, dashArray:null,   opacity:1, fill:false, vlakaOutline:true, vlakaOmot:3 },
-  gr_odjela: { color:'#000000', weight:2,   dashArray:'14 4 2 4', lineCap:'butt', opacity:1, fill:false },
+  vlaka:     { color:'#000000', weight:1.5, dashArray:null, lineCap:'round', opacity:1, vlakaOutline:true, vlakaOmot:2.4 },
+  krak:      { color:'#000000', weight:1.5, dashArray:null, lineCap:'round', opacity:1, vlakaOutline:true, vlakaOmot:2.4 },
+  kamput:    { color:'#8c8c8c', weight:4.5, dashArray:null,   opacity:1, fill:false, vlakaOutline:false },
+  gr_odjela: { color:'#000000', weight:3.2, dashArray:'13 6', lineCap:'butt', opacity:1, fill:false },
   gr_odsjeka:{ color:'#333333', weight:1.2, dashArray:'2 3',  lineCap:'butt', opacity:1, fill:false },
   potok:     { color:'#777777', weight:1.6, dashArray:null,   opacity:1, fill:false },
   gr_privat: { color:'#000000', weight:2.4, dashArray:'14 3 2 3 2 3', lineCap:'butt', opacity:1, fill:false }
 };
+const _STP_CB_SUSJED = { color:'#9a9a9a', weight:1.8, dashArray:'10 5', lineCap:'butt', opacity:1, fill:false };
 const _STP_CB_POD = { svijetla:.97, srednja:.86, tamna:.72 };   // na koju svjetlinu ide pozadina podloge
 // Tabela za feComponentTransfer: pozadina (m) → cilj, sve tamnije od nje se dodatno potamni.
 function _stpCbTabela(m, cilj) {
@@ -31423,7 +31425,7 @@ function _stpCb(on) {
 }
 function _stpCbPod(v) {
   if (!_stp || !_STP_CB_POD[v]) return;
-  _stp.cbPod = v; _stpPostavkeSacuvaj(); _stpCbPrimijeni();
+  _stp.cbPod = v; _stpPostavkeSacuvaj(); _stpCbPrimijeni(); _stpOznake();
 }
 function _stpStilVrati() {
   if (!_stp?.originalStyles) return;
@@ -31442,7 +31444,7 @@ function _stpStilPrimijeni() {
     const edit = _stp.styles[row.id] || {};
     const route = row.role === 'vlaka' || row.role === 'krak';
     const { color, ...bezBoje } = edit;
-    const style = _stp.cb ? { ...(_STP_CB[row.role] || { color:'#333333', opacity:1, fill:false }), ...bezBoje } : row.role === 'gr_privat' ? {...edit,color:'#ff0000',dashArray:null,opacity:1} : route ? {..._STP_RUTA[row.role],...edit} : edit;
+    const style = _stp.cb ? { ...(row.role === 'gr_odjela' && _stp.cbGr ? _STP_CB_SUSJED : _STP_CB[row.role] || { color:'#333333', opacity:1, fill:false }), ...bezBoje } : row.role === 'gr_privat' ? {...edit,color:'#ff0000',dashArray:null,opacity:1} : route ? {..._STP_RUTA[row.role],...edit} : edit;
     if (!Object.keys(style).length) continue;
     for (const l of row.layers) {
       const original = _stp.originalStyles.get(l) || {};
@@ -31509,6 +31511,7 @@ function _stpSimboli() {
     groups.set(row.role,variants);
   }
   // Jedan uzorak vlake/kraka u legendi; boje vlastitih i koleginih linija ostaju na karti.
+  if (cb) { groups.delete('gr_odjela'); sim.vlaka.label = 'Vlaka i krak'; }   // na karti su i sive granice susjednih odjela
   for (const [role,variants] of groups) sim[role].svg = (role==='vlaka'||role==='krak') ? variants.values().next().value : [...variants].slice(0,8).join('');
   return sim;
 }
@@ -31531,7 +31534,7 @@ function _stpLegendaPocetna(post) {
 function _stpPodloga(v) {
   if (!_stp) return;
   if (v) { _stp.pod = v === 'puna' ? 'puna' : 'svjetlija'; _stpPostavkeSacuvaj(); }
-  document.body.classList.toggle('stampa-pod', !_stp.cb && _stp.pod !== 'puna');
+  document.body.classList.toggle('stampa-pod', _stp.cb ? _stp.cbPod === 'svijetla' : _stp.pod !== 'puna');
 }
 function _stpAktivniProjekat() {
   try { return (_projekti || []).find(p => p.id === _aktivniProjektId) || null; } catch (e) { return null; }
@@ -31548,6 +31551,7 @@ function _stpNaslovTekst() {
 
 function _stpOverlays() {
   if (!_stp) return;
+  _stpOznake();   // prije legende: ona zavisi od toga je li granica odjela nacrtana
   const nasl = document.getElementById('print-naslov');
   const t = _stpNaslovTekst();
   if (nasl) {
@@ -31560,7 +31564,7 @@ function _stpOverlays() {
   const leg = document.getElementById('print-legend');
   if (leg) {
     const sim = _stpSimboli();
-    const redovi = Object.keys(sim).filter(k => _stp.leg.has(k)).map(k =>
+    const redovi = Object.keys(sim).filter(k => _stpULegendi(k)).map(k =>
       `<div class="pl-row"><div class="pl-sym">${sim[k].svg}</div><div>${_escHtml(_stp.legLabels?.[k] || sim[k].label)}</div></div>`);
     _stp.custom.forEach(txt => redovi.push(
       `<div class="pl-row"><div class="pl-sym"><svg viewBox="0 0 50 10"><line x1="0" y1="5" x2="50" y2="5" stroke="#555" stroke-width="1.5" stroke-dasharray="4,2"/></svg></div><div>${_escHtml(txt)}</div></div>`));
@@ -31569,12 +31573,46 @@ function _stpOverlays() {
     leg.innerHTML = ima ? '<div class="pl-title">LEGENDA</div>' + (_stp.opisLegende ? '<div class="pl-opis">'+_escHtml(_stp.opisLegende)+'</div>' : '') + redovi.join('') : '';
   }
   _stpSkalaTraka();
-  _stpOznake();
   _stpStanje();
+}
+// Bez boje: vlaka i krak dijele red, a granica odjela je u legendi čim je nacrtana (osim ako je korisnik isključi).
+function _stpULegendi(k) {
+  if (_stp.cb && k === 'krak' && _stp.leg.has('vlaka')) return false;
+  return _stp.leg.has(k) || (k === 'gr_odjela' && !!_stp.cb && !!_stp.cbGr && !_stp.legBez.includes(k));
+}
+// Granica odjela koji se štampa. U polje se upisuje i „81 Risovac Krupa“, a isti broj postoji u svakoj GJ,
+// pa se poslije tačnog naziva pokuša broj + ostatak kao GJ, i na kraju odjel tog broja u kojem leže vlake na listu.
+function _stpGranica() {
+  if (!_stp) return null;
+  const od = (_stp.odjel || _stp.okv?.odjel || '').trim(), gj = (_stp.gj || (_stp.odjel ? '' : _stp.okv?.gj) || '').trim();
+  if (!od) return null;
+  const kljuc = od + '|' + gj + '|' + kmlLs.length + '|' + kmlLs.filter(k => k?._lijeno).length;
+  if (_stp.grKes?.k === kljuc && _stp.grKes.g) return _stp.grKes.g;
+  let g = null;
+  try {
+    const m = od.match(/^(?:odjel|odj)?\.?\s*(\d+(?:\/\d+)?[a-zčćžšđ]?)(?=$|[\s,.·-])[\s,.·-]*(.*)$/i), broj = m ? m[1] : od;
+    g = _odjelGranica(od, gj) || (m && m[2] && _odjelGranica(broj, m[2])) || (!gj && _stp.okv?.gj && _odjelGranica(broj, _stp.okv.gj)) || null;
+    if (!g && typeof GraniceTrazi !== 'undefined' && GraniceTrazi.odjelNa) {
+      const nadzor = typeof _pmKartaSet === 'undefined' ? [] : [..._pmKartaSet.values()].flatMap(e => e.rows || []);
+      const t = [...vlake.filter(v => v.poly && map.hasLayer(v.poly)), ...Object.values(typeof kolegeVlakeMap === 'undefined' ? {} : kolegeVlakeMap), ...nadzor]
+        .filter(v => v.pts?.length).slice(0, 60).map(v => { const p = v.pts[v.pts.length >> 1]; return [p.la, p.lo]; });
+      const c = map.getCenter(); g = GraniceTrazi.odjelNa(broj, t.length ? t : [[c.lat, c.lng]]);
+    }
+  } catch (e) {}
+  _stp.grKes = { k: kljuc, g };
+  return g;
+}
+// Velike granice se pri pokretanju ne učitavaju; za štampu trebaju.
+async function _stpGraniceUcitaj() {
+  if (typeof _kmlLijenoUcitajSve !== 'function') return;
+  const p = _stp; let n = 0;
+  try { n = await _kmlLijenoUcitajSve(k => !!window.GithubLayers?.isBoundary?.(k)); } catch (e) {}
+  if (n && _stp && _stp === p) { _stpStilPrimijeni(); _stpKontroleRender(); _stpOverlays(); }
 }
 function _stpOznake() {
   if (typeof StampaOznake === 'undefined') return;
-  StampaOznake.crtaj({ odjel: _stp.odjel || _stp.okv?.odjel || '', gj: _stp.gj || (_stp.odjel ? '' : _stp.okv?.gj || ''), gj2: _stp.okv?.gj || '', cb: _stp.cb });
+  StampaOznake.crtaj({ cb: _stp.cb, granica: _stpGranica() });
+  const gr = !!StampaOznake.stanje().granica; if (gr !== !!_stp.cbGr) { _stp.cbGr = gr; if (_stp.cb) { _stpStilVrati(); _stpStilPrimijeni(); } }
 }
 
 // Traka se računa iz STVARNOG m/px karte, pa ostaje tačna i kad se list
@@ -31618,7 +31656,9 @@ function _stpRaspored() {
 function _stpVlakeBounds() {
   try {
     const ap = _stpAktivniProjekat(), sve = vlake.filter(v => (v.pts || []).length > 1), moje = ap ? sve.filter(v => v.projektId === ap.id) : [];
-    const pts = (moje.length ? moje : sve).flatMap(v => v.pts.map(p => [p.la, p.lo]));
+    let pts = (moje.length ? moje : sve).flatMap(v => v.pts.map(p => [p.la, p.lo]));
+    // Admin i vodeći štampaju odjel prikazan iz nadzora, bez vlastitih vlaka i aktivnog projekta.
+    if (!moje.length) try { const n = [..._pmKartaSet.values()].filter(e => _pmKartaGrp.hasLayer(e.grp)).flatMap(e => (e.rows || []).flatMap(r => (r.pts || []).map(p => [p.la, p.lo]))); if (n.length) pts = n; } catch (e) {}
     const b = pts.length ? L.latLngBounds(pts) : null;
     return b && b.isValid() ? b : null;
   } catch (e) { return null; }
@@ -31656,7 +31696,7 @@ function _stpOdjelBounds() {
   if (!_stp) return null;
   const p = _stp.okv || {}, od = (_stp.odjel || p.odjel || '').trim(), gj = (_stp.gj || p.gj || '').trim();
   if (!od) return null;
-  try { const b = getOdjelBounds(od, gj); return b && b.isValid() ? b : null; } catch (e) { return null; }
+  try { const b = _stpGranica()?.bounds || getOdjelBounds(od, gj); return b && b.isValid() ? b : null; } catch (e) { return null; }
 }
 
 function stampaOtvori() {
@@ -31705,7 +31745,7 @@ function stampaOtvori() {
   if (b) {
     _stp.okvirOdjel = true;
     _stpUkadriraj(b);
-  } else if (ap && vlake.some(v => v.projektId === ap.id) && _stpVlakeBounds()) {
+  } else if (((ap && vlake.some(v => v.projektId === ap.id)) || (typeof _pmKartaSet !== 'undefined' && _pmKartaSet.size)) && _stpVlakeBounds()) {
     const v = _stpVlakeBounds();
     _stp.okvirVlake = true;
     _stpUkadriraj(v);
@@ -31715,6 +31755,7 @@ function stampaOtvori() {
   _stpKontroleRender();
   _stpRaspored();
   if (_stp.cb) _stpCekajPlocice(6000).then(_stpCbPrimijeni);
+  _stpGraniceUcitaj();
   window.addEventListener('resize', _stpRaspored);
   // Android "Nazad" zatvara pregled (MainActivity zove webView.goBack()).
   try { history.pushState({ stampa: 1 }, ''); _stp.historija = true; } catch (e) {}
@@ -31953,7 +31994,7 @@ function _stpKontroleRender() {
       <label class="stk-tekst">Opis ispod naslova<textarea maxlength="300" rows="2" oninput="_stpPolje('opis',this.value)">${_escHtml(_stp.opis || '')}</textarea></label>
       <h5 class="stk-gr">Legenda</h5>
       <div class="stk-leg">${Object.keys(sim).map(k =>
-        `<label><input type="checkbox" ${_stp.leg.has(k) ? 'checked' : ''} onchange="_stpLegStavka('${k}',this.checked)">${sim[k].label}</label>`).join('')}${
+        `<label><input type="checkbox" ${_stpULegendi(k) ? 'checked' : ''} onchange="_stpLegStavka('${k}',this.checked)">${sim[k].label}</label>`).join('')}${
         _stp.custom.map((t, i) => `<label style="border-style:dashed;">${_escHtml(t)} <button type="button" aria-label="Ukloni stavku" onclick="_stpUkloniStavku(${i})" class="stk-remove">✕</button></label>`).join('')}
       </div>
       <details class="stk-leg-nazivi"><summary>Uredi nazive simbola</summary>${Object.keys(sim).map(k=>`<label class="stk-leg-edit"><span>${sim[k].svg}</span><input type="text" maxlength="80" aria-label="${_escHtml(sim[k].label)}" value="${_escHtml(_stp.legLabels?.[k] || '')}" placeholder="${_escHtml(sim[k].label)}" oninput="_stpLegNaziv('${k}',this.value)"></label>`).join('')}</details>
@@ -31985,7 +32026,7 @@ function _stpKontroleRender() {
     <div class="stk-red stk-sadr">
       <label class="stk-chip prek${_stp.naslov ? ' sel' : ''}"><input type="checkbox" ${_stp.naslov ? 'checked' : ''} onchange="_stpPrekidac('naslov',this.checked);this.parentNode.classList.toggle('sel',this.checked)">Naslov</label>
       <label class="stk-chip prek${_stp.legenda ? ' sel' : ''}"><input type="checkbox" ${_stp.legenda ? 'checked' : ''} onchange="_stpPrekidac('legenda',this.checked);this.parentNode.classList.toggle('sel',this.checked)">Legenda</label>
-      <label class="stk-chip prek${_stp.cb ? ' sel' : ''}" title="Crno-bijela štampa: podloga svjetlija, vlake crne i deblje"><input type="checkbox" ${_stp.cb ? 'checked' : ''} onchange="_stpCb(this.checked)">Bez boje</label>
+      <label class="stk-chip prek${_stp.cb ? ' sel' : ''}" title="Crno-bijela štampa: podloga svjetlija, vlake tanke crne, granica odjela deblja isprekidana"><input type="checkbox" ${_stp.cb ? 'checked' : ''} onchange="_stpCb(this.checked)">Bez boje</label>
       <button type="button" class="stk-chip${_stp.uredi ? ' sel' : ''}" onclick="_stpUredi()">${_stp.uredi ? 'Gotovo ▴' : 'Uredi ▾'}</button>
     </div>
     ${uredi}`}

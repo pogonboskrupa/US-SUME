@@ -120,8 +120,10 @@
     try { for (const [id, e] of _pmKartaSet) if (_pmKartaGrp.hasLayer(e.grp)) for (const r of e.rows || []) dodaj({ ...r, projektId: id, lagerPt: r.lager_pt || r.lagerPt || null }, true); } catch (e) {}
     return { L: L_, G };
   }
+  // Dijelovi granice: odjel iz više odsjeka zna imati i više odvojenih obrisa.
   function granica(o) {
-    try { const g = _odjelGranica(o.odjel, o.gj) || (o.gj ? null : _odjelGranica(o.odjel, o.gj2)); return (g?.ring || []).map(p => Array.isArray(p) ? { la: p[0], lo: p[1] } : { la: p.lat ?? p.la, lo: p.lng ?? p.lo }); } catch (e) { return []; }
+    const g = o.granica, d = g?.dijelovi || (g?.ring ? [g.ring] : []);
+    return d.map(r => r.map(p => Array.isArray(p) ? { la: p[0], lo: p[1] } : { la: p.lat ?? p.la, lo: p.lng ?? p.lo })).filter(r => r.length > 2);
   }
 
   const LAGER = (x, y) => `<g transform="translate(${r1(x - 9)} ${r1(y - 4.5)})"><rect x="-1.4" y="-1.4" width="20.8" height="11.8" fill="#fff"/><rect width="18" height="9" fill="#fff" stroke="#000" stroke-width="1"/><path d="M0 0H18V9Z" fill="#000"/></g>`;
@@ -129,19 +131,25 @@
     const b = cb ? '#000' : BOJA;
     return o.lageri.filter(l => l.tekst?.crta).map(l => `<path d="M${r1(l.x)} ${r1(l.y)}L${r1(l.tekst.x)} ${r1(l.tekst.y)}" stroke="#fff" stroke-width="3"/><path d="M${r1(l.x)} ${r1(l.y)}L${r1(l.tekst.x)} ${r1(l.tekst.y)}" stroke="#000" stroke-width=".9"/>`).join('')
       + o.lageri.map(l => LAGER(l.x, l.y)).join('')
-      + o.oznake.map(t => `<g transform="translate(${r1(t.x)} ${r1(t.y)}) rotate(${r1(t.ugao * 180 / Math.PI)})">${t.krak ? '' : `<rect x="${r1(-t.w / 2)}" y="${r1(-t.h / 2)}" width="${r1(t.w)}" height="${r1(t.h)}" rx="3" fill="#fff" stroke="${b}" stroke-width="1"/>`}<text class="so-${t.krak ? 'krak' : 'vlaka'}" y="${r1(t.vel * .36)}" font-size="${t.vel}" fill="${b}"${t.krak ? ' stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round"' : ''}>${esc(t.naziv)}</text></g>`).join('')
+      + o.oznake.map(t => `<g transform="translate(${r1(t.x)} ${r1(t.y)}) rotate(${r1(t.ugao * 180 / Math.PI)})">${t.krak || cb ? '' : `<rect x="${r1(-t.w / 2)}" y="${r1(-t.h / 2)}" width="${r1(t.w)}" height="${r1(t.h)}" rx="3" fill="#fff" stroke="${b}" stroke-width="1"/>`}<text class="so-${t.krak ? 'krak' : 'vlaka'}" y="${r1(t.vel * .36)}" font-size="${t.vel}" fill="${b}"${cb && t.krak ? ' font-weight="500"' : ''}${t.krak || cb ? ' stroke="#fff" stroke-width="3" paint-order="stroke" stroke-linejoin="round"' : ''}>${esc(t.naziv)}</text></g>`).join('')
       + o.lageri.filter(l => l.tekst).map(l => `<text class="so-lager" x="${r1(l.tekst.x)}" y="${r1(l.tekst.y + VEL.lager * .36)}" font-size="${VEL.lager}" fill="#000" stroke="#fff" stroke-width="3.2" paint-order="stroke" stroke-linejoin="round">${esc(l.naziv)}</text>`).join('');
   }
-  // o: {odjel, gj, gj2, cb}
+  // o: {cb, granica: {ring|dijelovi}}
   function crtaj(o) {
     skloni(); document.body.classList.add('stampa-ozn');
-    if (!map.getPane('stampaGranica')) { map.createPane('stampaGranica').style.cssText += 'z-index:395;pointer-events:none'; map.createPane('stampaOznake').style.cssText += 'z-index:402;pointer-events:none'; }
+    if (!map.getPane('stampaGranica')) { map.createPane('stampaGranica').style.cssText += 'z-index:395;pointer-events:none'; map.createPane('stampaOznake').style.cssText += 'z-index:402;pointer-events:none';
+      const cb = map.createPane('stampaGranicaCb'), vl = map.getPane('vlakeLines'); cb.style.cssText += 'z-index:400;pointer-events:none'; if (vl) vl.parentNode.insertBefore(cb, vl); }   // isti z kao vlake, a prije njih
     const v = map.getSize(), p0 = map.containerPointToLayerPoint([0, 0]), d = podaci(), okvir = { w: v.x, h: v.y };
     const svg = (pane, html) => { const e = document.createElementNS(NS, 'svg'); e.setAttribute('viewBox', `0 0 ${v.x} ${v.y}`); e.setAttribute('class', 'so-svg'); e.setAttribute('font-family', FONT); e.setAttribute('font-weight', '800'); e.setAttribute('text-anchor', 'middle'); e.style.cssText = `position:absolute;left:${p0.x}px;top:${p0.y}px;width:${v.x}px;height:${v.y}px;overflow:hidden`; e.innerHTML = html; map.getPane(pane).appendChild(e); return e; };
     const g = granica(o); sloj = [];
-    if (g.length > 2) { const put = 'M' + g.map(p => { const q = map.latLngToContainerPoint([p.la, p.lo]); return r1(q.x) + ' ' + r1(q.y); }).join('L') + 'Z'; sloj.push(svg('stampaGranica', `<path class="so-granica" d="${put}" fill="none" stroke="${o.cb ? '#000' : '#1d4ed8'}" stroke-opacity="${o.cb ? .16 : .28}" stroke-width="11" stroke-linejoin="round"/>`)); }
+    if (g.length) {
+      const put = g.map(d => 'M' + d.map(p => { const q = map.latLngToContainerPoint([p.la, p.lo]); return r1(q.x) + ' ' + r1(q.y); }).join('L') + 'Z').join('');
+      // Bez boje: deblja crna isprekidana granica, a sve van odjela izblijedi. Sloj je iznad KML granica, ispod vlaka.
+      if (o.cb) sloj.push(svg('stampaGranicaCb', `<path class="so-okolina" d="M0 0H${v.x}V${v.y}H0Z${put}" fill="#fff" fill-opacity=".45" fill-rule="evenodd"/><path d="${put}" fill="none" stroke="#fff" stroke-width="5.6" stroke-linejoin="round"/><path class="so-granica" d="${put}" fill="none" stroke="#000" stroke-width="3.2" stroke-dasharray="13 6" stroke-linejoin="round"/>`));
+      else sloj.push(svg('stampaGranica', `<path class="so-granica" d="${put}" fill="none" stroke="#1d4ed8" stroke-opacity=".28" stroke-width="11" stroke-linejoin="round"/>`));
+    }
     const r = rasporedi(d.L, d.G, okvir, sirina); sloj.push(svg('stampaOznake', svgOznake(r, o.cb)));
-    stanje = { vlaka: r.oznake.filter(x => !x.krak).length, krak: r.oznake.filter(x => x.krak).length, lager: r.lageri.length, bezMjesta: r.bezMjesta, granica: g.length > 2 };
+    stanje = { vlaka: r.oznake.filter(x => !x.krak).length, krak: r.oznake.filter(x => x.krak).length, lager: r.lageri.length, bezMjesta: r.bezMjesta, granica: g.length > 0 };
   }
   function skloni() { (sloj || []).forEach(e => e.remove()); sloj = null; if (typeof document !== 'undefined') document.body.classList.remove('stampa-ozn'); }
   root.StampaOznake = { BOJA, rasporedi, crtaj, skloni, stanje: () => stanje, lagerSvg: () => `<svg viewBox="-2 -2 22 13">${LAGER(9, 4.5)}</svg>` };
