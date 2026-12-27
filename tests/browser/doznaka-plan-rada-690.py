@@ -1,0 +1,70 @@
+"""v6.9.0: Doznaka — obojeni tabovi i „Predloži plan rada" (redoslijed pojaseva od donje granice, po izohipsama)."""
+import asyncio, os, runpy
+from pathlib import Path
+from playwright.async_api import async_playwright
+D = runpy.run_path(str(Path(__file__).with_name('doznaka-640.py')), run_name='d640')
+SNIMI = os.environ.get('SNIMI')
+# Teren: padina ka sjeveru sa blagom jarugom po sredini; visine idu kroz stvarni Worker.
+DEM = """()=>{window.__dem=true;_getTerrariumTile=async(z,x,y)=>window.__dem?{z,x,y}:null;_terrariumDecodeTile=t=>{const e=new Float32Array(65536),n=256*2**t.z,k=Math.PI/180;
+for(let j=0;j<256;j++)for(let i=0;i<256;i++){const lo=(t.x*256+i)/n*360-180,la=Math.atan(Math.sinh(Math.PI*(1-2*(t.y*256+j)/n)))/k,mx=(lo-16.003)*78800,my=(la-44.9)*111320;e[j*256+i]=420+.33*my+.12*Math.abs(mx)+4*Math.sin(mx/90)}return e};_vodiDo=(la,lo,n)=>{window.__vodi=[la,lo,n]};podaciPosalji=async(v,n,k)=>{window.__kml=[v,n,k]}}"""
+KRAJ = "!DoznakaKretanje.stanje().radi"
+async def main():
+    async with async_playwright() as p:
+        for w, tema in ((360, 'dark'), (320, 'day')):
+            b, page, err = await D['UIE']['pokreni'](p, {'is_admin': False, 'sumarija': 'Krupa'}); ev = page.evaluate
+            async def slika(ime):
+                if SNIMI: await page.wait_for_timeout(250); await page.screenshot(path=f'{SNIMI}/{tema}-{ime}.png')
+            await page.set_viewport_size({'width': w, 'height': 760}); await ev("t=>{document.documentElement.dataset.fieldTheme=t}", tema)
+            if os.environ.get('SIROK'): await page.add_style_tag(content='*{font-family:"DejaVu Sans",Verdana,sans-serif!important}')
+            await ev(D['SEED']); await ev(DEM); await page.locator('.doz-odjel-card').first.click(); await page.wait_for_timeout(500)
+            # Četiri taba imaju različite boje, izabrani je puna boja sa bijelim slovima.
+            boje = await ev("[...document.querySelectorAll('.doz-nav button')].map(e=>getComputedStyle(e).borderTopColor)"); assert len(set(boje)) == 4, boje
+            assert await ev("[...document.querySelectorAll('.doz-nav button')].every(e=>e.offsetHeight>=54&&e.scrollWidth<=e.clientWidth)")
+            assert await page.locator('.doz-nav [data-t=zone] em').inner_text() == '1'
+            await slika('rad-prije')
+            # Bez visina: jasna poruka, nema plana.
+            await ev("()=>{window.__dem=false}"); await page.locator('.pkr-novi').click(); await page.wait_for_function("DoznakaKretanje.stanje().poruka")
+            assert 'visina' in await page.locator('#doz-kretanje').inner_text() and not await ev("!!DoznakaKretanje.stanje().d")
+            await ev("()=>{window.__dem=true}"); await page.locator('.pkr-novi').click(); await page.wait_for_function("DoznakaKretanje.stanje().kart&&" + KRAJ)
+            await page.wait_for_timeout(300)
+            r = await ev("DoznakaKretanje.stanje().d.r"); pj = [x for g in r['prolazi'] for x in g]
+            assert r['pokriveno'] > .97 and [x['br'] for x in pj] == list(range(1, len(pj) + 1)), (r['pokriveno'], len(pj))
+            assert pj[0]['h'] == min(x['h'] for x in pj) and all(x['a'] == x['b'] == 'granica' for x in pj), pj[0]
+            # Kartica: niska, bez odsječenog teksta, donja traka ispod nje.
+            assert await page.locator('#pk-kart').is_visible() and await ev("document.getElementById('pk-kart').offsetHeight") <= 205
+            losi = "[...document.querySelectorAll('%s')].filter(e=>e.offsetParent&&(e.scrollWidth>e.clientWidth+1||e.offsetHeight<40)).map(e=>e.textContent.trim()+' '+e.offsetHeight+' '+e.scrollWidth+'/'+e.clientWidth)"
+            assert not await ev(losi % '#pk-kart button'), await ev(losi % '#pk-kart button')
+            assert await ev("[...document.querySelectorAll('#pk-kart *')].every(e=>e.getBoundingClientRect().right<=document.getElementById('pk-kart').getBoundingClientRect().right-4&&(e.tagName!=='B'||e.scrollWidth<=e.clientWidth+1))")
+            await slika('karta')
+            n1 = len(pj); await page.get_by_role('button', name='Širina više').click(); await page.wait_for_function(f"DoznakaKretanje.stanje().d.par.sirina===25&&" + KRAJ)
+            assert await ev("DoznakaKretanje.stanje().d.r.brPojaseva") < n1
+            await page.get_by_role('button', name='Ljudi više').click(); await page.wait_for_function("DoznakaKretanje.stanje().d.par.ljudi===2&&" + KRAJ)
+            assert await ev("DoznakaKretanje.stanje().d.r.prolazi.some(g=>g.length===2)")
+            a = await ev("DoznakaKretanje.stanje().d.r.prolazi[0][0].dij[0][0]"); await page.get_by_role('button', name='⇄ Strana').click(); await page.wait_for_function("DoznakaKretanje.stanje().d.par.okreni&&" + KRAJ)
+            assert await ev("DoznakaKretanje.stanje().d.r.prolazi[0][0].dij[0][0]") != a
+            # Podjela na putu/potoku: pojasevi staju na međi, prvo se završi jedna strana.
+            await page.get_by_role('button', name='Podijeli', exact=True).click(); assert await page.locator('#pk-kart .ok').is_disabled()
+            for la in (44.8998, 44.9052):
+                q = await ev("la=>{const p=map.latLngToContainerPoint([la,16.003]),r=map.getContainer().getBoundingClientRect();return [p.x+r.left,p.y+r.top]}", la); await page.mouse.click(*q); await page.wait_for_timeout(80)
+            await slika('podjela'); await page.locator('#pk-kart .ok').click(); await page.wait_for_function("DoznakaKretanje.stanje().d.par.medje.length===1&&" + KRAJ)
+            st = await ev("DoznakaKretanje.stanje().d.r.prolazi.flat().map(x=>x.dij[0][0][0]+x.dij[0].at(-1)[0]>32.006?1:0)")
+            assert len(set(st)) == 2 and sum(st[i] != st[i - 1] for i in range(1, len(st))) == 1, st
+            await slika('dvije-strane'); await page.get_by_role('button', name='Spoji nazad').click(); await page.wait_for_function("!DoznakaKretanje.stanje().d.par.medje.length&&" + KRAJ)
+            await page.get_by_role('button', name='Gotovo').click(); assert not await page.locator('#pk-kart').is_visible()
+            await slika('gotovo')
+            # U tabu Rad: šta je sljedeće, spisak, ručno označavanje; urađeno se čita iz snimljenih pojaseva.
+            await ev("switchTab('doznaka')"); t = await page.locator('#doz-kretanje').inner_text(); assert 'Sljedeće' in t and 'od granice do granice' in t, t
+            await slika('rad-plan'); await page.locator('#doz-kretanje summary').click(); await page.wait_for_timeout(150); await slika('spisak')
+            assert not await ev(losi % '#doz-kretanje button'), await ev(losi % '#doz-kretanje button')
+            pre = await ev("DoznakaKretanje.stanje().n.sada"); await page.locator('.pkr-r:not(.ok) .pkr-k').first.click(); assert await ev("DoznakaKretanje.stanje().n.br") >= 1
+            await ev("""()=>{const p=DoznakaKretanje.stanje().d.r.prolazi.at(-1).at(-1),t0=Date.now()-6e6;let k=0;_dozTracks=p.dij.flat().flatMap((q,i,a)=>i?[.25,.5,.75,1].map(f=>({project_id:'d0',user_id:sbUser.id,latitude:a[i-1][1]+(q[1]-a[i-1][1])*f,longitude:a[i-1][0]+(q[0]-a[i-1][0])*f,recorded_at:new Date(t0+(k++)*9000).toISOString()})):[]);dozRenderMapLayers();dozRenderDetail()}""")
+            assert await ev("(s=>s.n.got[s.d.r.brPojaseva])(DoznakaKretanje.stanje())") is True
+            await page.get_by_role('button', name='Do početka').click(); assert (await ev("window.__vodi"))[2].startswith('Početak pojasa')
+            await page.get_by_role('button', name='Pošalji ekipi').click(); k = await ev("window.__kml"); assert k[0] == 'kml' and k[2].count('<Placemark>') == await ev("DoznakaKretanje.stanje().d.r.brPojaseva")
+            # Čuva se po odjelu: zatvaranje i ponovno otvaranje vraća plan, drugi odjel ga nema.
+            await ev("dozSelectOdjel('d1')"); await page.wait_for_timeout(300); assert 'Predloži plan rada' in await page.locator('#doz-kretanje').inner_text()
+            assert not await ev("!!map.getPane('doznakaKretanje').querySelector('.pk-br')")
+            await ev("dozSelectOdjel('d0')"); await page.wait_for_function("DoznakaKretanje.stanje().d"); assert 'Plan rada' in await page.locator('#doz-kretanje').inner_text()
+            assert not err, err; await b.close()
+    print('PASS: Doznaka — obojeni tabovi, plan rada: redoslijed, promjene na karti, podjela, napredak, čuvanje')
+if __name__ == '__main__': asyncio.run(main())

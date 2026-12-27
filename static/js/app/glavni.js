@@ -2997,6 +2997,7 @@ async function doLogout() {
   if(typeof _projektVlakePreviewClose==='function')_projektVlakePreviewClose();
   if(window.DepartmentReport)DepartmentReport.reset();
   if(typeof DoznakaPlan!=='undefined')DoznakaPlan.reset();
+  if(typeof DoznakaKretanje!=='undefined')DoznakaKretanje.sync().catch(()=>{});
   if(typeof ProjectTerrain!=='undefined')ProjectTerrain.reset();
   // Tematske .gpkg karte — in-memory reset (IDB + registar ostaju: isti korisnik ih
   // dobija nazad kroz _temRestore; drugi nalog dobija vlastiti arhivirani registar)
@@ -37717,6 +37718,7 @@ async function dozSelectOdjel(id) {
   if(_dozVlakeVisible)dozToggleVlake();
   _dozSelId = id;
   if(typeof DoznakaPlan!=='undefined')DoznakaPlan.sync().catch(()=>{});
+  if(typeof DoznakaKretanje!=='undefined')DoznakaKretanje.sync().catch(()=>{});
   _dozFitId = null;   // novo otvaranje (i istog odjela) → centriraj ponovo
   _OL.save(_OL.DOZ_SEL_ID, id);
   _dozClearOverview();
@@ -38006,6 +38008,7 @@ function dozRenderMapLayers() {
   // Bands (pojasevi) — rendered below tracks
   _dozBandsLayer = L.layerGroup().addTo(map);
   _dozRenderBands(odjel);
+  if(typeof DoznakaKretanje!=='undefined')DoznakaKretanje.prati();
 
   // Tracks grouped by user
   _dozTracksLayer = L.layerGroup().addTo(map);
@@ -39132,6 +39135,7 @@ function _dozPostavkeRestore() {
 function dozRenderDetail() {
   _dozPostavkeRestore();
   if(typeof DoznakaPlan!=='undefined')DoznakaPlan.sync().catch(()=>{});
+  if(typeof DoznakaKretanje!=='undefined')DoznakaKretanje.sync().catch(()=>{});
   // ── Statistika ──
   const odjel = _dozOdjeli.find(o => o.id === _dozSelId);
   const context=document.getElementById('doz-context');
@@ -39213,6 +39217,8 @@ function dozRenderDetail() {
   }
 
   // Lista zona — klik zoomira na zonu na mapi
+  const nz = document.querySelector('.doz-nav [data-t=zone] em');
+  if (nz) nz.textContent = _dozMarkings.length || '';
   const zl = document.getElementById('doz-zones-list');
   if (zl) {
     zl.innerHTML = _dozMarkings.map(m => {
@@ -40857,6 +40863,7 @@ async function dozBackToList() {
   ++_dozLoadGen;
   _dozSelId = null;
   if(typeof DoznakaPlan!=='undefined')DoznakaPlan.reset();
+  if(typeof DoznakaKretanje!=='undefined')DoznakaKretanje.sync().catch(()=>{});
   _OL.save(_OL.DOZ_SEL_ID, null);
   _dozSubProject(null);
   dozCancelDraw();

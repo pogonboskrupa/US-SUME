@@ -1,0 +1,49 @@
+// v6.9.0: redoslijed kretanja pri doznaci, nad terenom poznatog oblika.
+const test = require('node:test'), assert = require('node:assert'), fs = require('fs'), path = require('path');
+const { izracunaj } = require('../../static/js/plan-kretanja.js');
+const R = 6371000, k = Math.PI / 180, KX = R * k * Math.cos(44.9 * k), KY = R * k, ll = (x, y) => [16 + x / KX, 44.9 + y / KY], xy = q => [(q[0] - 16) * KX, (q[1] - 44.9) * KY];
+const kutija = [[0, 0], [700, 0], [700, 500], [0, 500], [0, 0]];
+const plan = (vis, o = {}, g = kutija) => izracunaj({ granica: { type: 'Polygon', coordinates: [g.map(p => ll(...p))] }, sirina: 20, ljudi: 1, strmina: 75, visina: (lo, la) => vis(...xy([lo, la])), ...o });
+const svi = r => r.prolazi.flat(), padina = (x, y) => 400 + .35 * y + 3 * Math.sin(x / 70);
+
+test('kreće od najniže granice, ide naviše, naizmjence lijevo–desno i pokriva odjel', () => {
+  const r = plan(padina), p = svi(r);
+  assert.ok(r.pokriveno > .98, r.pokriveno); assert.ok(Math.abs(r.ukupnoM - 700 * 500 / 20) < 700 * 500 / 20 * .06, r.ukupnoM);
+  assert.ok(xy(p[0].dij[0][0])[1] < 20); p.reduce((a, b) => { assert.ok(b.h >= a.h - 2); return b; });
+  assert.ok(p.every(q => q.a === 'granica' && q.b === 'granica' && q.dij.length === 1));
+  const s = p.map(q => Math.sign(q.dij[0].at(-1)[0] - q.dij[0][0][0])); assert.ok(s.every((v, i) => !i || v !== s[i - 1]), s.join());
+  assert.ok(r.prelazM < r.ukupnoM * .06);
+});
+test('pojas prati izohipsu i na jaruzi, a razmak ostaje oko zadane širine', () => {
+  const v = (x, y) => 400 + .25 * y + .25 * Math.abs(x - 350), r = plan(v); assert.ok(r.pokriveno > .97, r.pokriveno);
+  // Raspon visina duž pojasa je daleko manji nego što bi bio na pravoj liniji preko jaruge (~87 m).
+  const ras = svi(r).filter(p => p.m > 400).map(p => { const h = p.dij.flat().map(q => v(...xy(q))); return Math.max(...h) - Math.min(...h); }).sort((a, b) => a - b);
+  assert.ok(ras[ras.length >> 1] < 25, ras[ras.length >> 1]);
+});
+test('blaga pa strma padina: broj pojaseva zavisi od širine, ne od visine', () => {
+  const r = plan((x, y) => y < 250 ? 400 + .08 * y : 420 + .6 * (y - 250)); assert.ok(Math.abs(r.brPojaseva - 25) <= 2, r.brPojaseva);
+});
+test('prestrmo se preskače, a strane se rade svaka za sebe', () => {
+  const v = (x, y) => 400 + .3 * y + (x > 320 && x < 380 ? (x - 320) * 1.4 : x >= 380 ? 84 : 0), r = plan(v, { strmina: 75 });
+  assert.ok(r.strmo.length > 5); assert.ok(svi(r).some(p => p.a === 'strmina' || p.b === 'strmina'));
+  assert.equal(plan(v, { strmina: 0 }).strmo.length, 0);
+});
+test('međa dijeli odjel: prvo cijela jedna strana, pa druga', () => {
+  const p = svi(plan(padina, { medje: [[ll(350, -50), ll(350, 560)]] })), st = p.map(q => xy(q.dij[0][0])[0] + xy(q.dij[0].at(-1))[0] > 700);
+  assert.equal(st.filter((v, i) => i && v !== st[i - 1]).length, 1); assert.ok(p.some(q => q.b === 'međa'));
+});
+test('kratak usjek granice ne prekida pojas; ekipa ide naporedo istim smjerom', () => {
+  const g = [[0, 0], [700, 0], [700, 500], [370, 500], [360, 300], [335, 300], [330, 500], [0, 500], [0, 0]];
+  assert.ok(svi(plan(padina, {}, g)).some(p => p.dij.length === 2));
+  const r = plan(padina, { ljudi: 3 }); assert.ok(r.prolazi.filter(x => x.length === 3).length >= r.prolazi.length - 2);
+  for (const gr of r.prolazi) assert.equal(new Set(gr.map(p => Math.sign(p.dij[0].at(-1)[0] - p.dij[0][0][0]))).size, 1);
+});
+test('druga strana i ravan teren rade, a bez visina se plan ne izmišlja', () => {
+  assert.ok(plan(padina, { okreni: true }).prolazi[0][0].dij[0][0][0] !== plan(padina).prolazi[0][0].dij[0][0][0]);
+  const r = plan(() => 300); assert.ok(r.ravno && r.pokriveno > .97);
+  assert.throws(() => plan((x) => x > 600 ? NaN : 300), /Nema visina/);
+});
+test('novi fajlovi su u APP_SHELL i manifestu', () => {
+  const c = f => fs.readFileSync(path.join(__dirname, '../..', f), 'utf8');
+  for (const f of ['static/js/plan-kretanja.js', 'static/js/doznaka-kretanje.js', 'static/css/doznaka-kretanje.css']) for (const g of ['sw.js', 'android/assets-manifest.json', 'index.html']) assert.ok(c(g).includes(f), g + ' ' + f);
+});
