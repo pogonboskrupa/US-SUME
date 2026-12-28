@@ -43,6 +43,11 @@ test('put kroz odjel dijeli pojaseve sam, i kad se završava usred odjela; put u
   assert.equal(plan(padina, { put: [[ll(715, -20), ll(715, 520)]] }).putKroz, 0);
   assert.equal(plan(padina, { put: [[ll(-50, -30), ll(750, -30)]] }).putKroz, 0);
 });
+test('put zapisan kao niz kratkih komada (i naopako okrenutih) dijeli odjel isto kao jedan', () => {
+  const komadi = Array.from({ length: 25 }, (_, i) => [ll(350, -50 + i * 25), ll(350, -25 + i * 25)]).map((l, i) => i % 2 ? l.slice().reverse() : l).sort((a, b) => a[0][1] % .0007 - b[0][1] % .0007);
+  const r = plan(padina, { put: komadi }), p = svi(r).filter(q => !q.silaz);
+  assert.equal(r.putKroz, 1); assert.ok(p.every(q => { const x = q.dij.flat().map(a => xy(a)[0]); return x.every(v => v <= 351) || x.every(v => v >= 349); }));
+});
 test('kratak usjek granice ne prekida pojas; ekipa ide naporedo istim smjerom', () => {
   const g = [[0, 0], [700, 0], [700, 500], [370, 500], [360, 300], [335, 300], [330, 500], [0, 500], [0, 0]];
   assert.ok(svi(plan(padina, {}, g)).some(p => p.dij.length === 2));

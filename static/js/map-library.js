@@ -15,10 +15,30 @@
     sync();const rows=[];const center=map.getCenter();
     const add=r=>{const m=meta[r.key]||{};r.title=m.title||r.title;r.odjel=department(m.odjel??r.odjel);r.gj=m.gj??r.gj??'';r.note=m.note||'';r.distance=Infinity;try{if(r.position)r.distance=map.distance(center,r.position);}catch(e){}rows.push(r);};
     kmlLs.forEach((k,i)=>{let position;try{const b=k.grp?.getBounds();if(b?.isValid())position=b.getCenter();}catch(e){}
+      if(!position&&k._lijeno)position=k._sredina;
       add({key:key(k._key?'server':'local',k._key||k._origName||k.name),category:k._key?'server':'local',ref:k,index:i,title:k.name||'Fajl',odjel:k.tag||'',gj:k._folder?.split('/')[0]||'',ts:date(k._loadedAt),position,visible:!!k.grp&&k.vis!==false&&(map.hasLayer(k.grp)||!!k._zoomSakriven),ready:!!k.grp,detail:k.grp?broj(_kmlFeatureCount(k.grp)):'Nije preuzeto',color:k.col});});
     for(const [list,shared]of [[_locFotos,false],[_sharedFotos,true]])for(const f of list)add({key:key('photos',_tvPhotoKey(f,shared)),category:'photos',ref:f,shared,title:'Fotografija',odjel:f.odjel||'',gj:f.gj||'',ts:date(f.ts),position:[f.la,f.lo],visible:!!f.marker&&map.hasLayer(f.marker),ready:true,detail:shared?'od kolege':'',thumb:f.thumb});
     for(const t of _tragRegistry){const pts=t.pts||[],mid=pts[Math.floor(pts.length/2)];add({key:key('tracks',t.id),category:'tracks',ref:t,title:_tragIme(t),odjel:t.odjel||'',gj:t.gj||'',ts:date(t.date)||date(pts[0]?.[3]),position:mid?[mid[0],mid[1]]:null,visible:typeof _tvTrackVisible==='function'?_tvTrackVisible(t):t.visible!==false,ready:true,detail:_tragFmtLen(_tragCalcLen(pts))+' · '+pts.length+' tačaka',color:t.color});}
     return rows;
+  }
+  // Sakriven sloj se pri pokretanju ne parsira, pa nema granice: bez sredine bi pao na dno sorta po blizini.
+  // Sredina se izvlači iz teksta fajla (sloj se ne učitava) i pamti uz sačuvani zapis (`sr`).
+  let trazim=false;
+  function sredina(kml){
+    let a=Infinity,b=-Infinity,c=Infinity,d=-Infinity;
+    for(const m of String(kml||'').matchAll(/<(?:\w+:)?coordinates[^>]*>([^<]*)</g))for(const t of m[1].split(/\s+/)){const[x,y]=t.split(',').map(parseFloat);if(Number.isFinite(x)&&Number.isFinite(y)){a=Math.min(a,y);b=Math.max(b,y);c=Math.min(c,x);d=Math.max(d,x);}}
+    return a<=b?[+((a+b)/2).toFixed(6),+((c+d)/2).toFixed(6)]:null;
+  }
+  async function sredine(){
+    const treba=kmlLs.filter(k=>k._lijeno&&!k._sredina&&!k._bezSredine);if(trazim||!treba.length)return;
+    trazim=true;await null;   // render() koji je pozvao mora prvo završiti, inače prepiše novi spisak starim
+    const uid=sbUser?.id,zapisi=()=>JSON.parse(localStorage.getItem(_LOCAL_KML_KEY)||'{}');
+    try{for(const k of treba){const ime=k._origName||k.name;try{
+      let s=zapisi()[ime];const c=s?.sr||sredina(s?.cacheKey?await _kmlcGet(s.cacheKey):s?.content);
+      if(sbUser?.id!==uid)return;if(!c){k._bezSredine=true;continue;}k._sredina=c;
+      const svi=zapisi();if(svi[ime]&&!svi[ime].sr){svi[ime].sr=c;localStorage.setItem(_LOCAL_KML_KEY,JSON.stringify(svi));}
+    }catch(e){k._bezSredine=!k._sredina;}}}finally{trazim=false;}
+    render();
   }
   function filtered(){sync();const q=query.trim().toLocaleLowerCase('bs');const rows=model().filter(r=>(category==='all'||r.category===category)&&(!q||[r.title,r.odjel,r.gj,r.note,labels[r.category]].join(' ').toLocaleLowerCase('bs').includes(q)));
     return rows.sort((a,b)=>{let n=0;if(sort==='department')n=(a.odjel==='Bez odjela')-(b.odjel==='Bez odjela')||a.odjel.localeCompare(b.odjel,'bs',{numeric:true})||a.gj.localeCompare(b.gj,'bs');if(sort==='date')n=b.ts-a.ts;if(sort==='proximity')n=a.distance-b.distance;return (Number.isNaN(n)?0:n)||a.title.localeCompare(b.title,'bs',{numeric:true})||a.key.localeCompare(b.key);});}
@@ -46,7 +66,7 @@
     return '<article class="ml-card'+(r.visible?'':' ml-hidden')+(otv?' ml-open':'')+(own?' ml-own':'')+'"'+(own?' style="--ml-own:'+own+'"':'')+' data-category="'+r.category+'" data-row-key="'+esc(r.key)+'"><div class="ml-card-head">'+main+'<div class="ml-txt"><h3>'+naslov+'</h3><small>'+[r.category==='photos'?'<b class="ml-type">Slika</b>':'',r.ready?'':'na serveru',meta].filter(Boolean).join(' · ')+'</small>'+(bezOdjela&&!upis?btn('assign',r.key,'+ Dodijeli odjelu','class="ml-assign"'):'')+'</div><div class="ml-quick">'+quick+'</div></div>'+(upis?'<form class="ml-dodjela" data-key="'+esc(r.key)+'" onsubmit="event.preventDefault();_libraryDodijeli(this.dataset.key,this.odjel.value)"><input name="odjel" type="text" autocomplete="off" maxlength="40" enterkeyhint="done" placeholder="Upiši broj odjela" aria-label="Odjel"><button type="submit">Sačuvaj</button><button type="button" aria-label="Odustani" onclick="_libraryDodijeli(\'\')">Odustani</button></form>':'')+(r.note?'<p class="ml-note">'+esc(r.note)+'</p>':'')+(otv&&r.ready?'<div class="ml-actions">'+extras+'</div>'+editor(r):'')+'</article>';
   }
   function render(){
-    if(!el('library-list'))return;const rows=filtered(),all=model();
+    if(!el('library-list'))return;const rows=filtered(),all=model();if(sort==='proximity')sredine();
     const search=el('library-search');if(search&&search.value!==query)search.value=query;
     if(el('library-sort'))el('library-sort').value=sort;
     el('library-tabs').innerHTML=Object.entries(labels).map(([id,label])=>'<button type="button" role="tab" aria-selected="'+(id===category)+'" data-category="'+id+'" onclick="_libraryFilter(this.dataset.category)">'+label+' <span>'+all.filter(r=>id==='all'||r.category===id).length+'</span></button>').join('');

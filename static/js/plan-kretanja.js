@@ -110,6 +110,20 @@ function nivoi(f, dom, W, H, tacka, v) {
 // Udaljenost tačke od izlomljene linije.
 function doLinije(p, l) { let n = Infinity; for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], dx = b[0] - a[0], dy = b[1] - a[1], k = dx * dx + dy * dy, t = k ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dy) / k)) : 0; n = Math.min(n, hyp(p[0] - a[0] - t * dx, p[1] - a[1] - t * dy)); } return n; }
 const zgusni = (l, korak) => { const o = [l[0]]; for (let i = 1; i < l.length; i++) { const a = l[i - 1], b = l[i], n = Math.max(1, Math.ceil(hyp(b[0] - a[0], b[1] - a[1]) / korak)); for (let k = 1; k <= n; k++) o.push([a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]); } return o; };
+// U KML-u je jedan put često niz kratkih komada, i to u oba smjera: komadi čiji se krajevi dodiruju se spajaju, najravnijim nastavkom.
+function spoji(linije) {
+  const ost = linije.slice(), out = [], smjer = (a, b) => { const d = hyp(b[0] - a[0], b[1] - a[1]) || 1; return [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; };
+  while (ost.length) {
+    let l = ost.shift();
+    for (let strana = 0; strana < 2; strana++, l = l.slice().reverse()) for (;;) {
+      const k = l[l.length - 1], u = smjer(l[l.length - 2], k); let naj = null;
+      ost.forEach((m, i) => { for (const n of [m, m.slice().reverse()]) { if (hyp(n[0][0] - k[0], n[0][1] - k[1]) > 15) continue; const v = smjer(n[0], n[1]), s = u[0] * v[0] + u[1] * v[1]; if (!naj || s > naj.s) naj = { s, i, n }; } });
+      if (!naj) break; ost.splice(naj.i, 1); l = l.concat(naj.n.slice(1));
+    }
+    out.push(l);
+  }
+  return out;
+}
 // Put koji ide kroz odjel dijeli ga kao međa (put uz granicu ne): vraća njegove dijelove od ruba do ruba.
 function krozOdjel(polys, l) {
   const g = zgusni(l, 5), D = g.map(q => uPoligonu(polys, q[0], q[1]) ? Math.min(...polys.flatMap(p => p.map(r => doLinije(q, r)))) : -1), out = [];
@@ -200,7 +214,7 @@ function izracunaj(u) {
   const dosegG = 2.5 * sirina, bx = nx.slice(), by = ny.slice();
   // Put uz granicu odjela je polazna linija: prvi pojas ide uz put, drugi se vraća uz njega.
   // Ne važi kad je put na gornjoj strani (teren od njega pada), tada se do donjeg kraja silazi.
-  const putevi = (u.put || []).map(l => l.map(uM)).filter(l => l.length > 1), cesta = [];
+  const putevi = spoji((u.put || []).map(l => l.map(uM)).filter(l => l.length > 1)), cesta = [];
   if (putevi.length) for (const p of polys) {
     const r = zgusni(p[0], c); let pov = 0; for (let i = 0; i < r.length - 1; i++) pov += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1];
     const M = r.length - 1, k = Math.max(1, Math.round(30 / c)), uz = r.slice(0, M).map(q => Math.min(...putevi.map(l => doLinije(q, l))) < 40);
