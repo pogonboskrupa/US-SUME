@@ -2354,10 +2354,10 @@ body.stampa-on .stp-el.stp-prazno { display:none; }
 #print-naslov {
   top:5mm; left:50%; transform:translateX(-50%); max-width:70%;
   background:#fff; border:0.35mm solid #111; padding:2mm 7mm 1.8mm; text-align:center;
-  box-shadow:0 0 0 0.8mm rgba(255,255,255,0.9);
+  box-shadow:0 0 0 2mm #fff; isolation:isolate;
 }
 #print-naslov .pn-1 { font-size:14pt; font-weight:bold; letter-spacing:0.2pt; overflow-wrap:anywhere; line-height:1.25; }
-#print-naslov .pn-opis { font-size:10pt; line-height:1.4; margin-top:1.2mm; white-space:pre-wrap; overflow-wrap:anywhere; }
+#print-naslov .pn-podloga { position:absolute; inset:0; width:100%; height:100%; z-index:-1; }
 #print-legend {
   bottom:5mm; right:5mm; background:#fff; border:0.35mm solid #111;
   box-shadow:0 0 0 0.8mm rgba(255,255,255,0.9); padding:2.5mm 4mm 2mm; font-size:8.5pt; max-width:42%; box-sizing:border-box;
@@ -5479,7 +5479,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.9.9';
+const APP_VER = 'v7.0.0';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima

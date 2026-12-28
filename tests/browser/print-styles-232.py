@@ -33,21 +33,22 @@ async def main():
     else:await r.fulfill(status=404,body='fixture')
    else:await r.abort()
   await page.route('**/*',route);await page.goto('https://ui.test/');assert not errors,errors
-  assert await page.evaluate("privateLine.options.color==='#ff0000' && privateLine.options.dashArray===null && otherLine.options.color==='#339977' && otherLine.options.dashArray==='6 3'")
+  assert await page.evaluate("privateLine.options.color==='#ff0000' && privateLine.options.dashArray===null && otherLine.options.color==='#1d4ed8' && otherLine.options.dashArray==='13 6'")
   await page.wait_for_function('document.querySelector(".stp-slope-polygon path")')
   assert await page.evaluate("[...document.querySelectorAll('.stp-slope-polygon path')].every(p=>p.getAttribute('fill')==='#dc2626'&&p.getAttribute('fill-rule')==='evenodd')")
-  assert await page.evaluate("vlake[0].poly.options.weight===2.6 && vlake[0].poly.options.dashArray===null && vlake[0].poly.options.color==='#b3006b' && kolegeVlakeMap.B.poly.options.color==='#b3006b' && vlake[0].poly.options.vlakaOutline===true")
+  assert await page.evaluate("vlake[0].poly.options.weight===1.5 && vlake[0].poly.options.dashArray===null && vlake[0].poly.options.color==='#b3006b' && kolegeVlakeMap.B.poly.options.color==='#b3006b' && vlake[0].poly.options.vlakaOutline===true")
   assert 'Sakriven sloj' not in await page.locator('#stk-uredi').inner_text()
   assert await page.evaluate("document.querySelector('.vlaka-lager-mk svg').innerHTML === [...document.querySelectorAll('#print-legend .pl-row')].find(r=>r.textContent==='Lager').querySelector('svg').innerHTML")
   legend=await page.locator('#print-legend').inner_html();assert '#b3006b' in legend
-  assert await page.evaluate("[...document.querySelectorAll('#print-legend .pl-row')].find(r=>r.textContent==='Traktorska vlaka').querySelectorAll('line').length===2")
+  assert await page.evaluate("[...document.querySelectorAll('#print-legend .pl-row')].find(r=>r.textContent==='Traktorske vlake').querySelectorAll('line').length===2")
   # Stvarna UI promjena mijenja SVG kartu i legendu, a ne samo polje obrasca.
   await page.locator('details').first.evaluate('(e)=>e.open=true')
   await page.locator('[aria-label="Boja Vlake"]').evaluate("e=>{e.value='#aa1133';e.dispatchEvent(new Event('change',{bubbles:true}))}")
   assert await page.evaluate("vlake[0].poly.options.color==='#aa1133' && kolegeVlakeMap.B.poly.options.color==='#aa1133'")
   assert '#aa1133' in await page.locator('#print-legend').inner_html()
   await page.evaluate("_stpStil(_stpSlojevi().findIndex(r=>r.id==='kml:private'),'color','#000000')")
-  assert await page.evaluate("privateLine.options.color==='#ff0000'")
+  assert await page.evaluate("privateLine.options.color==='#000000'")
+  await page.evaluate("_stpStil(_stpSlojevi().findIndex(r=>r.id==='kml:private'),'color','#ff0000')")
   for w,h in [(320,568),(390,800),(568,320)]:
    await page.set_viewport_size({'width':w,'height':h});await page.evaluate('_stpRaspored()')
    assert await page.locator('#stampa-kontrole').evaluate('(e)=>e.scrollWidth<=e.clientWidth')

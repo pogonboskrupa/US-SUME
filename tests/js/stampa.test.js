@@ -118,9 +118,9 @@ t('brojevi i datum ne zavise od lokala WebView-a', () => {
 
 t('korisnički tekst (naslov, vlastite stavke legende) ide kroz _escHtml', () => {
   const ov = extractFn('_stpOverlays');
-  assert.ok(/_escHtml\(t\)/.test(ov) && /_escHtml\(txt\)/.test(ov));
+  assert.ok(/_escHtml\(t\)/.test(ov) && /_escHtml\(x\.n\)/.test(ov));
   const kr = extractFn('_stpKontroleRender');
-  assert.ok(/_escHtml\(_stp\.odjel\)/.test(kr) && /_escHtml\(_stp\.gj\)/.test(kr) && /_escHtml\(t\)/.test(kr));
+  assert.ok(/_escHtml\(_stp\.odjel\)/.test(kr) && /_escHtml\(_stp\.gj\)/.test(kr) && /_escHtml\(ime\)/.test(extractFn('_stpLinijaRed')));
 });
 
 t('APK: štampa ide kroz native AndroidPrint (window.print je u WebView-u no-op)', () => {
@@ -160,31 +160,42 @@ function preview(saved={}) {
     map:{options:{zoomSnap:1},getCenter:()=>({lat:45,lng:16}),getZoom:()=>13,setView(){},invalidateSize(){}},window:{addEventListener(){},removeEventListener(){}},
     _projekti:[{id:'P',odjel:'14',gj:'Una'}],_aktivniProjektId:'P',sbProfile:{sumarija:'Šumarija Bos.Krupa'},vlake:[],getOdjelBounds:()=>null,showToast(){}};
   vm.createContext(e);
-  const constants=['_STP_FORMATI','_STP_PX_MM','_STP_M_PO_PX_PAPIRA','_STP_MJERILA','_STP_KEY','_STP_CB','_STP_CB_SUSJED','_STP_CB_POD','_STP_RUTA'].map(extractConst).join('\n');
-  const fns=['_stpULegendi','_stpGranica','_stpGraniceUcitaj','_stpCbTabela','_stpCbSvjetlina','_stpCbPrimijeni','_stpCb','_stpCbPod','_stpCekajPlocice','_stpBroj','_stpPokrivaTxt','_stpZoomZaMjerilo','_stpMjeriloZaZoom','_stpLijepoMjerilo','_stpDimPx','_stpNaslovTekst','_escHtml','_stpLagerSvg','_stpPutanje','_stpSlojevi','_stpStilVrati','_stpLegendaPocetna','_stpPodloga','_stpOznake','_stpStilPrimijeni','_stpSimboli','_stpLegendaPodrazumijevano','_stpAktivniProjekat','_stpPostavkeUcitaj','_stpPostavkeSacuvaj','_stpOverlays','stampaOtvori','_stpOdjelBounds','_stpVlakeBounds','_stpNaslovMm','_stpUkadriraj','_stpNeStaje','_stpStanje','_stpMjeriloKorak','_stpKontroleRender','_stpPolje','_stpLegNaziv','_stpPregled','_stpUredi','_stpDodajStavku'].map(extractFn).join('\n');
+  const constants=['_STP_FORMATI','_STP_PX_MM','_STP_M_PO_PX_PAPIRA','_STP_MJERILA','_STP_KEY','_STP_LINIJE','_STP_VRSTE','_STP_NOVA','_STP_CB','_STP_CB_SUSJED','_STP_CB_POD'].map(extractConst).join('\n');
+  const fns=['_stpLinijaOk','_stpCrta','_stpZadana','_stpLinijaRed','_stpLinijeCrtaj','_stpLinija','_stpLinijeZadane','_stpStilVrati','_stpUkloniStavku','_stpULegendi','_stpGranica','_stpGraniceUcitaj','_stpCbTabela','_stpCbSvjetlina','_stpCbPrimijeni','_stpCb','_stpCbPod','_stpCekajPlocice','_stpBroj','_stpPokrivaTxt','_stpZoomZaMjerilo','_stpMjeriloZaZoom','_stpLijepoMjerilo','_stpDimPx','_stpNaslovTekst','_escHtml','_stpLagerSvg','_stpPutanje','_stpSlojevi','_stpStilVrati','_stpLegendaPocetna','_stpPodloga','_stpOznake','_stpStilPrimijeni','_stpSimboli','_stpLegendaPodrazumijevano','_stpAktivniProjekat','_stpPostavkeUcitaj','_stpPostavkeSacuvaj','_stpOverlays','stampaOtvori','_stpOdjelBounds','_stpVlakeBounds','_stpNaslovMm','_stpUkadriraj','_stpNeStaje','_stpStanje','_stpMjeriloKorak','_stpKontroleRender','_stpPolje','_stpLegNaziv','_stpPregled','_stpUredi','_stpDodajStavku'].map(extractFn).join('\n');
   vm.runInContext('var _stp=null;'+constants+'\n'+fns+'\nfunction _stpSkalaTraka(){} function _stpRaspored(){_stpOverlays();}',e);
   return {e,els,store,state:()=>vm.runInContext('_stp',e)};
 }
-t('opis zamjenjuje šumariju, višeredni tekst je siguran u zaglavlju i legendi',()=>{
-  const h=preview();h.e.stampaOtvori();h.e._stpPolje('opis','Plan vlaka\n<svg onload=x>');h.e._stpPolje('opisLegende','Napomena\n<img src=x>');
+t('naslov nosi odjel i G.J. bez opisa i šumarije; tekst je siguran u zaglavlju i legendi',()=>{
+  const h=preview({opis:'Stari opis'});h.e.stampaOtvori();h.e._stpPolje('odjel','14');h.e._stpPolje('gj','<svg onload=x>');h.e._stpPolje('opis','Ne smije');h.e._stpPolje('opisLegende','Napomena\n<img src=x>');
   const title=h.els.get('print-naslov').innerHTML,leg=h.els.get('print-legend').innerHTML;
-  assert.ok(title.includes('pn-opis')&&title.includes('Plan vlaka\n&lt;svg'));assert.ok(!title.includes('Bos.Krupa'));assert.ok(leg.includes('Napomena\n&lt;img'));assert.ok(!leg.includes('<img'));
+  assert.ok(title.includes('G.J. &lt;svg')&&title.includes('pn-podloga')&&!title.includes('pn-opis')&&!title.includes('opis'));assert.ok(!title.includes('Bos.Krupa'));assert.ok(leg.includes('Napomena\n&lt;img'));assert.ok(!leg.includes('<img'));
 });
-t('opisi i preimenovani simbol opstaju poslije zatvaranja i ponovnog otvaranja',()=>{
-  const h=preview();h.e.stampaOtvori();h.e._stpPolje('opis','Plan 2026');h.e._stpPolje('opisLegende','Projektovana mreža');h.e._stpLegNaziv('vlaka','Glavna vlaka');
-  const h2=preview(JSON.parse(h.store.get('tvlake_stampa_v1')));h2.e.stampaOtvori();assert.strictEqual(h2.state().opis,'Plan 2026');assert.strictEqual(h2.state().opisLegende,'Projektovana mreža');assert.strictEqual(h2.state().legLabels.vlaka,'Glavna vlaka');
+t('opis legende i preimenovani simbol opstaju poslije zatvaranja i ponovnog otvaranja',()=>{
+  const h=preview();h.e.stampaOtvori();h.e._stpPolje('opisLegende','Projektovana mreža');h.e._stpLegNaziv('vlaka','Glavna vlaka');
+  const h2=preview(JSON.parse(h.store.get('tvlake_stampa_v1')));h2.e.stampaOtvori();assert.strictEqual(h2.state().opisLegende,'Projektovana mreža');assert.strictEqual(h2.state().legLabels.vlaka,'Glavna vlaka');
 });
 t('stare postavke bez novih polja ostaju upotrebljive; prazno vraća izvorni naziv simbola',()=>{
-  const h=preview({fmt:'A3P',leg:['vlaka'],custom:['Stovarište']});h.e.stampaOtvori();assert.strictEqual(h.state().opis,'');assert.strictEqual(h.state().fmt,'A3P');h.e._stpLegNaziv('vlaka','Moja vlaka');assert.ok(h.els.get('print-legend').innerHTML.includes('Moja vlaka'));h.e._stpLegNaziv('vlaka','');assert.ok(h.els.get('print-legend').innerHTML.includes('Traktorska vlaka'));
+  const h=preview({fmt:'A3P',leg:['vlaka'],custom:['Stovarište']});h.e.stampaOtvori();assert.strictEqual(h.state().fmt,'A3P');h.e._stpLegNaziv('vlaka','Moja vlaka');assert.ok(h.els.get('print-legend').innerHTML.includes('Moja vlaka'));h.e._stpLegNaziv('vlaka','');assert.ok(h.els.get('print-legend').innerHTML.includes('Traktorske vlake'));
 });
-t('opis se može štampati bez odjela i opis legende bez simbola',()=>{
-  const h=preview({opis:'Samostalan opis',opisLegende:'Bez simbola',leg:[]});h.e._projekti[0].odjel='';h.e._projekti[0].gj='';h.e.stampaOtvori();assert.ok(h.els.get('print-naslov').innerHTML.includes('Samostalan opis'));assert.ok(h.els.get('print-legend').innerHTML.includes('Bez simbola'));
+t('opis legende bez simbola',()=>{
+  const h=preview({opisLegende:'Bez simbola',leg:[]});h.e.stampaOtvori();assert.ok(h.els.get('print-legend').innerHTML.includes('Bez simbola'));
 });
-t('veći pregled čuva tekst, format i mjerilo; povratak u uređivanje vraća polja',()=>{
-  const h=preview({opis:'Plan',fmt:'A3L'});h.e.stampaOtvori();h.e._stpUredi();assert.ok(h.els.get('stampa-kontrole').innerHTML.includes('<textarea'));const m=h.state().mjerilo;h.e._stpPregled();assert.ok(!h.els.get('stampa-kontrole').innerHTML.includes('<textarea'));assert.strictEqual(h.state().opis,'Plan');assert.strictEqual(h.state().mjerilo,m);assert.strictEqual(h.state().fmt,'A3L');h.e._stpPregled();assert.ok(h.els.get('stampa-kontrole').innerHTML.includes('<textarea'));
+t('veći pregled čuva tekst, format i mjerilo; G.J. je uz odjel, a povratak vraća polja',()=>{
+  const h=preview({fmt:'A3L'});h.e.stampaOtvori();h.e._stpPolje('gj','Una');h.e._stpUredi();const k=()=>h.els.get('stampa-kontrole').innerHTML;assert.ok(k().includes('<textarea')&&k().includes('id="stk-odjel"')&&k().includes('id="stk-gj"')&&!k().includes('Opis ispod naslova'));const m=h.state().mjerilo;h.e._stpPregled();assert.ok(!k().includes('<textarea'));assert.strictEqual(h.state().gj,'Una');assert.strictEqual(h.state().mjerilo,m);assert.strictEqual(h.state().fmt,'A3L');h.e._stpPregled();assert.ok(k().includes('value="Una"'));
 });
 t('ograničenja teksta i 12 stavki sprečavaju legendu da nekontrolisano raste',()=>{
-  const h=preview({custom:Array(12).fill('Stavka')});h.e.stampaOtvori();h.e._stpPolje('opis','x'.repeat(500));assert.strictEqual(h.state().opis.length,300);h.e._stpPolje('mjerilo','bad');assert.ok(Number.isFinite(h.state().mjerilo));h.els.get('stk-nova-stavka').value='Višak';h.e._stpDodajStavku();assert.strictEqual(h.state().custom.length,12);
+  const h=preview({custom:Array(12).fill('Stavka')});h.e.stampaOtvori();h.e._stpPolje('opisLegende','x'.repeat(500));assert.strictEqual(h.state().opisLegende.length,300);h.e._stpPolje('mjerilo','bad');assert.ok(Number.isFinite(h.state().mjerilo));h.els.get('stk-nova-stavka').value='Višak';h.e._stpDodajStavku();assert.strictEqual(h.state().custom.length,12);
+});
+
+t('legenda: samo traktorske vlake, bez kraka i izohipsi; linije se mijenjaju, dodaju i pamte',()=>{
+  const h=preview({leg:['vlaka','krak','konture','gr_privat','gr_odjela'],custom:['Stara stavka']});h.e.stampaOtvori();const leg=()=>h.els.get('print-legend').innerHTML;
+  assert.ok(leg().includes('Traktorske vlake')&&!leg().includes('>Krak<')&&!leg().includes('Izohipse')&&leg().includes('Stara stavka'));
+  assert.ok(leg().includes('stroke="#b3006b" stroke-width="1.5"')&&leg().includes('stroke="#ff0000" stroke-width="2.4"')&&/stroke="#1d4ed8" stroke-width="3.2"[^>]*stroke-dasharray="13 6"/.test(leg()));
+  h.e._stpLinija('gr_privat','c','#00ff00');h.e._stpLinija('vlaka','w','3');h.e._stpLinija('vlaka','d','zlo');h.els.get('stk-nova-stavka').value='Žičara';h.e._stpDodajStavku();h.e._stpLinija(1,'d','0.01 7');
+  const h2=preview(JSON.parse(h.store.get('tvlake_stampa_v1')));h2.e.stampaOtvori();const l2=h2.els.get('print-legend').innerHTML;
+  assert.ok(l2.includes('stroke="#00ff00"')&&l2.includes('stroke="#b3006b" stroke-width="3"')&&l2.includes('Žičara')&&l2.includes('stroke-dasharray="0.01 7"'));
+  h2.e._stpUkloniStavku(1);assert.ok(!h2.els.get('print-legend').innerHTML.includes('Žičara'));h2.e._stpLinijeZadane();assert.ok(h2.els.get('print-legend').innerHTML.includes('stroke="#ff0000"'));
+  h2.state().cb=true;h2.e._stpLinija('gr_odjela','w','4');const cb=h2.els.get('print-legend').innerHTML;assert.ok(!/stroke="#(ff0000|1d4ed8|b3006b)"/.test(cb)&&cb.includes('stroke="#000000" stroke-width="4"'));
 });
 
 console.log(`\n${pass} prošlo, ${fail} palo`);

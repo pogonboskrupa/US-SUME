@@ -31,11 +31,12 @@ async def main():
             if cb:   # v6.8.9: vlaka i krak ista tanka puna linija, granica odjela deblja i jedina crna isprekidana, brojevi bez pločice
                 assert o[0] == o[1] and o[0][0] < 2 and not o[0][1] and o[0][2] == '#000000', o
                 q = await ev("(()=>{const g=document.querySelector('.so-granica'),k=kmlLs.find(x=>x.name==='granice odjela.kml').grp.getLayers()[0].options,pl=map.getPane('stampaGranicaCb');return [+g.getAttribute('stroke-width'),!!g.getAttribute('stroke-dasharray'),document.querySelectorAll('.so-svg g[transform*=rotate] rect').length,k.color,!!(pl.compareDocumentPosition(map.getPane('vlakeLines'))&4),document.getElementById('print-legend').innerText]})()")
-                assert q[0] >= 2 * o[0][0] and q[1] and q[2] == 0 and q[3] == '#9a9a9a' and q[4] and 'Vlaka i krak' in q[5] and '\nKrak' not in q[5] and 'Granica odjela' in q[5], q
-            else: assert o[0][0] > o[1][0] >= 1.8 and o[0][1] is None and o[1][1] and o[0][2] == '#b3006b', o
+                assert q[0] >= 2 * o[0][0] and q[1] and q[2] == 0 and q[3] == '#9a9a9a' and q[4] and 'Traktorske vlake' in q[5] and '\nKrak' not in q[5] and 'Granica odjela' in q[5], q
+            else: assert o[0] == o[1] and o[0][0] == 1.5 and not o[0][1] and o[0][2] == '#b3006b', o
+            gr = await ev("(g=>[g.getAttribute('stroke'),g.getAttribute('stroke-dasharray')])(document.querySelector('.so-granica'))"); assert gr == ['#000000' if cb else '#1d4ed8', '13 6'], gr
             if os.environ.get('SNIMI'): await page.wait_for_timeout(300); await page.screenshot(path=os.environ['SNIMI'] + f"/s{int(cb)}.png")
             assert await ev("getComputedStyle(document.querySelector('.vlaka-lbl')).visibility") == 'hidden'
-        leg = await page.locator('#print-legend').inner_text(); assert all(x in leg for x in ('Vlaka i krak', 'Lager', 'Kamionski put')), leg
+        leg = await page.locator('#print-legend').inner_text(); assert all(x in leg for x in ('Traktorske vlake', 'Lager', 'Kamionski put')), leg
         await ev('_stpMjerilo(50000)'); await page.wait_for_timeout(300)
         assert not (await ev(PREKLOP))['l'] and 'nije stao' in await page.locator('#stk-stanje').inner_text()
         await ev("_stpCb(false);_stpUredi()"); await page.select_option('[aria-label="Podloga karte"]', 'puna'); assert not await ev("document.body.classList.contains('stampa-pod')")

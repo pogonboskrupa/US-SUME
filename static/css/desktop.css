@@ -25,6 +25,8 @@ html[data-field-theme=day] body:not(#d):not(#e) #tab-bar .tab-btn.active .tbi{co
 /* Kontrole karte: koordinate na sredini vrha, dugmad u uglovima */
 html body:not(#d):not(#e) #nv-badge{top:10px!important;left:0;right:0;margin:0 auto;width:fit-content;min-width:430px;max-width:calc(100% - 150px);box-sizing:border-box;justify-content:space-between;gap:14px}
 html body:not(#d):not(#e):not(.t3-otvoren) #map-ctrl-bar{top:10px!important}
+/* Desna kolona: `scale`, ne `zoom` — veličina iz EDITOR-a je `zoom` pa bi ga pregazila, ovako se množe. */
+html body:not(#d):not(#e) #map-layer-btns{scale:1.25;transform-origin:top right}
 html body:not(#d):not(#e) #scale-menu{top:46px!important;left:50%;right:auto;margin-left:110px}
 
 /* Paneli: jedna širina, karta uvijek vidljiva desno */
