@@ -4612,7 +4612,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         <div class="pr-studio"><button type="button" id="pd-studio-btn" onclick="vlakeStudioOpen()" title="Crtanje svih vlaka i krakova odjela"><svg class="ic" aria-hidden="true"><use href="#ic-crtaj"/></svg><span>Nacrtaj vlake – desktop</span></button><button type="button" id="pd-uredi-vlake-btn" onclick="vlakeStudioUredi()" title="Ispravi snimljene i nacrtane vlake"><svg class="ic" aria-hidden="true"><use href="#ic-alat"/></svg><span>Uredi</span></button></div>
         <div class="pr-fali" id="proj-fali" hidden></div>
         <div id="pd-dist-warn" style="display:none;"></div>
-        <div class="pr-tabovi" id="proj-tabovi" role="tablist" aria-label="Dijelovi projekta" onkeydown="_projTabTipka(event)"><button type="button" role="tab" id="pr-tab-vlake" data-t="vlake" aria-controls="project-routes" onclick="_projTab('vlake')">Vlake</button><button type="button" role="tab" id="pr-tab-tim" data-t="tim" aria-controls="proj-tim" onclick="_projTab('tim')">Tim</button><button type="button" role="tab" id="pr-tab-dnevnik" data-t="dnevnik" aria-controls="project-log" onclick="_projTab('dnevnik')">Dnevnik</button><button type="button" role="tab" id="pr-tab-vise" data-t="vise" aria-controls="proj-vise" onclick="_projTab('vise')">Više</button></div>
+        <div class="pr-tabovi" id="proj-tabovi" role="tablist" aria-label="Dijelovi projekta" onkeydown="_projTabTipka(event)"><button type="button" role="tab" id="pr-tab-vlake" data-t="vlake" aria-controls="project-routes" onclick="_projTab('vlake')">Vlake</button><button type="button" role="tab" id="pr-tab-tim" data-t="tim" aria-controls="proj-tim" onclick="_projTab('tim')">Tim</button><button type="button" role="tab" id="pr-tab-dnevnik" data-t="dnevnik" aria-controls="project-log" onclick="_projTab('dnevnik')">Po danima</button><button type="button" role="tab" id="pr-tab-vise" data-t="vise" aria-controls="proj-vise" onclick="_projTab('vise')">Više</button></div>
       </div>
 
       <section class="sec proj-akt-only project-vlake" id="project-routes"><div class="sec-t"><span class="pr-skriven">Vlake</span><small id="project-vlake-count"></small></div><div class="pv-ctl"><select id="project-vlake-sort" aria-label="Sortiranje vlaka" onchange="_projektVlakeSortSet(this.value)"><option value="broj">Sortiraj: broj</option><option value="duz">Sortiraj: dužina ↓</option></select><label class="pv-chk"><input type="checkbox" id="project-vlake-sazmi" onchange="_projektVlakeSazmiSet(this.checked)"> Sažmi krakove</label></div><div id="project-vlake-list"></div><button id="project-vlake-more" class="btn" onclick="_projektVlakeMore()" hidden>Prikaži još</button></section>
@@ -4666,9 +4666,10 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
       <!-- KOLEGE (skriveno, vodi se u detalji projekta) -->
       <div id="kolege-list" style="display:none;"></div>
 
+      <div class="sec rad-dani" id="proj-dani" aria-label="Vlake po danima"></div>
       <!-- DNEVNIK RADOVA -->
       <details class="sec workflow-group proj-akt-only" id="project-log">
-        <summary><b>📅 Dnevnik</b><small>Lokalna evidencija rada · ne šalje se na server</small></summary>
+        <summary><b>Ručni dnevnik</b><small>Lokalna evidencija rada · ne šalje se na server</small></summary>
         <div id="project-log-actions" style="display:flex;gap:6px;margin-bottom:10px;">
           <button class="btn b" style="margin:0;flex:1;font-size:12px;padding:8px;" onclick="logDan()"><svg class="ic"><use href="#ic-zabiljezi"/></svg> Zabilježi danas</button>
           <button class="btn gr" style="margin:0;width:auto;padding:8px 12px;font-size:13px;" onclick="clearLog()" title="Obriši log"><svg class="ic"><use href="#ic-obrisi"/></svg></button>
@@ -5474,7 +5475,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v7.0.4';
+const APP_VER = 'v7.0.5';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -5998,7 +5999,7 @@ function _loadLocalVlake() {
       <button id="pm-close-btn" aria-label="Zatvori upravljanje projektima" onclick="closeProjectManagement()"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
     </div>
     <div id="pm-body">
-      <div id="pm-list-wrap"><div id="pm-school-actions" class="pm-actions" hidden><button type="button" class="pm-act-btn" onclick="closeProjectManagement();showIzvjestaji()"><svg class="ic"><use href="#ic-statistika"/></svg> Učinak projektanata — sedmica i mjesec</button></div><div class="pm-toolbar"><input id="pm-search" type="search" aria-label="Pretraži projekte" placeholder="Odjel, G.J. ili projektant…" oninput="_pmFilterList(this.value)"><select id="pm-filter" aria-label="Filter projekata" onchange="_pmFilterList(undefined,this.value)"><option value="all">Svi projekti</option><option value="active">Aktivni projekat</option><option value="mine">Moji projekti</option><option value="shared">Dijeljeni sa mnom</option></select></div><div id="pm-tabs" class="pm-views" role="tablist" aria-label="Prikaz"></div><div id="pm-sum-chips" class="pm-chips" role="group" aria-label="Šumarija" hidden></div><div id="pm-view" class="pm-views" role="group" aria-label="Pogled liste"></div><p id="pm-list-caption" class="pm-caption"></p><div id="pm-list"></div><div class="pm-data-note">Prikaz zadnjih dostupnih podataka. Zajedničke vlake osvježi u Serveru.</div></div>
+      <div id="pm-list-wrap"><div class="pm-toolbar"><input id="pm-search" type="search" aria-label="Pretraži projekte" placeholder="Odjel, G.J. ili projektant…" oninput="_pmFilterList(this.value)"><div id="pm-school-actions" class="pm-actions" hidden><button type="button" class="pm-act-btn" aria-label="Učinak projektanata — sedmica i mjesec" onclick="closeProjectManagement();showIzvjestaji()"><svg class="ic"><use href="#ic-statistika"/></svg> Učinak</button></div><select id="pm-filter" aria-label="Filter projekata" onchange="_pmFilterList(undefined,this.value)"><option value="all">Svi projekti</option><option value="active">Aktivni projekat</option><option value="mine">Moji projekti</option><option value="shared">Dijeljeni sa mnom</option></select></div><div id="pm-tabs" class="pm-views" role="tablist" aria-label="Prikaz"></div><div id="pm-sum-chips" class="pm-chips" role="group" aria-label="Šumarija" hidden></div><div id="pm-view" class="pm-views" role="group" aria-label="Pogled liste"></div><p id="pm-list-caption" class="pm-caption"></p><div id="pm-list"></div><div class="pm-data-note">Prikaz zadnjih dostupnih podataka. Zajedničke vlake osvježi u Serveru.</div></div>
       <div id="pm-detail" style="display:none;"><div id="pm-detail-body"></div></div>
     </div>
   </div>
@@ -7982,6 +7983,7 @@ function _loadLocalVlake() {
 <script src="static/js/department-report.js"></script>
 <script src="static/js/izvjestaj-odjela.js"></script>
 <script src="static/js/vlake-tab.js"></script>
+<script src="static/js/rad-po-danima.js"></script>
 <script src="static/js/teren3d.js"></script>
 <script src="static/js/teren3d-adapter.js"></script>
 <script src="static/js/vodi-me.js"></script>

@@ -47,7 +47,7 @@ async def main():
             assert red == ['T1', 'T1.1', 'T1.2', 'T2', 'T2.1', 'T3', 'T10'], red
             await raspored('#pm-box'); await slika('pmd')
             assert await page.evaluate("[...document.querySelectorAll('.pm-table-scroll')].every(e=>e.scrollWidth<=e.clientWidth+1)"), 'tabela odsječena'
-            assert await page.locator('.pm-stariji .pm-day').count() == 2
+            assert await page.locator('.pm-stariji .pm-day').count() == 7   # svi zapisi iz dnevnika, sklopljeni
 
             # Izvještaj se otvara u aplikaciji i štampa bez ostatka ekrana
             await page.evaluate("window._pr=[];window.AndroidPrint={print:(i,f)=>_pr.push([i,f])};_pmExportReport()")

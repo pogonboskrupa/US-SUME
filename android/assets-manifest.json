@@ -68,6 +68,7 @@
     "static/js/department-report.js",
     "static/js/izvjestaj-odjela.js",
     "static/js/vlake-tab.js",
+    "static/js/rad-po-danima.js",
     "static/js/teren3d.js",
     "static/js/teren3d-adapter.js",
     "static/js/vodi-me.js",

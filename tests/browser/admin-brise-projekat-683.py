@@ -76,7 +76,10 @@ async def main():
                 return await page.evaluate("TOAST.join('|')")
             # U međuvremenu nova vlaka / migracija nije pokrenuta: ništa se ne briše
             assert 'promijenile' in await potvrdi('11', 'nova-vlaka') and await kante.count() == 4
-            assert '20261229' in await potvrdi('11', 'nema-migracije') and await kante.count() == 4
+            # Migracija nije pokrenuta: razlog ostaje u prozoru dok ga admin ne zatvori
+            await page.evaluate("()=>{NACIN='nema-migracije'}"); await kanta('11').click(); await dlg.wait_for(); await page.evaluate("_dlgCommit()")
+            await page.wait_for_function("document.querySelector('#dlg-sheet.show')&&document.getElementById('dlg-msg').innerText.includes('pokreni_na_serveru')")
+            await page.wait_for_timeout(300); await page.evaluate("_dlgCommit()"); await page.wait_for_timeout(450); assert await kante.count() == 4
             # Mreža pala prije pitanja: ni pitanje se ne pojavi
             await page.evaluate("()=>{NACIN='mrtav';TOAST.length=0;RPC.length=0}"); await kanta('11').click()
             await page.wait_for_function("TOAST.length>0"); assert 'Ništa nije obrisano' in await page.evaluate("TOAST[0]")

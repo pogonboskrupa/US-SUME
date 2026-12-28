@@ -4512,9 +4512,10 @@ function _projTab(t, fokus) {
     b.setAttribute('aria-selected', String(k === t)); b.tabIndex = k === t ? 0 : -1;
     if (fokus && k === t) b.focus();
   }
-  if (t === 'dnevnik') { const d = document.getElementById('project-log'); if (d) d.open = true; rndLog(); }
+  if (t === 'dnevnik') { _projDani(); const d = document.getElementById('project-log'); if (d) d.open = !(typeof RadPoDanima !== 'undefined' && RadPoDanima.imaDana('proj')); rndLog(); }
   if (t === 'vlake') _projektVlakeRender();
 }
+function _projDani() { if (_projTabSad === 'dnevnik' && typeof RadPoDanima !== 'undefined') RadPoDanima.projekat(); }
 function _projTabTipka(e) {
   const i = _PROJ_TABOVI.indexOf(_projTabSad), n = _PROJ_TABOVI.length;
   const j = { ArrowRight: (i + 1) % n, ArrowLeft: (i + n - 1) % n, Home: 0, End: n - 1 }[e.key];
@@ -12116,6 +12117,7 @@ function _projektVlakeRender() {
   const duz=new Map(rows.map(r=>[r,calcL(r.pts||[])])),ukupno=[...duz.values()].reduce((a,b)=>a+b,0);
   const kolege=new Set(rows.filter(r=>r.korisnik_id!==sbUser?.id).map(r=>r.korisnik_id)).size;
   try { _projPregledRender(); } catch (e) {}
+  if(typeof _projDani==='function')_projDani();
   if(count)count.textContent=rows.length+' vlaka / krakova · '+fmtL(ukupno)+(sakriveno?' · '+sakriveno+' krakova sakriveno':'')+(kolege?' · '+kolege+(kolege===1?' kolega':' kolege'):'');
   // Krak (T1.1) je uvučen ispod svoje vlake; ime projektanta piše samo za
   // kolegine vlake — "ti" na svakom redu je bio šum.
@@ -27428,7 +27430,8 @@ function _pmOdjelRed(it) {
   const p = it.r, on = _pmKartaSet.has(p.id);
   const odj = /^odjel/i.test(p.odjel || '') ? p.odjel : 'Odjel ' + (p.odjel || '—');
   const rad = _pmZadnjiRad(it.zadnja);
-  return `<label class="pm-odjel-red${on ? ' on' : ''}"><input type="checkbox" ${on ? 'checked' : ''} data-project="${_escHtml(p.id)}" onchange="_pmKartaToggle(this.dataset.project,this.checked)"><span class="pm-odjel-t"><b>${_escHtml(odj)}</b><small>${_escHtml(p.gj ? 'GJ ' + p.gj : 'bez GJ')} · ${_escHtml(it.owner || '')} · ${fmtL(it.len || 0)}${rad ? ' · rad ' + _escHtml(rad) : ''}</small></span></label>`;
+  const kanta = _pmKanta(p);
+  return `${kanta ? '<div class="pm-odjel-om">' : ''}<label class="pm-odjel-red${on ? ' on' : ''}"><input type="checkbox" ${on ? 'checked' : ''} data-project="${_escHtml(p.id)}" onchange="_pmKartaToggle(this.dataset.project,this.checked)"><span class="pm-odjel-t"><b>${_escHtml(odj)}</b><small>${_escHtml(p.gj ? 'GJ ' + p.gj : 'bez GJ')} · ${_escHtml(it.owner || '')} · ${fmtL(it.len || 0)}${rad ? ' · rad ' + _escHtml(rad) : ''}</small></span></label>${kanta ? kanta + '</div>' : ''}`;
 }
 // Odjeli prikazani na karti bez aktiviranja projekta (nadzor): id -> { grp, pts }
 // Izgled u pregledu: vlaka ljubičasta sa bijelim obrubom, krak žut sa crnim. Tih boja nema na topo karti
@@ -27552,7 +27555,7 @@ function _pmChipsRender() {
   if (_pmSum && !cnt.has(_pmSum)) _pmSum = '';
   const chip = (k, l, n) => `<button type="button" class="pm-chip${_pmSum === k ? ' on' : ''}" aria-pressed="${_pmSum === k}" data-sum="${_escHtml(k)}" onclick="_pmSumSet(this.dataset.sum)">${_esc(l)} <b>${n}</b></button>`;
   box.innerHTML = chip('', 'Sve', rows.length) + [...cnt.keys()].sort((a, b) => a.localeCompare(b, 'bs')).map(k => chip(k, k, cnt.get(k))).join('');
-  box.hidden = false;
+  box.hidden = cnt.size < 2;   // jedna šumarija: nema šta da se bira
 }
 
 function _pmFilterList(query,mode) {
@@ -27573,13 +27576,16 @@ function _pmProjectRows(p) {
   if(typeof _serverProjektModel==='function')return _serverProjektModel(p.id).rows.filter(r=>r.metres!==null);
   return vlake.filter(v=>v.projektId===p.id && (v.pts || []).length>=2).map(v=>({...v,korisnik_id:sbUser?.id}));
 }
+function _pmKanta(p) {
+  return isAdmin()?`<button type="button" class="pm-card-del" data-project="${_escHtml(p.id)}" onclick="_pmObrisi(this.dataset.project)" aria-label="Obriši projekat ${_escHtml(p.odjel||'')}"><svg class="ic"><use href="#ic-obrisi"/></svg></button>`:'';
+}
 function _pmCardHtml(p,owner,nV,nK,len,zadnja) {
   const active=p.id===_aktivniProjektId;
   const kad=_pmZadnjiRad(zadnja),ha=Number(p.povrsina)||0;
   // Projekat više ljudi: brojke kartice su za cijeli odjel, pa se kaže koliko je od izabranog projektanta.
   const njih=p.njegovih===undefined||p.njegovih>=nV+nK?'':`<span class="pm-card-gj">Od ovog projektanta: ${p.njegovih} od ${nV+nK} vlaka i krakova</span>`;
   const gdje=[_pmView==='gj'&&p.gj?'':(p.gj||'Gospodarska jedinica nije unesena'),_pmView==='projektant'?'':owner].filter(Boolean).map(_escHtml).join(' · ');
-  const brisi=isAdmin()?`<button type="button" class="pm-card-del" data-project="${_escHtml(p.id)}" onclick="_pmObrisi(this.dataset.project)" aria-label="Obriši projekat ${_escHtml(p.odjel||'')}"><svg class="ic"><use href="#ic-obrisi"/></svg></button>`:'';
+  const brisi=_pmKanta(p);
   return `${brisi?'<div class="pm-card-red">':''}<button type="button" class="pm-card${active?' pm-current':''}" data-project="${_escHtml(p.id)}" onclick="_pmOpenDetail(this.dataset.project)">
     <span class="pm-card-top"><span class="pm-card-odjel">${_escHtml(/^odjel/i.test(p.odjel || '') ? p.odjel : 'Odjel '+(p.odjel || '—'))}</span>${active?'<span class="pm-card-akt">Aktivan</span>':''}<span class="pm-card-km">${fmtL(len)}</span><span class="pm-card-arrow" aria-hidden="true">›</span></span>
     ${gdje?`<span class="pm-card-gj">${gdje}</span>`:''}${njih}
@@ -27614,8 +27620,9 @@ async function _pmObrisi(id) {
       try { _mrezaSila(60000); r = await _withTimeout(sb.rpc('admin_brise_projekat', { p_id: id, p_vlaka: n }), 40000); } catch (e) { r = { error: e }; }
     }
     if (r.error) {
-      showToast(r.error.code === 'PGRST202' ? '⚠ Na serveru treba pokrenuti 20261229_admin_brise_projekat.sql. Ništa nije obrisano.'
-        : _isNetworkErr(r.error) ? '⚠ Server nije odgovorio. Otvori spisak ponovo i provjeri je li projekat obrisan.' : '⚠ Nije obrisano: ' + (r.error.message || '?'));
+      // Razlog ostaje na ekranu: kao kratka poruka se nije stigao pročitati, pa je izgledalo da dugme ne radi.
+      await _dlgConfirm(r.error.code === 'PGRST202' ? 'Ništa nije obrisano.\n\nServer još ne dozvoljava adminu brisanje projekata. U Supabase SQL Editoru jednom pokreni pokreni_na_serveru_2026-12-28.sql, pa pokušaj ponovo.'
+        : _isNetworkErr(r.error) ? 'Server nije odgovorio. Otvori spisak ponovo i provjeri je li projekat obrisan.' : 'Ništa nije obrisano.\n\nServer kaže: ' + (r.error.message || r.error.code || '?'), { title: 'Projekat nije obrisan', okLabel: 'Razumijem' });
       return;
     }
     if (r.data?.promjena !== undefined) { showToast('U međuvremenu su se vlake promijenile (sad ih je ' + r.data.promjena + '). Ništa nije obrisano, pokušaj ponovo.'); return; }
@@ -27829,7 +27836,7 @@ function _pmRenderAdminList(el) {
   _pmListCaption(filtered.length,rows.length);
   const items = filtered.map(r => ({ r, owner: r.vlasnik || _pmUserName(r.korisnik_id), sumarija: r.sumarija || '—',
     zadnja: Date.parse(r.zadnja_izmjena || ''), len: Number(r.ukupno_m || 0), nV: Number(r.maticnih || 0), nK: Number(r.krakova || 0) }));
-  const skupSum = !!sbProfile?.is_admin && !_pmKorisnik && !_pmSum && _pmView !== 'kreiranje' && _pmView !== 'rad';
+  const skupSum = !!sbProfile?.is_admin && sums.size > 1 && !_pmKorisnik && !_pmSum && _pmView !== 'kreiranje' && _pmView !== 'rad';
   let html = _pmGrupeHtml(_pmGrupisi(items, _pmView, { skupSum }), _pmKartica);
 
   // Vodeći: sekcija doznake šumarije (read-only pregled sa statistikama)
@@ -27924,8 +27931,7 @@ async function _pmOpenDetail(id) {
   if (_mrezaProbaj() && typeof sb !== 'undefined') {
     try {
       const { data } = await sb.from('vlake')
-        .select('nm,br,kr,pts,lager,korisnik_id,projektant_ime,updated_at')
-        .eq('projekt_id', id);
+        .select('*').eq('projekt_id', id);   // * a ne spisak: created_at dolazi tek sa migracijom 20261224
       if (data) vlakeRows = data;
     } catch(e) {}
     try {
@@ -27960,6 +27966,7 @@ async function _pmOpenDetail(id) {
 
   _pmLastData = { p, vlakeRows, logRows };
   d.innerHTML = _pmBuildDetail(p, vlakeRows, logRows);
+  if (typeof RadPoDanima !== 'undefined') RadPoDanima.crtaj('pm', document.getElementById('pm-dani'), vlakeRows, id);
 }
 
 async function _pmShowOnMap() {
@@ -28363,7 +28370,7 @@ function _pmBuildDetail(p, vlakeRows, logRows) {
   // ── Dani rada (grupisano po datumu, najnoviji prvo) ──
   const byDay = {};
   logRows.forEach(r => {
-    if (!r.datum) return;
+    if (!r.datum || !(r.ukupno || r.active_min || r.work_start)) return;   // samo ono što vlake po danima ne pokazuju
     if (!byDay[r.datum]) byDay[r.datum] = [];
     byDay[r.datum].push(r);
   });
@@ -28382,6 +28389,8 @@ function _pmBuildDetail(p, vlakeRows, logRows) {
     ${isAdmin() ? `<button class="pm-act-btn pm-act-del" data-project="${_escHtml(p.id)}" onclick="_pmObrisi(this.dataset.project)"><svg class="ic"><use href="#ic-obrisi"/></svg> Obriši projekat</button>` : ''}
   </div>`;
 
+  html += '<div class="pm-sec"><div class="pm-sec-t">Vlake po danima</div><div id="pm-dani" class="rad-dani"></div></div>';
+
   // Vlake KPI + per-vlaka tabela + lageri (zajednički renderer s Projekat tabom)
   html += _vlakeStatsSecsHtml(pov, vlakeRows);
 
@@ -28395,7 +28404,7 @@ function _pmBuildDetail(p, vlakeRows, logRows) {
     : '<div class="pm-empty">Nema podataka o projektantima.</div>';
   html += '</div>';
 
-  // Dani rada: zadnjih pet odmah, stariji na dodir
+  // Zapisi iz ručnog dnevnika (vrijeme snimanja, stari zapisi bez snimka)
   const dan = dt => {
     const lines = byDay[dt].map(e => {
       const hrs = e.active_min ? ' · ' + (e.active_min / 60).toFixed(1) + ' h' : '';
@@ -28404,10 +28413,7 @@ function _pmBuildDetail(p, vlakeRows, logRows) {
     }).join('');
     return `<div class="pm-day"><div class="pm-day-hdr"><span class="pm-day-date">${fmtDateShort(dt)}</span><span class="pm-day-tot">${fmtL(byDay[dt].reduce((n, e) => n + (e.ukupno ? 0 : e.meters || 0), 0) || 0)}</span></div>${lines}</div>`;
   };
-  html += `<div class="pm-sec"><div class="pm-sec-t">Dani rada <small>${dayKeys.length}</small></div>`;
-  html += dayKeys.length ? dayKeys.slice(0, 5).map(dan).join('') + (dayKeys.length > 5 ? `<details class="pm-stariji"><summary>Stariji dani (${dayKeys.length - 5})</summary>${dayKeys.slice(5).map(dan).join('')}</details>` : '')
-    : '<div class="pm-empty">Nema zabilježenih radnih dana za ovaj odjel.</div>';
-  html += '</div>';
+  if (dayKeys.length) html += `<details class="pm-stariji"><summary>Zapisi iz dnevnika (${dayKeys.length})</summary>${dayKeys.map(dan).join('')}</details>`;
 
   return html.replaceAll('<table class="pm-tbl">','<div class="pm-table-scroll" tabindex="0" aria-label="Tabela projekta"><table class="pm-tbl">').replaceAll('</table>','</table></div>');
 }
