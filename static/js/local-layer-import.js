@@ -109,8 +109,28 @@ async function _layerReadShp(files,mode='auto') {
   }
   return result;
 }
+// Izvještaj snimanja nosi i svaku sirovu GPS poziciju (linije „GPS T4 10:28"). Uvezen sloj ima jednu boju,
+// pa sirova putanja liči na duplu vlaku: zato ide u zaseban, sakriven sloj.
+function _layerSnimanjeDijelovi(content) {
+  if(!content.includes('<Data name="dendro_snimanje">'))return null;
+  const dio=stil=>content.match(new RegExp('<Placemark><name>[^<]*</name><styleUrl>#'+stil+'</styleUrl>[\\s\\S]*?</Placemark>','g'))||[];
+  const vlake=dio('v'),gps=dio('g');
+  if(!vlake.length||!gps.length)return null;
+  const kml=p=>'<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>'+p.join('')+'</Document></kml>';
+  return {vlake:kml(vlake),gps:kml(gps)};
+}
 function _localLayerKml(name,content,owner=sbUser?.id,driveSource=null,fmt='') {
-  const operation=_layerCommitTail.catch(()=>{}).then(()=>_localLayerKmlImpl(name,content,owner,driveSource,fmt));
+  const operation=_layerCommitTail.catch(()=>{}).then(async()=>{
+    const d=_layerSnimanjeDijelovi(content);
+    if(!d)return _localLayerKmlImpl(name,content,owner,driveSource,fmt);
+    // Sirovi prvi, da karta na kraju ostane uokvirena na vlake; njegov pad ne smije spriječiti vlake.
+    try{
+      const sirovi=await _localLayerKmlImpl(name.replace(/\.kml$/i,'')+' – sirovi GPS.kml',d.gps,owner,driveSource,fmt);
+      const i=kmlLs.findIndex(k=>!k._key&&k.name===sirovi);
+      if(i>=0&&kmlLs[i].vis!==false)togK(i);
+    }catch(e){console.warn('sirovi GPS:',e);}
+    return _localLayerKmlImpl(name,d.vlake,owner,driveSource,fmt);
+  });
   _layerCommitTail=operation;return operation;
 }
 async function _localLayerKmlImpl(name,content,owner,driveSource,fmt='') {

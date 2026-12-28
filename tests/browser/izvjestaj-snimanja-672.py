@@ -48,6 +48,17 @@ async def main():
   if OUT:await page.screenshot(path=f'{OUT}/izs-admin.png')
   # terenski profil ne snima vlake: nema stavke
   await page.locator('#izs-panel header button').click();assert await page.evaluate("()=>{const s=sbProfile.sumarija;sbProfile.sumarija='ŠPD US ŠUME';_primijeniUlogeUI(sbProfile);const h=document.getElementById('menu-izv-snimanja').hidden;sbProfile.sumarija=s;_primijeniUlogeUI(sbProfile);return h&&!document.getElementById('menu-izv-snimanja').hidden}")
+  # admin „Na karti“: vidi samo vlake, sirovi GPS je zaseban sakriven sloj (inače liči na dupli trag)
+  SL="()=>kmlLs.filter(k=>!k._key&&/Snimanje vlaka/.test(k.name)).map(k=>[k.name,k.vis!==false&&map.hasLayer(k.grp),k.grp.getLayers().length]).sort()"
+  await page.evaluate("async()=>{await _primljeniNaKarti('q1')}");s1=await page.evaluate(SL)
+  g=[x for x in s1 if 'sirovi GPS' in x[0]];v1=[x for x in s1 if x not in g]
+  assert len(s1)==2 and len(v1)==1 and v1[0][1] and v1[0][2]==3 and not g[0][1] and g[0][2]>=2,s1
+  assert await page.evaluate("()=>_primljeniUcitaj()[0].lokalno")==v1[0][0]
+  # sloj učitan starijom verzijom (sve u jednom) se na sljedeći „Na karti“ sam razdvoji, a poruka ostaje u Pošti
+  await page.evaluate("""async t=>{for(let i=kmlLs.length;i--;)if(/Snimanje vlaka/.test(kmlLs[i].name)){const l=_primljeniUcitaj();l[0].lokalno='';delete l[0].razdvojen;_primljeniSpremi(l);delK(i)}
+    const o=await _localLayerKmlImpl('Staro.kml',t,sbUser.id,null,'');const l=_primljeniUcitaj();l[0].lokalno=o;delete l[0].razdvojen;_primljeniSpremi(l);await _primljeniNaKarti('q1')}""",z['p_sadrzaj'])
+  s2=await page.evaluate(SL);assert len(s2)==2 and not [x for x in await page.evaluate("()=>kmlLs.map(k=>k.name)") if x.startswith('Staro')] and await page.evaluate("()=>_primljeniUcitaj().length")==1,s2
+  await page.evaluate("async()=>{await _primljeniNaKarti('q1')}");assert await page.evaluate(SL)==s2
   vl=await page.evaluate("__vl");assert err==[],err;await b.close()
   # ponavljanje: sadašnji kod iz izvještaja složi iste vlake
   X,e2=await P.ponovi(d);assert not e2,e2

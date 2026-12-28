@@ -43122,7 +43122,11 @@ async function _primljeniNaKarti(id) {
   // Već uvezen (i nije obrisan sa uređaja): samo ga prikaži. Ranije je svaki klik pravio NOVU
   // kopiju sloja ("… (2).kml", "… (3).kml").
   const vec = x.lokalno && kmlLs.find(k => !k._key && (k._origName || k.name) === x.lokalno);
-  if (vec) {
+  // Izvještaj snimanja učitan starijom verzijom ima vlake i sirovi GPS u jednom sloju: učitaj ga ponovo.
+  // lokalno se prazni prije brisanja, da delK ne ukloni i sam zapis iz Pošte.
+  const snimanje = typeof IzvjestajSnimanja !== 'undefined' && IzvjestajSnimanja.je(x);
+  if (vec && snimanje && !x.razdvojen) { x.lokalno = ''; _primljeniSpremi(lista); delK(kmlLs.indexOf(vec)); }
+  else if (vec) {
     const i = kmlLs.indexOf(vec);
     if (vec.vis === false && typeof togK === 'function') togK(i);
     else if (!map.hasLayer(vec.grp)) vec.grp.addTo(map);
@@ -43138,6 +43142,7 @@ async function _primljeniNaKarti(id) {
   const _t0 = performance.now();
   try {
     const ime = await _localLayerKml(x.naziv.replace(/\.kml$/i, '') + ' (od ' + x.odIme + ').kml', sadrzaj, sbUser.id);
+    if (snimanje) x.razdvojen = 1;
     x.lokalno = ime; _primljeniSpremi(lista);
     _primljeniZatvori();
     switchTab('karta');
