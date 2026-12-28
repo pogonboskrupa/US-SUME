@@ -89,7 +89,7 @@ async def main():
   # STVARNI Enter na svježem redu najviše 3 puta — provjera ishoda je ista.
   for pokusaj in range(3):
     await page.evaluate("new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))")
-    await page.locator('#kolege-vl .vrow').press('Enter')
+    await page.locator('#vl .vrow[data-nm=T2]').click();await page.locator('#vl .vrow[data-nm=T2] .vact',has_text='Karta').click()
     try:
       await expect(page.locator('#vlaka-popup')).to_be_visible(timeout=2000);break
     except AssertionError:
@@ -128,7 +128,7 @@ async def main():
   await page.reload();await page.wait_for_function('_startupRestore._done');await page.evaluate(SEED)
   await page.evaluate("switchTab('vlake');rndList()")
   assert await page.evaluate("_vlSort==='duzina'&&_vlTrazi==='T1'")
-  assert (await page.locator('#vl-filteri [aria-pressed=true]').inner_text()).startswith('Za slanje')
+  assert (await page.locator('#vl-filteri [aria-pressed=true]').inner_text()).startswith('Riješiti')
   await page.get_by_role('button',name='Očisti filtere',exact=True).click();assert await page.evaluate("_vlTrazi===''&&!_vlSamoStrme")
   await page.evaluate("_vlTraziSet('P only');_tabRemember('vlake');_aktivniProjektId='Q';rndList()")
   assert await page.evaluate("_vlTrazi===''")

@@ -34,19 +34,18 @@ async def main():
             assert await page.locator('#vl-nagib-traka button').count() == 6 and 'preko 20 %' in await r.first.inner_text()
             await page.locator('#vl-nagib-traka button', has_text='30').click(); assert await ev('_vlNagibLimit()') == 30
             await page.locator('#vl-nagib-traka button', has_text='20').click()
-            await f('Bez lagera').click(); assert await nazivi() == ['T2'] and not await page.locator('#vl-nagib-traka').is_visible()
-            await f('Za slanje').click(); assert len(await nazivi()) == 4
+            await f('Riješiti').click(); assert len(await nazivi()) == 4 and not await page.locator('#vl-nagib-traka').is_visible()   # sve čekaju slanje
             await f('Sve').click(); assert await nazivi() == ['T1', 'T1.1', 'T2', 'T3']
-            await page.get_by_role('button', name='Traži', exact=True).click()
+            await page.get_by_role('button', name='Traži i poredaj', exact=True).click()
             await page.locator('#vl-trazi').fill('L3'); assert await nazivi() == ['T3']
             await page.get_by_role('button', name='Očisti filtere').click(); assert len(await nazivi()) == 4
-            await page.get_by_role('button', name='Poredaj', exact=True).click()
+            await page.get_by_role('button', name='Traži i poredaj', exact=True).click(); await page.get_by_role('button', name='Poredaj', exact=True).click()
             await page.locator('#dlg-actions-list button', has_text='Najduže').click()
             await page.wait_for_function("_vlSort==='duzina'"); assert (await nazivi())[0] == 'T3' or (await nazivi())[0] == 'T1'
             await ev("_vlSortSet('naziv')")
             # Otvorena vlaka: brojke i radnje samo na njoj, mete ≥ 44 px, bez vodoravnog skrola.
             await page.locator('#vl .vrow', has_text='T2').click()
-            assert await page.locator('#vl .vact').all_inner_texts() == ['Nastavi', 'Karta', 'Profil', 'Uredi', 'Lager', 'Obriši']
+            assert await page.locator('#vl .vact').all_inner_texts() == ['Nastavi', '+ Krak', 'Karta', 'Uredi', 'Lager', 'Više']
             assert await ev("[...document.querySelectorAll('#panel button,#panel .vl-baf-sw')].filter(e=>e.offsetParent).every(e=>e.offsetHeight>=43.5&&e.scrollWidth<=e.clientWidth+1)"), await ev("[...document.querySelectorAll('#panel button')].filter(e=>e.offsetParent&&(e.offsetHeight<43.5||e.scrollWidth>e.clientWidth+1)).map(e=>e.textContent+e.offsetHeight)")
             assert await ev("document.getElementById('panel').scrollWidth<=document.getElementById('panel').clientWidth")
             await page.locator('#vl .vact', has_text='Lager').click(); await page.locator('#lager-input').wait_for(state='visible')

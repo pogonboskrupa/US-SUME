@@ -30,18 +30,20 @@
       if (m >= 20) out.push({ v, m });
     }
     const kc = Math.max(5, Math.sqrt(sir * vis / 9000)), r2 = pojas * pojas; let sve = 0, pok = 0;
-    for (let y = kc / 2; y < vis; y += kc) for (let x = kc / 2; x < sir; x += kc) {
+    const kol = Math.ceil(sir / kc), red = Math.ceil(vis / kc), c = new Uint8Array(kol * red);   // 1 = u odjelu, a dalje od pojasa
+    for (let j = 0; j < red; j++) for (let i = 0; i < kol; i++) {
+      const x = (i + .5) * kc, y = (j + .5) * kc;
       if (!unutra(x, y)) continue;
       sve++;
       const cx = Math.floor(x / pojas), cy = Math.floor(y / pojas); let ima = false;
       for (let a = -1; a <= 1 && !ima; a++) for (let b = -1; b <= 1 && !ima; b++) {
         const l = kor.get((cx + a) + ':' + (cy + b)); if (!l) continue;
-        for (let i = 0; i < l.length; i += 2) if ((l[i] - x) ** 2 + (l[i + 1] - y) ** 2 <= r2) { ima = true; break; }
+        for (let z = 0; z < l.length; z += 2) if ((l[z] - x) ** 2 + (l[z + 1] - y) ** 2 <= r2) { ima = true; break; }
       }
-      if (ima) pok++;
+      if (ima) pok++; else c[j * kol + i] = 1;
     }
     const ha = sve * kc * kc / 1e4, duz = out.reduce((a, o) => a + o.m, 0), krak = o => Number(o.v.kr) > 0 || /\./.test(String(o.v.nm || ''));
-    return { vlake: out, krakova: out.filter(krak).length, glavnih: out.filter(o => !krak(o)).length, duzina: duz, ha, mHa: ha ? duz / ha : 0, pokriveno: sve ? pok / sve * 100 : 0, bezHa: (sve - pok) * kc * kc / 1e4, pojas, unutra: p => unutra(X(p.lo), Y(p.la)) };
+    return { vlake: out, krakova: out.filter(krak).length, glavnih: out.filter(o => !krak(o)).length, duzina: duz, ha, mHa: ha ? duz / ha : 0, pokriveno: sve ? pok / sve * 100 : 0, bezHa: (sve - pok) * kc * kc / 1e4, maska: { kol, red, c, s, w, n: s + red * kc / M_LAT, e: w + kol * kc / kx }, pojas, unutra: p => unutra(X(p.lo), Y(p.la)) };
   }
 
   // Sve vlake koje su sada u aplikaciji: moje, kolega u aktivnom projektu i odjeli prikazani iz nadzora.

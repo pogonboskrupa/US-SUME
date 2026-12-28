@@ -4478,7 +4478,6 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 
       <!-- MOJE VLAKE -->
       <div class="sec" id="my-vlake-section">
-        <div class="sec-t">📋 Moje vlake (<span id="vc">0</span>)</div>
         <!-- Snimanje vlake: isti izbor kao na Karti, dok je tab otvoren zamjenjuje donju traku (_recBarSync) -->
         <div id="rec-status-bar" style="display:none;">
           <div id="rsb-row1"><span class="rsb-dot"></span><span id="rsb-nm"></span><span id="rsb-len"></span><span id="rsb-info"></span></div>
@@ -4491,24 +4490,19 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
           </div>
         </div>
         <div id="vlake-proj-hdr" style="display:none;"></div>
+        <div id="vlt-odabir"></div>
         <div id="vl-filteri" style="display:none;"></div>
         <div id="vl-nagib-traka" style="display:none;"></div>
         <!-- Statični markup: ponovno crtanje liste ne dira polje u koje korisnik upravo kuca. -->
         <div id="vl-alati" style="display:none;">
           <label class="vla-trazi"><svg class="ic" aria-hidden="true"><use href="#ic-trazi"/></svg><input id="vl-trazi" type="search" placeholder="Traži vlaku ili lager…" aria-label="Traži vlaku ili lager" autocomplete="off" oninput="_vlTraziSet(this.value)"></label>
+          <button type="button" class="vl-sort" onclick="_vlSortMeni()">Poredaj</button>
         </div>
         <div id="vl"></div>
         <div id="nv" style="font-size:12px;color:#475569;text-align:center;padding:16px;line-height:1.8;">
           Odaberite projekat za prikaz vlaka.
         </div>
       </div>
-
-      <!-- VLAKE KOLEGA -->
-      <div class="sec" id="kolege-vlake-sec" style="display:none;">
-        <div class="sec-t">👥 Vlake kolega u projektu (<span id="kolege-vc">0</span>)</div>
-        <div id="kolege-vl"></div>
-      </div>
-
 
       <!-- BUFFER -->
       <details class="sec workflow-group" id="vlake-buffers">
@@ -4539,6 +4533,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
           <span style="font-size:11px;color:#94a3b8;">Mrtva zona (preklapanje) — uvijek crvena</span>
         </div>
       </details>
+      <div id="vlt-dno"></div>
 
 
     </div><!-- /panel -->
@@ -5479,7 +5474,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v7.0.3';
+const APP_VER = 'v7.0.4';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -7986,6 +7981,7 @@ function _loadLocalVlake() {
 <script src="static/js/smjer-voznje.js"></script>
 <script src="static/js/department-report.js"></script>
 <script src="static/js/izvjestaj-odjela.js"></script>
+<script src="static/js/vlake-tab.js"></script>
 <script src="static/js/teren3d.js"></script>
 <script src="static/js/teren3d-adapter.js"></script>
 <script src="static/js/vodi-me.js"></script>

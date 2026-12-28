@@ -1,4 +1,4 @@
-"""v5.7.6: filteri liste vlaka (Slab GPS / Bez lagera) i bedž kvaliteta GPS-a."""
+"""v5.7.6: filter Riješiti (slab GPS, bez lagera, čeka slanje) i bedž kvaliteta GPS-a."""
 import asyncio, json, mimetypes, os
 from pathlib import Path
 from playwright.async_api import async_playwright
@@ -37,15 +37,13 @@ async def main():
               switchTab('vlake'); rndList(); }""")
             await page.locator('#vl-filteri').wait_for(state='visible')
             txt = await page.locator('#vl-filteri').inner_text()
-            assert 'Slab GPS 1' in txt and 'Bez lagera 2' in txt, txt
+            assert 'Riješiti 4' in txt, txt   # nijedna nije na serveru
             assert await page.locator('#vl .vrow').count() == 4
             assert await page.locator('#vl .vcard-sub', has_text='slab GPS').count() == 1
-            await page.locator('#vl-filteri .vlf', has_text='Slab GPS').click()
+            await page.evaluate("() => { vlake.forEach((v, i) => v.sbId = 's' + i); rndList(); }")
+            await page.locator('#vl-filteri .vlf', has_text='Riješiti').click()
             names = await page.evaluate("() => [...document.querySelectorAll('#vl .vrow .vcard-name')].map(e=>e.textContent)")
-            assert names == ['T2'], names
-            await page.locator('#vl-filteri .vlf', has_text='Bez lagera').click()
-            names = await page.evaluate("() => [...document.querySelectorAll('#vl .vrow .vcard-name')].map(e=>e.textContent).sort()")
-            assert names == ['T2', 'T3'], names   # krak T2.1 nije "na putu" pa nema lager
+            assert names == ['T2', 'T3'], names   # T2 slab GPS i bez lagera, T3 bez lagera; krak T2.1 nije na putu pa nema lager
             # stvarni indeks u vlake[] ostaje na redu
             vi = await page.evaluate("() => [...document.querySelectorAll('#vl .vrow')].map(r => vlake[+r.dataset.vi].nm).sort()")
             assert vi == ['T2', 'T3'], vi

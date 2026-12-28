@@ -15,6 +15,7 @@ PARALELNO=(
   tests/browser/izmjeri-630.py
   tests/browser/msr-editor-702.py
   tests/browser/ucinak-703.py
+  tests/browser/vlake-tab-704.py
   tests/browser/izvjestaj-odjela-703.py
   tests/browser/kartice-karta-656.py
   tests/browser/tacka-657.py

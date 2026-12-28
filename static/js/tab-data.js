@@ -13,14 +13,14 @@
     state = states.get(next);
     if(!state){
       let saved={};try{saved=JSON.parse(localStorage.getItem('tvlake_tab_view_v1_'+next)||'{}')||{};}catch(e){}
-      state={search:typeof saved.search==='string'?saved.search.slice(0,160):'',sort:['naziv','duzina','nagib'].includes(saved.sort)?saved.sort:(_vlSort||'naziv'),steep:saved.steep===true,filter:saved.filter==='pending'?'pending':'all',page:0,colleagueSearch:typeof saved.colleagueSearch==='string'?saved.colleagueSearch.slice(0,160):'',colleaguePage:0,scroll:{}};
+      state={search:typeof saved.search==='string'?saved.search.slice(0,160):'',sort:['naziv','datum','duzina','nagib'].includes(saved.sort)?saved.sort:(_vlSort||'naziv'),steep:saved.steep===true,filter:saved.filter==='pending'?'pending':'all',page:0,scroll:{}};
     }
     states.set(next, state);
     _vlTrazi = state.search; _vlSort = state.sort; _vlSamoStrme = state.steep;
     const input = document.getElementById('vl-trazi'); if (input) input.value = state.search;
   }
   function persist(){
-    try{localStorage.setItem('tvlake_tab_view_v1_'+scope,JSON.stringify({search:state.search,sort:state.sort,steep:state.steep,filter:state.filter,colleagueSearch:state.colleagueSearch}));}
+    try{localStorage.setItem('tvlake_tab_view_v1_'+scope,JSON.stringify({search:state.search,sort:state.sort,steep:state.steep,filter:state.filter}));}
     catch(e){showToast('Izbor liste nije sačuvan — provjeri prostor.');}
   }
   function remember(tab) {
@@ -110,23 +110,6 @@
     if (index<0 || Math.floor(index/size)===state.page) return;
     state.page=Math.floor(index/size); rndList();
   }
-  function colleagues(entries) {
-    sync();
-    const section = document.getElementById('kolege-vlake-sec');
-    let controls = document.getElementById('data-colleague-controls');
-    if (!controls && section) {
-      controls = document.createElement('div'); controls.id='data-colleague-controls'; controls.className='data-controls';
-      const input = document.createElement('input'); input.type='search'; input.placeholder='Traži vlaku ili kolegu…'; input.setAttribute('aria-label','Traži vlaku ili kolegu');
-      input.addEventListener('input',() => { sync(); state.colleagueSearch=input.value.slice(0,160); state.colleaguePage=0;persist(); rndKolegeVlakeList(); });
-      controls.append(input); document.getElementById('kolege-vl').before(controls);
-    }
-    if (controls) { const inp=controls.querySelector('input'); inp.value=state.colleagueSearch; inp.style.display=entries.length>5||state.colleagueSearch?'':'none'; }
-    const query=state.colleagueSearch.trim().toLowerCase();
-    const rows=entries.filter(([key,v]) => (key+' '+(v.ime||'')).toLowerCase().includes(query));
-    state.colleaguePage=Math.max(0,Math.min(state.colleaguePage,Math.ceil(rows.length/size)-1));
-    if (controls) { controls.querySelector('.data-pager')?.remove(); const nav=document.createElement('div');nav.className='data-pager';controls.append(nav);pager(nav,rows.length,state.colleaguePage,'_tabColleaguePage'); }
-    return rows.slice(state.colleaguePage*size,(state.colleaguePage+1)*size);
-  }
   function serverCounts(q) {
     if(serverScope !== (sbUser?.id || '')) {serverScope=sbUser?.id || '';serverTab='send';serverPage=0;}
     q=(q || _OL.loadQueue()).filter(o => (!o._uid || o._uid === sbUser?.id) && (typeof _SERVER_SAMO_LOKALNO==='undefined' || !_SERVER_SAMO_LOKALNO.has(o.type)));
@@ -160,8 +143,7 @@
     if (empty) { empty.hidden=serverTab!=='send'&&serverTab!=='problems'||!!rows.length; empty.textContent=serverTab==='problems'?'Nema zabilježenih problema pri slanju.':'Nema operacija u redu. GPS tačke doznake prikazane su u sažetku iznad.'; }
     return rows.slice(serverPage*size,(serverPage+1)*size);
   }
-  Object.assign(window, {_tabRemember:remember, _tabRestore:restore, _tabContext:context, _tabListPrepare:prepare, _tabPending:isPending, _tabCeka:()=>({n:ceka,on:state?.filter==='pending'}), _tabListRender:render, _tabReset:reset, _tabFilter:filter, _tabPage:page, _tabChanged:changed, _tabServerPrepare:serverPrepare, _tabServerCounts:serverCounts, _tabColleagues:colleagues, _tabReveal:reveal,
-    _tabColleaguePage(value) { sync(); state.colleaguePage=Math.max(0,value|0); rndKolegeVlakeList(); },
+  Object.assign(window, {_tabRemember:remember, _tabRestore:restore, _tabContext:context, _tabListPrepare:prepare, _tabPending:isPending, _tabCeka:()=>({n:ceka,on:state?.filter==='pending'}), _tabListRender:render, _tabReset:reset, _tabFilter:filter, _tabPage:page, _tabChanged:changed, _tabServerPrepare:serverPrepare, _tabServerCounts:serverCounts, _tabReveal:reveal,
     _tabServer(value) { serverTab=value==='project'?'received':['send','received','sent','problems'].includes(value)?value:'received'; serverPage=0; openSyncQueuePanel(); },
     _tabServerPage(value) { serverPage=Math.max(0,value|0); openSyncQueuePanel(); }
   });

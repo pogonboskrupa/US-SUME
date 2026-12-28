@@ -341,7 +341,7 @@ function pokreniRndList(opts) {
     '_vlNagib', '_vlNagibLimit', '_projPovrsinaHa', 'fmtL', '_vlNagibTrakaRender',
     '_renderVlakaRow', 'updProjStats', '_vlSamoStrme', 'clearTimeout',
     'setTimeout', 'localStorage',
-    ['_vlKrakRijec', '_vlBrojVlaka', '_vlTraziNorm', '_vlOdgovara', '_vlSkupKljuc', '_escHtml', '_vlKvalZa', '_vlKvalSlab', '_vlBezLagera', '_vlFilterOk', '_vlFilteriRender'].map(extractFn).join('\n') +
+    ['_vlKrakRijec', '_vlBrojVlaka', '_vlTraziNorm', '_vlOdgovara', '_vlSkupKljuc', '_escHtml', '_vlKvalZa', '_vlKvalSlab', '_vlBezLagera', '_vlRijesiti', '_vlFilterOk', '_vlFilteriRender'].map(extractFn).join('\n') +
     `\nvar _vlKvalMemo = new WeakMap(), _vlFilter = ${JSON.stringify(opts.filter || 'sve')}; function _vlKvalitet(p) { return (p && p._k) || null; }\n` +
     `\nvar _vlSort = ${JSON.stringify(opts.sort || 'naziv')}, _vlTrazi = ${JSON.stringify(opts.trazi || '')}, _vlSkupljeni = new Set(${JSON.stringify(opts.skupljeni || [])});\n` +
     src + '\nrndList();'
@@ -433,8 +433,8 @@ t('sklonidba: 1 krak / 2 kraka / 5 krakova / 11 krakova / 21 krak / 22 kraka', (
 t('"Završava na putu" je vidljivo samo na ODABRANOM kraku, a dugmad bez inline kopija stilova', () => {
   const css = HTML.replace(/\/\*[\s\S]*?\*\//g, '');
   // v6.3.1: brojke i radnje se prave samo za otvorenu vlaku, pa ih zatvoren red nema ni u DOM-u.
-  assert.ok(/izabrana && !recOn \? _vlakaDetaljiHtml\(/.test(extractFn('_renderVlakaRow')) && /izabrana = i === actI/.test(extractFn('_renderVlakaRow')));
-  const row = extractFn('_vlakaDetaljiHtml');
+  assert.ok(/izabrana && !recOn && VT \? VT\.detalji\(/.test(extractFn('_renderVlakaRow')) && /: i === actI/.test(extractFn('_renderVlakaRow')));
+  const row = require('fs').readFileSync(require('path').join(__dirname, '../../static/js/vlake-tab.js'), 'utf8');
   assert.ok(row.includes('class="vcard-naputu"'));
   assert.ok(!/_gradeColor/.test(row + extractFn('_renderVlakaRow')), 'nagib u listi je običan broj, bez boja (zahtjev korisnika)');
   assert.ok(!/width:38px;height:38px/.test(row), 'dugmad se ponovo prave inline stilovima');
@@ -442,7 +442,7 @@ t('"Završava na putu" je vidljivo samo na ODABRANOM kraku, a dugmad bez inline 
 });
 
 // =====================================================================
-grupa('rndList — filteri Slab GPS / Bez lagera (v5.7.6):');
+grupa('rndList — filter Riješiti (v7.0.4):');
 function _vl3() {
   const a = Object.assign(vlakaNagiba(5, 5, 40), { nm: 'T2', kr: 0, projektId: 'P', lager: 'L1' });           // i=0 dobar GPS, ima lager
   const b = Object.assign(vlakaNagiba(5, 5, 40), { nm: 'T1.1', kr: 1, projektId: 'P' });                      // i=1 krak
@@ -452,27 +452,19 @@ function _vl3() {
   c.pts._k = { med: 5, udioSlab: 5, prekida: 0, dobar: true };
   return [a, b, c];
 }
-t('filter "Slab GPS": samo slab krak, sa STVARNIM indeksom i dubinom kraka', () => {
-  const vl = _vl3();
-  const { nacrtano } = pokreniRndList({ samoStrme: false, vlake: vl, filter: 'gps' });
-  assert.deepStrictEqual(nacrtano.map(r => r.nm), ['T1.1']);
-  assert.strictEqual(nacrtano[0].i, 1);
-  assert.strictEqual(nacrtano[0].depth, 1);
+t('filter "Riješiti": slab krak i vlaka bez lagera, sa STVARNIM indeksom i dubinom; ispravna vlaka ne ulazi', () => {
+  const { nacrtano } = pokreniRndList({ samoStrme: false, vlake: _vl3(), filter: 'rijesi' });
+  assert.deepStrictEqual(nacrtano.map(r => [r.nm, r.i, r.depth]).sort(), [['T1', 2, 0], ['T1.1', 1, 1]]);
 });
-t('filter "Bez lagera": samo vlaka bez lagera; krak koji nije na putu se ne računa', () => {
-  const vl = _vl3();
-  const { nacrtano } = pokreniRndList({ samoStrme: false, vlake: vl, filter: 'lager' });
-  assert.deepStrictEqual(nacrtano.map(r => r.nm), ['T1']);
-  assert.strictEqual(nacrtano[0].i, 2);
-});
-t('krak "završava na putu" bez lagera ulazi u filter "Bez lagera"', () => {
-  const vl = _vl3(); vl[1].naPutu = true;
-  const { nacrtano } = pokreniRndList({ samoStrme: false, vlake: vl, filter: 'lager' });
-  assert.deepStrictEqual(nacrtano.map(r => r.nm).sort(), ['T1', 'T1.1']);
+t('Riješiti: krak bez lagera ulazi samo kad završava na putu', () => {
+  const vl = _vl3(); vl[1].pts._k = vl[0].pts._k;
+  assert.deepStrictEqual(pokreniRndList({ samoStrme: false, vlake: vl, filter: 'rijesi' }).nacrtano.map(r => r.nm), ['T1']);
+  vl[1].naPutu = true;
+  assert.deepStrictEqual(pokreniRndList({ samoStrme: false, vlake: vl, filter: 'rijesi' }).nacrtano.map(r => r.nm).sort(), ['T1', 'T1.1']);
 });
 t('stara vlaka bez ac podataka (null kvalitet) nije "slab GPS"', () => {
-  const vl = _vl3(); vl.forEach(v => { delete v.pts._k; });
-  const { nacrtano } = pokreniRndList({ samoStrme: false, vlake: vl, filter: 'gps' });
+  const vl = _vl3(); vl.forEach(v => { delete v.pts._k; v.lager = 'L1'; });
+  const { nacrtano } = pokreniRndList({ samoStrme: false, vlake: vl, filter: 'rijesi' });
   assert.strictEqual(nacrtano.length, 0);
 });
 t('filter "Sve" ne mijenja prikaz (hijerarhija ostaje)', () => {
