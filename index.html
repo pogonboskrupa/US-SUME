@@ -4714,7 +4714,6 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
           <button type="button" class="pr-red" id="pd-share-code-btn" onclick="shareProjektCode()" style="display:none;"><svg class="ic"><use href="#ic-kljuc"/></svg><span>Podijeli šifrom (teren)</span></button>
         <div class="pr-gr">Projekat</div>
           <button type="button" class="pr-red" id="pd-transfer-btn" onclick="transferProjektUI()" style="display:none;"><svg class="ic"><use href="#ic-zamijeni"/></svg><span>Predaj projekat kolegi</span></button>
-          <button type="button" class="pr-red" id="pd-deakt-btn" onclick="deaktivirajProjekt()"><svg class="ic"><use href="#ic-opozovi"/></svg><span>Deaktiviraj projekat</span></button>
         <details class="workflow-danger"><summary>Brisanje projekta</summary><p class="project-vl-note">Brisanje je trajna radnja. Prvo sačuvaj sigurnosnu kopiju.</p><button class="btn project-delete" id="pd-delete-btn" onclick="deleteProjektUI()"><svg class="ic"><use href="#ic-obrisi"/></svg> Obriši projekat</button></details>
       </div>
 
@@ -5480,7 +5479,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.9.8';
+const APP_VER = 'v6.9.9';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima

@@ -4453,7 +4453,7 @@ function _renderProjGroup(list) {
             <small>${[!grupisi && p.gj ? _escHtml(p.gj) : '', p.povrsina ? fmtHa(p.povrsina) : '', nClan ? 'tim ' + (nClan + 1) : ''].filter(Boolean).join(' · ') || '—'}</small>
             <small>${[pv.length ? pv.length + ' ' + _projVlakaRijec(pv.length) + ' · ' + fmtL(totLen) : 'bez vlaka', p._pendingSync ? 'čeka slanje' : rad ? 'rad ' + _fmtAgo(rad).toLowerCase() : p.datum ? 'od ' + fmtDate(p.datum).split(' - ')[0] : ''].filter(Boolean).join(' · ')}</small></span>
         </button>
-        ${isAkt ? '<span class="proj-card-badge">Aktivan</span>' : ro ? '' : `<button type="button" class="proj-card-akt" onclick="_projRadiOvdje('${p.id}')">Aktiviraj projekat</button>`}
+        ${isAkt ? '<button type="button" class="proj-card-akt deakt" onclick="_projDeaktiviraj()"><span class="proj-card-badge">● Aktivan</span>Deaktiviraj</button>' : ro ? '' : `<button type="button" class="proj-card-akt" onclick="_projRadiOvdje('${p.id}')">Aktiviraj projekat</button>`}
       </div>`;
     }
   }
@@ -4914,13 +4914,13 @@ function showProjektDetalji(id) {
 
   // Aktiviraj / Deaktiviraj button
   const btn = document.getElementById('pd-aktiviraj-btn');
-  btn.hidden = isAkt;
-  btn.onclick = aktivirajProjekt;
   const roRad = isReadOnly();
-  btn.textContent = roRad ? 'Prikaži kao aktivan projekat' : 'Aktiviraj projekat';
+  btn.hidden = false;
+  btn.classList.toggle('b', !isAkt); btn.classList.toggle('deakt', isAkt);
+  btn.onclick = isAkt ? _projDeaktiviraj : aktivirajProjekt;
+  btn.textContent = isAkt ? 'Deaktiviraj projekat' : roRad ? 'Prikaži kao aktivan projekat' : 'Aktiviraj projekat';
   document.getElementById('proj-akcije').hidden = !isAkt;
   document.getElementById('pr-snimi').hidden = roRad;
-  document.getElementById('pd-deakt-btn').hidden = !isAkt;
   document.getElementById('pd-uredi-btn').hidden = !isVlasnik || roRad;
 
   // Zoom na odjel — prikaži ako ima vlaka ili KML odjela
@@ -7175,6 +7175,11 @@ async function impVlakaConfirm() {
   showToast(queued ? '✓ Uvezeno '+created.length+' vlaka/krakova'+(spoj.length?', spojeno sa '+spoj.map(x=>x.nm).join(', '):'')+' — slanje je ručno' : '⚠ Vlake su lokalno sačuvane, ali red nije upisan. Oslobodi memoriju pa Pošalji podatke na server.');
 }
 
+// Dugme stoji uz „Snimi vlaku”, pa slučajan dodir usred snimanja ne smije skinuti projekat.
+function _projDeaktiviraj() {
+  if (typeof recOn !== 'undefined' && recOn) { showToast('Prvo završi snimanje vlake.'); return; }
+  deaktivirajProjekt();
+}
 function deaktivirajProjekt() {
   _aktivniProjektId = null;
   localStorage.removeItem('tvlake_akt_proj');
@@ -7790,6 +7795,52 @@ async function _vlakaMjestoNaServeru(payload, ranije) {
   return { error: { code:'LOCAL_CONFLICT', message:'Na serveru postoji druga vlaka ' + payload.nm + '. Preimenuj svoju pa pošalji ponovo — ništa nije prepisano.' } };
 }
 
+// Zašto server nije primio izmjenu: bez razloga korisnik ne zna šta da izabere.
+async function _vlakaKonflikt(id, payload) {
+  const { data: s, error } = await sb.from('vlake').select('korisnik_id,pts,updated_at').eq('id', id).maybeSingle();
+  if (error) return error;
+  const m = !s ? 'na serveru je više nema (obrisana je ona ili njen projekat)'
+    : s.korisnik_id !== payload.korisnik_id ? 'na serveru pripada drugom nalogu'
+    : 'na serveru je novija verzija (' + String(s.updated_at || '').slice(0, 10) + ', ' + Math.round(calcL(s.pts || [])) + ' m; na telefonu ' + Math.round(calcL(payload.pts || [])) + ' m)';
+  return { code:'LOCAL_CONFLICT', message: payload.nm + ': ' + m + '. Izaberi šta vrijedi.' };
+}
+
+// Rješenje sukoba iz panela „Pošalji na server”: moja verzija prepisuje server, ili server prepisuje telefon.
+async function _syncSukob(qid, moja) {
+  const owner = sbUser?.id, nadji = q => q.find(o => String(o._qid ?? o.ts) === String(qid));
+  const op = nadji(_OL.loadQueue(true));
+  if (!op || op.type !== 'upsert_vlaka' || (op._uid && op._uid !== owner)) return;
+  if (typeof recOn !== 'undefined' && recOn) { showToast('Prvo završi snimanje vlake.'); return; }
+  let row = null;
+  if (!moja) {
+    const r = await sb.from('vlake').select('id,updated_at,nm,korisnik_id,pts,boja,br,kr,strana,na_putu,projektant_ime,rev,lager,lager_pt,projekt_id').eq('id', op.payload.id).maybeSingle();
+    if (r.error) { showToast('Server nije dostupan — probaj kad bude veze.'); return; }
+    row = r.data;
+  }
+  const pitanje = moja ? 'Verzija ' + op.payload.nm + ' s ovog telefona prepisuje onu na serveru.'
+    : row ? 'Uzima se ' + op.payload.nm + ' sa servera. Neposlana izmjena s telefona se briše.'
+    : 'Na serveru je nema. Prestati je slati? Na telefonu ostaje.';
+  if (!await _dlgConfirm(pitanje, { title: moja ? 'Pošalji moju' : 'Zadrži serversku', okLabel: moja ? 'Pošalji moju' : 'Potvrdi', danger: true }) || sbUser?.id !== owner) return;
+  if (moja) {
+    const q = _OL.loadQueue(true), o = nadji(q);
+    if (!o) return;
+    o._mojom = true; delete o._blocked; delete o._retries; delete o._retryAt; delete o._lastErr;
+    localStorage.setItem(_OL.QUEUE, JSON.stringify(q));
+    await serverPosalji();
+  } else {
+    _OL.removeFromQueue(qid);
+    if (row) {
+      _OL.save(_OL.VLAKE, (_OL.load(_OL.VLAKE) || []).filter(r => r.id !== row.id).concat(row));
+      _applyVlakeRows([{ ...row, _localPending: true }]);
+      const i = vlake.findIndex(v => v.sbId === row.id);
+      if (i >= 0) updateVlakaLabel(i);
+      _saveLocalVlake(); rndList(); updProjStats();
+    }
+    _updSyncBadge();
+  }
+  openSyncQueuePanel();
+}
+
 async function _syncVlakaOperation(op) {
   const { id, ...payload } = op.payload;
   let target = id, result;
@@ -7816,9 +7867,9 @@ async function _syncVlakaOperation(op) {
   }
   if (target) {
     let query = sb.from('vlake').update(payload).eq('id',target);
-    if (id && op.knownRev != null) query = query.eq('rev',op.knownRev);
+    if (id && op.knownRev != null && !op._mojom) query = query.eq('rev',op.knownRev);
     result = await query.select('id,rev,updated_at');
-    if (!result.error && !result.data?.length && id && op.knownRev != null) {
+    if (!result.error && !result.data?.length && id && op.knownRev != null && !op._mojom) {
       // v1.9.2: na slaboj vezi server zna PRIHVATITI upis a odgovor se izgubi.
       // Revizija je tada već podignuta, pa ponovljeni upis sa starom revizijom
       // ne pogodi ništa — to nije konflikt nego ISTI upis. Ako je na serveru
@@ -7834,10 +7885,12 @@ async function _syncVlakaOperation(op) {
         if (result.error) return result.error;
       }
     }
-    if (!result.error && !result.data?.length) return {
-      code:'LOCAL_CONFLICT', message:'Vlaka je promijenjena na serveru ili nemaš pravo upisa. Lokalna izmjena je sačuvana za pregled/izvoz.'
-    };
-  } else {
+    if (!result.error && !result.data?.length) {
+      if (!op._mojom) return _vlakaKonflikt(target, payload);
+      result = null;   // „Pošalji moju” a reda na serveru nema (ili nije naš): upisuje se kao novi
+    }
+  }
+  if (!result) {
     result = await sb.from('vlake').insert(payload).select('id,rev,updated_at');
     // Drugi uređaj/prolaz može kreirati isti logički red između lookup-a i
     // insert-a. Ponovo pronađi red i primijeni lokalnu izmjenu umjesto da je

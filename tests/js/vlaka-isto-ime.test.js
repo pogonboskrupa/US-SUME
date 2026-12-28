@@ -12,7 +12,8 @@ function setup(db) {
       if (c.m === 'insert') { if (isti(null, c.p)) return ok({ data: null, error: { code: '23505' } }); rows = [{ ...c.p, id: 'n' + db.length, rev: 1 }]; db.push(rows[0]); }
       if (c.m === 'update') { if (rows.some(r => isti(r, c.p))) return ok({ data: null, error: { code: '23505' } }); rows.forEach(r => Object.assign(r, c.p, { rev: (r.rev || 0) + 1 })); }
       return ok({ data: c.s ? (rows[0] ? { ...rows[0] } : null) : rows, error: null }); } }; return q; } };
-  vm.createContext(e); vm.runInContext(['_jsonKanon', '_vlakaIstiSadrzaj', '_vlakaIstaTrasa', '_vlakaMjestoNaServeru', '_syncVlakaOperation'].map(fn).join('\n'), e);
+  e.calcL = p => p.length;
+  vm.createContext(e); vm.runInContext(['_jsonKanon', '_vlakaIstiSadrzaj', '_vlakaIstaTrasa', '_vlakaMjestoNaServeru', '_vlakaKonflikt', '_syncVlakaOperation'].map(fn).join('\n'), e);
   return { e, toasts };
 }
 const red = (nm, pts, x) => ({ id: 'stara-' + nm, rev: 1, korisnik_id: 'S', projekt_id: 'P', nm, br: 1, kr: 0, pts, updated_at: '2026-12-22T10:00:00Z', ...x });
@@ -48,5 +49,19 @@ t('učitavanje: neposlana T1 druge trase ne preuzima ID ni sadržaj sa servera',
   assert.equal(e.vlake.length, 1); assert.equal(e.vlake[0].sbId, null); assert.deepEqual(e.vlake[0].pts, trasa(.01));
   e.vlake[0].pts = trasa(0, 30); e._OL.loadQueue = () => []; e._applyVlakeRows([red('T1', trasa(0, 35), { updated_at: '2026-12-24' })]);
   assert.equal(e.vlake[0].sbId, 'stara-T1');
+});
+const uredjena = x => ({ payload: { id: 'stara-T1', korisnik_id: 'S', projekt_id: 'P', nm: 'T1', br: 1, kr: 0, pts: trasa(0, 30), updated_at: '2026-12-23' }, knownRev: 1, ...x });
+t('sukob kaže razlog; „Pošalji moju” prepisuje noviju verziju', async () => {
+  const db = [red('T1', trasa(0, 25), { rev: 5 })], h = setup(db);
+  const err = await h.e._syncVlakaOperation(uredjena());
+  assert.equal(err.code, 'LOCAL_CONFLICT'); assert(/novija verzija/.test(err.message), err.message); assert.equal(db[0].pts.length, 25);
+  assert.equal(await h.e._syncVlakaOperation(uredjena({ _mojom: true })), null);
+  assert.equal(db.length, 1); assert.equal(db[0].pts.length, 30);
+});
+t('obrisana na serveru: razlog, a „Pošalji moju” je upisuje ponovo i telefon dobija novi ID', async () => {
+  const db = [], h = setup(db); h.e.vlake.push({ nm: 'T1', sbId: 'stara-T1', projektId: 'P' });
+  assert(/više nema/.test((await h.e._syncVlakaOperation(uredjena())).message)); assert.equal(db.length, 0);
+  assert.equal(await h.e._syncVlakaOperation(uredjena({ _mojom: true })), null);
+  assert.equal(db.length, 1); assert.equal(h.e.vlake[0].sbId, db[0].id); assert.equal(db[0].id === undefined, false);
 });
 (async () => { let p = 0; for (const [n, f] of testovi) try { await f(); console.log('OK ' + n); } catch (x) { p++; console.error('PAO ' + n, x); } if (p) process.exitCode = 1; })();

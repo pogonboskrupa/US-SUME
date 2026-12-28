@@ -78,6 +78,25 @@ async def main():
                 await page.evaluate("document.querySelectorAll('#syncq-panel details').forEach(d=>d.open=false)")
             assert await page.locator('#syncq-list .sp-op').count() == 7
             await page.evaluate('closeSyncQueuePanel()')
+            # ── sukob sa serverom (v6.9.9): razlog i dva izlaza uz stavku ──
+            if tema == 'day':   # zadnji prolaz: ovo mijenja red za slanje
+                await page.evaluate("""()=>{const q=_OL.loadQueue(true),o=q.find(o=>o.payload?.nm==='T1');o._lastErr={code:'LOCAL_CONFLICT',message:'T1: na serveru je novija verzija (2026-12-27, 400 m; na telefonu 390 m). Izaberi šta vrijedi.'};delete o._mojom;localStorage.setItem(_OL.QUEUE,JSON.stringify(q));
+              vlake.length=0;_applyVlakeRows([{id:'v0',korisnik_id:sbUser.id,projekt_id:'P1',nm:'T1',br:1,kr:0,pts:o.payload.pts,updated_at:'2026-12-20',rev:1}]);
+              window._pravo=[window.serverPosalji,sb.from];window._poslano=0;serverPosalji=async()=>{window._poslano++};_tabServer('send');openSyncQueuePanel()}""")
+                suk = page.locator('#server-send-preview .sp-sukob')
+                assert await suk.locator('button').all_inner_texts() == ['Pošalji moju', 'Zadrži serversku']
+                assert 'na serveru je novija verzija' in await page.locator('#server-send-preview').inner_text()
+                m = await page.evaluate(MJERE, '#syncq-panel'); assert m['over'] <= 0 and m['pan'] <= 1 and not m['male'], (tema, 'sukob', m)
+                await snimi('server-sukob')
+                await suk.get_by_text('Pošalji moju').click(); await page.locator('#dlg-sheet button:has-text("Pošalji moju")').click()
+                await page.wait_for_function("window._poslano===1&&_OL.loadQueue().find(o=>o.payload?.nm==='T1')._mojom===true")
+                await page.evaluate("""()=>{const q=_OL.loadQueue(true),o=q.find(o=>o.payload?.nm==='T1');o._lastErr={code:'LOCAL_CONFLICT',message:'x'};localStorage.setItem(_OL.QUEUE,JSON.stringify(q));
+              const row={id:'v0',korisnik_id:sbUser.id,projekt_id:'P1',nm:'T1',br:1,kr:0,pts:[{la:44.9,lo:16},{la:44.91,lo:16}],updated_at:'2026-12-27',rev:9,lager:'L7'};
+              sb.from=()=>({select(){return this},eq(){return this},maybeSingle:async()=>({data:row,error:null})});openSyncQueuePanel()}""")
+                await suk.get_by_text('Zadrži serversku').click(); await page.locator('#dlg-sheet button:has-text("Potvrdi")').click()
+                await page.wait_for_function("!_OL.loadQueue().some(o=>o.payload?.nm==='T1')")
+                assert await page.evaluate("(()=>{const v=vlake.find(v=>v.sbId==='v0');return [v.pts.length,v.rev,v.lager]})()") == [2, 9, 'L7']
+                await page.evaluate("[serverPosalji,sb.from]=window._pravo;closeSyncQueuePanel()")
             # ── Pošta ──
             await page.evaluate("primljeniOtvori('p')")
             await page.evaluate("_primTabPostavi('p')")

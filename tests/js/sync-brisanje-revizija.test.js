@@ -90,7 +90,8 @@ t('izgubljen odgovor + nova izmjena: red na serveru = naša ranija verzija → u
 t('bez ranije verzije na serveru (tuđa izmjena) ostaje konflikt', () => {
   const src = fn('_syncVlakaOperation');
   assert.match(src, /op\._prevPayloads \|\| \[\]\)\.some\(pp => _vlakaIstiSadrzaj/);
-  assert.match(src, /code:'LOCAL_CONFLICT'/);
+  assert.match(src, /return _vlakaKonflikt\(target, payload\)/);
+  assert.match(fn('_vlakaKonflikt'), /code:'LOCAL_CONFLICT'/);
 });
 
 function brisanjeEnv(v) {

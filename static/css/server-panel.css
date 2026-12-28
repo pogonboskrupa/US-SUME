@@ -184,3 +184,6 @@ html #syncq-panel .sp-bottom p{font-size:12px;text-align:center;}
 @media(max-height:420px){#net-dijagnoza{display:none;}html #syncq-panel .sp-hero{padding:6px 10px;}html #syncq-panel .sp-hero-n{height:32px;}html #syncq-panel .sp-header{padding-top:2px;padding-bottom:2px;}html #syncq-panel #syncq-sum{padding-bottom:4px!important;}html #syncq-panel .sp-hero-blok{margin-top:4px;}}
 html[data-field-theme=day] #syncq-panel .sp-op-x{color:#b91c1c;}
 html[data-field-theme=day] #syncq-panel .sp-header button{color:#b91c1c;background:#fef2f2;}
+.sp-sukob{display:flex;gap:8px;margin:6px 0 4px}
+.sp-sukob button{flex:1;min-height:44px;border-radius:10px;border:1.5px solid #fbbf24;background:transparent;color:#fbbf24;font:600 13px system-ui;cursor:pointer}
+html[data-field-theme=day] .sp-sukob button{color:#92400e;border-color:#92400e}

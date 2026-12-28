@@ -232,7 +232,8 @@ function vlakaEnv(odgovori) {
   _store.clear();
   const { sb, log } = lazniSb(odgovori);
   const vlake = [{ nm: 'T1', sbId: 'id1', rev: 3, projektId: null }];
-  const src = [extractFn('_jsonKanon'), extractFn('_vlakaIstiSadrzaj'), extractFn('_syncVlakaOperation'),
+  const src = [extractFn('_jsonKanon'), extractFn('_vlakaIstiSadrzaj'), extractFn('_vlakaKonflikt'), extractFn('_syncVlakaOperation'),
+    'const calcL = p => p.length;',
     'return { _syncVlakaOperation, _vlakaIstiSadrzaj };'].join('\n');
   const api = new Function('sb', 'sbUser', 'vlake', '_OL', 'localStorage', '_updateVlakaSyncIcon', '_saveLocalVlake', src)(
     sb, { id: 'u1' }, vlake, _OL, global.localStorage, () => {}, () => {});

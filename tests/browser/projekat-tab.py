@@ -43,8 +43,17 @@ async def jedan(p, w, tema):
     await g.click('#proj-detalji-sec .pr-svi'); assert await g.evaluate(VID) == ['proj-list-sec']
     await raspored('lista')
     await g.click('#proj-cipovi button:has-text("Moji 2")'); assert await g.locator('#projekti-list .proj-card').count() == 2
-    await g.click('.proj-card-akt'); await g.wait_for_function("_aktivniProjektId==='Q'")
+    await g.click('.proj-card-akt:not(.deakt)'); await g.wait_for_function("_aktivniProjektId==='Q'")
     assert await g.evaluate(VID) == ['project-routes', 'proj-detalji-sec'] and await g.inner_text('#pd-title') == 'Odjel 64/2'
+    # deaktiviranje je na istom mjestu kao aktiviranje: u radnom ekranu i na kartici u listi
+    assert await g.inner_text('#pd-aktiviraj-btn') == 'Deaktiviraj projekat'
+    await raspored('deaktiviraj')
+    await g.click('#pd-aktiviraj-btn'); assert await g.evaluate('_aktivniProjektId===null')
+    assert await g.inner_text('#pd-aktiviraj-btn') == 'Aktiviraj projekat' and not await g.is_visible('#pr-snimi')
+    await g.click('#pd-aktiviraj-btn'); await g.wait_for_function("_aktivniProjektId==='Q'")
+    await g.click('#proj-detalji-sec .pr-svi'); await raspored('lista s aktivnim')
+    await g.click('.proj-card-akt.deakt'); assert await g.evaluate("_aktivniProjektId===null&&!document.querySelector('.proj-card-akt.deakt')")
+    await g.locator('.proj-card:has-text("64/2") .proj-card-akt').click(); await g.wait_for_function("_aktivniProjektId==='Q'")
     # površina fali: ista forma, čuva se lokalno i ide u red
     await g.click('#proj-fali button:has-text("Upiši")')
     await g.fill('.pr-ured [name=povrsina]', 'x'); await g.click('.pr-ured [type=submit]')
