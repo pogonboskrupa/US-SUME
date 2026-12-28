@@ -3650,7 +3650,7 @@ function _adminRenderUsers() {
       background:${_admStatusFilter===id?boja+'22':'#0f172a'};border:1px solid ${_admStatusFilter===id?boja:'#334155'};
       color:${_admStatusFilter===id?boja:'#94a3b8'};font-weight:${_admStatusFilter===id?'700':'400'};">${txt}</button>`;
 
-  const traka = `
+  const traka = _admVodeciPaznja(_adminUsers) + `
     <div style="font-size:12px;color:#94a3b8;margin-bottom:8px;">
       <b style="color:#e2e8f0;">${_admBrojRijec(s.ukupno,'korisnik','korisnika')}</b>${filterSum||filterName||_admRmFilter?' <span style="color:#64748b;">(od '+_adminUsers.length+')</span>':''}
       ${s.ceka ? ` · <span style="color:#fbbf24;font-weight:700;">${s.ceka} ${s.ceka===1?'čeka':'čekaju'} odobrenje</span>` : ''}
@@ -3867,7 +3867,7 @@ function _admKarticaHtml(u, saSumarijom) {
           <input type="checkbox" ${u.je_vodeci ? 'checked' : ''}
             onchange="adminSetVodeci('${uid}',this.checked,'${nmJs}')"
             style="width:15px;height:15px;accent-color:#a78bfa;cursor:pointer;">
-          👁 Vodeći projektant — nadzorni pregled cijele šumarije
+          👁 Vodeći projektant šumarije (jedan) — vidi projekte i učinak svih
         </label>`}
         <div class="adm-grp-h">Nalog</div>
         <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;">
@@ -3893,7 +3893,12 @@ async function adminTransferUser(userId, name) {
   if (!sel) return;
   const newSum = sel.value;
   if (!newSum) { showToast('Odaberi šumariju'); return; }
-  if (!await _dlgConfirm(`Prebaciti "${name}" u šumariju "${newSum}"?`)) return;
+  const u = (_adminUsers || []).find(x => x.id === userId), vod = !!u?.je_vodeci && u.sumarija !== newSum;
+  if (!await _dlgConfirm(`Prebaciti "${name}" u šumariju "${newSum}"?` + (vod ? ` Prestaje biti vodeći projektant šumarije ${u.sumarija}.` : ''))) return;
+  if (vod) {
+    const r0 = await sb.rpc('admin_set_vodeci', { p_user_id: userId, p_vodeci: false });
+    if (r0.error) { showToast('Greška: ' + r0.error.message); return; }
+  }
   const { error } = await sb.rpc('admin_set_sumarija', { p_user_id: userId, p_sumarija: newSum });
   if (error) { showToast('Greška: ' + error.message); return; }
   showToast(`✅ ${name} → ${newSum}`);
@@ -3935,9 +3940,21 @@ async function adminSetApproved(userId, approved, name) {
 // poštovale i serverske SECURITY DEFINER funkcije — dovoljno je bilo
 // registrovati se pod tim imenom da se dobije pregled cijele šumarije. Od
 // 20260727_pristup_odobrenje.sql to je prava kolona koju postavlja samo admin.
+const _admIme = u => ((u.ime || '') + ' ' + (u.prezime || '')).trim();
+// Upozorenje kad šumarija ima više vodećih (ostalo od ranije, dok to server nije sprečavao).
+function _admVodeciPaznja(users) {
+  const m = new Map(); (users || []).filter(u => u.je_vodeci).forEach(u => m.set(u.sumarija, [...(m.get(u.sumarija) || []), _admIme(u)]));
+  const l = [...m].filter(([, k]) => k.length > 1);
+  return l.length ? '<div class="adm-paznja">Više vodećih projektanata u istoj šumariji. Ostavi jednog: ' + l.map(([s, k]) => '<b>' + _escHtml(s || '—') + '</b> (' + k.map(_escHtml).join(', ') + ')').join('; ') + '</div>' : '';
+}
 async function adminSetVodeci(userId, vodeci, name) {
   if (!sbProfile?.is_admin) return;
-  const { error } = await sb.rpc('admin_set_vodeci', { p_user_id: userId, p_vodeci: vodeci });
+  // Po šumariji je jedan vodeći: novi zamjenjuje starog.
+  const u = (_adminUsers || []).find(x => x.id === userId);
+  const stari = vodeci && u ? _adminUsers.filter(x => x.je_vodeci && x.id !== userId && x.sumarija === u.sumarija) : [];
+  if (stari.length && !await _dlgConfirm(`Vodeći u šumariji ${u.sumarija} je ${stari.map(_admIme).join(', ')}. Postaviti umjesto toga: ${name}?`)) { adminLoadUsers(); return; }
+  let { error } = await sb.rpc('admin_set_vodeci', { p_user_id: userId, p_vodeci: vodeci });
+  for (const x of stari) if (!error) ({ error } = await sb.rpc('admin_set_vodeci', { p_user_id: x.id, p_vodeci: false }));
   if (error) {
     const missing = /function .*does not exist|schema cache|PGRST202/i.test(error.message || '') || error.code === 'PGRST202';
     showToast(missing ? '⚠ Primijeni migraciju 20260727 na Supabase (funkcija ne postoji)' : 'Greška: ' + error.message);
@@ -41253,6 +41270,7 @@ function _perfDiagRender(elId) {
 // Migracije koje mijenjaju samo tijelo funkcije (isti potpis) odavde se ne mogu
 // razlikovati od starije verzije — navedene su zasebno kao "ne može se provjeriti".
 const _MIGR_PROVJERE = [
+  { mig: '20261230_jedan_vodeci', opis: 'jedan vodeći po šumariji, kretanje učinka', tip: 'rpc-tip', fn: 'ucinak_trend', args: { p_od: 'x', p_do: 'x', p_korak: '' } },
   { mig: '20261229_admin_brise_projekat', opis: 'admin briše projekat', tip: 'rpc-tip', fn: 'admin_brise_projekat', args: { p_id: 'x', p_vlaka: 'x' } },
   { mig: '20261228_uredi_vlaku_projekta', opis: 'ispravljanje vlaka kolega u projektu', tip: 'rpc-tip', fn: 'uredi_vlaku_projekta', args: { p_id: 'x', p_rev: 'x', p: {} } },
   { mig: '20261226_server_zastita', opis: 'zaštita od neprijavljenih upita', tip: 'zabranjeno', fn: '_tajna', args: { p_kljuc: '-' } },

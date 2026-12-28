@@ -29,6 +29,7 @@ PY
 $P -d $BAZA -f tests/sql/server-zastita.sql
 $P -d $BAZA -f tests/sql/uredi-vlaku.sql
 $P -d $BAZA -f tests/sql/admin-brise-projekat.sql
+$P -d $BAZA -f tests/sql/jedan-vodeci.sql
 $P -d $BAZA -At -F ' | ' -f supabase/provjera_servera.sql > "$T/nalaz"
 LOSE=$(grep -v '^OK\|^INFO' "$T/nalaz" || true)
 [ -z "$LOSE" ] || { echo "Nalaz poslije svih migracija nije čist:"; echo "$LOSE"; exit 1; }

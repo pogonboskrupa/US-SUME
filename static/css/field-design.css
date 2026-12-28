@@ -3577,7 +3577,7 @@ html #izv-hdr>div{flex:1;min-width:0}
 html #izv-hdr h3,html[data-field-theme=day] #izv-hdr h3#izv-title{color:var(--field-ink)!important;font-size:16px}
 #izv-opseg{color:var(--field-muted);font-size:12px}
 html #izv-close-btn{width:44px;height:44px;flex:none}
-html #izv-toolbar{display:grid;grid-template-columns:1fr;gap:8px;padding:10px 12px;border-color:var(--field-border)}
+html #izv-toolbar{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;padding:10px 12px;border-color:var(--field-border)}
 html #izv-toolbar .izv-mode-grp{display:grid;grid-template-columns:1fr 1fr;border-color:var(--field-border);background:var(--field-bg);border-radius:10px}
 html #izv-toolbar .izv-mode-btn{min-height:40px;font-size:13px;color:var(--field-muted);border-radius:8px}
 html #izv-toolbar .izv-mode-btn.active{background:#0f766e;color:#fff}
@@ -4486,3 +4486,24 @@ html #msr-quick-meta #mqm-dodaj[aria-pressed=true]{background:var(--iz-ok);borde
 .msre-t.on i{width:26px;height:26px;border:6px solid #dc2626}
 .msre-m i{width:13px;height:13px;background:rgba(255,255,255,.75);border:2px solid #0f766e}
 body.msr-uredi #map-center-dot{display:none!important} /* nišan je za dodavanje, u editoru ga nema */
+
+/* Učinak projektanata: tabovi, kretanje kroz 6 perioda, ljudi bez poslanog rada (v7.0.3) */
+.izv-tabovi{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin-bottom:10px}
+html #izv-body .izv-tabovi button{min-width:0;min-height:42px;padding:0 2px;border:1px solid var(--field-border);border-radius:10px;background:var(--field-bg);color:var(--field-ink);font:600 13px system-ui;cursor:pointer}
+html #izv-body .izv-tabovi button[aria-selected=true]{background:#0f766e;border-color:#0f766e;color:#fff}
+.izv-tabovi small{font-weight:500;font-size:11px;color:inherit}
+html button.izv-kpi{display:flex;flex-direction:column;align-items:flex-start;justify-content:flex-start;font:inherit;text-align:left;border:0;background:transparent;color:inherit;cursor:pointer}
+.izv-kpi em i{font-style:normal;font-weight:700}.izv-kpi em .gore{color:#4ade80}.izv-kpi em .dolje{color:#f8a35c}
+html[data-field-theme=day] .izv-kpi em .gore{color:#15803d}html[data-field-theme=day] .izv-kpi em .dolje{color:#b45309}
+.izv-grafovi.izv-dva{grid-template-columns:repeat(auto-fit,minmax(130px,1fr))}
+.izv-trend .izv-stupci{height:56px;gap:4px}.izv-trend .izv-st i{opacity:.55}.izv-trend .izv-st.on i{opacity:1}.izv-trend .izv-st.on{background:transparent;box-shadow:none}
+.izv-trend .izv-os{font-size:9.5px}.izv-tabovi+.izv-sek{margin-top:0}
+div.izv-red{cursor:default}.izv-bez p,.izv-nap{margin:0 0 8px;font-size:12px;line-height:1.45;color:var(--field-muted)}.izv-nap{margin-top:10px}
+.izv-bez ul{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:6px}.izv-bez li{padding:6px 10px;border:1px dashed var(--field-border);border-radius:9px;font-size:13px;color:var(--field-ink)}.izv-bez li small{color:var(--field-muted)}
+.adm-paznja{margin:0 0 8px;padding:9px 11px;border:1px solid #d97706;border-radius:9px;background:#3b2406;color:#fde68a;font-size:12.5px;line-height:1.45}html[data-field-theme=day] .adm-paznja{background:#fff3d6;color:#7a3f00}
+@media(max-width:350px){#izv-period-label{font-size:12px}}
+/* Izvještaj odjela: vlake, PDF, odjel aktivnog projekta */
+#department-report .dr-brzo>button{padding:0 6px;white-space:nowrap}#department-report .dr-brzo>.dr-pdf{border-color:#0f766e;background:#0f766e;color:#fff}
+#department-report .dr-aktivni{width:100%;min-height:44px;margin:8px 0 0;border-color:#0f766e}#department-report .dr-aktivni[hidden],#department-report .dr-pdf[hidden]{display:none}
+#department-report .dr-vl-opis,#department-report .dr-vl-nema{margin:7px 0 0;font-size:12.5px;line-height:1.5;color:var(--field-ink)}#department-report .dr-vl-nema{color:var(--field-muted)}
+#department-report .dr-analysis-state[data-state=done]{padding:5px 10px!important}#department-report .dr-analysis-state[data-state=done] #dr-analysis-title{display:none}#department-report .dr-analysis-state[data-state=done] #dr-analysis-icon{width:26px!important;height:26px!important}

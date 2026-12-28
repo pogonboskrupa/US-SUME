@@ -39,7 +39,7 @@ ocekivane(ime, otisak, migracija) as (values
   ('admin_set_sentinel2_kljucevi','fb8575c78e23f458447fa8e6467da590','20260910_sentinel2_kljucevi'),
   ('admin_set_sumarija','34af28aba53d906a1e1d4ef009ae5c9a','20260607_admin_set_sumarija'),
   ('admin_set_ui_izgled','44757417e7207f139f9bfe9ec06508fc','20261216_ui_izgled'),
-  ('admin_set_vodeci','920ad2fc06e472601c50aa22fa0fb14a','20260727_pristup_odobrenje'),
+  ('admin_set_vodeci','69bd5e0d7de2e507a367fe9ae89c5e2a','20261230_jedan_vodeci'),
   ('admin_stats','a0b07b7297c98ef3f443ea670ffb1875','20260703_admin_detaljna_statistika'),
   ('admin_test_notifikacija','b6995eccec404cd059c670598ff1ed3e','20260729_obavjestenja'),
   ('admin_zadane_lista','3d2cb293c517cbda8befcca8b75b6835','20261116_zadane_kolege'),
@@ -82,10 +82,12 @@ ocekivane(ime, otisak, migracija) as (values
   ('promijeni_svoje_ime','64ee78a2a469a1cb8e173859f1fa09bd','20261110_promjena_imena'),
   ('redeem_share_code','0103414cc0793227f64c32f77be4d23a','20260727_pristup_odobrenje'),
   ('ucinak_projektanata','ce8aa50d316a943958a38a29938790eb','20261224_ucinak_iz_vlaka'),
+  ('ucinak_trend','80aa6b37f6790ba326c16b14e80a1907','20261230_jedan_vodeci'),
   ('uredi_vlaku_projekta','210417fdd51c144e5cf5320d13689337','20261228_uredi_vlaku_projekta'),
   ('vlaka_len_m','477826ff9408e43385511099a1166530','20260703_admin_detaljna_statistika'),
   ('vlake_bump','dda46092d9183cf240cf775007c71bdb','20260619_vlake_updated_at_trigger'),
   ('vodeci_doznaka_pregled','9f38fcbf6875f6493b353a25949b14d8','20260727_pristup_odobrenje'),
+  ('vodeci_prestaje_prelaskom','9d8d0408e3f1ecdfe1cba8f952790a94','20261230_jedan_vodeci'),
   ('vodeci_projekti_pregled','ef1e0d38b5c6cc3ed085a5b9620b8531','20260727_pristup_odobrenje')
 -- </funkcije>
 ),
@@ -139,6 +141,9 @@ nalaz(red, stanje, sta, detalj) as (
   select 2, 'LOŠE', 'Na tabeli ' || t || ' nema okidača ' || o, 'ponovo pokreni ' || m
     from (values ('vlake','vlake_bump_trg','20260619_vlake_updated_at_trigger')) x(t, o, m)
     where not exists (select 1 from pg_trigger g where g.tgname = x.o and g.tgenabled <> 'D')
+  union all
+  select 2, 'LOŠE', 'Šumarija može imati više vodećih projektanata', 'pokreni 20261230_jedan_vodeci'
+    where not exists (select 1 from pg_class where relname = 'korisnici_jedan_vodeci')
   union all
   select 2, 'LOŠE', 'Vlake nemaju jedinstven naziv po projektu', 'pokreni 20260619_vlake_unique_po_projektu'
     where not exists (select 1 from pg_class where relname = 'vlake_korisnik_projekt_nm_uniq')

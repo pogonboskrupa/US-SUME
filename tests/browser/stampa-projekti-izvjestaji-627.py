@@ -71,11 +71,12 @@ async def main():
             await slika('izv'); await raspored('#izv-box')
             assert await page.evaluate("_rpc.map(a=>a.p_od).join()") == '2026-03-01,2026-02-01', '31.03. − 1 mjesec mora biti februar'
             assert await page.locator('.izv-graf').count() == 2 and await page.locator('.izv-graf.vl .izv-st').count() == 31
+            await page.click('#izv-tab-ljudi')
             assert await page.locator('.izv-osoba').count() == 3
             await page.locator('.izv-osoba').nth(1).click()
             assert await page.evaluate("_izvFiltrirano().every(r=>r.ime_prezime==='Edin Edić')")
             assert await page.locator('.izv-osoba').count() == 3 and 'Edin' in await page.locator('.izv-filter').inner_text()
-            await page.locator('.izv-graf.vl .izv-st:not([disabled])').first.click()
+            await page.click('#izv-tab-pregled'); await page.locator('.izv-graf.vl .izv-st:not([disabled])').first.click()
             assert await page.locator('.izv-dan').count() == 1
             await page.locator('.izv-filter').click()
             x = await page.evaluate("[_izvTekst(),_izvCsvTekst(_izvFiltrirano())]")

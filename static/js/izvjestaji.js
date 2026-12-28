@@ -5,6 +5,8 @@ let _izvMode   = 'sedmica';   // 'sedmica' | 'mjesec'
 let _izvAnchor = new Date();  // dan unutar prikazanog perioda
 let _izvRows   = null;        // rezultat RPC-a (niz) ili {_err}
 let _izvPrije  = null;        // ukupno u prethodnom periodu {vl, doz}
+let _izvTrend  = null;        // zbirovi zadnjih 6 perioda (RPC ucinak_trend); null dok ne stigne ili bez migracije
+let _izvTab    = 'pregled';   // pregled | ljudi | odjeli | dani
 let _izvOsoba  = '';          // ključ izabranog projektanta (filter)
 let _izvSum    = '';          // šumarija (samo admin)
 let _izvDan    = '';          // izabrani dan sa grafikona
@@ -61,7 +63,7 @@ function showIzvjestaji() {
   document.getElementById('izv-modal').classList.add('show');
   document.getElementById('izv-title').textContent = 'Učinak projektanata';
   document.getElementById('izv-opseg').textContent = sbProfile?.is_admin ? 'Sve šumarije' : 'Šumarija ' + (sbProfile?.sumarija || '');
-  _izvOsoba = ''; _izvSum = ''; _izvDan = '';
+  _izvOsoba = ''; _izvSum = ''; _izvDan = ''; _izvTab = 'pregled';
   _izvFetch();
 }
 function closeIzvjestaji() {
@@ -80,7 +82,7 @@ function _izvToolbar() {
     const b = document.getElementById('izv-mode-' + m);
     b.classList.toggle('active', _izvMode === m); b.setAttribute('aria-pressed', String(_izvMode === m));
   }
-  document.getElementById('izv-period-label').innerHTML = _esc(r.label.replace(/^Sedmica /, '')) + '<small>' + (tekuci ? (_izvMode === 'sedmica' ? 'ova sedmica' : 'ovaj mjesec') : '') + '</small>';
+  document.getElementById('izv-period-label').innerHTML = _esc(r.label.replace(/^Sedmica (\d+\.\d+\.)\d+ /, '$1 ')) + '<small>' + (tekuci ? (_izvMode === 'sedmica' ? 'ova sedmica' : 'ovaj mjesec') : '') + '</small>';
   document.getElementById('izv-napred').disabled = r.od >= sad.od;
   document.getElementById('izv-danas').hidden = tekuci;
 }
@@ -103,12 +105,13 @@ async function _izvPovuci(r) {
     if (e.code !== 'PGRST202' && !/schema cache|does not exist/i.test(e.message || '')) throw e;
     data = await sve('izvjestaj_aktivnost'); _izvStaro = true;
   }
-  // Vodeći: i na klijentu isključivo svoja šumarija (server već filtrira)
-  return (data || []).filter(x => !(isVodeci() && sbProfile?.sumarija) || (x.sumarija || '') === sbProfile.sumarija);
+  return (data || []).filter(_izvMoje);
 }
+// Vodeći: i na klijentu isključivo svoja šumarija (server već filtrira)
+const _izvMoje = x => !!sbProfile?.is_admin || (isVodeci() && !!sbProfile.sumarija && (x.sumarija || '') === sbProfile.sumarija);
 async function _izvFetch() {
   const n = ++_izvSeq, r = _izvRangeOf(_izvMode, _izvAnchor);
-  _izvRows = null; _izvPrije = null; _izvDan = '';
+  _izvRows = null; _izvPrije = null; _izvTrend = null; _izvDan = '';
   _izvToolbar(); _izvRenderBody();
   let rows;
   try { rows = await _izvPovuci(r); } catch (e) { rows = { _err: e }; }
@@ -121,12 +124,62 @@ async function _izvFetch() {
     if (n !== _izvSeq) return;
     _izvPrije = p; _izvRenderBody();
   } catch (e) {}
+  try {
+    const per = _izvPeriodi(), q = await sb.rpc('ucinak_trend', { p_od: per[0].od, p_do: r.doo, p_korak: _izvMode === 'sedmica' ? 'week' : 'month' });
+    if (n !== _izvSeq || !q || q.error || !Array.isArray(q.data)) return;
+    _izvTrend = q.data.filter(_izvMoje); _izvRenderBody();
+  } catch (e) {}
 }
+// Zadnjih 6 perioda, izabrani je posljednji.
+function _izvPeriodi() {
+  return [5, 4, 3, 2, 1, 0].map(k => { const a = _izvPomak(_izvMode, _izvAnchor, -k); return { a, ..._izvRangeOf(_izvMode, k ? a : _izvAnchor) }; });
+}
+function _izvIdi(od) { _izvAnchor = new Date(od + 'T12:00:00'); _izvFetch(); }
+function _izvTabSet(t) { _izvTab = t; if (t !== 'dani') _izvDan = ''; _izvRenderBody(); document.getElementById('izv-body').scrollTop = 0; }
+
+// Period koji još traje poredi se sa istim brojem dana ranije, inače bi svaka sedmica do petka bila „pad“.
+function _izvPrijeIsto(danas = _izvIso(new Date())) {
+  if (!_izvPrije) return null;
+  const r = _izvRangeOf(_izvMode, _izvAnchor), p = _izvRangeOf(_izvMode, _izvPomak(_izvMode, _izvAnchor, -1));
+  const red = _izvPrije.filter(_izvProdji), sed = _izvMode === 'sedmica';
+  if (danas < r.od || danas >= r.doo) return { ..._izvSazmi(red), naziv: sed ? 'sedmica prije' : 'mjesec prije' };
+  const dana = Math.round((new Date(danas + 'T12:00:00') - new Date(r.od + 'T12:00:00')) / 864e5), g = new Date(p.od + 'T12:00:00');
+  g.setDate(g.getDate() + dana);
+  return { ..._izvSazmi(red.filter(x => String(x.datum) <= _izvIso(g))), naziv: sed ? 'do istog dana prošle sedmice' : 'do istog dana prošlog mjeseca' };
+}
+function _izvRazlika(sad, prije, fmt, naziv) {
+  const pct = prije > 0 ? Math.round((sad - prije) / prije * 100) : null;
+  return (pct === null || !pct ? '' : `<i class="${pct > 0 ? 'gore' : 'dolje'}">${pct > 0 ? '▲' : '▼'} ${Math.abs(pct)} %</i> `) + naziv + ' ' + fmt(prije);
+}
+
+// Projektanti koji u periodu nemaju ništa na serveru. Vlake se šalju ručno, pa to ne znači da nisu radili.
+const _izvIme = x => String(x || '').trim().replace(/\s+/g, ' ').toLowerCase();
+function _izvBezRada(rows) {
+  let svi = []; try { svi = _OL.load(_OL.KOLEGE) || []; } catch (e) {}
+  const moja = sbProfile?.is_admin ? _izvSum : sbProfile?.sumarija, vid = new Set(), ima = new Set(rows.map(r => _izvIme(r.ime_prezime) + '|' + (r.sumarija || '')));
+  return [...svi, sbProfile || {}].map(k => ({ ime: ((k.ime || '') + ' ' + (k.prezime || '')).trim(), sum: k.sumarija || '', k }))
+    .filter(x => x.ime && x.sum && x.sum !== 'ŠPD US ŠUME' && !x.k.is_admin && x.k.odobren !== false && (!moja || x.sum === moja))
+    .filter(x => { const q = _izvIme(x.ime) + '|' + x.sum; if (vid.has(q)) return false; vid.add(q); return !ima.has(q); })
+    .sort((a, b) => a.sum.localeCompare(b.sum, 'bs') || a.ime.localeCompare(b.ime, 'bs'));
+}
+const _izvOdjelTxt = o => !o || o === '—' ? 'Bez odjela' : /^odjel/i.test(o) ? o : 'Odjel ' + o;
+// Zbir po odjelu ili šumariji
+function _izvGrupa(rows, kljuc) {
+  const m = new Map();
+  for (const r of rows) {
+    const k = kljuc(r), v = Number(r.vrijednost || 0);
+    if (!m.has(k)) m.set(k, { k, sum: r.sumarija || '—', vl: 0, doz: 0, ko: new Set(), dani: new Set() });
+    const g = m.get(k); g[r.vrsta === 'vlaka' ? 'vl' : 'doz'] += v; g.ko.add(r.ime_prezime || '—'); g.dani.add(r.datum);
+  }
+  return [...m.values()].sort((a, b) => b.vl - a.vl || b.doz - a.doz || a.k.localeCompare(b.k, 'bs', { numeric: true }));
+}
+const _izvDana = n => n + ' ' + (n % 10 === 1 && n % 100 !== 11 ? 'dan' : 'dana');
+const _izvObje = o => (o.vl ? _izvFmtKm(o.vl) : '') + (o.vl && o.doz ? ' · ' : '') + (o.doz ? _izvFmtHa(o.doz) : '');
 const _izvProdji = r => (!_izvSum || (r.sumarija || '—') === _izvSum) && (!_izvOsoba || _izvKljuc(r) === _izvOsoba);
 function _izvFiltrirano() { return Array.isArray(_izvRows) ? _izvRows.filter(_izvProdji) : []; }
 function _izvOsobaSet(k) { _izvOsoba = _izvOsoba === k ? '' : k; _izvRenderBody(); }
 function _izvSumSet(s) { _izvSum = s; _izvOsoba = ''; _izvRenderBody(); }
-function _izvDanSet(d) { _izvDan = _izvDan === d ? '' : d; _izvRenderBody(); }
+function _izvDanSet(d) { _izvDan = _izvDan === d ? '' : d; if (_izvDan) _izvTab = 'dani'; _izvRenderBody(); }
 
 // Stupci po danu. Vlaka (km) i doznaka (ha) su različite mjere, pa svaka ima svoj grafikon.
 function _izvGraf(naslov, klasa, polje, fmt, saz, r) {
@@ -140,6 +193,17 @@ function _izvGraf(naslov, klasa, polje, fmt, saz, r) {
     os += '<span>' + (_izvMode === 'sedmica' ? _DANI_PUNI[d.getDay()].slice(0, 3) : (br === 1 || br % 5 === 0 ? br : '')) + '</span>';
   }
   return `<figure class="izv-graf ${klasa}"><figcaption>${naslov}<small>najviše ${fmt(max)}</small></figcaption><div class="izv-stupci">${st}</div><div class="izv-os" aria-hidden="true">${os}</div></figure>`;
+}
+
+// Isti stupci za kretanje kroz 6 perioda; dodir vodi na taj period.
+function _izvGrafTrend(naslov, klasa, vrsta, fmt) {
+  const per = _izvPeriodi(), m = new Map();
+  for (const t of _izvTrend.filter(_izvProdji)) if ((t.vrsta === 'vlaka') === (vrsta === 'vlaka')) m.set(String(t.period), (m.get(String(t.period)) || 0) + Number(t.vrijednost || 0));
+  const max = Math.max(...per.map(p => m.get(p.od) || 0)); if (!(max > 0)) return '';
+  return `<figure class="izv-graf izv-trend ${klasa}"><figcaption>${naslov}<small>${_izvMode === 'sedmica' ? '6 sedmica' : '6 mjeseci'}</small></figcaption><div class="izv-stupci">${per.map((p, i) => {
+    const v = m.get(p.od) || 0, opis = p.label + ': ' + fmt(v);
+    return `<button type="button" class="izv-st${i === 5 ? ' on' : ''}" title="${opis}" aria-label="${opis}" onclick="${i === 5 ? '' : `_izvIdi('${p.od}')`}"><i style="height:${v ? Math.max(3, Math.round(v / max * 100)) : 0}%"></i></button>`;
+  }).join('')}</div><div class="izv-os" aria-hidden="true">${per.map((p, i) => '<span>' + (_izvMode === 'sedmica' ? (i % 2 ? +p.od.slice(8) + '.' + +p.od.slice(5, 7) + '.' : '') : _IZV_MJESECI[+p.od.slice(5, 7) - 1].slice(0, 3)) + '</span>').join('')}</div></figure>`;
 }
 
 function _izvRenderBody() {
@@ -157,40 +221,58 @@ function _izvRenderBody() {
   const izborSum = sumarije.length > 1 ? `<select class="izv-sum" aria-label="Šumarija" onchange="_izvSumSet(this.value)"><option value="">Sve šumarije</option>${sumarije.map(s => `<option value="${_escHtml(s)}"${s === _izvSum ? ' selected' : ''}>${_escHtml(s)}</option>`).join('')}</select>` : '';
   const staro = _izvStaro ? '<p class="izv-staro">Nove vlake ovdje nisu uračunate. ' + (isAdm ? 'Pokreni migraciju 20261224_ucinak_iz_vlaka.sql na serveru.' : 'Admin treba ažurirati server.') + '</p>' : '';
   if (!_izvRows.length) return prazno(staro + 'Nema aktivnosti u ovom periodu.');
-  const rows = _izvFiltrirano(), saz = _izvSazmi(rows), svi = _izvSazmi(_izvRows.filter(x => !_izvSum || (x.sumarija || '—') === _izvSum));
-  const prije = _izvPrije ? _izvSazmi(_izvPrije.filter(_izvProdji)) : null;
-  const naziv = _izvMode === 'sedmica' ? 'sedmica prije' : 'mjesec prije';
-  const kpi = (v, l, p) => `<div class="izv-kpi"><small>${l}</small><b>${v}</b>${p ? `<em>${p}</em>` : ''}</div>`;
-  const osoba = _izvOsoba ? saz.osobe[0] || svi.osobe.find(o => o.kljuc === _izvOsoba) : null;
+  const rows = _izvFiltrirano(), saz = _izvSazmi(rows), uSum = _izvRows.filter(x => !_izvSum || (x.sumarija || '—') === _izvSum), svi = _izvSazmi(uSum);
+  const prije = _izvPrijeIsto(), bez = _izvBezRada(uSum), odjeli = _izvGrupa(rows, r => _izvOdjelTxt(r.odjel) + (isAdm && !_izvSum ? '|' + (r.sumarija || '—') : ''));
+  const kpi = (v, l, p, sta) => `<${sta ? `button type="button" onclick="${sta}"` : 'div'} class="izv-kpi"><small>${l}</small><b>${v}</b>${p ? `<em>${p}</em>` : ''}</${sta ? 'button' : 'div'}>`;
+  const osoba = _izvOsoba ? saz.osobe[0] || svi.osobe.find(o => o.kljuc === _izvOsoba) : null, danaVl = saz.dani.filter(d => d.vl > 0).length;
   let h = staro + izborSum;
   if (_izvOsoba) h += `<button type="button" class="izv-filter" onclick="_izvOsobaSet(_izvOsoba)">Samo ${_esc(osoba?.ime || '')} <span>prikaži sve</span></button>`;
-  h += `<div class="izv-kpis">${kpi(saz.vl ? _izvFmtKm(saz.vl) : '—', 'Vlaka', prije ? naziv + ' ' + _izvFmtKm(prije.vl) : '')}${kpi(saz.doz ? _izvFmtHa(saz.doz) : '—', 'Doznaka', prije ? naziv + ' ' + _izvFmtHa(prije.doz) : '')}${kpi(saz.dani.length, 'Radnih dana', '')}${kpi(saz.vl && saz.dani.length ? _izvFmtKm(saz.vl / saz.dani.filter(d => d.vl > 0).length) : '—', 'Vlaka po danu', 'na dane kad je bilo vlaka')}</div>`;
-  h += '<div class="izv-grafovi">' + _izvGraf('Vlaka po danu', 'vl', 'vl', _izvFmtKm, saz, r) + _izvGraf('Doznaka po danu', 'doz', 'doz', _izvFmtHa, saz, r) + '</div>';
+  h += '<div class="izv-tabovi" role="tablist" aria-label="Dio izvještaja">' + [['pregled', 'Pregled'], ['ljudi', 'Ljudi', svi.osobe.length], ['odjeli', 'Odjeli', odjeli.length], ['dani', 'Dani', saz.dani.length]].map(([k, t, n]) =>
+    `<button type="button" role="tab" id="izv-tab-${k}" aria-selected="${_izvTab === k}" onclick="_izvTabSet('${k}')">${t}${n ? ` <small>${n}</small>` : ''}</button>`).join('') + '</div>';
 
-  const maxVl = Math.max(1, ...svi.osobe.map(o => o.vl));
-  h += `<section class="izv-sek"><h4>Projektanti <small>${svi.osobe.length}</small></h4>` + svi.osobe.map(o =>
-    `<button type="button" class="izv-osoba${o.kljuc === _izvOsoba ? ' on' : ''}" aria-pressed="${o.kljuc === _izvOsoba}" data-k="${_escHtml(o.kljuc)}" onclick="_izvOsobaSet(this.dataset.k)"><span class="izv-o1"><b>${_esc(o.ime)}</b><strong>${o.vl ? _izvFmtKm(o.vl) : ''}${o.vl && o.doz ? ' · ' : ''}${o.doz ? _izvFmtHa(o.doz) : ''}</strong></span><span class="izv-tr"><i style="width:${(o.vl / maxVl * 100).toFixed(1)}%"></i></span><small>${isAdm ? _esc(o.sum) + ' · ' : ''}${o.dani.size} ${o.dani.size % 10 === 1 && o.dani.size % 100 !== 11 ? 'dan' : 'dana'} rada</small></button>`).join('') + '</section>';
-
-  const dani = _izvDan ? saz.dani.filter(d => d.datum === _izvDan) : saz.dani;
-  h += `<section class="izv-sek"><h4>Po danu${_izvDan ? ` <button type="button" class="izv-svi" onclick="_izvDanSet('')">svi dani</button>` : ''}</h4>` + dani.map(d =>
-    `<div class="izv-dan"><div class="izv-dh"><b>${_izvDanPuni(d.datum)}</b><span>${[d.vl ? _izvFmtKm(d.vl) : '', d.doz ? _izvFmtHa(d.doz) : ''].filter(Boolean).join(' · ')}</span></div>${d.st.map(e => {
-      const gdje = [e.odjel ? (/^odjel/i.test(e.odjel) ? e.odjel : 'odjel ' + e.odjel) : '', isAdm ? e.sumarija : ''].filter(Boolean).map(_esc).join(' · ');
-      return `<div class="izv-dl"><i class="${e.vrsta === 'vlaka' ? 'vl' : 'doz'}"></i><span><b>${_esc(e.ime_prezime)}</b>${gdje ? '<small>' + gdje + '</small>' : ''}</span><em>${e.vrsta === 'vlaka' ? _izvFmtKm(e.vrijednost) + ' vlaka' : _izvFmtHa(e.vrijednost) + ' doznaka'}</em></div>`;
-    }).join('')}</div>`).join('') + '</section>';
+  if (_izvTab === 'pregled') {
+    h += `<div class="izv-kpis">${kpi(saz.vl ? _izvFmtKm(saz.vl) : '—', 'Vlaka', prije ? _izvRazlika(saz.vl, prije.vl, _izvFmtKm, prije.naziv) : '')}${kpi(saz.doz ? _izvFmtHa(saz.doz) : '—', 'Doznaka', prije ? _izvRazlika(saz.doz, prije.doz, _izvFmtHa, prije.naziv) : '')}${kpi(saz.dani.length, 'Radnih dana', danaVl ? _izvFmtKm(saz.vl / danaVl) + ' vlaka po danu' : '')}${_izvOsoba ? kpi(odjeli.length, 'Odjela', '') : kpi(svi.osobe.length + (bez.length ? ' od ' + (svi.osobe.length + bez.length) : ''), 'Projektanata radilo', bez.length ? bez.length + ' bez poslanog rada ›' : '', "_izvTabSet('ljudi')")}</div>`;
+    if (_izvTrend) h += '<div class="izv-grafovi izv-dva">' + _izvGrafTrend('Vlaka', 'vl', 'vlaka', _izvFmtKm) + _izvGrafTrend('Doznaka', 'doz', 'doznaka', _izvFmtHa) + '</div>';
+    h += '<div class="izv-grafovi">' + _izvGraf('Vlaka po danu', 'vl', 'vl', _izvFmtKm, saz, r) + _izvGraf('Doznaka po danu', 'doz', 'doz', _izvFmtHa, saz, r) + '</div>';
+    const poSum = isAdm && !_izvSum && !_izvOsoba ? _izvGrupa(rows, x => x.sumarija || '—') : [];
+    if (poSum.length > 1) h += '<section class="izv-sek"><h4>Šumarije</h4>' + poSum.map(g => _izvRed(g, g.k, _izvBrLjudi(g.ko.size) + ' · ' + _izvDana(g.dani.size), Math.max(1, poSum[0].vl), `_izvSumSet(this.dataset.k)`)).join('') + '</section>';
+  } else if (_izvTab === 'ljudi') {
+    const maxVl = Math.max(1, ...svi.osobe.map(o => o.vl)), bilo = new Map(prije ? _izvSazmi(_izvPrije.filter(x => !_izvSum || (x.sumarija || '—') === _izvSum)).osobe.map(o => [o.kljuc, o]) : []);
+    h += '<section class="izv-sek">' + svi.osobe.map(o => {
+      const p = bilo.get(o.kljuc), dv = o.vl ? _izvFmtKm(o.vl / new Set(uSum.filter(x => x.vrsta === 'vlaka' && _izvKljuc(x) === o.kljuc).map(x => x.datum)).size) + ' vlaka po danu' : '';
+      return `<button type="button" class="izv-osoba${o.kljuc === _izvOsoba ? ' on' : ''}" aria-pressed="${o.kljuc === _izvOsoba}" data-k="${_escHtml(o.kljuc)}" onclick="_izvOsobaSet(this.dataset.k)"><span class="izv-o1"><b>${_esc(o.ime)}</b><strong>${_izvObje(o)}</strong></span><span class="izv-tr"><i style="width:${(o.vl / maxVl * 100).toFixed(1)}%"></i></span><small>${[isAdm ? _esc(o.sum) : '', _izvDana(o.dani.size) + ' rada', dv, p ? (_izvMode === 'sedmica' ? 'sedmica' : 'mjesec') + ' prije ' + _izvObje(p) : ''].filter(Boolean).join(' · ')}</small></button>`;
+    }).join('') + '</section>';
+    if (bez.length) h += `<section class="izv-sek izv-bez"><h4>Bez poslanog rada <small>${bez.length}</small></h4><p>Na serveru nema ničeg za ovaj period. Vlake se šalju ručno, pa možda još čekaju na telefonu.</p><ul>${bez.map(x => '<li>' + _esc(x.ime) + (isAdm && !_izvSum ? ' <small>' + _esc(x.sum) + '</small>' : '') + '</li>').join('')}</ul></section>`;
+  } else if (_izvTab === 'odjeli') {
+    const maxVl = Math.max(1, ...odjeli.map(o => o.vl));
+    h += '<section class="izv-sek">' + odjeli.map(o => _izvRed(o, o.k.split('|')[0], [isAdm && !_izvSum ? o.sum : '', [...o.ko].join(', '), _izvDana(o.dani.size)].filter(Boolean).join(' · '), maxVl)).join('') + '</section><p class="izv-nap">Isti broj odjela u dvije gospodarske jedinice ovdje je jedan red.</p>';
+  } else {
+    const dani = _izvDan ? saz.dani.filter(d => d.datum === _izvDan) : saz.dani;
+    h += `<section class="izv-sek">${_izvDan ? `<h4>${_izvDanPuni(_izvDan)} <button type="button" class="izv-svi" onclick="_izvDanSet('')">svi dani</button></h4>` : ''}` + dani.map(d =>
+      `<div class="izv-dan"><div class="izv-dh"><b>${_izvDanPuni(d.datum)}</b><span>${_izvObje(d)}</span></div>${d.st.map(e => {
+        const gdje = [e.odjel ? _izvOdjelTxt(e.odjel) : '', isAdm ? e.sumarija : ''].filter(Boolean).map(_esc).join(' · ');
+        return `<div class="izv-dl"><i class="${e.vrsta === 'vlaka' ? 'vl' : 'doz'}"></i><span><b>${_esc(e.ime_prezime)}</b>${gdje ? '<small>' + gdje + '</small>' : ''}</span><em>${e.vrsta === 'vlaka' ? _izvFmtKm(e.vrijednost) + ' vlaka' : _izvFmtHa(e.vrijednost) + ' doznaka'}</em></div>`;
+      }).join('')}</div>`).join('') + '</section>';
+  }
   el.innerHTML = h;
   if (foot) foot.hidden = false;
 }
 
+const _izvBrLjudi = n => n + (n % 10 === 1 && n % 100 !== 11 ? ' projektant' : ' projektanata');
+function _izvRed(g, ime, opis, max, sta) {
+  return `<${sta ? `button type="button" data-k="${_escHtml(g.k)}" onclick="${sta}"` : 'div'} class="izv-osoba izv-red"><span class="izv-o1"><b>${_esc(ime)}</b><strong>${_izvObje(g)}</strong></span><span class="izv-tr"><i style="width:${(g.vl / max * 100).toFixed(1)}%"></i></span><small>${_esc(opis)}</small></${sta ? 'button' : 'div'}>`;
+}
 function _izvOpseg() {
   const o = _izvOsoba ? _izvSazmi(_izvFiltrirano()).osobe[0] : null;
   return [_izvSum || (sbProfile?.is_admin ? 'Sve šumarije' : (sbProfile?.sumarija || '—')), o?.ime].filter(Boolean).join(' · ');
 }
 // Kratak tekst za Viber/SMS/e-poštu
 function _izvTekst() {
-  const s = _izvSazmi(_izvFiltrirano()), isAdm = !!sbProfile?.is_admin;
+  const s = _izvSazmi(_izvFiltrirano()), isAdm = !!sbProfile?.is_admin, bez = _izvOsoba ? [] : _izvBezRada(_izvFiltrirano());
   const v = o => [o.vl ? _izvFmtKm(o.vl) + ' vlaka' : '', o.doz ? _izvFmtHa(o.doz) + ' doznake' : ''].filter(Boolean).join(', ') || '—';
   return ['Učinak projektanata — ' + _izvRangeOf(_izvMode, _izvAnchor).label, _izvOpseg(), 'Ukupno: ' + v(s) + ' (' + s.dani.length + ' radnih dana)', '',
-    ...s.osobe.map((o, i) => (i + 1) + '. ' + o.ime + (isAdm ? ' (' + o.sum + ')' : '') + ': ' + v(o))].join('\n');
+    ...s.osobe.map((o, i) => (i + 1) + '. ' + o.ime + (isAdm ? ' (' + o.sum + ')' : '') + ': ' + v(o)),
+    ...(bez.length ? ['', 'Bez poslanog rada: ' + bez.map(x => x.ime).join(', ')] : [])].join('\n');
 }
 async function _izvPodijeli() {
   if (!_izvFiltrirano().length) { showToast('Nema podataka za izvještaj'); return; }
@@ -218,6 +300,9 @@ function _izvExport() {
   const km = x => x ? _izvFmtKm(x) : '—', ha = x => x ? _izvFmtHa(x) : '—';
   const osobe = s.osobe.map(o => `<tr><td>${_esc(o.ime)}</td>${isAdm ? '<td>' + _esc(o.sum) + '</td>' : ''}<td class="r">${o.dani.size}</td><td class="r">${km(o.vl)}</td><td class="r">${ha(o.doz)}</td></tr>`).join('')
     + `<tr class="tot"><td>Ukupno</td>${isAdm ? '<td></td>' : ''}<td class="r">${s.dani.length}</td><td class="r">${km(s.vl)}</td><td class="r">${ha(s.doz)}</td></tr>`;
+  const zbirno = (naslov, l, sa) => `<h2>${naslov}</h2><table><thead><tr><th>${sa}</th><th>Projektanti</th><th class="r">Dana</th><th class="r">Vlaka</th><th class="r">Doznaka</th></tr></thead><tbody>${l.map(g => `<tr><td>${_esc(g.k.replace('|', ' · '))}</td><td>${[...g.ko].map(_esc).join(', ')}</td><td class="r">${g.dani.size}</td><td class="r">${km(g.vl)}</td><td class="r">${ha(g.doz)}</td></tr>`).join('')}</tbody></table>`;
+  const sumarije = isAdm && !_izvSum && !_izvOsoba ? _izvGrupa(rows, x => x.sumarija || '—') : [], bez = _izvOsoba ? [] : _izvBezRada(rows), pr = _izvPrijeIsto();
+  const razlika = (a, b, f) => pr && b > 0 ? `<div class="il">${_izvRazlika(a, b, f, pr.naziv).replace(/<\/?i[^>]*>/g, '')}</div>` : '';
   const dani = s.dani.slice().reverse().map(d => `<tr class="dan"><td colspan="${nCols}">${_izvDanPuni(d.datum)}</td></tr>` + d.st.map(e =>
     `<tr><td>${_esc(e.ime_prezime)}</td><td>${e.vrsta === 'vlaka' ? _izvFmtKm(e.vrijednost) + ' vlaka' : 'doznaka ' + _izvFmtHa(e.vrijednost)}</td><td>${_esc(e.odjel || '—')}</td>${isAdm ? '<td>' + _esc(e.sumarija || '—') + '</td>' : ''}</tr>`).join('')).join('');
   const html = `<!DOCTYPE html><html lang="bs"><head><meta charset="UTF-8"><title>Izvještaj — ${_esc(r.label)}</title><style>
@@ -232,13 +317,17 @@ thead th{background:#1e3a5f;color:#fff;padding:5px 8px;text-align:left;font-weig
 tbody td{padding:4px 8px;border-bottom:1px solid #e5e7eb;vertical-align:top}tbody td.r{text-align:right}
 .dan td{background:#eef2ff;font-weight:bold;padding-top:8px;break-after:avoid}tr{break-inside:avoid}
 .tot td{font-weight:bold;border-top:2px solid #1e3a5f;background:#eef2ff}
+.bez{font-size:9.5pt;margin:4px 0}
 .footer{margin-top:22px;font-size:8.5pt;color:#666;border-top:1px solid #d1d5db;padding-top:7px;display:flex;justify-content:space-between;gap:12px}
 @media print{body{padding:8mm 10mm}}
 </style></head><body>
 <h1>ŠPD Unsko-sanske šume — Izvještaj aktivnosti</h1>
 <div class="sub">Generisano: ${_fmtDateTime(new Date().toISOString())}</div>
-<div class="info"><div><div class="il">Period</div><div class="iv">${_esc(r.label)}</div></div><div><div class="il">Obuhvat</div><div class="iv">${_esc(_izvOpseg())}</div></div><div><div class="il">Ukupno vlaka</div><div class="iv">${_izvFmtKm(s.vl)}</div></div><div><div class="il">Ukupno doznaka</div><div class="iv">${_izvFmtHa(s.doz)}</div></div></div>
+<div class="info"><div><div class="il">Period</div><div class="iv">${_esc(r.label)}</div></div><div><div class="il">Obuhvat</div><div class="iv">${_esc(_izvOpseg())}</div></div><div><div class="il">Ukupno vlaka</div><div class="iv">${_izvFmtKm(s.vl)}</div>${razlika(s.vl, pr?.vl, _izvFmtKm)}</div><div><div class="il">Ukupno doznaka</div><div class="iv">${_izvFmtHa(s.doz)}</div>${razlika(s.doz, pr?.doz, _izvFmtHa)}</div></div>
 <h2>Po projektantu</h2><table><thead><tr><th>Projektant</th>${isAdm ? '<th>Šumarija</th>' : ''}<th class="r">Dana</th><th class="r">Vlaka</th><th class="r">Doznaka</th></tr></thead><tbody>${osobe}</tbody></table>
+${bez.length ? `<p class="bez"><b>Bez poslanog rada:</b> ${bez.map(x => _esc(x.ime) + (isAdm && !_izvSum ? ' (' + _esc(x.sum) + ')' : '')).join(', ')}</p>` : ''}
+${sumarije.length > 1 ? zbirno('Po šumariji', sumarije, 'Šumarija') : ''}
+${zbirno('Po odjelu', _izvGrupa(rows, r => _izvOdjelTxt(r.odjel) + (isAdm && !_izvSum ? '|' + (r.sumarija || '—') : '')), 'Odjel')}
 <h2>Po danu</h2><table><thead><tr><th>Projektant</th><th>Aktivnost</th><th>Odjel/projekat</th>${isAdm ? '<th>Šumarija</th>' : ''}</tr></thead><tbody>${dani}</tbody></table>
 <div class="footer"><span>ŠPD Unsko-sanske šume d.o.o. Bihać — Traktorske vlake</span><span>${_esc(_izvOpseg())} · ${_esc(r.label)}</span></div>
 </body></html>`;

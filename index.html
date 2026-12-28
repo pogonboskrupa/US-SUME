@@ -5479,7 +5479,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v7.0.2';
+const APP_VER = 'v7.0.3';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -5820,11 +5820,11 @@ function _loadLocalVlake() {
   <div class="dr-body"><details id="dr-selection-editor" class="dr-selection-editor" open><summary><span class="dr-step-number">1</span> <span id="dr-editor-title">Odaberi granicu odjela</span></summary>
   <p class="dr-step-copy">Odaberi način. Nakon potvrde granice analiza terena pokreće se automatski.</p>
   <div class="dr-methods"><button type="button" aria-label="Nacrtaj poligon" onclick="DepartmentReport.draw()"><span aria-hidden="true">✎</span><b>Nacrtaj poligon</b><small>Označi granicu tačkama na karti</small></button><button type="button" aria-label="Izaberi poligon" onclick="DepartmentReport.choose()"><span aria-hidden="true">▱</span><b>Izaberi poligon</b><small>Odaberi jedan ili više poligona iz Granica</small></button></div>
+  <button type="button" id="dr-aktivni" class="dr-aktivni" hidden onclick="DepartmentReport.legacy()">Odjel aktivnog projekta</button>
   <label class="dr-name">Naziv odjela / izvještaja<input id="dr-name" type="text" maxlength="120" placeholder="npr. Risovac Krupa · Odjel 105" onchange="DepartmentReport.change('name',this.value)"></label>
-  <details class="dr-legacy"><summary>Već nacrtan poligon projekta</summary><button type="button" onclick="DepartmentReport.legacy()">Koristi poligon aktivnog projekta</button></details>
   </details>
   <section id="dr-analysis-state" class="dr-analysis-state" aria-labelledby="dr-analysis-title"><span id="dr-analysis-icon" aria-hidden="true">1</span><div><b id="dr-analysis-title">Odaberi granicu</b><div id="dr-selection" class="dr-current" hidden></div><p id="dr-status" role="status" aria-live="polite">Nacrtaj ili izaberi poligon odjela.</p></div></section>
-  <div class="dr-brzo"><button type="button" id="dr-view" onclick="DepartmentReport.view()">Na kartu ↗</button><button type="button" id="dr-3d" class="dr-3d" hidden onclick="Teren3D.izvjestaj()">🏔 3D teren</button></div>
+  <div class="dr-brzo"><button type="button" id="dr-view" onclick="DepartmentReport.view()">Na kartu ↗</button><button type="button" id="dr-3d" class="dr-3d" hidden onclick="Teren3D.izvjestaj()">🏔 3D teren</button><button type="button" id="dr-pdf" class="dr-pdf" hidden onclick="DepartmentReport.pdf()"><svg class="ic" aria-hidden="true"><use href="#ic-stampaj"/></svg> PDF</button></div>
   <div class="dr-actions"><button type="button" class="dr-primary" id="dr-calculate" hidden onclick="DepartmentReport.calculate()">Pokušaj ponovo</button></div><button type="button" id="dr-cancel-calc" hidden onclick="DepartmentReport.cancelCalculation()">Prekini izračun</button>
   <section id="dr-result" hidden>
     <nav class="dr-tabs" role="tablist" aria-label="Analiza odjela">
@@ -5837,6 +5837,7 @@ function _loadLocalVlake() {
       <div class="dr-kpis"><div class="dr-kpi-main"><small>Površina odjela</small><b id="dr-area"></b></div><div><small>Prosječan nagib</small><b id="dr-kpi-slope"></b></div><div><small>Najveći nagib</small><b id="dr-kpi-max"></b></div><div><small>Pretežna strana</small><b id="dr-kpi-aspect"></b></div></div>
       <div id="dr-pojasi" class="dr-pojasi" role="group" aria-label="Površina po strmini"></div>
       <p id="dr-terrain-summary" class="dr-summary"></p>
+      <div id="dr-vlake"></div>
       <h3>Nadmorska visina</h3><div id="dr-elevation" class="dr-metrics"></div>
       <h3>Raspodjela terena</h3><div id="dr-dist" class="dr-dist"></div>
       <div class="dr-dijeli"><button type="button" id="dr-share" class="dr-primary" onclick="DepartmentReport.shareSummary()">Podijeli sažetak</button><button type="button" id="dr-copy" onclick="DepartmentReport.copySummary()">Kopiraj sažetak izvještaja</button></div>
@@ -7984,6 +7985,7 @@ function _loadLocalVlake() {
 <script src="static/js/project-terrain.js"></script>
 <script src="static/js/smjer-voznje.js"></script>
 <script src="static/js/department-report.js"></script>
+<script src="static/js/izvjestaj-odjela.js"></script>
 <script src="static/js/teren3d.js"></script>
 <script src="static/js/teren3d-adapter.js"></script>
 <script src="static/js/vodi-me.js"></script>

@@ -66,6 +66,7 @@
     "static/css/spd-profile.css",
     "static/js/smjer-voznje.js",
     "static/js/department-report.js",
+    "static/js/izvjestaj-odjela.js",
     "static/js/teren3d.js",
     "static/js/teren3d-adapter.js",
     "static/js/vodi-me.js",
