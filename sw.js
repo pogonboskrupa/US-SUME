@@ -2,7 +2,7 @@
 // Service Worker — ŠPD Unsko-sanske šume
 // Promijeni APP_VERSION pri svakom deploymentu → okida update
 // =====================================================================
-const APP_VERSION = '6.7.6';
+const APP_VERSION = '6.9.8';
 const APP_CACHE   = 'tvlake-app-v' + APP_VERSION;
 const TILE_CACHE  = 'tvlake-tiles-v1';
 const LIB_CACHE   = 'tvlake-lib-v1';
@@ -34,6 +34,7 @@ const APP_SHELL = [
   './static/js/access-policy.js',
   './static/js/tab-data.js',
   './static/js/server-panel.js',
+  './static/js/ui-dugmad.js',
   './static/js/ui-editor.js',
   './static/js/local-layer-import.js',
   './static/js/doznaka-project-boundary.js',
@@ -64,6 +65,9 @@ const APP_SHELL = [
   './static/js/teren3d-adapter.js',
   './static/js/vodi-me.js',
   './static/js/desktop.js',
+  './static/js/tudje-vlake.js',
+  './static/js/studio-uredi.js',
+  './static/js/stampa-oznake.js',
   './static/js/studio-desktop.js',
   './static/js/izvjestaji.js',
   './static/css/teren3d.css',
@@ -72,6 +76,9 @@ const APP_SHELL = [
   './static/js/doznaka-bands.js',
   './static/js/doznaka-plan.js',
   './static/js/doznaka-plan-worker.js',
+  './static/js/plan-kretanja.js',
+  './static/js/doznaka-kretanje.js',
+  './static/css/doznaka-kretanje.css',
   './static/js/render-health.js',
   './static/css/doznaka-plan.css',
   './static/data/usk-boundary.geojson',

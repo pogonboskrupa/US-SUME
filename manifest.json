@@ -2,7 +2,7 @@
   "name": "Dendro Map",
   "short_name": "Dendro Map",
   "description": "Projektovanje traktorskih vlaka — offline GIS alat za šumare ŠPD Unsko-sanske šume",
-  "id": "/",
+  "id": "/US-SUME/",
   "start_url": "./index.html",
   "scope": "./",
   "display": "standalone",

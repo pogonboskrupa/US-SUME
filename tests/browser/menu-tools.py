@@ -112,7 +112,7 @@ async def main():
                 await page.fill('#guide-routes-search','nema te rute');assert await page.locator('.guide-route').count()==0
                 assert len(await page.evaluate('_guideRoutesLoad()'))==18
                 await page.evaluate('showGuideChoice()');await page.locator('.guide-choice').first.click();assert await page.evaluate('chosenStart') is True
-                await page.evaluate('showGuideChoice()');await page.locator('.guide-choice').nth(1).click();assert await page.evaluate('chosenStart') is False
+                await page.evaluate('showGuideChoice()');await page.locator('.guide-choice').nth(2).click();assert await page.evaluate('chosenStart') is False
                 await page.evaluate('openLayerImport()');await bounds(page,'.layer-sheet',width,height)
                 assert await page.locator('#layer-import-kml').is_visible() and not await page.locator('#layer-import-shp').is_visible()
                 await page.click('#layer-tab-shp');assert await page.locator('#layer-tab-shp').get_attribute('aria-selected')=='true'

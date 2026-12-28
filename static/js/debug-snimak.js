@@ -99,7 +99,7 @@ const DebugSnimak = (() => {
       zapisi('vlaka', [t, z(a[0], 1e7), z(a[1], 1e7), z(a[2], 10), a[4] == null ? null : z(a[4], 10), a[3] ? Math.round(a[3]) : null, _vlIshod || 'ok', a[6] ? 1 : 0, a[6] ? 0 : kas(t), ...senzor()]);
     });
     // _addTragPoint(la, lo, ac, al, sp, vrijeme, izBafera)
-    omot('_addTragPoint', () => _tragOn ? _tragPts.length : -1, (a, n) => {
+    omot('_addTragPoint', () => _tragOn && !_tragOtSlaze ? _tragPts.length : -1, (a, n) => {
       if (n < 0 || (_tragPaused && !a[6])) return;
       const t = a[5] || Date.now();
       zapisi('trag', [t, z(a[0], 1e7), z(a[1], 1e7), z(a[2], 10), a[4] == null ? null : z(a[4], 10), a[3] ? Math.round(a[3]) : null, _tragPts.length > n ? 'ok' : 'ne', a[6] ? 1 : 0, 0]);

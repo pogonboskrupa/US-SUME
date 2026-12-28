@@ -104,6 +104,10 @@ async def main():
         assert not (await bb(page, '#tab-bar'))['vis'], 'dugo držanje nije sakrilo traku'
         assert not (await bb(page, '#nv-badge'))['vis'], 'traka koordinata nije sakrivena zajedno sa gornjom'
         assert await page.evaluate("localStorage.getItem('tvlake_tabbar_skrivena')==='1'")
+        # v6.8.1: strelica sakriva i dugmad ispod sebe; zum ostaje
+        for sel in ['#layer-switch-btn', '#map-fav-btn', '#oznake-btn']:
+            assert not (await bb(page, sel))['vis'], ('dugme ispod strelice ostalo', sel)
+        assert (await bb(page, '#map-zoom-btns'))['vis'], 'zum nije smio nestati'
         assert await page.evaluate("_activeTab") == 'karta', 'klik poslije dugog držanja promijenio tab'
         assert (await bb(page, '#tb-btn'))['y'] <= 10, 'dugme nije na vrhu uz sakrivene trake'
         # offline tačka na dugmetu za trake
@@ -135,6 +139,21 @@ async def main():
         await page.click('#tb-btn')
         await page.wait_for_timeout(150)
         assert (await bb(page, '#tab-bar'))['vis'] and (await bb(page, '#nv-badge'))['vis'], 'dugme nije vratilo trake'
+        for sel in ['#layer-switch-btn', '#map-fav-btn', '#oznake-btn']:
+            assert (await bb(page, sel))['vis'], ('dugme se nije vratilo', sel)
+        # v6.8.1: dugme za karte je sličica karte, na satelitskoj podlozi satelit
+        slicica = "getComputedStyle(document.getElementById('layer-switch-btn'),'::before').backgroundImage"
+        await page.evaluate("setLayer('⛰ Topo')")
+        await page.wait_for_timeout(200)
+        karta = await page.evaluate(slicica)
+        await page.evaluate("setLayer('🛰 Satelit')")
+        await page.wait_for_timeout(200)
+        satelit = await page.evaluate(slicica)
+        assert karta.startswith('url(') and satelit.startswith('url(') and karta != satelit, (karta[:60], satelit[:60])
+        assert await page.evaluate("getComputedStyle(document.querySelector('#layer-switch-btn > *')).display") == 'none'
+        await page.evaluate("setLayer('⛰ Topo')")
+        await page.wait_for_timeout(200)
+        assert await page.evaluate(slicica) == karta
         assert await page.evaluate("getComputedStyle(document.getElementById('tb-btn'),'::after').content") == 'none', 'tačka uz vidljivu traku'
         await page.click('#tb-btn')
         await page.wait_for_timeout(150)

@@ -1,0 +1,80 @@
+/* Doznaka v6.9.0: obojeni tabovi odjela, kartica plana rada i kartica na karti. */
+/* Boja taba je i boja njegovog sadržaja (gornja crta, naslovi). */
+#doz-panel-detail{--dt:#c2410c;--dt-n:#fdba74}
+#doz-panel-detail[data-t=zone]{--dt:#1d4ed8;--dt-n:#93c5fd}
+#doz-panel-detail[data-t=vlake]{--dt:#15803d;--dt-n:#86efac}
+#doz-panel-detail[data-t=vise]{--dt:#7e22ce;--dt-n:#d8b4fe}
+html[data-field-theme=day] #doz-panel-detail{--dt-n:#9a3412}
+html[data-field-theme=day] #doz-panel-detail[data-t=zone]{--dt-n:#1e40af}
+html[data-field-theme=day] #doz-panel-detail[data-t=vlake]{--dt-n:#166534}
+html[data-field-theme=day] #doz-panel-detail[data-t=vise]{--dt-n:#6b21a8}
+html body #doz-panel-detail .doz-nav{display:grid;grid-template-columns:1fr 1fr 1.35fr 1fr;gap:6px;margin:10px 0 0;padding:6px 12px 8px;border-bottom:4px solid var(--dt)}
+html body #doz-panel-detail .doz-nav button{--c:#c2410c;--t:#fdba74;--p:#3a1c0c;position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:58px;padding:3px 0;border:2px solid var(--c);border-radius:13px;background:var(--p);color:var(--t);font:800 13px/1.08 system-ui,sans-serif;white-space:normal}
+html body #doz-panel-detail .doz-nav button[data-t=zone]{--c:#1d4ed8;--t:#bfdbfe;--p:#14244a}
+html body #doz-panel-detail .doz-nav button[data-t=vlake]{--c:#15803d;--t:#86efac;--p:#10301f}
+html body #doz-panel-detail .doz-nav button[data-t=vise]{--c:#7e22ce;--t:#e9d5ff;--p:#2d1745}
+html[data-field-theme=day] body #doz-panel-detail .doz-nav button{--t:#7c2d12;--p:#ffedd5}
+html[data-field-theme=day] body #doz-panel-detail .doz-nav button[data-t=zone]{--t:#1e3a8a;--p:#dbeafe}
+html[data-field-theme=day] body #doz-panel-detail .doz-nav button[data-t=vlake]{--t:#14532d;--p:#dcfce7}
+html[data-field-theme=day] body #doz-panel-detail .doz-nav button[data-t=vise]{--t:#581c87;--p:#f3e8ff}
+html body #doz-panel-detail .doz-nav button[aria-selected=true]{background:var(--c);border-color:var(--c);color:#fff;box-shadow:0 0 0 2px var(--field-bg),0 0 0 4px var(--c)}
+.doz-nav .ic{flex:none;width:21px;height:21px;margin:0}
+.doz-nav em{position:absolute;top:3px;right:4px;min-width:19px;padding:0 4px;box-sizing:border-box;border-radius:10px;background:#fff;color:#1e3a8a;font:800 12px/19px system-ui;text-align:center}
+.doz-nav em:empty{display:none}
+html #doz-panel-detail>.sec .sec-t,html #doz-ekipa .dek-t b,html #doz-panel-detail .doz-row-lbl{color:var(--dt-n)}
+@media(max-width:340px){html body #doz-panel-detail .doz-nav{gap:4px;padding-left:8px;padding-right:8px}html body #doz-panel-detail .doz-nav button{font-size:12px}}
+
+/* Plan rada u tabu Rad */
+#doz-kretanje{margin:9px 12px 0}
+.pkr-novi{display:flex;align-items:center;gap:11px;width:100%;min-height:58px;padding:7px 12px;border:2px solid #0f766e;border-radius:14px;background:#0b2f2c;color:#fff;text-align:left;cursor:pointer}
+.pkr-novi .ic{flex:none;width:26px;height:26px;margin:0;color:#5eead4}
+.pkr-novi b,.pkr-novi small{display:block}.pkr-novi b{font:800 15.5px system-ui}.pkr-novi small{margin-top:1px;font:500 12.5px/1.3 system-ui;color:#ccfbf1}
+html[data-field-theme=day] .pkr-novi{background:#ccfbf1;color:#042f2e}html[data-field-theme=day] .pkr-novi small{color:#134e4a}html[data-field-theme=day] .pkr-novi .ic{color:#0f766e}
+.pkr{padding:9px 12px;border:1px solid var(--field-border);border-left:5px solid #0f766e;border-radius:13px;background:var(--field-card);color:var(--field-ink)}
+.pkr-t{display:flex;justify-content:space-between;font:700 14px system-ui}.pkr-t b{color:#5eead4;font-weight:800}html[data-field-theme=day] .pkr-t b{color:#0f766e}
+.pkr-bar{height:6px;margin:5px 0 7px;border-radius:4px;background:var(--field-border);overflow:hidden}.pkr-bar i{display:block;height:100%;background:#14b8a6}
+.pkr-s b,.pkr-s small{display:block}.pkr-s b{font:800 15.5px system-ui}.pkr-s small{font:500 13px/1.35 system-ui;color:var(--field-muted)}
+.pkr-d{display:flex;gap:7px;margin-top:8px}
+html #doz-kretanje .pkr-d button{flex:1 1 auto;min-width:0;min-height:44px;padding:0 5px;border:1px solid var(--field-border);border-radius:11px;background:transparent;color:var(--field-ink);font:700 13px system-ui;white-space:nowrap}
+.pkr-d .ic{width:16px;height:16px;margin:0;vertical-align:-3px}
+html #doz-kretanje .pkr-d .gl{background:#0f766e;border-color:#0f766e;color:#fff}
+html #doz-kretanje .pkr-d .br{color:#f87171}html[data-field-theme=day] #doz-kretanje .pkr-d .br{color:#b91c1c}
+.pkr details{margin-top:7px;border-top:1px solid var(--field-border)}.pkr summary{min-height:40px;display:flex;align-items:center;justify-content:space-between;font:700 13.5px system-ui;cursor:pointer;list-style:none}.pkr summary::after{content:"▾"}.pkr details[open] summary::after{content:"▴"}.pkr summary::-webkit-details-marker{display:none}
+.pkr-r{display:flex;align-items:center;border-top:1px solid var(--field-border)}
+.pkr-i{flex:1;min-width:0;display:flex;align-items:center;gap:10px;min-height:48px;padding:4px 0;border:0;background:none;color:var(--field-ink);text-align:left;cursor:pointer}
+.pkr-i b{flex:none;width:30px;height:30px;border-radius:50%;background:var(--d,#1d4ed8);color:#fff;font:800 13px/30px system-ui;text-align:center}.pkr-r.sad .pkr-i b{box-shadow:0 0 0 2px var(--field-card),0 0 0 4px var(--d)}.pkr-r.ok .pkr-i b{background:#4b5563}
+.pkr-i span{flex:1;min-width:0;font:700 14px system-ui}.pkr-i small{display:block;font:500 12.5px system-ui;color:var(--field-muted)}.pkr-i em{font:700 13.5px system-ui;font-variant-numeric:tabular-nums}
+.pkr-k{flex:none;width:46px;height:46px;display:grid;place-items:center;padding:0;border:0;background:none;cursor:pointer}
+.pkr-k::before{content:"";width:22px;height:22px;border:2px solid var(--field-muted);border-radius:7px;box-sizing:border-box}
+.pkr-k[aria-checked=true]::before{content:"✓";border-color:#15803d;background:#15803d;color:#fff;font:800 15px/18px system-ui;text-align:center}
+
+/* Kartica na karti */
+#pk-kart{position:fixed;left:8px;right:8px;bottom:calc(env(safe-area-inset-bottom,0px) + 8px);z-index:3200;max-width:460px;margin:0 auto;padding:10px;box-sizing:border-box;border:1px solid var(--field-border);border-radius:16px;background:var(--field-card);color:var(--field-ink);box-shadow:0 8px 28px rgba(0,0,0,.45)}
+#pk-kart[hidden],body:not(.tb-karta) #pk-kart{display:none}
+.pk-t{padding-right:44px}.pk-t b{display:block;font:800 16px/1.2 system-ui}.pk-t small{display:block;margin-top:2px;font:500 12.5px/1.3 system-ui;color:var(--field-ink);opacity:.86}
+#pk-kart .pk-x{position:absolute;top:5px;right:5px;width:42px;height:42px;border:0;background:none;color:#f87171;font-size:18px;cursor:pointer}html[data-field-theme=day] #pk-kart .pk-x{color:#b91c1c}
+.pk-r{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,.9fr) minmax(0,1.15fr);gap:6px;margin-top:8px}
+.pk-k small{display:block;margin-bottom:2px;font:600 12px system-ui;text-align:center;color:var(--field-ink)}
+.pk-k span{display:flex;align-items:center;border:1px solid var(--field-border);border-radius:11px;overflow:hidden}
+.pk-k b{flex:1;min-width:0;text-align:center;font:800 13.5px system-ui;white-space:nowrap}
+.pk-k button{flex:none;width:33px;height:42px;padding:0;border:0;background:none;color:var(--field-ink);font:700 19px system-ui;cursor:pointer}
+.pk-d{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px}.pk-t+.pk-d{grid-template-columns:1fr 1.3fr}
+.pk-d button{min-width:0;min-height:44px;padding:0 4px;border:1px solid var(--field-border);border-radius:12px;background:transparent;color:var(--field-ink);font:700 13.5px system-ui;white-space:nowrap;cursor:pointer}
+#pk-kart .pk-d .ok{border:0;background:#15803d;color:#fff}.pk-d button:disabled{opacity:.45}
+
+/* Oznake na karti */
+.pk-br{position:absolute;left:-11px;top:-11px;width:22px;height:22px}
+.pk-br b{position:absolute;inset:0;border-radius:50%;border:2px solid #fff;box-sizing:border-box;background:var(--d,#1d4ed8);color:#fff;font:800 11px/18px system-ui;text-align:center;box-shadow:0 1px 3px rgba(0,0,0,.5)}
+.pk-br i{position:absolute;inset:0}.pk-br i::after{content:"";position:absolute;left:21px;top:5px;border:6px solid transparent;border-left:8px solid var(--d,#1d4ed8);border-right:0;filter:drop-shadow(0 0 1px #fff) drop-shadow(0 0 1px #fff)}
+.pk-br.sad{left:-15px;top:-15px;width:30px;height:30px}.pk-br.sad b{font-size:14px;line-height:26px}.pk-br.sad i::after{left:28px;top:7px;border-width:8px;border-left:11px solid var(--d,#1d4ed8);border-right:0}
+.pk-st{position:absolute;left:-6px;top:-7px;width:0;height:0;border:7px solid transparent;border-left:12px solid #fff;border-right:0;filter:drop-shadow(0 0 1px #7c2d12) drop-shadow(0 0 1.5px #7c2d12)}
+@media(max-width:350px){.pk-k button{width:27px}.pk-k b{font-size:13px}.pk-k small{font-size:11.5px}#doz-kretanje .pkr-d .ic{display:none}}
+/* Dnevni učinak i raspored po danima */
+.pkr-dan{display:flex;justify-content:space-between;align-items:baseline;gap:8px;margin-top:7px;padding-top:7px;border-top:1px solid var(--field-border);font:600 13px system-ui}.pkr-dan b{font-weight:800;font-size:14.5px}.pkr-dan b::before{content:"";display:inline-block;width:12px;height:12px;margin-right:6px;border-radius:50%;background:var(--d)}.pkr-dan span{color:var(--field-muted);text-align:right}
+.pkr-u{margin-top:7px}.pkr-u small{display:block;font:600 12px system-ui;color:var(--field-muted)}.pkr-u span{display:grid;grid-template-columns:repeat(5,1fr);gap:5px;margin-top:4px}
+html #doz-kretanje .pkr-u button{min-height:40px;padding:0;border:1px solid var(--field-border);border-radius:10px;background:transparent;color:var(--field-ink);font:700 14px system-ui}
+html #doz-kretanje .pkr-u button[aria-checked=true]{background:#0f766e;border-color:#0f766e;color:#fff}
+.pkr-dn{display:flex;justify-content:space-between;gap:8px;padding:6px 8px;border-radius:8px;background:var(--d);font:600 12.5px system-ui;color:#fff}.pkr-dn b{font-weight:800}
+/* Ko u ekipi uzima koji pojas */
+.pkr-tko{margin-top:5px;font:700 13px system-ui}.pkr-v{padding:2px 8px;font:600 12px system-ui;color:var(--field-muted)}
+.pk-br em{position:absolute;left:50%;top:100%;transform:translateX(-50%);padding:0 4px;border-radius:5px;background:#111827;color:#fff;font:800 11px/15px system-ui;font-style:normal}

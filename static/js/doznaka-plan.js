@@ -34,7 +34,7 @@ function choose(){if(!valid()||busy)return;const owner=current;clearMap();Doznak
 function selectDay(day){change('day',day);}
 function render(){
  const p=project(),g=valid()?geometry():null,o=config(),entry=node('doz-plan-summary');
- if(entry)entry.textContent=!p?'Odaberi odjel':result?(result.partialDay?'Manje od 1 radnog dana':n(result.daysNeeded,0)+' radnih dana')+' · '+result.bands.length+' novih pojaseva':g?'Izohipsni pojasevi i procjena radnih dana':'Prvo odredi poligon odjela';
+ if(entry)entry.textContent=!p?'Odaberi odjel':result?(result.partialDay?'Manje od 1 radnog dana':n(result.daysNeeded,0)+' radnih dana')+' · '+result.bands.length+' novih pojaseva':g?'Koliko dana traje i raspored po projektantima':'Prvo odredi poligon odjela';
  node('dp-project').textContent=p?.name||'Odjel';node('dp-boundary').textContent=g?(prefs.count?prefs.count+' odsjeka · ':'')+n(turf.area(turf.feature(g))/10000,2)+' ha'+(prefs.source?' · '+prefs.source:' · granica projekta'):'Odjel nema poligon. Izaberi odsjeke iz Granica.';
  const custom=prefs.custom||![10,15,20].includes(o.width);setValue('dp-width-choice',custom?'custom':String(o.width));node('dp-width-custom-row').hidden=!custom;setValue('dp-width',o.width);setValue('dp-crew',o.crew);setValue('dp-pace',o.pace);node('dp-leapfrog').checked=o.leapfrog;node('dp-visible').checked=prefs.visible!==false;
  node('dp-calculate').disabled=busy||!g;node('dp-calculate').textContent=busy?'Planiram pojaseve…':'Izračunaj projekciju';node('dp-cancel').hidden=!busy;node('dp-view').disabled=!result;node('dp-result').hidden=!result;node('dp-status').textContent=message||(busy?'Učitavam DEM i obrađujem izohipse…':'DEM iz memorije koristi se i bez interneta. Ako nedostaje, preuzima se uz internet.');

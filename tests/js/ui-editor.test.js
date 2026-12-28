@@ -57,6 +57,12 @@ t('CSS nosi boje, providnost, oblik i ne dira popup lokacije', () => {
   assert.ok(!/[{}]\s*[{}]/.test(c.replace(/\}\n/g, '}')), 'nema praznih/razbijenih blokova');
 });
 
+t('samo veličina dugmadi na karti ne mijenja njihov izgled, a važi u obje teme', () => {
+  const { U } = okolina(), k = U.css({ karta: { velicina: 80 } });
+  assert.ok(/zoom:0\.800/.test(k) && !/background|border/.test(k), k);
+  assert.ok(/(^|\n|\})html #map-ctrl-bar/.test(k), k);
+  assert.ok(/zoom:0\.600/.test(U.css({ karta: { velicina: 5 } })), 'najmanje 60 %');
+});
 t('CSS ide samo za podešene dijelove (Meni i karta ne farbaju trake)', () => {
   const { U } = okolina();
   assert.strictEqual(U.css({ dan: true }), '');

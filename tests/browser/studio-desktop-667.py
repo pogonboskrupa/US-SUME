@@ -15,10 +15,11 @@ async def main():
             async def slika(n):
                 await page.wait_for_timeout(250)
                 if SNIMI: await page.screenshot(path=f'{SNIMI}/s667-{tema}-{n}.png')
-            # Dugme: svoj red ispod Snimi vlaku / Izvještaj, cijela širina
+            # Dugme: red ispod Snimi vlaku, dijeli ga sa Uredi; zajedno zauzimaju cijelu širinu
             await ev("()=>{switchTab('projekat')}"); await page.wait_for_timeout(300)
             g = await page.locator('#pd-studio-btn').bounding_box(); n = await page.locator('#proj-akcije').bounding_box()
-            assert g['y'] >= n['y'] + n['height'] and g['height'] >= 48 and g['width'] > 300, (g, n)
+            assert g['y'] >= n['y'] + n['height'] and g['height'] >= 48 and g['width'] > 220, (g, n)
+            u = await page.locator('#pd-uredi-vlake-btn').bounding_box(); assert abs(u['y'] - g['y']) < 1 and u['x'] >= g['x'] + g['width'] and abs(u['x'] + u['width'] - n['x'] - n['width']) < 2, (g, u, n)
             assert await page.locator('#pd-studio-btn').inner_text() == 'Nacrtaj vlake – desktop'; await slika('projekat')
             await page.locator('#pd-studio-btn').click(); await ev("()=>{_vsdSelect(vlake.findIndex(v=>v.nm==='T1'),false)}")
             # Pomjeranje za zaglavlje; ostaje poslije ponovnog crtanja i nikad van ekrana; dvoklik vraća

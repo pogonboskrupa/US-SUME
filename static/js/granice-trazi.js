@@ -73,15 +73,30 @@
     const bounds = L.latLngBounds([]); l.forEach(x => bounds.extend(x.l.getBounds()));
     // Bez GJ u podacima: isti broj razbacan po kilometrima su različiti odjeli
     if (!l.some(x => x.gj) && bounds.getNorth() - bounds.getSouth() > .05) return null;
-    let ring = null;
+    let ring = null, dijeloviPrstena = null;
     try {
       let u = l[0].l.toGeoJSON();
       for (let i = 1; i < l.length && i < 60; i++) u = turf.union(u, l[i].l.toGeoJSON()) || u;
       const p = u.geometry.type === 'Polygon' ? [u.geometry.coordinates] : u.geometry.coordinates;
       if (l.length <= 60) ring = p.map(x => x[0]).sort((a, b) => b.length - a.length)[0].map(([lo, la]) => [la, lo]);
+      if (l.length <= 60) dijeloviPrstena = p.map(x => x[0].map(([lo, la]) => [la, lo]));
       if (p.length > 1) ring = null;   // odjel iz više odvojenih dijelova nema jedan obris
     } catch (e) {}
-    return { name: String(broj), bounds, ring };
+    return { name: String(broj), bounds, ring, dijelovi: dijeloviPrstena };
+  }
+  // Isti broj postoji u više GJ: uzmi onaj na kojem leži većina zadanih tačaka (vlake na listu).
+  function odjelNa(broj, tacke) {
+    const q = norm(broj), glas = new Map(), sve = [];
+    for (const c of candidates(true)) {
+      const a = attrs(c.l), od = (a.find(([k]) => /^(odjel|broj_?odj|oznakaodj)/i.test(k)) || [])[1];
+      if (norm(od ?? c.l._kmlName).replace(/^(odjel|odj)\.?\s*/, '').replace(/\.0+$/, '') !== q) continue;
+      try { sve.push({ gj: dijelovi(c).gj, b: c.l.getBounds(), g: c.l.toGeoJSON() }); } catch (e) {}
+    }
+    for (const [la, lo] of tacke) for (const x of sve) {
+      try { if (x.b.contains([la, lo]) && turf.booleanPointInPolygon([lo, la], x.g)) { glas.set(x.gj, (glas.get(x.gj) || 0) + 1); break; } } catch (e) {}
+    }
+    const naj = [...glas].sort((a, b) => b[1] - a[1])[0];
+    return naj ? odjel(broj, naj[0]) : null;
   }
   function render() {
     const el = document.getElementById('granice-trazi-rez');
@@ -145,5 +160,5 @@
     }
     return naj;
   }
-  root.GraniceTrazi = { search, odjel, na, render, open, clear, score, label };
+  root.GraniceTrazi = { search, odjel, odjelNa, na, render, open, clear, score, label };
 })(typeof window !== 'undefined' ? window : globalThis);

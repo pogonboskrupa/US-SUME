@@ -4105,6 +4105,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 </style>
 <link rel="stylesheet" href="static/css/field-design.css">
 <link rel="stylesheet" href="static/css/doznaka-plan.css">
+<link rel="stylesheet" href="static/css/doznaka-kretanje.css">
 <link rel="stylesheet" href="static/css/navigation-design.css">
 <link rel="stylesheet" href="static/css/server-panel.css">
 <link rel="stylesheet" href="static/css/map-library.css">
@@ -4593,25 +4594,27 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         <div style="display:flex;gap:8px;">
           <div style="flex:1;">
             <span class="lbl">Površina (ha)</span>
-            <input class="pinput" id="np-povrsina" type="number" step="0.1" min="0">
+            <input class="pinput" id="np-povrsina" type="number" step="0.01" min="0">
           </div>
           <div style="flex:1;">
             <span class="lbl">Datum početka</span>
             <input class="pinput" id="np-datum" type="date">
           </div>
         </div>
+        <button type="button" class="np-poligon" onclick="npPovrsinaIzPoligona()"><svg class="ic" aria-hidden="true"><use href="#ic-karta"/></svg><span>Površina iz poligona</span><small id="np-pov-info"></small></button>
         <button class="btn g" style="margin-top:10px;" onclick="saveNovProjekt()"><svg class="ic"><use href="#ic-potvrdi"/></svg> Sačuvaj projekat</button>
       </div>
 
       <!-- RADNI EKRAN ODJELA (v6.2.0): jedan ekran umjesto liste + detalja. Prikazani projekat je
            _pdProjektId; podtab i prikaz su data-t / data-v na #proj-panel. -->
       <div class="sec proj-rad" id="proj-detalji-sec" style="display:none;">
+        <div class="pr-nakarti" id="proj-na-karti" role="group" aria-label="Odjeli prikazani na karti" hidden></div>
         <div class="pr-zag"><div class="pr-naslov"><b id="pd-title">—</b><small id="pd-info"></small></div><button type="button" class="pr-svi" onclick="showProjektiList(true)">Svi projekti</button></div>
         <button type="button" class="pr-skica" id="proj-skica" onclick="zoomNaOdjel()" aria-label="Otvori odjel na karti" hidden></button>
         <div class="proj-pregled" id="proj-pregled" aria-label="Pregled projekta"></div>
         <button type="button" class="btn b" id="pd-aktiviraj-btn" onclick="aktivirajProjekt()" hidden>Aktiviraj projekat</button>
         <nav class="workflow-nav proj-akcije" id="proj-akcije" aria-label="Radnje aktivnog projekta"><button type="button" class="pa-glavna" id="pr-snimi" onclick="_projQuickRec()"><svg class="ic"><use href="#ic-pocni"/></svg> <span>Snimi vlaku</span></button></nav>
-        <button type="button" id="pd-studio-btn" onclick="vlakeStudioOpen()" title="Crtanje svih vlaka i krakova odjela"><svg class="ic" aria-hidden="true"><use href="#ic-crtaj"/></svg><span>Nacrtaj vlake – desktop</span></button>
+        <div class="pr-studio"><button type="button" id="pd-studio-btn" onclick="vlakeStudioOpen()" title="Crtanje svih vlaka i krakova odjela"><svg class="ic" aria-hidden="true"><use href="#ic-crtaj"/></svg><span>Nacrtaj vlake – desktop</span></button><button type="button" id="pd-uredi-vlake-btn" onclick="vlakeStudioUredi()" title="Ispravi snimljene i nacrtane vlake"><svg class="ic" aria-hidden="true"><use href="#ic-alat"/></svg><span>Uredi</span></button></div>
         <div class="pr-fali" id="proj-fali" hidden></div>
         <div id="pd-dist-warn" style="display:none;"></div>
         <div class="pr-tabovi" id="proj-tabovi" role="tablist" aria-label="Dijelovi projekta" onkeydown="_projTabTipka(event)"><button type="button" role="tab" id="pr-tab-vlake" data-t="vlake" aria-controls="project-routes" onclick="_projTab('vlake')">Vlake</button><button type="button" role="tab" id="pr-tab-tim" data-t="tim" aria-controls="proj-tim" onclick="_projTab('tim')">Tim</button><button type="button" role="tab" id="pr-tab-dnevnik" data-t="dnevnik" aria-controls="project-log" onclick="_projTab('dnevnik')">Dnevnik</button><button type="button" role="tab" id="pr-tab-vise" data-t="vise" aria-controls="proj-vise" onclick="_projTab('vise')">Više</button></div>
@@ -4782,7 +4785,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
             style="width:100%;margin-top:10px;padding:10px;background:#1e3a5f;border:1px solid #3b82f6;border-radius:8px;color:#60a5fa;font-size:13px;font-weight:600;cursor:pointer;">
             <svg class="ic"><use href="#ic-mail"/></svg> Pošalji probno obavještenje
           </button>
-          <div style="font-size:10px;color:#475569;margin-top:6px;line-height:1.5;">Provjerava cijeli lanac (Telegram + email) bez pravljenja lažne registracije.</div>
+          <div style="font-size:10px;color:#475569;margin-top:6px;line-height:1.5;">Provjerava cijeli lanac bez pravljenja lažne registracije.</div>
         </div>
       </div>
     </div>
@@ -5053,7 +5056,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 
         <div id="doz-pregled" class="doz-pregled" hidden></div>
 
-        <nav class="doz-nav" role="tablist" aria-label="Doznaka"><button role="tab" data-t="rad" onclick="dozGoSection('gps')">Rad</button><button role="tab" data-t="zone" onclick="dozGoSection('zones')">Zone</button><button role="tab" data-t="vlake" onclick="dozGoSection('vlake')">Vlake i stabla</button><button role="tab" data-t="vise" onclick="dozGoSection('stats')">Više</button></nav>
+        <nav class="doz-nav" role="tablist" aria-label="Doznaka"><button role="tab" data-t="rad" onclick="dozGoSection('gps')" aria-label="Rad"><svg class="ic" aria-hidden="true"><use href="#ic-trag"/></svg><span>Rad</span></button><button role="tab" data-t="zone" onclick="dozGoSection('zones')" aria-label="Zone"><svg class="ic" aria-hidden="true"><use href="#ic-povrsina"/></svg><span>Zone</span><em></em></button><button role="tab" data-t="vlake" onclick="dozGoSection('vlake')" aria-label="Vlake i stabla"><svg class="ic" aria-hidden="true"><use href="#ic-stablo"/></svg><span>Vlake i stabla</span></button><button role="tab" data-t="vise" onclick="dozGoSection('stats')" aria-label="Više"><svg class="ic" aria-hidden="true"><use href="#ic-lista"/></svg><span>Više</span></button></nav>
 
 
         <div class="sec" data-dt="rad" id="doz-section-gps">
@@ -5159,13 +5162,14 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 
 
 
+        <div data-dt="vise" id="doz-kretanje"></div>
         <div data-dt="vise" class="doz-row-lbl">Status odjela</div>
         <div data-dt="vise" id="doz-status-row" style="display:flex;flex-wrap:wrap;gap:6px;padding:4px 12px 4px;"></div>
         <div data-dt="vise" class="sec" id="doz-section-stats">
           <div class="sec-t">Brojke odjela</div>
           <div id="doz-stats-box" style="font-size:11px;color:#94a3b8;line-height:1.8;"></div>
         </div>
-        <div data-dt="vise" class="sec" id="doz-section-plan"><button type="button" class="dp-entry" onclick="DoznakaPlan.open()"><span><b>Projekcija trajanja doznake</b><small id="doz-plan-summary">Izohipsni pojasevi i procjena radnih dana</small></span><strong aria-hidden="true">↗</strong></button></div>
+        <div data-dt="vise" class="sec" id="doz-section-plan"><button type="button" class="dp-entry" onclick="DoznakaPlan.open()"><span><b>Projekcija trajanja doznake</b><small id="doz-plan-summary">Koliko dana traje i raspored po projektantima</small></span><strong aria-hidden="true">↗</strong></button></div>
         <details data-dt="vise" class="sec doz-postavke" id="doz-postavke" ontoggle="_dozPostavkeToggle(this)">
           <summary><span class="sec-t" style="margin:0;">Postavke prikaza</span><small>Pojasevi, upozorenje na prelaz, stil poligona</small></summary>
         <div class="doz-post-grupa">
@@ -5302,8 +5306,8 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
           <button onclick="map.zoomOut()" title="Umanji" aria-label="Umanji"><svg class="ic" viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
         </div>
         <div id="map-layer-btns">
-          <button id="tb-btn" onclick="_tbToggle()" title="Sakrij gornje trake" aria-label="Sakrij gornje trake" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24"><polyline points="6 15 12 9 18 15"/></svg></button>
-          <button id="layer-switch-btn" onclick="_openLayerSheet()" title="Promijeni sloj karte"><svg class="ic"><use href="#ic-podloga"/></svg></button>
+          <button id="tb-btn" onclick="_tbToggle()" title="Sakrij gornje trake i dugmad" aria-label="Sakrij gornje trake i dugmad" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24"><polyline points="6 15 12 9 18 15"/></svg></button>
+          <button id="layer-switch-btn" onclick="_openLayerSheet()" title="Promijeni sloj karte" aria-label="Karte na jednom mjestu"><svg class="ic"><use href="#ic-podloga"/></svg></button>
           <button id="map-fav-btn" onclick="openMapFavs()" title="Omiljene karte" aria-label="Omiljene karte"><svg class="ic"><use href="#ic-zvijezda"/></svg></button>
           <button id="oznake-btn" onclick="openOznakePanel()" title="Preglednik KML oznaka" aria-label="Preglednik KML oznaka"><svg class="ic"><use href="#ic-folder"/></svg></button>
           <span id="sync-status-dot" class="sync-dot sync-dot--off" title="Realtime sync" style="margin:6px 2px 0 4px;"></span>
@@ -5476,7 +5480,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v6.7.6';
+const APP_VER = 'v6.9.8';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -5666,7 +5670,8 @@ const LOCAL_VLAKE_KEY = 'tvlake_local_vlake';
 function _saveLocalVlake() {
   // Serijalizuje SAMO primitive — bez Leaflet objekata (poly, wpts, labelMk...)
   try {
-    const rows = vlake.map((v, i) => ({
+    // Vlake kolega su ovdje samo dok je Studio otvoren; njihove izmjene čuva red za slanje.
+    const rows = vlake.flatMap((v, i) => v._tudja ? [] : ({
       nm: v.nm, br: v.br, kr: v.kr, strana: v.strana || null,
       boja: v.color, lager: v.lager || null, lager_pt: v.lagerPt || null,
       na_putu: v.naPutu || false,
@@ -6132,7 +6137,7 @@ function _loadLocalVlake() {
 <section class="help-sec"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Dnevni mod, navigacija i štampanje</button><div class="help-sec-body">
 <div class="help-row"><div class="help-txt"><b>Rad na terenu</b><span>Projektanti otvaraju Meni → Rad na terenu, iznad Dnevnog moda. ŠPD i administrator imaju i tab Teren. Tu su pozicija, aktivni projekat, tragovi, zapažanja i Explorer. Odaberi odredište; checkbox određuje hoće li karta pratiti tvoj smjer ili ostati u običnom prikazu.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Dnevni mod</b><span>Uključi u Meniju za tamna slova na svijetloj podlozi. Ponovni pritisak vraća tamni prikaz.</span></div></div>
-<div class="help-row"><div class="help-txt"><b>Vodi me</b><span>U <b>Vodi me do odjela/lokacije</b> upiši broj odjela ili naziv tačke i dodirni red; <b>Putem</b> pravi rutu cestom (traži signal, bez njega zračna linija). Cilj možeš i dodirnuti na karti, a <b>Vodi me</b> imaju i sačuvane tačke i tragovi. Checkbox <b>Explorer prikaz</b> uključuje perspektivu i praćenje smjera. Udaljenost do cilja je zračna.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Vodi me</b><span>U <b>Vodi me do odjela/lokacije</b> dodirni odjel ili mjesto na karti, pa vođenje kreće. <b>Koordinate</b>: upiši ili zalijepi par u sistemu koji je izabran u Meniju → Koordinatni sistem. Možeš i upisati broj odjela (iz preuzetih granica) ili naziv tačke. <b>Putem</b> pravi rutu cestom (traži signal, bez njega zračna linija). <b>Vodi me</b> imaju i sačuvane tačke i tragovi. Checkbox <b>Explorer prikaz</b> uključuje perspektivu i praćenje smjera. Udaljenost do cilja je zračna.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Print / štampanje</b><span>Prvo podesi sadržaj karte. Izaberi format i razmjeru, unesi svoj opis na vrhu i opis legende. Provjeri lager, linije i legendu u pregledu prije štampe ili PDF-a.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Ažuriranje i sigurnosna kopija</b><span>Koristi <b>Meni → Ažuriraj aplikaciju</b>. Administrator ima i <b>Preuzmi APK fajl</b> za instalaciju na drugom telefonu. Korisnik i verzija su na kraju Menija. Sigurnosnu kopiju napravi prije promjene telefona ili uklanjanja aplikacije.</span></div></div>
 
@@ -6211,7 +6216,7 @@ function _loadLocalVlake() {
 <li data-n="1.">U aktivnom <b>Projektu</b> pritisni <b>Nacrtaj vlake – desktop</b>. Prozor pomjeraš povlačenjem zaglavlja (dvoklik ga vraća), a <b>—</b> ga sakrije na malu traku dok crtaš. U njemu je pregled odjela: broj vlaka i krakova, dužina mreže, gustoća (m/ha) i koliko vlaka ima lager.</li>
 <li data-n="2."><b>Nova</b> pravi glavnu vlaku, <b>Krak L/D</b> krak izabrane vlake. Naziv predlaže aplikacija, a možeš upisati svoj. Početak kraka se uvijek lijepi na matičnu vlaku.</li>
 <li data-n="3.">Dodiruj kartu za tačke. <b>Poništi</b> vraća zadnju izmjenu, <b>Završi</b> zatvara vlaku. <b>📍 Ovdje</b> dodaje tačku na tvojoj GPS poziciji.</li>
-<li data-n="4.">Izaberi vlaku u listi <b>Vlake u odjelu</b> da je pomjeraš tačku po tačku, preimenuješ, zumiraš ili obrišeš. Za postojeću vlaku <b>Nastavi</b> dodaje tačke na kraj.</li>
+<li data-n="4."><b>Uredi</b> (podtab, ili dugme pored <b>Nacrtaj vlake</b> u Projektu) ispravlja snimljenu ili nacrtanu vlaku. Povuci tačku da je pomjeriš. Klikni je (dodirni) pa <b>Obriši tačku</b> ili tipka <b>Delete</b>. Zumiraj za sitnije ispravke. Pod <b>Više</b> su rezanje i <b>Podijeli</b>. <b>Izaberi dio</b> sa dva dodira označi dionicu za <b>Obriši dio</b>, <b>Precrtaj dio</b> ili <b>Ugladi</b>. Ispod su <b>Ime</b> (krakovi ga prate), <b>Lager</b>, <b>Okreni</b>, <b>Spoji</b> i <b>Obriši</b>. Zakrivljena strelica vraća zadnju izmjenu; dijeljenje i spajanje pitaju prije, jer se ne vraćaju. Vlasnik projekta i admin tu ispravljaju i vlake kolega: vlaka ostaje na ime kolege, a obrisati, podijeliti i spojiti je može samo on.</li>
 </ol>
 <div class="help-row"><div class="help-txt"><b>Alati</b><span><b>Bafer</b> pokazuje doseg oko vlaka i crveno preklapanje. <b>Izvoz drvne mase</b> određuje smjer strelica i tačku dvosmjera. <b>Oznake vlaka i lageri</b> nude popis lagera, <b>Popuni</b> brojeve i pomjeranje/okretanje oznaka. Dugme <b>Lager</b> uz izabranu vlaku stavlja lager na početak vlake, a kod kraka na njegov kraj; <b>＋ Dodaj lager na drugom kraju</b> je za vlaku koja ide s jednog puta na drugi. <b>Stil vlaka</b> mijenja boju i debljinu.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Na računaru</b><span><b>Po nagibu</b> (T) sam nađe trasu do miša koja ne prelazi zadani nagib, <b>Slobodna ruka</b> (S) crta dok držiš dugme miša. Klik dodaje tačku, dvoklik ili Enter završava, desni klik ili Ctrl+Z poništava, Shift isključuje hvatanje, Esc izlazi. Sve prečice su u sekciji <b>Prečice i miš</b> na dnu panela.</span></div></div>
@@ -6239,10 +6244,11 @@ function _loadLocalVlake() {
 <section class="help-start"><span class="help-eyebrow">Kratke upute</span><h3>Snimi prvi pojas doznake</h3><p>Odjel je granica rada. GPS trag je tvoja putanja, a pojas je procijenjena površina rada oko nje.</p><ol class="help-steps">
 <li data-n="1.">Otvori <b>Doznaka</b> i dodirni pravi odjel. Ako ga nema, napravi ga opcijom <b>+ Novi</b> (upute ispod).</li>
 <li data-n="2.">Dogovori s kolegama raspored. U ujednačenom odjelu radite <b>jedan iznad drugog po izohipsama</b>, od nižeg dijela prema višem.</li>
-<li data-n="3.">Dođi na početak svog pojasa, pritisni <b>Snimi moj pojas</b> i sačekaj stabilan položaj. Otvara se prozor s dužinom, trajanjem i GPS preciznošću. <b>Pauza</b> prekida dodavanje tačaka, a <b>Nastavi</b> vraća snimanje. Uz <b>Prikaži kartu</b> trag se nastavlja snimati; kontrole ponovo otvori iz trake snimanja.</li>
-<li data-n="4.">Hodaj pojasom uz što manje penjanja i obavljaj doznaku. Za zastoj koristi <b>⏸</b>, zatim <b>▶</b> za nastavak.</li>
-<li data-n="5.">Na kraju pritisni <b>Završi snimanje</b>. Za sljedeći pojas ponovo pokreni <b>Snimi moj pojas</b> tek kad stigneš na njegov početak.</li>
-<li data-n="6.">Pregledaj pojaseve i površine. Uz internet otvori ovaj odjel i koristi <b>Pošalji i primi</b> za rad kolega.</li>
+<li data-n="3.">Nisi siguran kuda krenuti? <b>Više → Predloži plan rada</b> nacrta pojaseve od najniže granice, po izohipsama, od granice do granice, i kaže koji je sljedeći. Na karti mijenjaš širinu, broj ljudi i stranu s koje se kreće, a <b>Podijeli</b> zaustavlja pojaseve na putu, potoku ili grebenu. Uz učitan KML kamionskog puta plan kreće od puta, a put koji ide kroz odjel dijeli ga na dijelove koji se rade posebno. Kad put ide uz granicu odjela, prvi pojas ide uz put, drugi se vraća uz njega, a ostali se postepeno okreću prema nagibu; inače se od puta niz bočnu granicu silazi do donjeg pojasa. Kad vas je više, plan piše ko uzima koji pojas (P1 počinje na najnižem): ko je bio najviše, vraća se po svom pojasu, a ostali idu iznad njega. Ispod plana izaberi <b>srednji prečnik</b> (20 cm = 1,5 ha na dan po projektantu, 30 = 2, 40 = 2,5, 50 = 3, 60 = 3,5 ha) i vidiš koliko je dana i do kojeg pojasa se stiže danas. Svaki dan ima svoju boju, na karti i u spisku. Plan se sa karte sklanja sa <b>Sakrij</b>, a briše sa <b>Obriši</b>. Plan je prijedlog prema visinama terena: na licu mjesta odlučuješ ti.</li>
+<li data-n="4.">Dođi na početak svog pojasa, pritisni <b>Snimi moj pojas</b> i sačekaj stabilan položaj. Otvara se prozor s dužinom, trajanjem i GPS preciznošću. <b>Pauza</b> prekida dodavanje tačaka, a <b>Nastavi</b> vraća snimanje. Uz <b>Prikaži kartu</b> trag se nastavlja snimati; kontrole ponovo otvori iz trake snimanja.</li>
+<li data-n="5.">Hodaj pojasom uz što manje penjanja i obavljaj doznaku. Za zastoj koristi <b>⏸</b>, zatim <b>▶</b> za nastavak.</li>
+<li data-n="6.">Na kraju pritisni <b>Završi snimanje</b>. Za sljedeći pojas ponovo pokreni <b>Snimi moj pojas</b> tek kad stigneš na njegov početak.</li>
+<li data-n="7.">Pregledaj pojaseve i površine. Uz internet otvori ovaj odjel i koristi <b>Pošalji i primi</b> za rad kolega.</li>
 </ol></section>
 <section class="help-sec"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Novi projekat: nacrtaj granicu ili izaberi odsjeke</button><div class="help-sec-body">
 <ol class="help-steps">
@@ -6957,7 +6963,7 @@ function _loadLocalVlake() {
   <div id="vp-info"></div>
   <div class="vp-nast" id="vp-nast" hidden></div>
   <div class="vp-alat">
-    <div class="vp-view-actions"><button onclick="vpZoom()"><svg class="ic"><use href="#ic-meta"/></svg>Približi</button><button id="vp-buffer" onclick="vpBuffer()"><svg class="ic"><use href="#ic-buffer"/></svg><span>Bafer</span></button><button class="vp-lbl-btn" onclick="vpLabele()" title="Pomjeri oznaku duž vlake, zaokreni je ili dodaj novu"><svg class="ic"><use href="#ic-pomjeri"/></svg>Oznake</button></div>
+    <div class="vp-view-actions"><button onclick="vpZoom()"><svg class="ic"><use href="#ic-meta"/></svg>Približi</button><button id="vp-buffer" onclick="vpBuffer()"><svg class="ic"><use href="#ic-buffer"/></svg><span>Bafer</span></button><button id="vp-tudja" style="display:none" onclick="TudjeVlake.otvori(this.dataset.id)" title="Ispravi vlaku kolege"><svg class="ic"><use href="#ic-alat"/></svg>Uredi</button><button class="vp-lbl-btn" onclick="vpLabele()" title="Pomjeri oznaku duž vlake, zaokreni je ili dodaj novu"><svg class="ic"><use href="#ic-pomjeri"/></svg>Oznake</button></div>
     <div class="vp-btns" id="vlaka-popup-btns">
       <button class="vp-b-edit" onclick="vpEdit()"><svg class="ic"><use href="#ic-alat"/></svg>Uredi</button>
       <button class="vp-b-lager" onclick="vpLager()"><svg class="ic"><use href="#ic-oznaka"/></svg>Lager</button>
@@ -7217,12 +7223,18 @@ function _loadLocalVlake() {
   <div class="guide-sheet">
     <header class="guide-header"><div><h2 id="guide-title">Vodi me</h2><span id="guide-location-status" class="guide-status"></span></div><button type="button" onclick="closeGuideChoice()" aria-label="Zatvori navigaciju"><svg class="ic"><use href="#ic-zatvori"/></svg></button></header>
     <div class="guide-body">
-      <label class="vm-trazi"><svg class="ic"><use href="#ic-trazi"/></svg><input id="guide-routes-search" type="search" autocomplete="off" aria-label="Traži odjel, tačku ili rutu" placeholder="Broj odjela, tačka ili ruta…" oninput="_guideRenderRoutes()"></label>
-      <div id="vm-ciljevi" aria-live="polite"></div>
       <div class="guide-choices">
-        <button type="button" class="guide-choice" onclick="_guideStart(true)"><span class="guide-choice-icon"><svg class="ic"><use href="#ic-pozicija"/></svg></span><span><b>Izaberi na karti</b><small>Dodirni mjesto</small></span><span aria-hidden="true">›</span></button>
+        <button type="button" class="guide-choice vm-karta" onclick="_guideStart(true)"><span class="guide-choice-icon"><svg class="ic"><use href="#ic-pozicija"/></svg></span><span><b>Dodirni odjel ili mjesto na karti</b><small>Vođenje kreće odmah</small></span><span aria-hidden="true">›</span></button>
+        <button type="button" class="guide-choice" id="vm-koo-dugme" aria-expanded="false" aria-controls="vm-koo" onclick="VodiMe.koordOtvori()"><span class="guide-choice-icon"><svg class="ic"><use href="#ic-kompas"/></svg></span><span><b>Koordinate</b><small id="vm-koo-sis"></small></span><span aria-hidden="true">›</span></button>
         <button type="button" class="guide-choice" onclick="_guideStart(false)"><span class="guide-choice-icon"><svg class="ic"><use href="#ic-zabiljezi"/></svg></span><span><b>Pripremi rutu</b><small>Početak i kraj</small></span><span aria-hidden="true">›</span></button>
       </div>
+      <form id="vm-koo" hidden onsubmit="event.preventDefault();VodiMe.koordKreni()">
+        <div class="vm-koo-polja"><label><span id="vm-koo-l1"></span><input id="vm-koo-1" inputmode="decimal" autocomplete="off" oninput="VodiMe.koordUnosPolja(this)"></label><label><span id="vm-koo-l2"></span><input id="vm-koo-2" inputmode="decimal" autocomplete="off" oninput="VodiMe.koordUnosPolja(this)"></label></div>
+        <p id="vm-koo-info" aria-live="polite"></p>
+        <div class="vm-koo-rad"><button type="button" onclick="VodiMe.koordKreni(true)">Putem</button><button type="submit" class="vm-koo-go">Vodi me</button></div>
+      </form>
+      <label class="vm-trazi"><svg class="ic"><use href="#ic-trazi"/></svg><input id="guide-routes-search" type="search" autocomplete="off" aria-label="Traži odjel, tačku ili rutu" placeholder="Broj odjela, tačka ili ruta…" oninput="_guideRenderRoutes()"></label>
+      <div id="vm-ciljevi" aria-live="polite"></div>
       <section class="guide-saved"><div class="guide-saved-heading"><h3>Sačuvane rute</h3><span id="guide-routes-count"></span></div><div id="guide-routes-list"></div></section>
     </div>
   </div>
@@ -7943,6 +7955,7 @@ function _loadLocalVlake() {
 </style>
 <script src="static/js/tab-data.js"></script>
 <script src="static/js/server-panel.js"></script>
+<script src="static/js/ui-dugmad.js"></script>
 <script src="static/js/ui-editor.js"></script>
 <script src="static/js/local-layer-import.js"></script>
 <script src="static/js/doznaka-project-boundary.js"></script>
@@ -7970,9 +7983,14 @@ function _loadLocalVlake() {
 <script src="static/js/teren3d-adapter.js"></script>
 <script src="static/js/vodi-me.js"></script>
 <script src="static/js/desktop.js"></script>
+<script src="static/js/tudje-vlake.js"></script>
+<script src="static/js/studio-uredi.js"></script>
+<script src="static/js/stampa-oznake.js"></script>
 <script src="static/js/studio-desktop.js"></script>
 <script src="static/js/izvjestaji.js"></script>
 <script src="static/js/doznaka-plan.js"></script>
+<script src="static/js/plan-kretanja.js"></script>
+<script src="static/js/doznaka-kretanje.js"></script>
 <script src="static/js/debug-provjere.js"></script>
 <script src="static/js/debug-snimak.js"></script>
 <script src="static/js/izvjestaj-snimanja.js"></script>

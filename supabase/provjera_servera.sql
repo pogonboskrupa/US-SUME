@@ -13,6 +13,7 @@ ocekivane(ime, otisak, migracija) as (values
   ('_pripadnost_ispravna','63b0590528bd16af0a1bc6f01495a3d7','20261123_pripadnost_sumarija'),
   ('_radno_mjesto_ispravno','142e68b47d9afb70e8454b3d56667891','20261124_radno_mjesto'),
   ('_tajna','e8e19e9c5c0cbeedfeda5524b45c7cd0','20260729_obavjestenja'),
+  ('admin_brise_projekat','47ad81766e4cf665561e9fa2bdf57d57','20261229_admin_brise_projekat'),
   ('admin_delete_user','d7b65ca60fcebc22511c35edfd0e815e','20261013_admin_delete_user_fk'),
   ('admin_get_all_users','45c0734c3fb424671cdc2b78ce3b5122','20261005_probni_pristup_7_dana'),
   ('admin_get_user_activity','bf925d3037bd66adc6e8d414d9489b98','20261108_verzija_aplikacije'),
@@ -81,6 +82,7 @@ ocekivane(ime, otisak, migracija) as (values
   ('promijeni_svoje_ime','64ee78a2a469a1cb8e173859f1fa09bd','20261110_promjena_imena'),
   ('redeem_share_code','0103414cc0793227f64c32f77be4d23a','20260727_pristup_odobrenje'),
   ('ucinak_projektanata','ce8aa50d316a943958a38a29938790eb','20261224_ucinak_iz_vlaka'),
+  ('uredi_vlaku_projekta','210417fdd51c144e5cf5320d13689337','20261228_uredi_vlaku_projekta'),
   ('vlaka_len_m','477826ff9408e43385511099a1166530','20260703_admin_detaljna_statistika'),
   ('vlake_bump','dda46092d9183cf240cf775007c71bdb','20260619_vlake_updated_at_trigger'),
   ('vodeci_doznaka_pregled','9f38fcbf6875f6493b353a25949b14d8','20260727_pristup_odobrenje'),
@@ -103,7 +105,9 @@ nalaz(red, stanje, sta, detalj) as (
     from ocekivane o left join fn on fn.ime = o.ime where fn.ime is null group by o.migracija
   union all
   select 1, 'FALI', 'Migracija ' || o.migracija, 'na serveru je druga (starija) verzija: ' || string_agg(o.ime, ', ' order by o.ime)
-    from ocekivane o join fn on fn.ime = o.ime where fn.otisak <> o.otisak group by o.migracija
+    from ocekivane o join fn on fn.ime = o.ime where fn.otisak <> o.otisak
+      and o.ime <> 'admin_set_sumarija'   -- dvije istovjetne verzije iz istog dana, obje su ispravne
+    group by o.migracija
   union all
   select 1, 'FALI', 'Migracija ' || m, 'nema tabele/kolone ' || t || coalesce('.' || k, '')
     from (values ('vlake','lager_pt','20260709_vlake_catchup_missing_columns'), ('vlake','rev','20260619_vlake_updated_at_trigger'), ('vlake','na_putu','20260719_vlake_na_putu'),

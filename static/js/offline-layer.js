@@ -103,6 +103,16 @@ const _OL = {
           q.splice(idx, 1);
         }
       }
+      // Ispravka vlake kolege: ostaje zadnja, uz verziju od koje se krenulo (inače bi prepisala noviju autorovu).
+      if (op.type === 'uredi_vlaku') {
+        const idx = q.findIndex(o => o.type === 'uredi_vlaku' && o.payload.id === op.payload.id);
+        if (idx >= 0) {
+          const old = q[idx], prije = [...(old._prevPayloads || []), ...(old._verPoslana === false ? [] : [old.payload])].slice(-3);
+          if (prije.length) op._prevPayloads = prije;
+          op.knownRev = old.knownRev; op._verPoslana = false; if (old._pokusano) op._pokusano = true;
+          q.splice(idx, 1);
+        }
+      }
       // Deduplicate upsert_log by datum
       if (op.type === 'upsert_log') {
         const idx = q.findIndex(o => o.type === 'upsert_log' &&
@@ -151,7 +161,7 @@ const _OL = {
       if (['insert_doz_marking', 'insert_projekt', 'insert_doz_project'].includes(op.type) && op.payload && !op.payload.id) {
         op.payload.id = _genUUID();
       }
-      if (op.type === 'upsert_vlaka' && op._verPoslana === undefined) op._verPoslana = false;
+      if ((op.type === 'upsert_vlaka' || op.type === 'uredi_vlaku') && op._verPoslana === undefined) op._verPoslana = false;
       q.push({ ...op, ts: Date.now(), _qid: qid, _uid: uid });
       if (q.length === 501) showToast('⚠ Više od 500 izmjena čeka slanje — sve su zadržane');
       _lsUpisi(this.QUEUE, JSON.stringify(q));

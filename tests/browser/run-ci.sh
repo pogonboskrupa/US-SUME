@@ -24,19 +24,26 @@ PARALELNO=(
   tests/browser/mjerenje-vlaka-670.py
   tests/browser/ravne-linije-670.py
   tests/browser/snimanje-uredjaj-670.py
+  tests/browser/trag-snimanje-687.py
   tests/browser/zivot-snimanja-670.py
   tests/browser/radni-dan-671.py
   tests/browser/teren3d-zum-673.py
   tests/browser/projekat-drugi-dan-675.py
   tests/browser/studio-uredi-675.py
   tests/browser/spajanje-projekata-676.py
+  tests/browser/uredi-vlake-677.py
+  tests/browser/stampa-oznake-685.py
+  tests/browser/tudje-vlake-678.py
+  tests/browser/admin-projekat-679.py
   tests/browser/izvjestaj-snimanja-672.py
   tests/browser/vlake-631.py
   tests/browser/pregled-632.py
   tests/browser/doznaka-640.py
+  tests/browser/doznaka-plan-rada-690.py
   tests/browser/desktop-640.py
   tests/browser/server-posta-625.py
   tests/browser/ui-editor.py
+  tests/browser/ui-dugmad-682.py
   tests/browser/projekat-tab.py
   tests/browser/vlaka-popup.py
   tests/browser/raspored-617.py
@@ -55,6 +62,10 @@ PARALELNO=(
   tests/browser/snimanje-boje-642.py
   tests/browser/pm-pogledi.py
   tests/browser/korisnik-projekti-648.py
+  tests/browser/korisnici-spor-682.py
+  tests/browser/korisnici-prijava-683.py
+  tests/browser/projekat-vodi-688.py
+  tests/browser/admin-brise-projekat-683.py
   tests/browser/miruje-nastavi-649.py
   tests/browser/izdanje-650.py
   tests/browser/krak-mjesto-651.py

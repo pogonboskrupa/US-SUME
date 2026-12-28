@@ -19,7 +19,8 @@ async def main(slike=None):
         x, y = await px(44.90225, 16.0002); await page.mouse.click(x, y, button='right')
         await page.get_by_role('menuitem', name='Uredi u Studiju').click(); await page.wait_for_timeout(900)
         assert await ev('_vsdOn&&vlake[_vsdSel].nm') == 'T1'
-        # Lista stoji uz crtanje, panel ne prekriva statusnu traku.
+        # Sa karte se ulazi pravo u Uredi; lista stoji uz crtanje, panel ne prekriva statusnu traku.
+        assert await ev('_vsdTab') == 'uredi' and await page.locator('#vsd-panel .vsd-uredi .ok').is_visible(); await ev("_vsdTabSet('crtaj')")
         assert await page.locator('#vsd-panel .vsd-list').is_visible()
         g = await ev("[document.getElementById('vsd-panel').getBoundingClientRect().bottom,document.getElementById('dsk-st').getBoundingClientRect().top]"); assert g[0] <= g[1], g
         await ev("()=>{map.setView([44.9022,16.0],17,{animate:false})}"); await page.wait_for_timeout(500)

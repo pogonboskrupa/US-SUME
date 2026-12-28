@@ -1,6 +1,6 @@
 """Vodi me, Slike sa terena, Mjerenja i Uslikaj (v6.2.6), stvarni index.html, 360 px, noć i dan.
 
-Čuva: odjel se nalazi po broju bez interneta i navigacija ide na mjesto UNUTAR odjela; „Putem“ pravi
+Čuva: u „Vodi me“ se projekti ne nude; „Putem“ pravi
 imenovanu rutu; bez GPS-a „Uslikaj“ nudi izbor umjesto da stane; slike imaju svoj spisak.
 """
 import asyncio, os, runpy
@@ -64,25 +64,20 @@ async def main():
             await page.locator('#tragovi-foto-list .tv-card-top').first.click()
             assert await page.locator('#foto-fullscreen').is_visible()
             await page.evaluate("()=>{closeFotoFullscreen()}")
-            # Vodi me: odjel po broju
+            # Vodi me: bez projekata (v6.8.8), tačke po nazivu
             await page.evaluate("()=>{switchTab('karta');showGuideChoice()}")
             t = await page.locator('#vm-ciljevi').inner_text()
-            assert t.index('Odjel 105') < t.index('Vozilo') < t.index('Izvor kod rampe'), t
+            assert 'Odjel' not in t and t.index('Vozilo') < t.index('Izvor kod rampe'), t
             await mjeri('.guide-sheet', 'vodi')
+            await page.fill('#guide-routes-search', '105')
+            assert await page.locator('.vm-cilj').count() == 0, 'projekat se ne nudi kao cilj'
             await page.fill('#guide-routes-search', 'rampe')
             assert await page.locator('.vm-cilj').count() == 1
-            await page.fill('#guide-routes-search', '42')
-            assert await page.locator('.vm-cilj b').all_inner_texts() == ['Odjel 42']
-            await page.click('.vm-idi')
-            c = await page.evaluate("({d:Explorer.destination,u:turf.booleanPointInPolygon([Explorer.destination.lo,Explorer.destination.la],turf.polygon([(r=>[...r,r[0]])(_projGranica({id:'P2'}).map(p=>[p[1],p[0]]))]))})")
-            assert c['u'] and 'Odjel 42' in c['d']['name'], c
-            await page.evaluate("()=>{stopTackaNav();showGuideChoice()}")
-            await page.fill('#guide-routes-search', '105')
             await page.click('.vm-cilj .vm-put')
-            await page.wait_for_function("_guideRoutesLoad()[0].name.startsWith('Odjel 105')", timeout=30000)
+            await page.wait_for_function("_guideRoutesLoad()[0].name.startsWith('Izvor kod rampe')", timeout=30000)
             assert await page.evaluate("!_guideOn && !!_guideResultLayer")
             await page.evaluate("()=>{closeProfilModal();_guideHideResult();showGuideChoice()}")
-            await page.fill('#guide-routes-search', 'Odjel 105')
+            await page.fill('#guide-routes-search', 'Izvor')
             assert await page.locator('.guide-route').count() >= 1, 'ista pretraga nalazi i sačuvane rute'
             await page.evaluate("()=>{closeGuideChoice()}")
             # Uslikaj: sa GPS-om odmah kamera; bez njega izbor

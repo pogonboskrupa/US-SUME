@@ -48,6 +48,11 @@ t('odjel se nalazi po tačnom broju; isti broj u dvije GJ bez zadane GJ nema rez
   assert.strictEqual(e.GraniceTrazi.odjel('10', 'Risovac').bounds.n, 1);
   assert.strictEqual(e.GraniceTrazi.odjel('10', ''), null);
   assert.strictEqual(e.GraniceTrazi.odjel('10', 'Grmeč Jasenica'), null);
+  // Isti broj u dvije GJ: odlučuje gdje leži većina vlaka
+  e.turf = { booleanPointInPolygon: ([lo], g) => lo === g.lo };
+  src[0][1].forEach((l, i) => { l.getBounds = () => ({ contains: () => true }); l.toGeoJSON = () => ({ lo: i }); });
+  assert.ok(e.GraniceTrazi.odjelNa('10', [[0, 2], [0, 2], [0, 1]]));
+  assert.strictEqual(e.GraniceTrazi.odjelNa('10', [[0, 9]]), null);
 });
 
 let fail = 0;

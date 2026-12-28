@@ -55,7 +55,7 @@ function env(opts) {
   const toasts = [];
   const v = { nm: 'T1', pts: (opts.pocetne || []).map(q => ({ ...q })), poly: { setLatLngs() {}, addLatLng() {} } };
   const vlake = [v].concat(opts.ostale || []);
-  const imena = ['_rtLa', '_rtLo', '_vlVrhSumnjiv', '_vlRetraceSkiniSiljak', '_vlRetraceSirina', '_vlRetraceTest', '_vlSigDodaj', '_vlOtReset', '_vlOtMoguce','_vlOtRazmak','_vlOtDoseg','_vlOtCijena','_vlOtVrijedi', '_vlOtociNiz', '_vlOtSlozi', '_vlOtKorak', '_vlakaUpisiFiks', '_vlOkukaDodaj', '_vlOkukaZavrsi', '_vlUgaoSkretanja', '_vlRetraceObreziVrh',
+  const imena = ['_rtLa', '_rtLo', '_vlVrhSumnjiv', '_vlRetraceSkiniSiljak', '_vlRetraceSirina', '_vlRetraceTest', '_vlSigDodaj', '_vlOtReset', '_vlOtMoguce','_vlOtRazmak','_vlOtOd','_vlOtDoseg','_vlOtCijena','_vlOtVrijedi', '_vlOtociNiz', '_vlOtSlozi', '_vlOtKorak', '_vlakaUpisiFiks', '_vlOkukaDodaj', '_vlOkukaZavrsi', '_vlUgaoSkretanja', '_vlRetraceObreziVrh',
     '_vlRetraceZastita', '_recUpisJavi', '_recUpisPostavi', '_vlAccPrag', '_vlNajblizaURodu', '_vlNeupSpremi','_vlNeupUzmi','_vlOdlazakKorak', '_vlakaProcessGpsPoint', 'dst', '_vlDwR', '_vlDwTeziste', '_vlDwKvalifikuje', '_vlDwellKorak', '_vlDwZavrsi'];
   const src =
     'const MPDEG = 111320, GPS_MAX_ACC = ' + konst('GPS_MAX_ACC') +

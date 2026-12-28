@@ -2380,7 +2380,7 @@ html[data-field-theme=day] .adm-profil-tip{color:#102033}
 
 /* Studio vlaka: kartice Crtaj / Vlake / Alati, ljepljivo zaglavlje (v5.4.1) */
 #vsd-panel .vsd-head{position:sticky;top:-10px;z-index:4;margin:-10px -10px 0;padding:10px 10px 6px;background:inherit;border-radius:16px 16px 0 0}
-#vsd-panel .vsd-tabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;padding:3px;background:#eef2f7;border:1px solid #e2e8f0;border-radius:11px}
+#vsd-panel .vsd-tabs{display:grid;grid-template-columns:repeat(4,1fr);gap:4px;padding:3px;background:#eef2f7;border:1px solid #e2e8f0;border-radius:11px}
 #vsd-panel .vsd-tabbtn{min-height:40px;border:0;border-radius:8px;background:transparent;color:#475569;font:700 13px system-ui,sans-serif;cursor:pointer}
 #vsd-panel .vsd-tabbtn.on{background:#0369a1;color:#fff;box-shadow:0 1px 3px #0003}
 #vsd-panel .vsd-tab{display:flex;flex-direction:column;gap:8px}
@@ -4343,3 +4343,121 @@ html[data-field-theme=day] #izs-panel{--i-k:#b91c1c;--i-p:#92400e;--i-o:#15803d}
 #imv-nacin:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:4px;margin:8px 0;padding:4px;border-radius:12px;background:#e2e8f0}
 #imv-nacin button{min-height:40px;border:0;border-radius:9px;background:transparent;color:#334155;font:700 14px/1.2 inherit;font-family:inherit;cursor:pointer}
 #imv-nacin button[aria-pressed=true]{background:#1d4ed8;color:#fff}
+
+/* v6.7.7: Studio, podtab Uredi */
+html #proj-panel .pr-studio{display:flex;gap:8px}
+html #proj-panel .pr-studio #pd-studio-btn{flex:1 1 auto;width:auto;min-width:0}
+html #proj-panel #pd-uredi-vlake-btn{flex:0 0 auto;display:flex;align-items:center;justify-content:center;gap:6px;min-height:50px;margin:8px 0 0;padding:0 14px;border-radius:12px;border:1px solid #0e7490;background:var(--field-card);color:var(--field-ink);font:700 14px system-ui,sans-serif;cursor:pointer}
+html #proj-panel #pd-uredi-vlake-btn .ic{width:17px;height:17px;margin:0}
+.vl-drugdje{margin-top:12px;text-align:left}.vl-drugdje b{display:block;margin-bottom:6px;font-size:13px}
+.vl-drugdje .btn{display:flex;width:100%;align-items:center;justify-content:space-between;gap:8px;min-height:44px;margin-top:6px;padding:8px 12px;text-align:left}
+.vl-drugdje .btn span{flex:none;font-weight:800}
+#vsd-panel[data-tab=uredi] :is(.vsd-tl,.vsd-ta,.vsd-main,.vsd-lgbtn,.vsd-nacin,.vsd-upute,.vsd-cur.prazno),#vsd-panel:not([data-tab=uredi]) .vsd-tu{display:none}
+html body #vsd-panel[data-tab=uredi] .vsd-list{max-height:none}
+#map.vsd-bira,#map.vsd-bira .leaflet-interactive{cursor:crosshair!important}
+.vsd-h.izb{background:#fde047;border-color:#a16207;width:16px;height:16px}
+#vsd-panel .vsd-uredi{display:flex;flex-direction:column;gap:7px;padding:10px;border:1px solid #cbd5e1;border-radius:12px;background:#f8fafc;color:#0f172a}
+#vsd-panel .vsd-ugl label{display:grid;grid-template-columns:128px 1fr 44px;align-items:center;gap:8px;font-size:12.5px}#vsd-panel .vsd-ugl label b{text-align:right;font-variant-numeric:tabular-nums}
+#vsd-panel .vsd-ugl input{min-width:0;width:100%;accent-color:#a21caf}
+#vsd-panel .vsd-tu .vsd-b:disabled{opacity:.45}
+@media (max-width:700px){#vsd-panel .vsd-head{margin:-8px -8px 0;padding:8px 8px 4px}#vsd-panel .vsd-tu .vsd-b{min-height:44px}#vsd-panel .vsd-tabbtn{font-size:12.5px;padding:0 2px}}
+@media (min-width:1000px) and (hover:hover) and (pointer:fine){
+html:not([data-field-theme=day]) #vsd-panel .vsd-uredi{background:#16233a;border-color:#2b3d58;color:#eef3fa}
+html:not([data-field-theme=day]) #vsd-panel .vsd-uredi small{color:#c3cfdf}
+}
+/* v6.7.8: vlake kolega u podtabu Uredi */
+#vsd-panel .vsd-au{margin-left:6px;font-size:11.5px;font-weight:600;opacity:.75}
+
+/* v6.8.0: odjeli prikazani na karti, prelaz u tabu Projekat */
+.pr-nakarti{display:flex;gap:6px;align-items:center;overflow-x:auto;margin:0 0 8px;padding-bottom:2px}
+.pr-nakarti[hidden]{display:none}
+.pr-nakarti small{flex:none;color:var(--field-muted);font-size:12px}
+.pr-nakarti button{flex:none;display:grid;text-align:left;min-height:44px;padding:4px 12px;border-radius:12px;border:1.5px solid var(--field-border);background:transparent;color:var(--field-ink);font:600 12px system-ui,sans-serif;cursor:pointer}
+.pr-nakarti button b{font-size:14px}
+.pr-nakarti button[aria-pressed=true]{border-color:#15803d;box-shadow:inset 0 0 0 1px #15803d}
+/* v6.8.0: Uredi vlake */
+.vsd-h.vsd-hv{opacity:.85;border-style:dashed}
+#vsd-panel .vsd-vise>summary{min-height:36px;display:flex;align-items:center;cursor:pointer;font-weight:700;font-size:13px}
+#vsd-panel .vsd-vise>summary::after{content:"▾";margin-left:6px}#vsd-panel .vsd-vise[open]>summary::after{content:"▴"}
+#vsd-panel .vsd-vise>div{display:flex;flex-wrap:wrap;gap:6px}#vsd-panel .vsd-vise .vsd-b{flex:1 1 auto;min-width:max-content;padding:8px;font-size:12.5px;white-space:nowrap}
+@media (max-width:700px){#vsd-panel .vsd-vise>summary{min-height:44px}}
+
+/* v6.8.1: strelica #tb-btn sakriva i dugmad ispod sebe (zum ostaje) */
+html body.tb-karta.tb-skrivena #map-layer-btns>:not(#tb-btn){display:none!important}
+/* v6.8.1: dugme "Karte na jednom mjestu" je sličica podloge. Crta se u ::before, da
+   je staklo i EDITOR (koji dugmetu mijenjaju background) ne prekriju; ikone koje
+   setLayer upisuje ostaju skrivene. */
+#layer-switch-btn{position:relative}
+#layer-switch-btn>*{display:none!important}
+#layer-switch-btn::before{content:'';position:absolute;inset:-3px;box-sizing:border-box;border:2px solid #fff;border-radius:13px;box-shadow:0 2px 8px rgba(0,0,0,.45);background:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2040%2040%27%20width%3D%2740%27%20height%3D%2740%27%20preserveAspectRatio%3D%27xMidYMid%20slice%27%3E%3Crect%20width%3D%2740%27%20height%3D%2740%27%20fill%3D%27%23f1ead6%27/%3E%3Cpath%20d%3D%27M0%200H17C19%209%2010%2015%200%2013Z%27%20fill%3D%27%23b9d99a%27/%3E%3Cpath%20d%3D%27M40%2017C30%2016%2023%2027%2027%2040H40Z%27%20fill%3D%27%23b9d99a%27/%3E%3Cg%20fill%3D%27none%27%20stroke%3D%27%23b7804a%27%20stroke-width%3D%27.9%27%3E%3Cpath%20d%3D%27M4%2034C6%2024%2018%2022%2021%2029S14%2040%209%2040%27/%3E%3Cpath%20d%3D%27M0%2030C3%2017%2024%2015%2027%2028S21%2040%2020%2042%27/%3E%3Cpath%20d%3D%27M0%2023C8%208%2033%209%2033%2028%27/%3E%3Cpath%20d%3D%27M24%200C27%209%2036%2011%2040%209%27/%3E%3C/g%3E%3Cpath%20d%3D%27M-2%2017C9%2012%2015%2022%2023%2019S34%206%2042%208%27%20fill%3D%27none%27%20stroke%3D%27%233d8fd1%27%20stroke-width%3D%272.8%27/%3E%3Cpath%20d%3D%27M12%20-2C16%2010%2030%2012%2030%2022S36%2034%2042%2034%27%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-width%3D%274%27/%3E%3Cpath%20d%3D%27M12%20-2C16%2010%2030%2012%2030%2022S36%2034%2042%2034%27%20fill%3D%27none%27%20stroke%3D%27%23d9483b%27%20stroke-width%3D%272%27/%3E%3Cg%20transform%3D%27translate%2825%2025%29%27%3E%3Crect%20width%3D%2715%27%20height%3D%2715%27%20rx%3D%274%27%20fill%3D%27%230b1220%27%20opacity%3D%27.82%27/%3E%3Cpath%20d%3D%27M7.5%203L12.5%205.8L7.5%208.6L2.5%205.8ZM2.8%208.4L7.5%2011L12.2%208.4%27%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-width%3D%271.3%27%20stroke-linejoin%3D%27round%27/%3E%3C/g%3E%3C/svg%3E") center/cover no-repeat}
+#layer-switch-btn.sat::before{background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%27http%3A//www.w3.org/2000/svg%27%20viewBox%3D%270%200%2040%2040%27%20width%3D%2740%27%20height%3D%2740%27%20preserveAspectRatio%3D%27xMidYMid%20slice%27%3E%3Crect%20width%3D%2740%27%20height%3D%2740%27%20fill%3D%27%232f4a2a%27/%3E%3Cpath%20d%3D%27M0%200H18L14%209L6%2014L0%2012Z%27%20fill%3D%27%2348693a%27/%3E%3Cpath%20d%3D%27M22%200H40V15L30%2017L24%2010Z%27%20fill%3D%27%231f3a22%27/%3E%3Cpath%20d%3D%27M0%2022L10%2019L17%2027L12%2040H0Z%27%20fill%3D%27%238a7a4e%27/%3E%3Cpath%20d%3D%27M3%2027l9-3%204%205-10%205z%27%20fill%3D%27%23a8935c%27/%3E%3Cpath%20d%3D%27M24%2024L40%2020V40H20Z%27%20fill%3D%27%233c5c30%27/%3E%3Ccircle%20cx%3D%2731%27%20cy%3D%2731%27%20r%3D%275%27%20fill%3D%27%2324401f%27/%3E%3Ccircle%20cx%3D%2711%27%20cy%3D%278%27%20r%3D%274%27%20fill%3D%27%232b4a26%27/%3E%3Cpath%20d%3D%27M-2%2017C9%2012%2015%2022%2023%2019S34%206%2042%208%27%20fill%3D%27none%27%20stroke%3D%27%233b7ea8%27%20stroke-width%3D%273.4%27/%3E%3Cpath%20d%3D%27M14%2042C18%2030%2028%2030%2027%2021S34%2012%2042%2013%27%20fill%3D%27none%27%20stroke%3D%27%23e8ddc0%27%20stroke-width%3D%271.6%27/%3E%3Cg%20transform%3D%27translate%2825%2025%29%27%3E%3Crect%20width%3D%2715%27%20height%3D%2715%27%20rx%3D%274%27%20fill%3D%27%230b1220%27%20opacity%3D%27.82%27/%3E%3Cpath%20d%3D%27M7.5%203L12.5%205.8L7.5%208.6L2.5%205.8ZM2.8%208.4L7.5%2011L12.2%208.4%27%20fill%3D%27none%27%20stroke%3D%27%23fff%27%20stroke-width%3D%271.3%27%20stroke-linejoin%3D%27round%27/%3E%3C/g%3E%3C/svg%3E")}
+
+/* EDITOR → Dugmad na karti: umanjeni izgledi (v6.8.2) */
+#uie-bg .uie-dk{align-items:center;justify-content:center;gap:5px;height:168px;border-radius:10px;background-color:#dfe6cf;background-position:center;background-size:132px}
+.uie-dk-panel{display:flex;flex-direction:column;align-items:center;overflow:hidden}
+#uie-bg .uie-dk i{display:block;flex:none;padding:0;border:0 solid}
+.uie-dk i>svg{display:block;width:16px;height:100%;margin:0 auto;fill:none;stroke-width:3;stroke-linecap:round;stroke-linejoin:round}
+.uie-dk b{display:flex;align-items:flex-end;justify-content:center;width:100%;height:100%}
+.uie-dk u{font:700 7.5px/1.5 system-ui;color:#fff;text-decoration:none}
+#uie-bg .uie-dk>i:empty{width:30px;height:30px;border-radius:10px;background:rgba(13,22,36,.3);border:1px solid rgba(255,255,255,.75)}
+/* Upravljanje projektima: admin briše projekat sa same kartice (v6.8.3). Kanta je u redu sa datumom, kartica ne raste. */
+html #pm-modal .pm-card-red{position:relative}
+html #pm-modal .pm-card-red .pm-card-foot{padding-right:46px}
+html #pm-modal .pm-card-del{position:absolute;right:1px;bottom:1px;width:46px;height:44px;display:flex;align-items:flex-end;justify-content:center;padding:0 0 11px;border:0;background:transparent;color:#f87171;cursor:pointer}
+html #pm-modal .pm-card-del .ic{width:19px;height:19px}
+html #pm-modal .pm-card-del:active{color:#fecaca}
+html[data-field-theme=day] #pm-modal .pm-card-del{color:#b91c1c}
+html #pm-modal .pm-act-btn.pm-act-del{color:#fecaca;border-color:#b91c1c;background:rgba(185,28,28,.22)}
+html[data-field-theme=day] #pm-modal .pm-act-btn.pm-act-del{color:#991b1b;border-color:#fca5a5;background:#fef2f2}
+
+/* v6.8.5: štampa — oznake crta stampa-oznake.js (raspoređene zajedno), oznake sa karte se sklanjaju */
+body.stampa-ozn #map :is(.vlaka-lbl,.vlaka-lager-mk,.vlaka-kraj-mk){visibility:hidden!important}
+body.stampa-pod #map .leaflet-tile-pane{opacity:.72}
+body.stampa-pod #map{background:#fff!important}
+
+/* v6.8.5: Studio → Uredi. Svako stanje: naslov, radnje u pločicama, pa zeleno dugme za kraj (pune boje, bez preliva). */
+#vsd-panel .vsd-uredi{gap:9px}
+#vsd-panel .vsu-n{flex:1;min-width:0}#vsd-panel .vsu-n strong{display:flex;align-items:center;gap:7px;font-size:15px;line-height:1.25}
+#vsd-panel .vsd-uredi small{display:block;font-size:12px;font-weight:500;line-height:1.35;color:#475569}
+#vsd-panel .vsu-n .dot{flex:none;width:13px;height:13px;border-radius:50%;border:1.5px solid rgba(0,0,0,.25)}
+#vsd-panel .vsd-tac{display:flex;align-items:center;gap:8px}#vsd-panel .vsd-tac:not(.vsu-gl) .vsu-n{text-align:center}#vsd-panel .vsd-tac:not(.vsu-gl) strong{display:block}
+#vsd-panel .vsd-uredi .vsd-tac .vsd-b{flex:0 0 40px;min-width:40px;min-height:44px;font-size:20px;padding:0}
+#vsd-panel .vsd-uredi .vsd-b{background:#e8eef5;color:#0f172a;font-size:13px}
+#vsd-panel p.vsd-kako{margin:0;font-size:12.5px;line-height:1.4;color:#334155}
+#vsd-panel .vsu-r{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+#vsd-panel .vsu-r .vsd-b{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;min-height:52px;padding:6px 2px;font-size:12.5px}
+#vsd-panel .vsu-r .ic{width:19px;height:19px;margin:0;color:#0369a1}#vsd-panel .vsu-r .war .ic{color:inherit}
+#vsd-panel .vsu-kraj{display:flex;gap:6px}#vsd-panel .vsu-kraj .vsd-b{flex:1 1 0;min-width:0;min-height:44px;padding:8px 6px;font-size:14px;font-weight:800}
+#vsd-panel .vsu-kraj :is(.vsd-undo,.vsd-redo),#vsd-panel .vsu-gl :is(.vsd-undo,.vsd-redo){min-width:44px;height:44px;border-radius:10px}
+#vsd-panel .vsd-uredi .vsd-b.ok{background:#15803d;color:#fff}
+#vsd-panel .vsd-uredi .vsd-b.war{background:#fee2e2;color:#991b1b;box-shadow:none}
+#vsd-panel .vsd-kand{display:flex;flex-direction:column;gap:6px}#vsd-panel .vsd-kand .vsd-b{flex:none;display:flex;align-items:center;gap:4px;text-align:left;min-height:44px;padding:8px 10px}#vsd-panel .vsd-kand i{margin-left:auto;font-style:normal;font-weight:500}
+#vsd-panel .vsd-ugl{display:flex;flex-direction:column;gap:8px}
+#vsd-panel.vsd-rad .vsd-tabs{display:none}
+#vsd-panel .vsd-uredi .vsd-vise:not([open]){margin:-4px 0}
+@media (min-width:1000px) and (hover:hover) and (pointer:fine){
+html:not([data-field-theme=day]) #vsd-panel .vsd-uredi small{color:#c3cfdf}html:not([data-field-theme=day]) #vsd-panel p.vsd-kako{color:#d5deea}
+html:not([data-field-theme=day]) #vsd-panel .vsd-uredi .vsd-b:not(.ok):not(.war){background:#22324b;color:#eef3fa}
+html:not([data-field-theme=day]) #vsd-panel .vsu-r .vsd-b:not(.war) .ic{color:#7dd3fc}
+html:not([data-field-theme=day]) #vsd-panel .vsd-uredi .vsd-b.war{background:#4a1d24;color:#fecaca}}
+#vsd-panel .vsd-uredi .vsd-ng{font:inherit}
+/* v6.8.6: Obriši vlaku i Završi uređivanje ostaju vidljivi i kad je prozor na telefonu niži od sadržaja. */
+@media (max-width:700px){#vsd-panel .vsd-uredi>.vsu-kraj{position:sticky;bottom:-8px;z-index:2;padding:6px 0;margin-bottom:-4px;background:inherit}#vsd-panel .vsd-uredi{background:#f8fafc}}
+
+/* v6.8.8: Vodi me — karta prva, koordinate; površina projekta iz poligona */
+#guide-choice-modal .guide-choices{margin:0 0 10px}
+#guide-choice-modal .vm-karta{grid-column:1/-1;border-color:#22c55e;border-width:2px}
+#guide-choice-modal .vm-karta .guide-choice-icon{background:#15803d;color:#fff}
+#vm-koo{margin:0 0 12px;padding:10px;border:1px solid var(--field-border);border-radius:14px;background:var(--field-bg)}
+#vm-koo[hidden]{display:none}
+.vm-koo-polja{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.vm-koo-polja label{min-width:0;font-size:12.5px;font-weight:600;color:var(--field-muted)}
+html .vm-koo-polja input{display:block;box-sizing:border-box;width:100%;min-height:46px;margin-top:3px;padding:0 10px;border:1px solid var(--field-border);border-radius:11px;background:var(--field-card);color:var(--field-ink);font-size:16px}
+#vm-koo-info{min-height:18px;margin:7px 2px;font-size:13px;line-height:1.4;color:var(--field-ink)}
+#vm-koo-info.vm-losa{color:#fca5a5}html[data-field-theme=day] #vm-koo-info.vm-losa{color:#b91c1c}
+.vm-koo-rad{display:flex;gap:8px}
+.vm-koo-rad button{flex:1;min-height:46px;border:1px solid var(--field-border);border-radius:11px;background:transparent;color:var(--field-ink);font:600 14px system-ui;cursor:pointer}
+html .vm-koo-rad .vm-koo-go{flex:2;border-color:#15803d;background:#15803d;color:#fff}
+.np-poligon{display:flex;align-items:center;gap:8px;width:100%;min-height:44px;margin-top:8px;padding:6px 12px;border:1px solid #14b8a6;border-radius:11px;background:transparent;color:var(--field-ink);font:600 13.5px system-ui;text-align:left;cursor:pointer}
+.np-poligon .ic{width:18px;height:18px;color:#14b8a6}.np-poligon span{flex:1}.np-poligon small{font-weight:400;color:var(--field-muted)}
+#pr-uredi-bg[hidden]{display:none!important}

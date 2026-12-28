@@ -60,7 +60,7 @@ function env(opts) {
   const src =
     'const MPDEG = 111320, _VL_RETRACE_MIN_W = 6, _VL_RETRACE_MAX_W = 9, _TRAG_RETRACE_MAX_M = ' +
     konst('_TRAG_RETRACE_MAX_M', '30') + ', _TRAG_AUTOPAUSE_MS = ' + konst('_TRAG_AUTOPAUSE_MS') + ';\n' +
-    'const GPS_STAB_ACC = 12, _TRAG_ACC_POCETAK_MS = 60000, _TRAG_ACC_PROZOR_MS = 60000; let _tragAccHist = [], _tragAccPocetak = 0, _tragAccDobar = false, _tragAccCeka = [], _tragAccZadnji = 0;\n' +
+    'var _tragOtSlaze = false; const GPS_STAB_ACC = 12, _TRAG_ACC_POCETAK_MS = 60000, _TRAG_ACC_PROZOR_MS = 60000; let _tragAccHist = [], _tragAccPocetak = 0, _tragAccDobar = false, _tragAccCeka = [], _tragAccZadnji = 0;\n' +
     'let _tragOn = true, _tragPaused = false, _tragPts = ' + JSON.stringify(opts.pocetne || []) +
     ', _tragBuf = [], _tragKand = null, _tragLastT = 0, _tragLastMoveT = 0, _tragLiveSeg = { setLatLngs() {} }, _tragRetrace = null, _tragRetraceBaza = ' +
     (opts.baza || 0) + ';\n' +
@@ -286,6 +286,11 @@ t('prelaz preko starijeg dijela traga (krst) se snima, ne guta', () => {
   const lose = [];
   for (let s = 1; s <= 20; s++) { const p = promasaj(tru, snimi(tru, s * 97, 0.5, 3, true).xy); if (p > 3) lose.push(s + ':' + p.toFixed(1)); }
   assert.deepStrictEqual(lose, []);
+});
+
+t('omotač za mjerenje brzine prenosi stanje funkcije (inače se trag poslije auto-pauze ne nastavi sam)', () => {
+  const src = require('./_izvor').izvor(), i = src.indexOf('w._perfOmotan = true');
+  assert.ok(i > 0 && src.slice(i - 300, i).includes('Object.assign(w, f)'));
 });
 
 console.log('\n' + pass + ' prošlo, ' + fail + ' palo');

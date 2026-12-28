@@ -42,7 +42,10 @@ async def main():
             # Isto se vidi u listi vlaka; prazno polje uklanja drugi lager
             await ev("()=>{switchTab('vlake');selI(vlake.findIndex(v=>v.nm==='T1'))}"); await page.wait_for_timeout(300)
             assert 'L1 / L5' in await page.locator('#vl').inner_text()
-            await page.locator('#vl .vact', has_text='Lager').click(); await page.locator('#lager-input2').wait_for(state='visible'); await page.locator('#lager-input2').fill(''); await dlg.get_by_text('Potvrdi').click(); await page.wait_for_timeout(300)
+            await page.locator('#vl .vact', has_text='Lager').click(); await page.locator('#lager-input2').wait_for(state='visible')
+            # Prozor sam označi prvo polje poslije 80 ms; to ne smije oteti fokus polju koje je korisnik već dodirnuo.
+            await page.focus('#lager-input2'); await page.wait_for_timeout(200); assert await ev('document.activeElement.id') == 'lager-input2'
+            await page.locator('#lager-input2').fill(''); await dlg.get_by_text('Potvrdi').click(); await page.wait_for_timeout(300)
             m = await ev(MK, 'T1'); assert m['b'] is None and not (m['p'] or {}).get('l2') and m['l'] == 'L1', m
             if w > 1000:   # Studio: dugme uz izabranu; okretanje ostavlja lagere na svojim putevima, Ctrl+Z vraća
                 await ev("()=>{const v=vlake.find(x=>x.nm==='T1');v.lagerPt=_lagPtNovo(v,null,'L5');vlakeStudioOpen();_vsdSelect(vlake.indexOf(v),false)}")
