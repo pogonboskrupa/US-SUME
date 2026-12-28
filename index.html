@@ -5479,7 +5479,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v7.0.1';
+const APP_VER = 'v7.0.2';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -7304,6 +7304,11 @@ function _loadLocalVlake() {
     <input id="mqm-name" maxlength="80" aria-label="Naziv mjerenja" placeholder="Naziv mjerenja" autocomplete="off">
   </div>
   <div class="mqm-r">
+    <span class="mqm-alati">
+      <button type="button" id="mqm-undo" onclick="MsrEditor.ponisti()" aria-label="Poništi izmjenu"><svg class="ic" aria-hidden="true"><use href="#ic-vrati"/></svg></button>
+      <button type="button" id="mqm-brisi-tacku" onclick="MsrEditor.obrisi()" aria-label="Obriši izabranu tačku"><svg class="ic" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M8 12h8"/></svg></button>
+      <button type="button" id="mqm-dodaj" onclick="MsrEditor.dodavanje()" aria-label="Dodaji tačke na kraj" aria-pressed="false"><svg class="ic" aria-hidden="true"><use href="#ic-dodaj"/></svg></button>
+    </span>
     <button type="button" id="mqm-mjesto" onclick="_mqmVise()"></button>
     <span id="mqm-brze" class="mqm-boje"></span>
     <button type="button" id="mqm-vise-btn" onclick="_mqmVise()" aria-label="Odjel, boje i linija" aria-expanded="false">⋯</button>
@@ -7319,7 +7324,7 @@ function _loadLocalVlake() {
   </div>
   <div class="mqm-r">
     <button id="mqm-delete-btn" type="button" onclick="_mqmDelete()" style="display:none;" aria-label="Obriši mjerenje"><svg class="ic" aria-hidden="true"><use href="#ic-obrisi"/></svg></button>
-    <button type="button" class="mqm-pre" onclick="_mqmClose()">Preskoči</button>
+    <button type="button" class="mqm-pre" onclick="_mqmPreskoci()">Preskoči</button>
     <button type="button" class="mqm-ok" onclick="_mqmSave()"><svg class="ic" aria-hidden="true"><use href="#ic-potvrdi"/></svg> Sačuvaj</button>
   </div>
 </div>
@@ -7955,6 +7960,7 @@ function _loadLocalVlake() {
 <script src="static/js/tab-data.js"></script>
 <script src="static/js/server-panel.js"></script>
 <script src="static/js/ui-dugmad.js"></script>
+<script src="static/js/msr-editor.js"></script>
 <script src="static/js/ui-editor.js"></script>
 <script src="static/js/local-layer-import.js"></script>
 <script src="static/js/doznaka-project-boundary.js"></script>

@@ -2,7 +2,7 @@
 // Service Worker — ŠPD Unsko-sanske šume
 // Promijeni APP_VERSION pri svakom deploymentu → okida update
 // =====================================================================
-const APP_VERSION = '7.0.1';
+const APP_VERSION = '7.0.2';
 const APP_CACHE   = 'tvlake-app-v' + APP_VERSION;
 const TILE_CACHE  = 'tvlake-tiles-v1';
 const LIB_CACHE   = 'tvlake-lib-v1';
@@ -35,6 +35,7 @@ const APP_SHELL = [
   './static/js/tab-data.js',
   './static/js/server-panel.js',
   './static/js/ui-dugmad.js',
+  './static/js/msr-editor.js',
   './static/js/ui-editor.js',
   './static/js/local-layer-import.js',
   './static/js/doznaka-project-boundary.js',

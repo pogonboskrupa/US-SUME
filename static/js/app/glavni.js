@@ -29485,6 +29485,7 @@ function switchTab(tab) {
   // Crtaj) i bez ikakvog načina da se izbrišu ili sačuvaju. Umjesto da se to
   // dozvoli, tretiraj napuštanje kao da je "Završi" pritisnut — msrStop()
   // vraća markere (isključi Crtaj), ponudi snimanje ako ima ≥2 tačke.
+  if (prev === 'mjtrg' && tab !== 'mjtrg' && typeof MsrEditor !== 'undefined' && MsrEditor.aktivan()) _msrUrediZatvori();
   if (prev === 'mjtrg' && tab !== 'mjtrg' && typeof _msrOn !== 'undefined' && _msrOn) msrStop();
   const panel    = document.getElementById('panel');
   const pproj    = document.getElementById('proj-panel');
@@ -29704,7 +29705,7 @@ function _msrGumOsvjezi() {
 }
 // Dodir: isprekidana linija i dužina do nišana prate kartu, pa se vidi šta „Dodaj“ donosi prije dodira.
 function _msrKrizic() {
-  if (!_msrOn || _msrMis) return;
+  if (!_msrOn || _msrMis || (typeof MsrEditor !== 'undefined' && MsrEditor.aktivan())) return;
   if (!_msrPts.length || _msrDrawOn) { _msrGumUkloni(); _msrStat(); return; }
   _msrGumLL = map.getCenter();
   if (!_msrGumRaf) _msrGumRaf = requestAnimationFrame(() => { _msrGumOsvjezi(); _msrStat(); });
@@ -29860,6 +29861,7 @@ function _msrZapis() { return _mqmId ? _msrRegistry.find(x => x.id === _mqmId) :
 function _msrRupaPocni() {
   const m = _msrZapis();
   if (!m || m.mode !== 'area' || _msrPts.length < 3) return;
+  if (typeof MsrEditor !== 'undefined' && MsrEditor.aktivan()) { MsrEditor.kraj(); _msrOn = false; }
   _msrRupa = { van: _msrPts }; _msrPts = []; _msrVeziSidro = null; _msrDrawLastPt = null;
   _mqmPrikazi(false); switchTab('mjtrg'); _mjtrgTab('msr');
   if (!_msrOn) msrStart(); else { _msrUpdUndoBtn(); }
@@ -30023,7 +30025,7 @@ function _msrRedraw() {
   // raspoređen podskup (uvijek uključuje prvu i zadnju tačku) umjesto fiksnog
   // "svaka N-ta" — modulo-pristup ne garantuje 20% na malim nizovima (npr. na
   // 6-10 tačaka zna ispasti ispod praga zbog zaokruživanja).
-  if (!_msrDrawOn && !(_msrMis && _msrOn)) {
+  if (!_msrDrawOn && !(_msrMis && _msrOn) && !(typeof MsrEditor !== 'undefined' && MsrEditor.aktivan())) {
     const n = pts.length;
     let showIdx;
     if (n <= 4) {
@@ -30371,6 +30373,7 @@ function _msrSyncRegistry() {
 }
 
 function msrStop(skipSave) {
+  if (typeof MsrEditor !== 'undefined') MsrEditor.kraj();
   const rupaZa = typeof _msrRupa !== 'undefined' && _msrRupa ? _msrRupaKraj(skipSave) : null;
   _msrOn = false;
   map.getContainer().style.cursor = '';
@@ -30405,7 +30408,10 @@ function msrStop(skipSave) {
   _msrStat();
   // Auto-ponudi snimanje ako ima ≥2 tačaka; preskoči ako editujemo postojeći zapis
   if (!skipSave && _msrPts.length >= 2 && !_mqmId) _mqmOpen();
-  if (rupaZa) { _msrRedraw(); _msrUpdPanel(); _mqmPrikazi(true); _mqmVise(true); _mqmIzgledOsvjezi(); }
+  if (rupaZa) {
+    _msrRedraw(); _msrUpdPanel(); _mqmPrikazi(true); _mqmVise(true); _mqmIzgledOsvjezi();
+    if (typeof MsrEditor !== 'undefined') MsrEditor.pocni(false);
+  }
 }
 function msrClear() {
   _msrRupa = null;
@@ -30566,6 +30572,15 @@ function _mqmSave() {
   if (m) showToast('✓ Sačuvano: ' + m.name);
 }
 function _mqmClose() {
+  _msrUrediZatvori();
+  switchTab('karta'); // prazna kartica sa „Počni“ je ovdje samo zauzimala kartu
+}
+// „Preskoči“ kod novog mjerenja zadržava ga; kod uređivanja je „Odustani“ i vraća staro stanje.
+function _mqmPreskoci() {
+  if (typeof MsrEditor !== 'undefined') MsrEditor.odustani();
+  _mqmClose();
+}
+function _msrUrediZatvori() {
   // KLJUČNO: msrStop() se nikad nije zvao ovdje — nakon Spremi/Preskoči je klik na
   // mapu i dalje dodavao nove tačke (map.on('click', _msrMapClick) ostajao aktivan
   // iz msrStart() pozvanog u _msrRegZoom), kursor ostajao crosshair, a dugme i dalje
@@ -30580,7 +30595,6 @@ function _mqmClose() {
   if (_msrLayer) { _msrLayer.clearLayers(); try { map.removeLayer(_msrLayer); } catch(e){} _msrLayer = null; }
   _msrUpdPanel();
   _msrDrawAllSaved();
-  switchTab('karta'); // prazna kartica sa „Počni“ je ovdje samo zauzimala kartu
 }
 function _mqmDelete() {
   if (!_mqmId) return;
@@ -31001,10 +31015,10 @@ function _msrRegZoom(id) {
   _mqmPrikazi(true);
   _mqmIzgledOsvjezi();
 
-  // Uđi u aktivni mod snimanja
-  msrStart();
   switchTab('mjtrg');
   _mjtrgTab('msr');
+  _mcdRestoreVisibility();
+  MsrEditor.pocni();
 }
 
 function _msrRegEditMeta(id, forceOpen) {

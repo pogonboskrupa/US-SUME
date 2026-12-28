@@ -4474,3 +4474,15 @@ html #projekti-list .proj-card-akt.deakt{flex-direction:column;justify-content:c
 html #projekti-list .proj-card-akt .proj-card-badge{position:static;transform:none;width:auto;border:0;padding:0;margin:0;font-size:11px}
 html .proj-rad #pd-aktiviraj-btn.deakt{min-height:48px;margin:8px 0 0;font-size:13px;background:transparent;border:1.5px solid #f87171;color:#fca5a5}
 html[data-field-theme=day] #projekti-list .proj-card-akt.deakt,html[data-field-theme=day] .proj-rad #pd-aktiviraj-btn.deakt{color:#b91c1c;border-color:#b91c1c}
+
+/* Editor mjerenja (Izmjeri → Uredi): u redu odjela stoje alati za tačke, brze boje su iza ⋯ */
+.mqm-alati{display:none}body.msr-uredi .mqm-alati{display:flex;gap:6px;flex:none}body.msr-uredi #mqm-brze{display:none}
+html #msr-quick-meta .mqm-alati button{flex:0 0 44px;width:44px;padding:0;display:flex;align-items:center;justify-content:center}
+html #msr-quick-meta .mqm-alati button:disabled{opacity:.35;cursor:default}
+html #msr-quick-meta #mqm-dodaj[aria-pressed=true]{background:var(--iz-ok);border-color:var(--iz-okr);color:#fff}
+.leaflet-marker-icon.msre{display:flex;align-items:center;justify-content:center;background:none;border:0}
+.msre i{display:block;box-sizing:border-box;border-radius:50%;box-shadow:0 0 0 1px rgba(0,0,0,.65),0 1px 5px rgba(0,0,0,.5)}
+.msre-t i{width:18px;height:18px;background:#fff;border:4px solid #0f766e}
+.msre-t.on i{width:26px;height:26px;border:6px solid #dc2626}
+.msre-m i{width:13px;height:13px;background:rgba(255,255,255,.75);border:2px solid #0f766e}
+body.msr-uredi #map-center-dot{display:none!important} /* nišan je za dodavanje, u editoru ga nema */

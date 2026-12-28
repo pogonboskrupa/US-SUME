@@ -13,6 +13,7 @@ PARALELNO=(
   tests/browser/pet-sekcija-628.py
   tests/browser/teren-629.py
   tests/browser/izmjeri-630.py
+  tests/browser/msr-editor-702.py
   tests/browser/kartice-karta-656.py
   tests/browser/tacka-657.py
   tests/browser/uvoz-projekat-664.py
