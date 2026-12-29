@@ -16274,85 +16274,12 @@ function _kolegaVlakaDup(nm) {
   return null;
 }
 
+// Nova matična vlaka. Broj se računa ovdje, istim računom kao natpis na dugmetu (v7.0.7): ranije se čitao iz
+// skrivenog polja, gdje je ostajao broj iz drugog projekta, pa je pisalo T1 a snimalo se T6.
 async function addV() {
   if (_addVBusy) return;
   _addVBusy = true;
-  try {
-    const {br, kr} = updPrev();
-    const nm = kr === 0 ? `T${br}` : `T${br}.${kr}`;
-    const existing = vlake.findIndex(v => v.nm === nm && v.projektId === _aktivniProjektId);
-    if (existing !== -1) {
-      // Show conflict dialog instead of silently skipping
-      _vcIdx = existing;
-      _vcBr = br; _vcKr = kr;
-      document.getElementById('vc-title').textContent = `⚠ Vlaka "${nm}" već postoji`;
-      document.getElementById('vlaka-conflict').style.display = 'block';
-      return; // will be resumed by vcDelete() or vcAddNext()
-    }
-    // OBAVIJEST: drugi projektant na ovom projektu već ima vlaku istog imena.
-    // Jedinstvenost je po projektu — rijetko jer se dogovaraju, ali upozori.
-    const kolegaDup = _kolegaVlakaDup(nm);
-    if (kolegaDup) {
-      _addVBusy = false;  // pusti dijalog; nastavak ovisi o odgovoru
-      const ok = await _dlgConfirm(
-        `Vlaka "${nm}" već postoji u projektu — snimio/la ju je ${kolegaDup}.\n\nU istom projektu ne bi smjele postojati dvije iste vlake. Želiš li svejedno kreirati?`,
-        { title: '⚠ Ista vlaka već u projektu', okLabel: 'Svejedno kreiraj', cancelLabel: 'Odustani', danger: true }
-      );
-      if (!ok) return;
-      _addVBusy = true;
-    }
-    await _doCreateVlaka(br, kr);
-  } finally {
-    _addVBusy = false;
-  }
-}
-
-let _vcIdx = -1, _vcBr = 1, _vcKr = 0;
-
-function vcZoom() {
-  if (_vcIdx < 0 || _vcIdx >= vlake.length) return;
-  const v = vlake[_vcIdx];
-  if (v.pts.length > 0) map.fitBounds(L.latLngBounds(v.pts.map(p=>[p.la,p.lo])),{padding:[40,40]});
-  else showToast('Vlaka nema tačaka — nije crtana');
-  selI(_vcIdx);
-}
-function vcDelete() {
-  document.getElementById('vlaka-conflict').style.display = 'none';
-  if (_vcIdx >= 0 && _vcIdx < vlake.length) {
-    const v = vlake[_vcIdx];
-    // Krakovi bi ostali bez vlake na kojoj počinju — isto pravilo kao u Studiju
-    if (vlake.some(k => k !== v && k.projektId === v.projektId && String(k.nm).startsWith(v.nm + '.'))) { _addVBusy = false; showToast('⚠ ' + v.nm + ' ima krakove — prvo obriši njih'); return; }
-    map.removeLayer(v.poly);
-    if (v._steepPolys) v._steepPolys.forEach(p => { try { map.removeLayer(p); } catch(e){} });
-    v.wpts.forEach(m=>map.removeLayer(m));
-    if (v.labelMk) map.removeLayer(v.labelMk);
-    if (v.lagerMk) map.removeLayer(v.lagerMk);
-    (v.extraLabels||[]).forEach(m=>map.removeLayer(m));
-    sbDeleteVlaka(v);
-    vlake.splice(_vcIdx, 1);
-    _vlakaTajmeriPomjeri(_vcIdx);
-    _saveLocalVlake();
-    rndList();
-  }
-  _addVBusy = false;
-  addV(); // retry with same br/kr now that the name is free
-}
-function vcAddNext() {
-  document.getElementById('vlaka-conflict').style.display = 'none';
-  // Find next free br
-  const pid = _aktivniProjektId || null;
-  const usedNm = new Set(vlake.filter(v => (v.projektId||null) === pid).map(v => v.nm));
-  let br = _vcBr + 1;
-  while (usedNm.has(_vcKr === 0 ? `T${br}` : `T${br}.${_vcKr}`)) br++;
-  document.getElementById('ibr').value = br;
-  document.getElementById('ikr').value = _vcKr;
-  updPrev();
-  _addVBusy = false;
-  addV();
-}
-function vcCancel() {
-  document.getElementById('vlaka-conflict').style.display = 'none';
-  _addVBusy = false;
+  try { await _doCreateVlaka(_nextMainBr(), 0); } finally { _addVBusy = false; }
 }
 
 async function _doCreateVlaka(br, kr) {

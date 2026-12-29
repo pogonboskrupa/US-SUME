@@ -485,16 +485,6 @@ button.trn-chip { cursor:pointer; font-family:inherit; }
 
 .sec { padding:12px; border-bottom:1px solid #0f3460; }
 /* Vlaka conflict dialog */
-#vlaka-conflict {
-  display:none; position:fixed; z-index:9600;
-  left:50%; transform:translateX(-50%); top:70px;
-  background:#1e293b; border:1.5px solid #f59e0b; border-radius:12px;
-  padding:16px 18px; min-width:260px; max-width:320px;
-  box-shadow:0 8px 32px rgba(0,0,0,0.7);
-}
-#vlaka-conflict .vc-title { font-size:13px; font-weight:700; color:#fbbf24; margin-bottom:10px; }
-#vlaka-conflict .vc-btns { display:flex; flex-direction:column; gap:6px; }
-#vlaka-conflict .vc-btns button { font-size:12px; padding:8px 12px; border-radius:7px; border:none; cursor:pointer; text-align:left; }
 /* Lager dialog */
 #lager-dlg {
   display:none; position:fixed; z-index:9600;
@@ -4469,7 +4459,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
       <!-- display:none (v1.7.1): sekcija nosi SAMO skrivena polja, a njen padding
            i rub su iznad liste vlaka pravili praznu traku od ~25px. -->
       <div class="sec" style="display:none;">
-        <!-- Skriveni elementi za JS kompatibilnost (addV čita ibr/ikr) -->
+        <!-- Skriveni elementi za JS kompatibilnost (updPrev) -->
         <div style="display:none;" id="np">T1</div>
         <div style="display:none;" id="nd">Vlaka 1 — matična trasa</div>
         <input type="hidden" id="ibr" value="1">
@@ -5475,7 +5465,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v7.0.6';
+const APP_VER = 'v7.0.7';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -6852,17 +6842,6 @@ function _loadLocalVlake() {
 </div>
 
 <!-- VLAKA INFO POPUP -->
-<!-- VLAKA CONFLICT DIALOG -->
-<div id="vlaka-conflict">
-  <div class="vc-title" id="vc-title">⚠ Vlaka već postoji</div>
-  <div class="vc-btns">
-    <button style="background:#1d4ed8;color:#fff;" onclick="vcZoom()"><svg class="ic"><use href="#ic-meta"/></svg> Prikaži na karti</button>
-    <button style="background:#7f1d1d;color:#fff;" onclick="vcDelete()"><svg class="ic"><use href="#ic-obrisi"/></svg> Obriši i dodaj novu</button>
-    <button style="background:#166534;color:#fff;" onclick="vcAddNext()"><svg class="ic"><use href="#ic-dodaj"/></svg> Dodaj novu (sljedeći broj)</button>
-    <button style="background:#374151;color:#94a3b8;" onclick="vcCancel()"><svg class="ic"><use href="#ic-zatvori"/></svg> Odustani</button>
-  </div>
-</div>
-
 <!-- UPRAVLJANJE OFFLINE PODACIMA PO KARTI -->
 <div id="cachemgr-modal" style="display:none;position:fixed;inset:0;z-index:99020;background:rgba(0,0,0,0.65);align-items:center;justify-content:center;padding:16px;"
   onclick="if(event.target===this)closeCacheMgr()">
