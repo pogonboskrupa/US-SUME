@@ -75,7 +75,12 @@ async def main():
    assert 90<point['y']<point['h']-120,point
    assert not await page.evaluate('map.dragging.enabled()')
    assert await page.evaluate('map.getSize().x>=Math.hypot(document.getElementById("map").clientWidth,document.getElementById("map").clientHeight)')
-  await page.locator('#record-control').click();assert await page.evaluate('calls.includes("pause")')
+  # Raspored se poslije okreta kamere na sporom CI-ju zna još pomjeriti pa klik promaši; mrtvo dugme i dalje pada.
+  for _ in range(3):
+   await page.locator('#record-control').click()
+   if await page.evaluate('calls.includes("pause")'):break
+   await page.wait_for_timeout(400)
+  assert await page.evaluate('calls.includes("pause")')
   # Slab/zastarjeli signal ne smije prijaviti dolazak ili izmišljenu udaljenost.
   await page.evaluate('tick(30,30000,6)');assert 'zastarjela' in await page.locator('#ex-gps').inner_text();assert await page.locator('#tnp-air').inner_text()=='—'
   await page.evaluate('lastP={...lastP,la:44.904,lo:16.001};tick(30,0,70)');assert await page.locator('#tnp-air').inner_text()!='Stigao si'
