@@ -898,6 +898,7 @@ async function serverPreuzmiDijeljeno(projektId) {
     for (const p of projects) {
       const projektRows=rows.filter(r=>r.projekt_id===p.id);
       if (_kvcSave(p.id,projektRows) === false) throw new Error('Primljene vlake nisu sačuvane na telefonu');
+      _kvcUskladi(p.id,projektRows);
       if (typeof _serverProjektPreuzeto === 'function' && _serverProjektPreuzeto(p.id,projektRows) === false) throw new Error('Pregled projekta nije sačuvan');
       // Prepusti glavnu nit između projekata — veći keš ne blokira dodir/GPS.
       await new Promise(r=>setTimeout(r,0));
@@ -4541,7 +4542,7 @@ async function _projVlakePreuzmi(pid) {
     const rows = await _vlakePreuzmiStranice(() => sb.from('vlake')
       .select('id, updated_at, nm, korisnik_id, pts, boja, br, kr, strana, na_putu, projektant_ime, rev, lager, lager_pt').eq('projekt_id', pid), owner);
     if (sbUser?.id !== owner) { f.stanje.delete(pid); return; }
-    f.kes.set(pid, rows.filter(r => r.korisnik_id !== owner || isReadOnly())); (f.kad = f.kad || {})[pid] = Date.now(); javi('ok');
+    f.kes.set(pid, rows.filter(r => r.korisnik_id !== owner || isReadOnly())); _kvcUskladi(pid, rows); (f.kad = f.kad || {})[pid] = Date.now(); javi('ok');
   } catch (e) { javi('nema'); }
 }
 // Odjeli koje je admin prikazao na karti (Korisnici / Upravljanje projektima): tab Projekat otvara zadnji od njih.
@@ -8263,8 +8264,8 @@ function _placeLabelMarkers(pts, nm, zOff, zoom, opts) {
 }
 
 // ─── KOLEGE VLAKE CACHE ───────────────────────────────────────────────────────
-// Čuva vlake kolega po projektu u localStorage, tako da ostaju vidljive
-// čak i ako ih kolega obriše iz baze — sve dok korisnik sam ne ukloni projekat.
+// Vlake kolega po projektu, da se vide i bez signala. Kad kolega vlaku obriše, nestaje i ovdje
+// čim se projekat uspješno preuzme sa servera (_kvcUskladi, v7.1.0; ranije je ostajala zauvijek).
 const _KVC_KEY = 'tvlake_kolege_cache_v1';
 
 function _kvcSave(projektId, rows) {
@@ -8298,10 +8299,11 @@ function _kvcLoad(projektId) {
   } catch(e) { return []; }
 }
 
-// Admin vidi stanje servera: čega tamo više nema, ne smije ostati ni u spisku projekta.
+// Zove se SAMO sa potpunim spiskom projekta sa servera (nikad poslije prekida ili sa dijelom vlaka):
+// čega tamo više nema, ne smije ostati ni na karti ni u spisku.
 function _kvcUskladi(projektId, rows) {
   const ids = new Set(rows.map(r => r.id));
-  if (_projVlakePreuzmi.kes?.has(projektId)) _projVlakePreuzmi.kes.set(projektId, rows);
+  if (_projVlakePreuzmi.kes?.has(projektId)) _projVlakePreuzmi.kes.set(projektId, isReadOnly() ? rows : rows.filter(r => r.korisnik_id !== sbUser?.id));
   try {
     const all = JSON.parse(localStorage.getItem(_KVC_KEY) || '{}'), p = all[projektId] || {};
     const van = Object.keys(p).filter(k => !ids.has(p[k].id));
@@ -8337,7 +8339,7 @@ async function sbLoadKolegeVlake(preuzeteVlake) {
   // Uređuju se u Studiju: karta se osvježi kad se Studio zatvori, preuzeti podaci idu samo u keš.
   const tudje = typeof TudjeVlake !== 'undefined' ? TudjeVlake : null;
   if (tudje?.aktivno()) {
-    if (_vsdPid === _aktivniProjektId) { if (Array.isArray(preuzeteVlake) && !isAdmin()) _kvcSave(_vsdPid, preuzeteVlake.filter(r => r.korisnik_id !== sbUser.id)); return; }
+    if (_vsdPid === _aktivniProjektId) { if (Array.isArray(preuzeteVlake) && !isAdmin()) { _kvcSave(_vsdPid, preuzeteVlake.filter(r => r.korisnik_id !== sbUser.id)); _kvcUskladi(_vsdPid, preuzeteVlake); } return; }
     tudje.vrati(true);
   }
   const owner = sbUser.id;
@@ -8408,21 +8410,18 @@ async function sbLoadKolegeVlake(preuzeteVlake) {
   // Offline/neuspjeh BEZ keša — zadrži što je već na karti umjesto brisanja
   if (dbData === null && cachedAll.length === 0 && kolegeVlake.length > 0) return;
 
-  // Sačuvaj svježe podatke u cache (merge — nikad ne brišemo stare)
+  // Sačuvaj svježe podatke u cache
   if (dbData !== null) {
     const rowsWithIme = dbData.map(r => ({
       ...r,
       ime: (kolegeMap[r.korisnik_id] || {}).ime || null
     }));
     _kvcSave(akt.id, rowsWithIme);
+    _kvcUskladi(akt.id, dbData);
   }
 
-  // Spoji DB rezultate + cached vlake koje su nestale iz DB-a
-  const db      = tudje ? tudje.preklopi(dbData || []) : dbData || [];
-  const dbIds   = new Set(db.map(r => r.id).filter(Boolean));   // preimenovana vlaka je ista vlaka
-  const dbKeys  = new Set(db.map(r => r.korisnik_id + '::' + r.nm));
-  const cached  = cachedAll.filter(r => !dbKeys.has(r.korisnik_id + '::' + r.nm) && !dbIds.has(r.id));
-  const allRows = [...db, ...cached];
+  // Server je odgovorio: važi njegov spisak. Bez odgovora važi ono što je sačuvano na telefonu.
+  const allRows = dbData === null ? cachedAll : tudje ? tudje.preklopi(dbData) : dbData;
 
   clearAll();
   const seenIds = [];
@@ -9899,7 +9898,11 @@ function _onRtStatus(status, ch) {
 
 function _onVlakaRtEvent(payload) {
   const changedBy = payload.new?.korisnik_id || payload.old?.korisnik_id;
-  if (!changedBy) return;
+  // Uz RLS server za brisanje šalje samo ID, bez autora: vlaka kolege se prepozna po ID-u.
+  if (!changedBy) {
+    if (payload.eventType === 'DELETE' && payload.old?.id && Object.values(kolegeVlakeMap).some(v => v.sbId === payload.old.id)) _schedKolegeFullSync(1000);
+    return;
+  }
 
   // Isti nalog na DRUGOM uređaju (npr. APK na terenu + Chrome u kancelariji) — echo s
   // VLASTITOG korisnik_id se ranije potpuno ignorisao (pretpostavka: "uređaj koji je upravo
@@ -10718,7 +10721,9 @@ function sbStartRealtime() {
     .on('postgres_changes', {
       event: '*', schema: 'public', table: 'vlake',
       filter: `sumarija=eq.${sbProfile.sumarija}`
-    }, _onVlakaRtEvent);
+    }, _onVlakaRtEvent)
+    // Brisanje nosi samo ID, pa ga filter po šumariji ne propušta; zato bez filtera.
+    .on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'vlake' }, _onVlakaRtEvent);
   _rtVlakeChannel = vCh;
   vCh.subscribe(st => _onRtStatus(st, vCh));
 

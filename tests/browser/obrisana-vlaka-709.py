@@ -28,6 +28,25 @@ async def projektant(p):
     assert await ev(SPISAK) == ['T1', 'T3'], await ev(SPISAK)
     assert not err, err; await b.close()
 
+# v7.1.0: kolega obriše svoju vlaku — nestaje i kod mene, sa karte i iz spiska; bez signala ostaje sačuvano
+async def clan(p):
+    b, g, err = await A['UIE']['pokreni'](p, {'is_admin': False, 'sumarija': 'Krupa'}); ev = g.evaluate
+    await g.set_viewport_size({'width': 390, 'height': 844}); await ev(A['SEED'])
+    await ev("async()=>{closeProjectManagement();_projekti.forEach(p=>p.clanovi=[{korisnik_id:sbUser.id}]);await aktivirajProjekt('A');await sbLoadKolegeVlake();switchTab('projekat')}")
+    KARTA = "()=>Object.values(kolegeVlakeMap).filter(v=>map.hasLayer(v.poly)).map(v=>v.nm).sort()"
+    await g.wait_for_function(f"JSON.stringify(({SPISAK})())==='[\"T1\",\"T2\"]'", timeout=8000); assert await ev(KARTA) == ['T1', 'T2']
+    # Greška servera ili prekid ne smije ništa skinuti
+    await ev("async()=>{window._pravi=_vlakePreuzmiStranice;_vlakePreuzmiStranice=async()=>{throw new Error('prekid')};await sbLoadKolegeVlake();_vlakePreuzmiStranice=_pravi}")
+    assert await ev(SPISAK) == ['T1', 'T2'] and await ev(KARTA) == ['T1', 'T2'] and await ev("_kvcLoad('A').length") == 2
+    # Uživo stiže samo ID obrisane vlake
+    await ev("()=>{BAZA=BAZA.filter(r=>r.id!=='a2');_onVlakaRtEvent({eventType:'DELETE',new:{},old:{id:'a2'}})}")
+    await g.wait_for_function("Object.values(kolegeVlakeMap).length===1", timeout=8000)
+    assert await ev(SPISAK) == ['T1'] and await ev(KARTA) == ['T1'] and await ev("_kvcLoad('A').map(r=>r.nm)") == ['T1']
+    # Zadnja vlaka: prazan, ali uspješan odgovor
+    await ev("async()=>{BAZA=BAZA.filter(r=>r.projekt_id!=='A');await sbLoadKolegeVlake()}")
+    assert await ev(SPISAK) == [] and await ev(KARTA) == [] and await ev("_kvcLoad('A')") == []
+    assert not err, err; await b.close()
+
 async def admin(p):
     b, g, err = await A['UIE']['pokreni'](p, {'is_admin': True, 'sumarija': 'Krupa'}); ev = g.evaluate
     await g.set_viewport_size({'width': 1366, 'height': 768}); await ev(A['SEED'])
@@ -42,7 +61,7 @@ async def admin(p):
 
 async def main():
     async with async_playwright() as p:
-        r = await asyncio.gather(projektant(p), admin(p), return_exceptions=True)
+        r = await asyncio.gather(projektant(p), admin(p), clan(p), return_exceptions=True)
         for x in r:
             if isinstance(x, Exception): raise x if len([y for y in r if y]) < 2 else AssertionError([repr(y) for y in r])
     print('OK obrisana vlaka nestaje i iz spiska projekta')
