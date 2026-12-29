@@ -18931,7 +18931,7 @@ function _vlOtKorak(la, lo, ac, al, sp, t, izPozadine) {
 
 // ── Snimanje vlake počinje tek kad se signal smiri (v6.7.0, izričit zahtjev; trag i doznaka rade kao prije).
 // Uz tek uključen GPS prva pozicija zna biti 50–100 m pored, pa je od nje ostajala ravna linija do vlake.
-// Smiren = 8 fikseva kroz najmanje 6 s, tačnost do 12 m (poslije 30 s čekanja do 20 m), pomak kao kod hoda.
+// Smiren = dvije uzastopne pozicije do ±5 m koje se slažu, a uz slabiji signal 8 fikseva kroz najmanje 6 s, tačnost do 12 m (poslije 30 s čekanja do 20 m), pomak kao kod hoda.
 // Kad GPS već radi i miran je, čekanja nema. Pod gustim krošnjama poslije 20 s postoji „Počni ipak".
 var _vlSig = null;            // { od, t0 } dok se čeka
 var _vlSigFix = [];           // zadnji fiksevi, pune se i prije pritiska na Snimi
@@ -18944,6 +18944,8 @@ function _vlSigDodaj(la, lo, ac, t) {
 }
 function _vlSigMiran(prag) {
   const b = _vlSigFix, n = b.length;
+  const y = b[n - 2], w = b[n - 1];                            // ±5 m je dovoljno (v7.0.6, izričit zahtjev): dvije takve pozicije koje se slažu
+  if (y && y.ac < 5.5 && w.ac < 5.5 && dst(y.la, y.lo, w.la, w.lo) <= 2.2 * (w.t - y.t) / 1000 + 2) return true;
   if (n < 8) return false;
   const a = b[0], z = b[n - 1], dt = (z.t - a.t) / 1000;
   if (dt < 6 || b.some(p => p.ac > prag) || z.ac < 0.7 * a.ac) return false;   // tačnost se još naglo popravlja

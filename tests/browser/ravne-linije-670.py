@@ -48,6 +48,10 @@ async def main():
           _vlSigFix.length=0;for(let i=0;i<8;i++)_vlSigDodaj(44.9,16.1,6,Date.now()-8000+i*1000);nv('T908');togRec();o.push(!!_vlSig);
           stopRec();_vlSigFix.length=0;nv('T909');togRec();_vlSig.od-=21000;_vlakaProcessGpsPoint(44.9,16.1,14,300,0,Date.now());e().lastChild.click();o.push(!!_vlSig,recOn);stopRec();o.push(!!e());return o}""")
         assert r == [True, True, 0, True, True, True, True, False, 1, False, False, False, True, False], r
+        # v7.0.6: uz ±5 m snimanje kreće odmah (dvije pozicije koje se slažu), a ne poslije 8 fikseva
+        r = await page.evaluate("()=>{" + NOVA + """_kret.dobar=0;const o=[],poc=(nm,niz)=>{_vlSigFix.length=0;const v=nv(nm);togRec();const T=Date.now();let k=-1;niz.forEach(([ac,d],i)=>{_vlakaProcessGpsPoint(44.9+d/111139,16.1,ac,300,0,T+i*1000);if(k<0&&!_vlSig)k=i+1});stopRec();return k};
+          o.push(poc('T921',[[5,0],[5,0]]),poc('T922',[[14,30],[9,12],[5.4,1],[4.8,0]]),poc('T923',[[5,0],[5,40],[5,41]]),poc('T924',[[7,0],[7,0],[7,0],[7,0]]));return o}""")
+        assert r == [2, 4, 3, -1], r
         assert not err, err
         await b.close(); print('ravne-linije-670 OK')
 asyncio.run(main())
