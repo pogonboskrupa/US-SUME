@@ -18416,6 +18416,7 @@ function onP(p) {
   if (_tackaNavIdx !== null) _updateNavPanel(la, lo);
 
   // Live preview segment prati SVAKI fix (isto kao marker pozicije) — vidi _updRecPreview
+  _vlHodDodaj(la, lo, ac, filtAl ?? al ?? 0, gpsSpeed, p.timestamp || Date.now());
   _vlakaProcessGpsPoint(la, lo, ac, filtAl ?? al ?? 0, gpsSpeed);
   _updRecPreview(la, lo);
 }
@@ -18954,7 +18955,8 @@ function _vlakaUpisiFiks(la, lo, ac, alt, gpsSpeed, tsMs, bypassPauzu) {
   //      jer bi stajanje na tom mjestu upisalo svoje težište.
   if (_lastPtAcceptedAt === 0 && !_vlOdlazakKorak.s && vlake[actI] && vlake[actI].pts.length) {
     const vN = vlake[actI], kN = vN.pts[vN.pts.length - 1], dN = dst(kN.la, kN.lo, la, lo);
-    if (dN > (_recNastavakGap ? 150 : _VL_NASTAVAK_MAX_M)) {
+    if (dN > _VL_NASTAVAK_MAX_M && dN <= _vlNastavakMax(ac, kN)) _recNastavakGap = _recNastavakGap || 60;   // slab GPS: spoj za provjeru
+    if (dN > (_recNastavakGap === true ? 150 : _recNastavakGap || _VL_NASTAVAK_MAX_M)) {
       _recNastavakGap = false;
       _vlOdlazakKorak.s = { idx: actI, br: 0, van: true, daleko: Math.round(dN) };
     }
@@ -19102,7 +19104,7 @@ function _vlakaUpisiFiks(la, lo, ac, alt, gpsSpeed, tsMs, bypassPauzu) {
   // 7. ZADNJA BRANA (v6.7.0): šta god da je prethodilo, spoj duži od 30 m koji se od zadnje pozicije nije mogao
   //    prehodati ne upisuje se. Korisnik je daleko od kraja vlake, pa se čeka da joj priđe ili uzme krak.
   const kraj = v.pts[v.pts.length - 1], dK = kraj ? dst(kraj.la, kraj.lo, sla, slo) : 0;
-  if (dK > (_recNastavakGap ? 150 : _VL_NASTAVAK_MAX_M) && dK > 1.9 * Math.max(0, nowMs - _lastPtAcceptedAt) / 1000 + 15) {
+  if (dK > (_recNastavakGap === true ? 150 : _recNastavakGap || _VL_NASTAVAK_MAX_M) && dK > 1.9 * Math.max(0, nowMs - _lastPtAcceptedAt) / 1000 + 15) {
     _recNastavakGap = false;
     _vlOdlazakKorak.s = { idx: actI, br: 0, van: true, daleko: Math.round(dK) };
     _lastPtAcceptedAt = nowMs; _vlIshod = 'odlazak'; _recUpisJavi('van', tsMs, bypassPauzu);
@@ -19130,6 +19132,44 @@ function _vlakaUpisiFiks(la, lo, ac, alt, gpsSpeed, tsMs, bypassPauzu) {
   _lastPtAcceptedAt = nowMs;
 }
 const _VL_NASTAVAK_MAX_M = 30;
+// Uz slab GPS i sama pozicija promaši toliko, pa kolega na kraju vlake nije mogao nastaviti („38 m od tebe",
+// teren 28.12.). Granica zato raste sa tačnošću, najviše do 50 m; takav spoj se označi za provjeru.
+function _vlNastavakMax(ac, z) { return Math.max(_VL_NASTAVAK_MAX_M, Math.min(50, 2.5 * Math.max(ac || 0, z?.ac || 0))); }
+
+// ── Hod prije „Nastavi" (v7.0.8) ──────────────────────────────────────────────
+// Dok se vlaka NE snima (pauza ili prije početka), pamti se zadnjih 15 min hoda. Ko je sa kraja vlake otišao dalje
+// pa tek onda pritisnuo Nastavi, dobija ponuđen taj stvarni hod umjesto povratka. Nikad se ne upisuje sam.
+const _VL_HOD_MS = 15 * 60000;
+var _vlHod = [];   // [{ la, lo, ac, al, sp, t }]
+function _vlHodDodaj(la, lo, ac, al, sp, t) {
+  const z = _vlHod[_vlHod.length - 1];
+  if (recOn && !recPaused) { if (z && t - z.t > 5000) _vlHod.length = 0; return; }
+  if (!(ac <= 35) || (z && t - z.t < 900)) return;
+  // Vožnja ili tišina GPS-a uz pomak: od toga bi nastala linija kojom se nije hodalo.
+  if (sp > 4 || (z && t - z.t > 15000 && dst(z.la, z.lo, la, lo) > _VL_NASTAVAK_MAX_M)) _vlHod.length = 0;
+  _vlHod.push({ la, lo, ac, al, sp, t });
+  while (t - _vlHod[0].t > _VL_HOD_MS) _vlHod.shift();
+}
+// Hod od zadnjeg prolaska pored mjesta z do sada: { f: fiksevi, pts: prorijeđeno za kartu, m: dužina }.
+function _vlHodOd(z) {
+  const b = _vlHod, n = b.length;
+  if (n < 3 || !z || !lastP || dst(b[n - 1].la, b[n - 1].lo, lastP.la, lastP.lo) > 15) return null;
+  const d = i => dst(b[i].la, b[i].lo, z.la, z.lo), uz = i => d(i) <= Math.min(25, Math.max(12, 1.5 * b[i].ac));
+  let k = n - 1; while (k >= 0 && !uz(k)) k--;
+  if (k < 0) return null;
+  let naj = k; for (let i = k; i >= 0 && uz(i); i--) if (d(i) < d(naj)) naj = i;
+  const f = b.slice(naj), pts = [{ la: z.la, lo: z.lo }];
+  for (const q of f) { const e = pts[pts.length - 1]; if (dst(e.la, e.lo, q.la, q.lo) >= Math.max(4, 0.5 * q.ac)) pts.push({ la: q.la, lo: q.lo }); }
+  return pts.length < 3 ? null : { f, pts, m: Math.round(calcL(pts)) };
+}
+// Kroz isti put kao živi fiksevi, pa vrijede svi filteri (skok, stajanje, povratak istim putem).
+function _vlHodUpisi(h) {
+  if (_vlSig) _vlSigPocni();
+  _vlSigFix.length = 0; _vlHod = [];
+  _vlAccPrag.dobar = h.f[0].t - GPS_SLAB_CEKA_MS;   // slab GPS: početak hoda se ne preskače
+  for (const q of h.f) _vlakaProcessGpsPoint(q.la, q.lo, q.ac, q.al || 0, q.sp, q.t, true);
+  _crashSaveVlaka(true);
+}
 
 // ── Pauza za izviđanje i nastavak (v5.7.4) ────────────────────────────────────
 // Na terenu se siđe sa vlake da se provjeri krak ili susjedna vlaka — uz pauzu.
@@ -19138,7 +19178,7 @@ const _VL_NASTAVAK_MAX_M = 30;
 // Dalje od 30 m se odavde ne može nastaviti: spoj bi bio ravna linija preko šume.
 let _recPauzaMjesto = null;      // { la, lo, idx }
 let _recPauzaSloj = null;
-let _recNastavakGap = false;     // „Nastavi odavde" ili oporavak: spoj do 150 m je dozvoljen i označen kao prekid
+let _recNastavakGap = false;     // dozvoljen spoj označen kao prekid: true = oporavak (150 m), broj = „Nastavi odavde" (60 m)
 function _recNastavakPrag(ac) { return Math.max(15, 2 * (ac > 0 ? ac : 0)); }
 function _recNastavakDaleko() {
   const m = _recPauzaMjesto;
@@ -19172,12 +19212,14 @@ function _recPauzaCrtaj(la, lo) {
     _recPauzaSloj.clearLayers();
     L.circleMarker([m.la, m.lo], { radius: 8, color: '#fff', weight: 2, fillColor: '#f59e0b', fillOpacity: 1, pane: 'vlakeLabels', interactive: false }).addTo(_recPauzaSloj);
     // Dalje od 30 m crta je izgledala kao ravno snimljena vlaka; udaljenost i smjer pišu u traci.
-    if (poz && dst(m.la, m.lo, poz.la, poz.lo) <= 30) L.polyline([[m.la, m.lo], [poz.la, poz.lo]], { color: '#f59e0b', weight: 3, opacity: 0.85, dashArray: '4 7', interactive: false, pane: 'vlakeLines', renderer: _vlakeRenderer }).addTo(_recPauzaSloj);
+    const hod = poz && !m.strana ? _vlHodOd(m) : null;
+    if (hod) L.polyline(hod.pts.map(q => [q.la, q.lo]), { color: '#f97316', weight: 4, opacity: 0.85, dashArray: '2 8', interactive: false, pane: 'vlakeLines', renderer: _zivaRenderer('vlakeLines') }).addTo(_recPauzaSloj);
+    else if (poz && dst(m.la, m.lo, poz.la, poz.lo) <= 30) L.polyline([[m.la, m.lo], [poz.la, poz.lo]], { color: '#f59e0b', weight: 3, opacity: 0.85, dashArray: '4 7', interactive: false, pane: 'vlakeLines', renderer: _vlakeRenderer }).addTo(_recPauzaSloj);
   } catch (e) {}
   if (txt) {
     const d = poz ? dst(m.la, m.lo, poz.la, poz.lo) : null;
     txt.innerHTML = d != null && d >= 5
-      ? (m.krak ? 'Kraj ' + _escHtml(vlake[m.idx]?.nm || '') : 'Mjesto pauze') + ': <b>' + Math.round(d) + ' m ' + _vlSmjerTxt(poz.la, poz.lo, m.la, m.lo) + '</b> od tebe'
+      ? '<b>NE SNIMA</b> · do ' + (m.strana ? 'početka kraka' : m.krak || m.start ? 'kraja ' + _escHtml(vlake[m.idx]?.nm || '') : 'mjesta pauze') + ' <b>' + Math.round(d) + ' m ' + _vlSmjerTxt(poz.la, poz.lo, m.la, m.lo) + '</b>'
       : 'Pauza — kretanje se ne snima';
   }
 }
@@ -19202,12 +19244,14 @@ async function _recNastavakPitaj() {
   const krakNm = _nextKrakNm(v.nm, strana);
   // Nudi se samo ono što ne pravi ravnu liniju duže od _VL_NASTAVAK_MAX_M (v6.5.3).
   const sm = t => '<br><span style="font-size:11px;opacity:.7;">' + t + '</span>', k = m.krak, kz = k && vlake.includes(k) && k.pts[k.pts.length - 1];
-  const op = [['nazad', '↩ Vrati se na ' + (k ? _escHtml(v.nm) : 'mjesto pauze') + sm('Ostaje pauzirano — narandžasta tačka na karti')]];
-  if (kz && dst(kz.la, kz.lo, lastP.la, lastP.lo) <= _VL_NASTAVAK_MAX_M) op.push(['krak', '▶ Nastavi ' + _escHtml(k.nm) + sm('Snima dalje odavde')]);
-  if (d <= _VL_NASTAVAK_MAX_M) op.push(['odavde', '▶ Nastavi odavde' + sm('Spoj sa mjestom pauze se označi za provjeru')]);
+  const kv = v.pts[v.pts.length - 1], hod = _vlHodOd(m), max = _vlNastavakMax(lastP.ac, kv);
+  const op = [['nazad', '↩ Vrati se na ' + (k ? _escHtml(v.nm) : m.start ? 'kraj ' + _escHtml(v.nm) : 'mjesto pauze') + sm('Ostaje pauzirano — narandžasta tačka na karti')]];
+  if (kz && dst(kz.la, kz.lo, lastP.la, lastP.lo) <= _vlNastavakMax(lastP.ac, kz)) op.push(['krak', '▶ Nastavi ' + _escHtml(k.nm) + sm('Snima dalje odavde')]);
+  if (d <= max) op.push(['odavde', '▶ Nastavi odavde' + sm(d > _VL_NASTAVAK_MAX_M ? 'GPS je slab (±' + Math.round(lastP.ac) + ' m); spoj se označi za provjeru' : 'Spoj sa mjestom pauze se označi za provjeru')]);
+  if (hod) op.unshift(['hod', '▶ Nastavi ' + _escHtml(v.nm) + ' sa hodom od ' + hod.m + ' m' + sm('Dodaje kuda si stvarno hodao od kraja vlake (tačkasto na karti)')]);
   const neup = _vlNeupUzmi(v, lastP.la, lastP.lo);
   if (neup || _vlDoLinije(v.pts, lastP) <= _VL_NASTAVAK_MAX_M) op.push(['novi', '⊕ Novi krak ' + _escHtml(krakNm) + (neup ? '' : ' odavde') + sm(neup ? 'Sa hodom od ' + Math.round(calcL(neup)) + ' m koji još nije upisan' : 'Krak počinje na najbližoj tački ' + _escHtml(v.nm))]);
-  const i = await _dlgActions((k ? '▶ Kraj ' + _escHtml(v.nm) : '▶ Mjesto pauze') + ' je ' + d + ' m od tebe', op.map(x => ({ label: x[1] })));
+  const i = await _dlgActions((k || m.start ? '▶ Kraj ' + _escHtml(v.nm) : '▶ Mjesto pauze') + ' je ' + d + ' m od tebe', op.map(x => ({ label: x[1] })));
   const sta = op[i]?.[0];
   if (!recOn || !recPaused) return;
   if (sta === 'nazad') {
@@ -19215,9 +19259,16 @@ async function _recNastavakPitaj() {
     showToast('↩ Idi do narandžaste tačke pa pritisni Nastavi');
   } else if (sta === 'krak') {
     _vlNastaviNa(k);
+  } else if (sta === 'hod') {
+    toggleRecPause(true);
+    _vlHodUpisi(hod);
+    showToast('▶ ' + v.nm + ': dodat hod, snimam dalje');
   } else if (sta === 'odavde') {
     toggleRecPause(true);
-    _recNastavakGap = true;
+    // Kreće odmah: dok bi se čekao bolji signal korisnik hoda, pa bi spoj rastao u ravnu liniju.
+    if (_vlSig) _vlSigPocni();
+    _vlAccPrag.dobar = Date.now() - GPS_SLAB_CEKA_MS;
+    _recNastavakGap = 60;
   } else if (sta === 'novi') {
     toggleRecPause(true);
     noviKrakStrana(strana);
@@ -22042,7 +22093,7 @@ async function _drainNativeGpsBuffer() {
         const prijeI = actI;
         _vlakaProcessGpsPoint(p.la, p.lo, p.ac, _filteredAlt(p.al) ?? p.al ?? 0, p.sp, p.t, true);
         if (actI !== prijeI) session = sessionKey();   // sama tačka je započela krak — ista sesija
-      }
+      } else if (recPaused) _vlHodDodaj(p.la, p.lo, p.ac, p.al ?? 0, p.sp, p.t);
       _nativeReplayLast.vlaka = p.t;
     }
     if (_dozGpsOn && p.t > Math.max(_dozLastLiveFixTs, _nativeSessionSince.doznaka, _nativeReplayLast.doznaka)) {
@@ -22831,7 +22882,7 @@ function _vlNastaviNa(v, strana, mjesto, nm) {
   } else {
     selI(vlake.indexOf(v)); switchTab('karta'); togRec();
   }
-  setTimeout(() => _vlKreni(v, strana, mjesto, nm), recOn ? 60 : 250);
+  setTimeout(() => _vlKreni(v, strana, mjesto, nm), 0);
 }
 var _vlKrakCeka = null;   // { v, strana, mjesto, nm }: čeka se da korisnik stigne na početak, ili prvi GPS
 function _vlKreni(v, strana, mjesto, nm) {
@@ -22846,7 +22897,9 @@ function _vlKreni(v, strana, mjesto, nm) {
   // Daleko ili bez pozicije: hod do početka ne smije ući u trasu.
   if (!recPaused) toggleRecPause();
   const c = _vlKrakCeka = { v, strana, mjesto: z, nm };
-  _recPauzaMjesto = { la: z.la, lo: z.lo, idx: actI }; _recPauzaCrtaj();
+  _recPauzaMjesto = { la: z.la, lo: z.lo, idx: actI, start: true, strana }; _recPauzaCrtaj();
+  // Ima se šta ponuditi (hod od kraja vlake, ili slab GPS): pitaj odmah, ne tek kad pritisne Nastavi.
+  if (m && !strana && (_vlHodOd(z) || m.d <= _vlNastavakMax(lastP.ac, z))) { _recNastavakPitaj(); return; }
   const sta = strana ? 'početka kraka ' + (nm || _nextKrakNm(v.nm, strana)) : v.nm;
   if (m) { showToast('⏸ Do ' + sta + ' je ' + Math.round(m.d) + ' m ' + m.smjer + ' — kad stigneš, pritisni Nastavi' + (strana ? ' i krak kreće' : '')); return; }
   showToast('⏸ Čekam GPS — ' + (strana ? 'krak' : 'snimanje') + ' kreće kad te nađe');

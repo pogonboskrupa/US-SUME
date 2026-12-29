@@ -115,6 +115,7 @@ const DebugSnimak = (() => {
     omot('noviKrakStrana', () => akt() || null, (a, v) => { if (v) dogadjaj(vlake[actI] !== v ? 'krak' : 'krak-odbijen', a[0] + ' ' + ime() + (a[2] ? ' @' + a[2].la.toFixed(6) + ',' + a[2].lo.toFixed(6) : ''), 'vlaka'); });
     omot('vratiSeNaRoditelja', () => akt() || null, (a, v) => { if (v && vlake[actI] !== v) dogadjaj('nazad', ime(), 'vlaka'); });
     omot('_vlPrebaciNa', () => akt() || null, (a, v) => { if (v && vlake[actI] !== v) dogadjaj('vlaka', ime(), 'vlaka'); });
+    omot('_vlKreni', null, a => { if (recOn && recPaused && _vlKrakCeka && lastP) dogadjaj('daleko', Math.round(dst(_vlKrakCeka.mjesto.la, _vlKrakCeka.mjesto.lo, lastP.la, lastP.lo)) + ' m', 'vlaka'); });
     omot('_recUpisPostavi', () => _recUpis.stanje, (a, bio) => { if (recOn && a[0] !== bio && (a[0] === 'van' || bio === 'van')) dogadjaj(a[0] === 'van' ? 'ne-snima' : 'snima', '', 'vlaka'); });
     document.addEventListener('visibilitychange', () => { if (!tek.vlaka && !tek.trag) return; dogadjaj(document.hidden ? 'pozadina' : 'ekran'); isprazni('vlaka'); isprazni('trag'); });
     addEventListener('error', () => dogadjaj('greska', 'greška u kodu'));
@@ -153,7 +154,11 @@ const DebugSnimak = (() => {
     const N = (s, t) => o.nalazi.push([s, t]);
     if (!m.kraj && !teceSad) N('kvar', 'Aplikacija je ugašena usred snimanja, zadnji zapis u ' + sat(kraj) + '. Najčešće je to štednja baterije: Debug → Provjere → Optimizacija baterije.');
     const rP = o.rupe.filter(x => x.pozadina), rE = o.rupe.filter(x => !x.pozadina), naj = a => a.reduce((x, y) => y.ms > x.ms ? y : x);
-    if (!F.length) N('kvar', 'Telefon nije dao nijednu GPS poziciju.');
+    const dal = (m.dog || []).filter(x => x[1] === 'daleko').pop();
+    // U pauzi se pozicije ne bilježe: ranije je i tada pisalo da telefon nije dao GPS (teren 28.12.).
+    if (!F.length && o.pauza >= .8 * o.trajanje && o.pauza > 0) N('paznja', 'Snimanje je cijelo vrijeme bilo na pauzi, pa ništa nije upisano.' + (dal ? ' Do kraja vlake je bilo ' + dal[2] + '.' : ''));
+    else if (!F.length && o.trajanje < 15000) N('paznja', 'Zaustavljeno poslije ' + traj(o.trajanje) + ', prije prve GPS pozicije.');
+    else if (!F.length) N('kvar', 'Telefon nije dao nijednu GPS poziciju.');
     if (rP.length) { const x = naj(rP); N('kvar', 'GPS je stajao ' + rP.length + '× dok je aplikacija bila u pozadini ili ekran ugašen (najduže ' + traj(x.ms) + ' od ' + sat(x.od) + (x.m > 20 ? ', preskočeno ' + Math.round(x.m) + ' m' : '') + '). Isključi ograničenje baterije.'); }
     if (rE.length && F.length) { const x = naj(rE); N('paznja', 'GPS se nije javljao ' + rE.length + '× sa upaljenim ekranom (najduže ' + traj(x.ms) + ' od ' + sat(x.od) + (x.m > 20 ? ', preskočeno ' + Math.round(x.m) + ' m' : '') + ').'); }
     if (o.bez.length) { const x = o.bez.reduce((a, b) => b.m > a.m ? b : a), uk = o.bez.reduce((a, b) => a + b.m, 0); N('paznja', 'Hod bez upisa: ' + Math.round(uk) + ' m ukupno, najduže ' + Math.round(x.m) + ' m od ' + sat(x.od) + ' — ' + RAZLOG[x.razlog] + '.'); }

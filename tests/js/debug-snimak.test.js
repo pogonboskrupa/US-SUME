@@ -23,6 +23,9 @@ const M = (n, x) => Object.assign({ id: 1, tip: 'vlaka', nm: 'T4', poc: T0, kraj
   assert.match(nal(_t.analiza(M(300, { kraj: null }), F(300)))[0], /^kvar:Aplikacija je ugašena usred snimanja/);
   assert.equal(nal(_t.analiza(M(300, { kraj: null }), F(300), true)).length, 1); assert.match(nal(_t.analiza(M(300, { kraj: null }), F(300), true))[0], /^ok/); }
 assert.match(nal(_t.analiza(M(300), []))[0], /nijednu GPS poziciju/);
+// v7.0.8: na pauzi se pozicije ne bilježe — to nije kvar telefona
+assert.match(nal(_t.analiza(M(300, { dog: [[T0 + 1e3, 'pauza'], [T0 + 1100, 'daleko', '38 m']] }), []))[0], /^paznja:.*cijelo vrijeme bilo na pauzi.*38 m/);
+assert.match(nal(_t.analiza(M(6), []))[0], /^paznja:Zaustavljeno poslije 6 s/);
 assert.match(nal(_t.analiza(M(300), F(300, () => ({ ac: 22 }))))[0], /Slab signal.*±22 m/);
 assert.match(_t.opis(M(300, { vlake: [{ nm: 'T4', m: 297, tac: 100 }] }), _t.analiza(M(300), F(300))).join('|'), /T4 297 m, 100 tač\..*upisano 100 \(33%\)/);
 // proba snimanja
