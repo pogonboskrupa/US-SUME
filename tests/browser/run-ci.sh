@@ -19,6 +19,7 @@ PARALELNO=(
   tests/browser/rad-po-danima-705.py
   tests/browser/broj-vlake-707.py
   tests/browser/nastavak-hod-708.py
+  tests/browser/obrisana-vlaka-709.py
   tests/browser/izvjestaj-odjela-703.py
   tests/browser/kartice-karta-656.py
   tests/browser/tacka-657.py

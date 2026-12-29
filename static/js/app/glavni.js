@@ -8289,9 +8289,26 @@ function _kvcSave(projektId, rows) {
 
 function _kvcLoad(projektId) {
   try {
-    const all = JSON.parse(localStorage.getItem(_KVC_KEY) || '{}'), r = Object.values(all[projektId] || {});
+    const all = JSON.parse(localStorage.getItem(_KVC_KEY) || '{}');
+    let r = Object.values(all[projektId] || {});
+    // „Preuzmi podatke" ovdje spremi i MOJE vlake. One važe iz vlake[]: odavde se ne brišu, pa je
+    // obrisana nestajala sa karte, a ostajala u spisku projekta. Admin i terenski nemaju vlastitih u vlake[].
+    if (typeof isReadOnly === 'function' && !isReadOnly()) r = r.filter(x => x.korisnik_id !== sbUser?.id);
     return typeof TudjeVlake !== 'undefined' ? TudjeVlake.preklopi(r) : r;
   } catch(e) { return []; }
+}
+
+// Admin vidi stanje servera: čega tamo više nema, ne smije ostati ni u spisku projekta.
+function _kvcUskladi(projektId, rows) {
+  const ids = new Set(rows.map(r => r.id));
+  if (_projVlakePreuzmi.kes?.has(projektId)) _projVlakePreuzmi.kes.set(projektId, rows);
+  try {
+    const all = JSON.parse(localStorage.getItem(_KVC_KEY) || '{}'), p = all[projektId] || {};
+    const van = Object.keys(p).filter(k => !ids.has(p[k].id));
+    if (!van.length) return;
+    van.forEach(k => delete p[k]);
+    localStorage.setItem(_KVC_KEY, JSON.stringify(all));
+  } catch(e) {}
 }
 
 function _kvcClear(projektId) {
@@ -8351,6 +8368,7 @@ async function sbLoadKolegeVlake(preuzeteVlake) {
     } catch(e) {}
     if (!josAktivan() || dbData === null) return; // mrežni neuspjeh — zadrži postojeći prikaz
     clearAll();
+    _kvcUskladi(akt.id, dbData);
     if (tudje) dbData = tudje.preklopi(dbData);
     dbData.forEach(row => {
       if (!row.pts || row.pts.length < 2) return;
