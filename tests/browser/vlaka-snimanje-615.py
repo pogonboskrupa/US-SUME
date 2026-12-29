@@ -44,7 +44,7 @@ async def main():
         # 6: traka kaže istinu
         ST="const s=()=>[...document.querySelectorAll('#rec-banner .rec-stanje span:not(.rdot)')].filter(e=>getComputedStyle(e).display!=='none').map(e=>e.textContent).join();"
         r=await ev(ST+"""const v=__nova();__walk([[0,0],[0,40]],{sad:1});const o=[s()];__vib=0;__walk([[0,43]],{sad:1,ac:20});__walk([[0,50]],{sad:1,ac:20});o.push(s(),__vib);__walk([[0,64]],{sad:1});o.push(s());
-          __walk([[0,150],[0,64]],{sad:1,v:4});o.push(s());toggleRecPause();o.push(s());toggleRecPause(true);__walk([[0,96]],{sad:1});o.push(s(),document.getElementById('rec-stats').textContent);
+          __walk([[0,190],[0,64]],{sad:1,v:6});o.push(s());toggleRecPause();o.push(s());toggleRecPause(true);__walk([[0,96]],{sad:1});o.push(s(),document.getElementById('rec-stats').textContent);
           await new Promise(r=>setTimeout(r,400));const m=document.querySelector('.leaflet-control-scale')?.getBoundingClientRect(),b=document.getElementById('rec-banner').getBoundingClientRect();o.push(!m||m.bottom<=b.top+1);__T.length=0;stopRec();await new Promise(r=>setTimeout(r,60));o.push(__T.join('|'));return o""")
         assert r[:2]==['SNIMA','ČEKA GPS'] and r[2]==1 and r[3:7]==['SNIMA','PREBRZO','PAUZA','SNIMA'],r
         assert r[7].endswith('m') and 'tač' not in r[7] and r[8] and 'sačuvana · ' in r[9] and 'Server' not in r[9],r
