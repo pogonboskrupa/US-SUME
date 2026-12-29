@@ -1,5 +1,5 @@
 """Snimanje vlake kroz pravo sučelje (v6.7.0): dugmad i lažni GPS uređaj, ne unutrašnje funkcije.
-W = pozicija bježi 20–65 m brzinom 3–6 m/s pa se vrati, o = prekid pa loša prva pozicija, j = ugašen ekran (native dnevnik), k = krakovi, z = pauze.
+s = GPS javlja brzinu hoda, t = povremeno trči 2,6–4 m/s (v7.1.1), W = pozicija bježi 20–65 m brzinom 3–6 m/s pa se vrati, o = prekid pa loša prva pozicija, j = ugašen ekran (native dnevnik), k = krakovi, z = pauze.
 Prije: bijeg je crtao krive linije u 23 od 30 snimaka i gubio pola vlake (medijan dužine 54 %)."""
 import asyncio
 from pathlib import Path
@@ -13,11 +13,11 @@ JS = r"""()=>{const MY=111139,MX=79080,DN=Date.now.bind(Date);let pom=0;Date.now
  window.__e2e=async(seed,N)=>{let q=seed*6151+17;const u=()=>{q=(q*16807)%2147483647;return q/2147483647},n=()=>u()+u()+u()-1.5,mc=new MessageChannel(),ma=()=>new Promise(r=>{mc.port1.onmessage=r;mc.port2.postMessage(0)}),kl=id=>{const e=document.getElementById(id);if(e&&e.offsetParent!==null){e.click();return true}return false};
   if(recOn){stopRec();await ma()}J=[];pom+=600000;switchTab('karta');_vlSigFix.length=0;
   if(gpsOn)stopGPS();const n0=new Set(vlake);
-  const log=[],put=[];let x=(seed%40)*400,y=Math.floor(seed/40)*3000+(N.length)*0,a=u()*6.28,ex=0,ey=0,off=[0,0],w=null,rupa=0,ekran=true,ac0=4+u()*5,zadnjaPoz=null,stuck=0,poslije=0,stani=0;
+  const log=[],put=[];let x=(seed%40)*400,y=Math.floor(seed/40)*3000+(N.length)*0,a=u()*6.28,ex=0,ey=0,off=[0,0],w=null,rupa=0,ekran=true,ac0=4+u()*5,zadnjaPoz=null,stuck=0,poslije=0,stani=0,trci=0,v=0,vt=2.6+u()*1.4;
   if(!kl('brec'))return {err:'nema dugmeta'};await new Promise(r=>setTimeout(r,90));if(!recOn)return {err:'ne snima '+__T.slice(-2).join('|')};
   const T=420+Math.floor(u()*300);let sl=0,snimano=[];
   for(let k=0;k<T;k++){pom+=1000;
-   if(!_vlSig){if(stani>0)stani--;else if(u()<.004)stani=10+u()*40|0;if(!stani){a+=n()*.12;x+=.9*Math.cos(a);y+=.9*Math.sin(a)}}
+   if(!_vlSig){if(stani>0)stani--;else if(u()<.004)stani=10+u()*40|0;if(N.includes('t')){if(trci>0)trci--;else if(k>40&&!stani&&u()<.012){trci=12+u()*25|0;log.push(k+':trci'+trci)}}v=stani?0:trci>0?vt:.9;if(!stani){a+=n()*.12;x+=v*Math.cos(a);y+=v*Math.sin(a)}}
    put.push([x,y]);ex=ex*.97+n()*ac0*.24;ey=ey*.97+n()*ac0*.24;
    if(/w/i.test(N)&&!w&&!_vlSig&&u()<.012){const b=u()*6.28,v=N.includes('W')?3+u()*3:1.5+u()*4,d=20+u()*45;w={b,v,d,h:3+u()*15,f:0,r:0};log.push(k+':bijeg'+Math.round(d)+'m/'+v.toFixed(1))}
    if(w){if(w.f===0){w.r+=w.v;if(w.r>=w.d)w.f=1}else if(w.f===1){if(--w.h<=0)w.f=2}else{w.r-=w.v;if(w.r<=0)w=null}}
@@ -33,8 +33,8 @@ JS = r"""()=>{const MY=111139,MX=79080,DN=Date.now.bind(Date);let pom=0;Date.now
    if(N.includes('i')&&u()<.5)continue;
    let X=x+ex+off[0]+(w?w.r*Math.cos(w.b):0),Y=y+ey+off[1]+(w?w.r*Math.sin(w.b):0);
    if(stuck>0){stuck--;if(zadnjaPoz)[X,Y]=zadnjaPoz}zadnjaPoz=[X,Y];
-   const ac=Math.max(3,ac0*(.7+u()*.6)),la=44.9+Y/MY,lo=16.13+X/MX,t=Date.now();J.push({la,lo,ac,al:300,sp:null,t});
-   if(ekran){const z=Date.now();_kret.dobar=N.includes('n')?0:z;_kret.zadAkt=stani||_vlSig?z-9000:z;if(!stani&&!_vlSig)_kret.akt++;if(cb)cb({timestamp:t,coords:{latitude:la,longitude:lo,accuracy:ac,altitude:300,speed:null,heading:null}});if(u()<.05&&N.includes('f')&&cb)cb({timestamp:t,coords:{latitude:la,longitude:lo,accuracy:ac,altitude:300,speed:null,heading:null}})}}
+   const ac=Math.max(3,ac0*(.7+u()*.6)),la=44.9+Y/MY,lo=16.13+X/MX,t=Date.now();sp=/[sS]/.test(N)?Math.max(0,v+n()*.5+(N.includes('S')&&w&&w.f!==1?w.v:0)):null;J.push({la,lo,ac,al:300,sp,t});
+   if(ekran){const z=Date.now();_kret.dobar=N.includes('n')?0:z;_kret.zadAkt=stani||_vlSig?z-9000:z;if(!stani&&!_vlSig)_kret.akt++;if(cb)cb({timestamp:t,coords:{latitude:la,longitude:lo,accuracy:ac,altitude:300,speed:sp,heading:null}});if(u()<.05&&N.includes('f')&&cb)cb({timestamp:t,coords:{latitude:la,longitude:lo,accuracy:ac,altitude:300,speed:null,heading:null}})}}
   if(!ekran){Object.defineProperty(document,'hidden',{value:false,configurable:true});await _drainNativeGpsBuffer()}
   if(recOn){if(!recPaused)kl('ab-pauza');await ma();if(!kl('ab-kraj'))stopRec();if(recOn)stopRec()}await ma();document.querySelectorAll('.rs-bg,.rs-sheet').forEach(e=>e.style.display='none');
   const dl=(X,Y)=>{let b=1e9;for(let i=1;i<put.length;i++){const p=put[i-1],dx=put[i][0]-p[0],dy=put[i][1]-p[1],L=dx*dx+dy*dy,f=L?Math.max(0,Math.min(1,((X-p[0])*dx+(Y-p[1])*dy)/L)):0;const d=Math.hypot(p[0]+f*dx-X,p[1]+f*dy-Y);if(d<b)b=d}return b};
@@ -58,4 +58,4 @@ async def main():
         await asyncio.gather(niz(p, 'x', 0, 98, 105), niz(p, 'W', 1, 95, 106), niz(p, 'o', 1, 92, 106))
         await asyncio.gather(niz(p, 'jkz', 0, 94, 108), niz(p, 'f', 0, 97, 105, range(203, 219)))   # f = zaleđena pozicija dok se hoda (prije: do 11 % vlake)
         print('snimanje-uredjaj-670 OK')
-asyncio.run(main())
+if __name__ != 'x': asyncio.run(main())

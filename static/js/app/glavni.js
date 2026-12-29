@@ -18076,7 +18076,7 @@ function _togForestMode() {
 // ─── GPS FILTER PARAMETRI ────────────────────────────────────────────
 const GPS_MIN_DIST  = 3;
 const GPS_MAX_ACC   = 15;
-const GPS_MAX_SPEED = 2.5;
+const GPS_MAX_SPEED = 4.5;   // m/s: do trčanja; brže je vozilo
 
 // ─── GPS RESTART KOORDINACIJA (D3-B) ─────────────────────────────────
 // Tri nezavisna trigera (onPE greška, watchdog, sw-ping) dijele jednu stvarnu
@@ -18371,7 +18371,7 @@ function onP(p) {
   _gpsRestartCount = 0;
   _updLocBtn();
   if (_gpsStabCb) { try { _gpsStabCb(la, lo, ac); } catch(e) {} }
-  if (!_vlSig) _vlSigDodaj(la, lo, ac, p.timestamp || Date.now());
+  if (!_vlSig) _vlSigDodaj(la, lo, ac, p.timestamp || Date.now(), gpsSpeed);
   // Vrijeme mjerenja, ne isporuke: poslije zastoja niti fiksevi stignu u grupi pa bi izgledali kao skok.
   _addTragPoint(la, lo, ac, al, gpsSpeed, Math.abs(Date.now() - p.timestamp) < 600000 ? p.timestamp : undefined);
   _updMcdDist();
@@ -18843,9 +18843,13 @@ function _vlOtKorak(la, lo, ac, al, sp, t, izPozadine) {
   const sad = Date.now(), stoji = !izPozadine && _kret.dobar > 0 && sad - _kret.dobar < 3000 && sad - _kret.zadAkt > 5000;
   const O = _vlOt, b = _vlSigFix, n = b.length, v = vlake[actI], fx = { la, lo, ac, al, sp, t, stoji };
   if (O.min < 0) O.min = v.pts.length;
-  let p = null;
-  for (let i = n - 2; i >= 0; i--) { p = b[i]; if (t - p.t >= 5000) break; }
-  if (p && dst(p.la, p.lo, la, lo) > 1.9 * (t - p.t) / 1000 + Math.max(4, 0.5 * ac)) {
+  let p = null, br = sp > 0 ? sp : 0, k = 1;
+  for (let i = n - 2; i >= 0; i--) { p = b[i]; br += p.sp > 0 ? p.sp : 0; k++; if (t - p.t >= 5000) break; }
+  // Trčanje (v7.1.1): brži pomak nije bijeg kad i sam GPS javlja tu brzinu (mjeri je zasebno, ne iz pozicije).
+  // Ranije je propadalo i trčanje i hod poslije njega. Bez javljene brzine važi samo hod.
+  br /= k;
+  const smije = br > 1.6 && br <= GPS_MAX_SPEED ? Math.max(1.9, 1.25 * br + 0.4) : 1.9;
+  if (p && dst(p.la, p.lo, la, lo) > smije * (t - p.t) / 1000 + Math.max(4, 0.5 * ac)) {
     const c = O.cur;
     if (c) {                                                   // bijeg traje već do 5 s: taj dio ne pripada ostrvu
       while (c.f.length > 1 && c.f[c.f.length - 1].t > p.t) c.f.pop();
@@ -18886,11 +18890,11 @@ function _vlOtKorak(la, lo, ac, al, sp, t, izPozadine) {
 // Kad GPS već radi i miran je, čekanja nema. Pod gustim krošnjama poslije 20 s postoji „Počni ipak".
 var _vlSig = null;            // { od, t0 } dok se čeka
 var _vlSigFix = [];           // zadnji fiksevi, pune se i prije pritiska na Snimi
-function _vlSigDodaj(la, lo, ac, t) {
+function _vlSigDodaj(la, lo, ac, t, sp) {
   const z = _vlSigFix[_vlSigFix.length - 1];
   if (z && t <= z.t && z.t - t < 5000) return;
   if (z && Math.abs(t - z.t) >= 5000) _vlSigFix.length = 0;   // prekid, ili stariji fiksevi iz pozadine
-  _vlSigFix.push({ la, lo, ac, t });
+  _vlSigFix.push({ la, lo, ac, t, sp });
   // Po vremenu, ne po broju: telefon sa 3 pozicije u sekundi je u 8 fikseva imao samo 2,5 s (v7.0.7).
   while (_vlSigFix.length > 8 && t - _vlSigFix[1].t >= 7000) _vlSigFix.shift();
 }
@@ -18935,7 +18939,7 @@ function _vlSigPrikazi(ac) {
 }
 function _vlakaProcessGpsPoint(la, lo, ac, alt, gpsSpeed, tsMs, bypassPauzu) {
   if (!recOn || (recPaused && !bypassPauzu) || actI === null) return;
-  _vlSigDodaj(la, lo, ac, tsMs || Date.now());
+  _vlSigDodaj(la, lo, ac, tsMs || Date.now(), gpsSpeed);
   if (_vlSig && !_vlSigFiks(la, lo, ac, tsMs || Date.now())) { _vlIshod = 'signal'; return; }
 
   // 1. FILTER TAČNOSTI (dok se GPS smiruje, strože)
@@ -19020,7 +19024,7 @@ function _vlakaUpisiFiks(la, lo, ac, alt, gpsSpeed, tsMs, bypassPauzu) {
     if (reported !== null && reported > GPS_MAX_SPEED) { _vlIshod = 'brzo'; _recUpisJavi('brzo', tsMs, bypassPauzu); return; }
     const elapsed = (nowMs - _lastRecTime) / 1000;
     if (_lastRecTime > 0 && elapsed > 0 && elapsed < 30 && reported === null) {
-      if (distM / elapsed > GPS_MAX_SPEED) { _vlIshod = 'brzo'; _recUpisJavi('brzo', tsMs, bypassPauzu); return; }
+      if (distM / elapsed > 2.5) { _vlIshod = 'brzo'; _recUpisJavi('brzo', tsMs, bypassPauzu); return; }
     }
     if (!_vlOdlazakKorak.s?.van) _recUpisJavi(ac > GPS_MAX_ACC ? 'slab' : '', tsMs, bypassPauzu);   // van vlake javlja _vlOdlazakKorak
 
