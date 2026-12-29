@@ -18867,7 +18867,8 @@ function _vlSigDodaj(la, lo, ac, t) {
   if (z && t <= z.t && z.t - t < 5000) return;
   if (z && Math.abs(t - z.t) >= 5000) _vlSigFix.length = 0;   // prekid, ili stariji fiksevi iz pozadine
   _vlSigFix.push({ la, lo, ac, t });
-  if (_vlSigFix.length > 8) _vlSigFix.shift();
+  // Po vremenu, ne po broju: telefon sa 3 pozicije u sekundi je u 8 fikseva imao samo 2,5 s (v7.0.7).
+  while (_vlSigFix.length > 8 && t - _vlSigFix[1].t >= 7000) _vlSigFix.shift();
 }
 function _vlSigMiran(prag) {
   const b = _vlSigFix, n = b.length;
