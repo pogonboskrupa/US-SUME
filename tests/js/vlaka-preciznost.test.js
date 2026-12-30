@@ -202,7 +202,7 @@ t('mirovanje upisano prije prepoznavanja se pri Završi sažme; spoj kraka ostaj
   const mat = { nm: 'T1', projektId: 'p', pts, poly: { setLatLngs() {} } };
   const krak = { nm: 'T1.1', projektId: 'p', pts: [{ ...pts[ji] }, uLL(15, 20)], junctionOnParent: ji };
   const f = new Function('vlake', 'turf', 'MPDEG', '_forestMode',
-    ['dst', '_findJunctionIdx', '_parentOf', '_vlakaSimplifyTolM', '_simplifyRecordedPts', '_vlIzgladi', '_vlSimplifySesija', '_zbijPetljeProlaz', '_zbijPetlje'].map(extractFn).join('\n') +
+    ['dst', '_findJunctionIdx', '_parentOf', '_vlakaSimplifyTolM', '_simplifyRecordedPts', '_vlIzgladi', '_vlStajanja', '_vlBezLomova', '_vlSimplifySesija', '_zbijPetljeProlaz', '_zbijPetlje'].map(extractFn).join('\n') +
     '\nreturn _vlSimplifySesija;')([mat, krak], turf, 111320, true);
   const prijeL = duz(pts);
   assert.ok(f(0, 0), 'ništa nije uklonjeno');

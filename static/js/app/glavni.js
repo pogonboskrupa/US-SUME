@@ -18225,13 +18225,13 @@ function _filteredAlt(al) {
 // tolerancije od prave linije susjeda — pravi zavoji trase (desetine metara) ostaju
 // netaknuti, a mikro-talasanje se uklanja. Ovo popravlja i izmjerenu dužinu vlake,
 // jer talasanje vještački produžuje zbir segmenata.
-function _vlakaSimplifyTolM() { return _forestMode ? 3.5 : 2.5; }
+function _vlakaSimplifyTolM() { return _forestMode ? 1.5 : 1; }
 
-// Uz tačnost lošiju od 6 m GPS polako šeta lijevo-desno, pa je snimljena linija duža od stvarne (izmjereno do
-// +30 % uz ±14 m). Svaka tačka se pomjera na prosjek susjeda duž linije, težinski po tačnosti; dobar GPS se
-// ne dira. Početak, kraj, spojevi krakova i prekidi ostaju na mjestu.
+// GPS polako šeta lijevo-desno, pa je snimljena linija duža od stvarne (izmjereno do +30 % uz ±14 m) i lomi se.
+// Svaka tačka se pomjera na prosjek susjeda duž linije, težinski i po širini prema tačnosti. Početak, kraj,
+// spojevi krakova i prekidi ostaju na mjestu. (Do v7.1.3 tek od ±6 m, pa je baš ±4–6 m imalo najviše lomova.)
 function _vlIzgladi(pts) {
-  const _VL_GLAD_OD = 6, _VL_GLAD_K = 1.2, n = pts.length;
+  const _VL_GLAD_OD = 2.5, _VL_GLAD_K = 1.2, n = pts.length;
   if (n < 4 || !pts.some(p => p.ac > _VL_GLAD_OD)) return pts;
   const s = [0]; for (let i = 1; i < n; i++) s[i] = s[i - 1] + dst(pts[i - 1].la, pts[i - 1].lo, pts[i].la, pts[i].lo);
   const sidro = i => i === 0 || i === n - 1 || pts[i]._zast || pts[i].gap || pts[i + 1].gap;
@@ -18259,6 +18259,54 @@ function _vlIzgladi(pts) {
 // vlaka, pa su se indeksi pomjerali, a junctionOnParent krakova je pokazivao na
 // pogrešnu tačku (trim pri povratku i nagib do puta su onda išli krivo).
 // Vraća true kad je išta uklonjeno.
+// Stajanje usred hoda: tačke koje je lutanje GPS-a dodalo dok je korisnik stajao postaju jedno mjesto (težište).
+// Uživo to radi _vlDwellKorak; ovo hvata kraća stajanja i ona gdje je pozicija odlutala dalje.
+function _vlStajanja(pts) {
+  const n = pts.length, out = [], cvrsta = p => p._zast || p.gap;
+  for (let i = 0; i < n; i++) {
+    const p = pts[i], R = Math.max(6, 1.2 * (p.ac || 6));
+    let j = i;
+    if (i && !cvrsta(p) && p.t) for (let k = i + 1; k < n - 1 && !cvrsta(pts[k]) && pts[k].t; k++) {
+      const d = dst(p.la, p.lo, pts[k].la, pts[k].lo), dt = pts[k].t - p.t;
+      if (d > 2 * R) break;
+      if (dt >= 12 && d <= R && d / dt < 0.3) j = k;
+    }
+    if (j === i) { out.push(p); continue; }
+    let w = 0, la = 0, lo = 0;
+    for (let k = i; k <= j; k++) { const q = 1 / Math.max(3, pts[k].ac || 6) ** 2; w += q; la += q * pts[k].la; lo += q * pts[k].lo; }
+    out.push({ ...pts[j], la: la / w, lo: lo / w });
+    i = j;
+  }
+  // Kad se poslije stajanja krene, GPS je još na mjestu gdje je odlutao, pa prve tačke odvedu liniju u stranu i nazad.
+  // Unutar 15 s od polaska izostaje svaka preko koje je put duži nego bez nje.
+  let stao = -1e9;
+  for (let i = 1; i < out.length - 1; i++) {
+    const a = out[i - 1], p = out[i], b = out[i + 1];
+    if (p.gap || !p.t || !a.t) { stao = -1e9; continue; }
+    const d = dst(a.la, a.lo, p.la, p.lo);
+    if (p.t - a.t >= 15 && d <= 25 && d / (p.t - a.t) < 0.4) stao = p.t;
+    if (p.t - stao > 15 || p._zast || b.gap) continue;
+    if (d + dst(p.la, p.lo, b.la, b.lo) > 1.15 * dst(a.la, a.lo, b.la, b.lo)) out.splice(i--, 1);
+  }
+  return out;
+}
+// Vlaka nema naglih skretanja (korisnik, 30.12.): oštar lom uz kratak krak je skok GPS-a, pa se njegov vrh uklanja.
+function _vlBezLomova(pts) {
+  const p = pts.slice(), x = q => q.lo * Math.cos(p[0].la * Math.PI / 180);
+  for (let krug = 0; krug < 200 && p.length > 3; krug++) {
+    let naj = null;
+    for (let i = 1; i < p.length - 1; i++) {
+      if (p[i]._zast || p[i].gap || p[i + 1].gap) continue;
+      const a = Math.atan2(p[i].la - p[i - 1].la, x(p[i]) - x(p[i - 1])), b = Math.atan2(p[i + 1].la - p[i].la, x(p[i + 1]) - x(p[i]));
+      let u = Math.abs(a - b) * 180 / Math.PI; if (u > 180) u = 360 - u;
+      const k = Math.min(dst(p[i - 1].la, p[i - 1].lo, p[i].la, p[i].lo), dst(p[i].la, p[i].lo, p[i + 1].la, p[i + 1].lo));
+      if (u > 60 && k <= Math.max(8, 1.2 * (p[i].ac || 6)) && (!naj || k < naj.k)) naj = { i, k };
+    }
+    if (!naj) break;
+    p.splice(naj.i, 1);
+  }
+  return p;
+}
 function _vlSimplifySesija(idx, od) {
   const v = vlake[idx];
   if (!v || !v.pts || v.pts.length < 3) return false;
@@ -18267,20 +18315,20 @@ function _vlSimplifySesija(idx, od) {
   const djeca = vlake.filter(x => x && x !== v && typeof x.junctionOnParent === 'number' && _parentOf(x) === idx);
   const stari = v.pts;
   const zasticeni = new Set(djeca.map(x => x.junctionOnParent).filter(j => j >= start));
-  const sirovo = stari.slice(start).map((p, i) => zasticeni.has(start + i) ? Object.assign({}, p, { _zast: 1 }) : p);
-  const dio = _vlIzgladi(sirovo);
+  const sirovo = stari.slice(start).map((p, i) => Object.assign({}, p, { _i: start + i }, zasticeni.has(start + i) ? { _zast: 1 } : null));   // _i: mjesto u staroj vlaci
+  const cisto = _vlStajanja(sirovo), dio = _vlIzgladi(cisto);
   // v5.7.4: prvo petlje/mirovanje (uzdužno), pa DP (okomiti šum) — isti
   // redoslijed kao "Ugladi" (_uglObradi). DP sam ne vidi krug u mjestu.
   const bezPetlji = _zbijPetlje(dio, _forestMode ? 6 : 5, 3);
-  const pojednost = _simplifyRecordedPts(bezPetlji, _vlakaSimplifyTolM());
-  if (dio === sirovo && pojednost.length >= dio.length) return false;
+  const pojednost = _vlBezLomova(_simplifyRecordedPts(bezPetlji, _vlakaSimplifyTolM()));
+  if (dio === cisto && pojednost.length >= sirovo.length) return false;
   const mapa = new Map();
   const novi = stari.slice(0, start);
   stari.slice(0, start).forEach((p, i) => mapa.set(i, i));
   pojednost.forEach(p => {
-    const di = dio.indexOf(p), orig = p._zast && di >= 0 ? stari[di + start] : p;
-    if (di >= 0) mapa.set(di + start, novi.length);
-    novi.push(orig);
+    const { _i, _zast, ...q } = p;
+    mapa.set(_i, novi.length);
+    novi.push(_zast ? stari[_i] : q);
   });
   djeca.forEach(x => {
     if (mapa.has(x.junctionOnParent)) x.junctionOnParent = mapa.get(x.junctionOnParent);
@@ -19112,7 +19160,7 @@ function _vlakaUpisiFiks(la, lo, ac, alt, gpsSpeed, tsMs, bypassPauzu) {
         // Povratak istim putem kreće od vrha unazad. Kad je mjesto na liniji mnogo dalje iza vrha nego što se
         // od vrha prešlo, to je susjedna strana okuke (ili puni krug): tačke se čuvaju dok se ne vidi šta je.
         const okuka = proj.iza > 15 && proj.iza > 1.3 * dst(vrh.la, vrh.lo, sla, slo) + 2;
-        _vlRetrace = { idx: actI, zadnja: null, br: 0, okuka: okuka ? [] : null, sum: 0, iza: 0, od: nowMs };
+        _vlRetrace = { idx: actI, zadnja: null, br: 0, okuka: okuka ? [] : null, sum: 0, iza: 0, dalje: 0, od: nowMs };
         if (!okuka && _vlRetraceObreziVrh(v.pts, w, zastita)) {
           v.poly.setLatLngs(v.pts.map(q => [q.la, q.lo]));
           scheduleVlakaSave(actI);
@@ -19120,6 +19168,7 @@ function _vlakaUpisiFiks(la, lo, ac, alt, gpsSpeed, tsMs, bypassPauzu) {
         }
       }
       _vlRetrace.iza = Math.max(_vlRetrace.iza, proj.iza);
+      _vlRetrace.dalje = Math.max(_vlRetrace.dalje, dst(osnova[osnova.length - 1].la, osnova[osnova.length - 1].lo, proj.la, proj.lo));
       if (_vlRetrace.okuka) _vlOkukaDodaj(osnova, proj, sla, slo, ac, alt, nowMs);
       // Javi tek na 3. odbijen fiks — jedan GPS odskok unazad nije povratak.
       if (++_vlRetrace.br === 3 && !_vlRetrace.okuka) showToast('↩ Hodaš po već snimljenom dijelu — ne upisuje se dvaput');
@@ -19131,11 +19180,14 @@ function _vlakaUpisiFiks(la, lo, ac, alt, gpsSpeed, tsMs, bypassPauzu) {
       return;
     }
     if (_vlRetrace && _vlRetrace.idx === actI) {
-      const z = _vlRetrace.zadnja, okuka = _vlOkukaZavrsi(false), nazad = !(_vlRetrace.iza <= Math.max(12, 1.5 * ac));   // trzaj GPS-a unazad nije povratak
+      const z = _vlRetrace.zadnja, okuka = _vlOkukaZavrsi(false), 
+        // Trzaj ili lutanje GPS-a u mjestu nije povratak. Gleda se i koliko je zračno otišao: linija oko mjesta stajanja je
+        // zamršena, pa je „iza" zna biti 20 m a da se nije maknuo; poslije je ostajalo NE SNIMA do kraja vlake.
+        nazad = _vlRetrace.iza > Math.max(12, 1.5 * ac) && _vlRetrace.dalje > Math.max(12, Math.min(25, 2 * ac));
       _vlRetrace = null;
       const tip = v.pts[v.pts.length - 1];
       if (okuka) { /* druga strana okuke: upisana je, snimanje ide dalje */ }
-      else if (nazad && z && tip && dst(tip.la, tip.lo, sla, slo) > 2 * w) {
+      else if (nazad && z && tip && dst(tip.la, tip.lo, sla, slo) > Math.max(2 * w, Math.min(28, 2 * ac))) {   // bliže od toga je greška GPS-a
         // Sišao sa linije daleko od vrha: ova vlaka je završena na vrhu (v6.2.4). Ranije se tu
         // dodavala tačka skretanja, pa je od vrha nastajala prava linija preko šume, a cijeli
         // povratak do vozila je ulazio u krak (111 m → ~285 m, teren 22.12.).

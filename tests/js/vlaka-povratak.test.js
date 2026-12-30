@@ -312,7 +312,7 @@ t('pojednostavljenje na kraju: samo dio iz sesije, spoj kraka ostaje na istoj ta
   const krak = { nm: 'T1.1', projektId: 'p', pts: [{ ...pts[70] }, uLL(70, 20)], junctionOnParent: 70 };
   const vl = [mat, krak];
   const f = new Function('vlake', 'turf', 'MPDEG', '_forestMode',
-    ['dst', '_findJunctionIdx', '_parentOf', '_vlakaSimplifyTolM', '_simplifyRecordedPts', '_vlIzgladi', '_vlSimplifySesija', '_zbijPetljeProlaz', '_zbijPetlje'].map(extractFn).join('\n') +
+    ['dst', '_findJunctionIdx', '_parentOf', '_vlakaSimplifyTolM', '_simplifyRecordedPts', '_vlIzgladi', '_vlStajanja', '_vlBezLomova', '_vlSimplifySesija', '_zbijPetljeProlaz', '_zbijPetlje'].map(extractFn).join('\n') +
     '\nreturn _vlSimplifySesija;')(vl, turf, 111320, false);
   const prije = pts.slice(0, 31).map(p => p.la + ',' + p.lo).join('|');
   assert.ok(f(0, 30), 'ništa nije pojednostavljeno');
