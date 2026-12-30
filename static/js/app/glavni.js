@@ -9520,6 +9520,12 @@ function _fotoDatum(ts) {
   return p(d.getDate()) + '.' + p(d.getMonth() + 1) + '.' + d.getFullYear() + '. ' + p(d.getHours()) + ':' + p(d.getMinutes());
 }
 // Kartica fotografije na karti: slika je izrezana na nisku visinu (cijela je na dodir), opis preko nje.
+// Sakrivena fotografija ostaje na telefonu; vraća se iz Preglednika KML oznaka (oko) ili Tragovi → Slike.
+function _fotoSakrij(ts, shared) {
+  const f = (shared ? _sharedFotos : _locFotos).find(x => x.ts === ts); if (!f || typeof _tvPhotoSet !== 'function') return;
+  _tvPhotoSet(f, !!shared, false); map.closePopup();
+  showToast('Slika je sakrivena sa karte. Vrati je: 📁 Preglednik KML oznaka → Prikaži');
+}
 function _fotoPopupHtml(o, isOwn) {
   const fkey = Number(o.ts), f = (isOwn ? _locFotos : (typeof _sharedFotos !== 'undefined' ? _sharedFotos : [])).find(x => x.ts === fkey) || o;
   const ico = n => '<svg class="ic" aria-hidden="true"><use href="#' + n + '"/></svg>';
@@ -9535,7 +9541,7 @@ function _fotoPopupHtml(o, isOwn) {
     '<div class="trp-glavno' + (isOwn ? '' : ' jedno') + '">' +
       (isOwn ? '<button type="button" class="trp-posalji" onclick="_fotoPosalji(' + fkey + ')">' + ico('ic-posalji') + 'Pošalji</button>' : '') +
       '<button type="button" class="trp-vodi" onclick="_vodiDo(' + Number(o.la) + ',' + Number(o.lo) + ',\'Fotografija\')">' + ico('ic-kompas') + 'Vodi me</button></div>' +
-    '<div class="trp-sporedno' + (isOwn ? '' : ' tri') + '">' + btn(cijela, 'ic-trazi', 'Cijela') +
+    '<div class="trp-sporedno' + (isOwn ? '' : ' tri') + '">' + btn('_fotoSakrij(' + fkey + ',' + !isOwn + ')', 'ic-sakrij', 'Sakrij') +
       (isOwn ? btn('_fotoOpisUredi(' + fkey + ')', 'ic-crtaj', f.opis ? 'Opis' : 'Dodaj opis') : '') +
       btn('_koordKopiraj(' + Number(o.la) + ',' + Number(o.lo) + ')', 'ic-kopiraj', 'Koord.') +
       btn('fotoObrisiPitaj(' + fkey + ',' + !isOwn + ')', 'ic-obrisi', 'Obriši', 'trp-del') + '</div></div>';
@@ -9573,6 +9579,7 @@ async function openFotoFullscreen(tsKey, isShared, zadrzi) {
   const img=document.getElementById('foto-fullscreen-img');img.src=f.full||f.thumb;
   _fotoFullSrc=f.full||f.thumb;_fotoFullIme='Fotografija '+dt;
   _fotoFullObrisi=async()=>{await fotoObrisiPitaj(tsKey,!!isShared);if(!(isShared?_sharedFotos:_locFotos).includes(f))_fotoAlbumPoslijeBrisanja();};
+  _fotoFullSakrij=typeof _tvPhotoVisible==='function'&&_tvPhotoVisible(f,!!isShared)?()=>_fotoSakrij(tsKey,!!isShared):null;
   _fotoFullZoomInit();_fotoFullReset();_fotoFullAkcije();
   if(f.full)return;
   try {
@@ -20715,18 +20722,19 @@ function _tvFotoRender() {
   const now = new Date(), p2 = n => String(n).padStart(2, '0'); let zad = '';
   el.innerHTML = l.slice(0, 200).map(f => {
     const per = _tvPeriod(f.ts, now), d = new Date(f.ts), glava = per !== zad ? `<div class="tv-grp"><span>${per}</span></div>` : ''; zad = per;
-    const meta = [f.odjel ? 'Odj. ' + _escHtml(f.odjel) : '', f.gj ? _escHtml(f.gj) : '', (per === 'Danas' || per === 'Jučer' ? '' : p2(d.getDate()) + '.' + p2(d.getMonth() + 1) + '. ') + p2(d.getHours()) + ':' + p2(d.getMinutes())].filter(Boolean).join(' · ');
+    const meta = [f.odjel ? 'Odj. ' + _escHtml(f.odjel) : '', f.gj ? _escHtml(f.gj) : '', (per === 'Danas' || per === 'Jučer' ? '' : p2(d.getDate()) + '.' + p2(d.getMonth() + 1) + '. ') + p2(d.getHours()) + ':' + p2(d.getMinutes()), _tvFotoVidi(f) ? '' : 'sakrivena na karti'].filter(Boolean).join(' · ');
     return glava + `<div class="tv-card tv-foto"><button type="button" class="tv-card-top" onclick="openFotoFullscreen(${Number(f.ts)})">
       ${f.thumb ? `<img alt="" src="${_escHtml(f.thumb)}">` : '<span class="tv-mod foto"><svg class="ic"><use href="#ic-kamera"/></svg></span>'}
       <span class="tv-card-info"><span class="tv-foto-op${f.opis ? '' : ' bez-imena'}">${f.opis ? _escHtml(f.opis) : 'Bez opisa'}</span><span class="tv-card-meta">${meta}</span></span></button>
       <button type="button" class="tv-oko" onclick="_tvFotoMeni(${Number(f.ts)})" aria-label="Radnje za sliku">⋯</button></div>`;
   }).join('') + (l.length > 200 ? '<div class="tv-empty"><div>Prikazano zadnjih 200 slika — starije nađi pretragom.</div></div>' : '');
 }
+const _tvFotoVidi = f => typeof _tvPhotoVisible !== 'function' || _tvPhotoVisible(f, false);
 async function _tvFotoMeni(ts) {
   const f = _locFotos.find(x => x.ts === ts); if (!f) return;
   const r = [['🗺 Prikaži na karti', () => { switchTab('karta'); if (typeof _tvPhotoSet === 'function') _tvPhotoSet(f, false, true); map.setView([f.la, f.lo], Math.max(map.getZoom(), 17)); setTimeout(() => { try { f.marker.openPopup(); } catch (e) {} }, 350); }],
-    ['📤 Pošalji kolegi', () => _fotoPosalji(ts)], ['📝 Opis i odjel', () => _fotoOpisUredi(ts)], ['🗑 Obriši', () => fotoObrisiPitaj(ts, false)]];
-  const i = await _dlgActions(f.opis || 'Slika sa terena', r.map((a, n) => ({ label: a[0], danger: n === 3 })));
+    ...(_tvFotoVidi(f) ? [['Sakrij sa karte', () => _fotoSakrij(ts, false)]] : []), ['📤 Pošalji kolegi', () => _fotoPosalji(ts)], ['📝 Opis i odjel', () => _fotoOpisUredi(ts)], ['🗑 Obriši', () => fotoObrisiPitaj(ts, false)]];
+  const i = await _dlgActions(f.opis || 'Slika sa terena', r.map((a, n) => ({ label: a[0], danger: n === r.length - 1 })));
   if (r[i]) { await r[i][1](); if (_activeTab === 'tragovi') _tvFotoRender(); }
 }
 
@@ -25800,9 +25808,11 @@ function _kmlFotoSloj(k) {
 // Slike jednog KML fajla čine album: klik na sličicu otvara pregled na toj slici, a ostale se listaju.
 function _kmlAlbumOtvori(k, l) {
   const sve = (k._fotoTacke || []).filter(x => _kmlSlikaIz(x));
+  // Fajl sa jednom slikom (primljena fotografija) sakriva se cijeli; kod traga sa slikama bi nestao i trag.
+  const sakrij = sve.length === 1 && k.vis ? () => { const i = kmlLs.indexOf(k); if (i >= 0 && k.vis) togK(i); showToast('Slika je sakrivena sa karte. Vrati je: 📁 Preglednik KML oznaka → Prikaži'); } : null;
   const stavke = sve.map((x, j) => {
     const src = _kmlSlikaIz(x), nm = (x._kmlName || 'Slika') + ' · ' + (k.name || '');
-    return { otvori: () => _fotoPrikaziSrc(src, nm, () => _kmlSlikaObrisi(k), undefined, { stavke, i: j }) };
+    return { otvori: () => _fotoPrikaziSrc(src, nm, () => _kmlSlikaObrisi(k), undefined, { stavke, i: j, sakrij }) };
   });
   const j0 = sve.indexOf(l);
   if (j0 >= 0) stavke[j0].otvori();
@@ -25816,14 +25826,15 @@ function _fotoFullOpis(opis) {
 }
 // Slika preko cijelog ekrana (zajedničko za vlastite i primljene fotografije).
 let _fotoFullSrc = '', _fotoFullIme = '';
-let _fotoFullObrisi = null;
+let _fotoFullObrisi = null, _fotoFullSakrij = null;
+function _fotoFullSakrijKlik() { const f = _fotoFullSakrij; closeFotoFullscreen(); f?.(); }
 function _fotoPrikaziSrc(src, meta, obrisi, opis, album) {
   if (!src) return;
   if (!album) _fotoAlbumPostavi([], 0); else _fotoAlbumPostavi(album.stavke, album.i);
   _fotoTren = null; try { _fotoOdjelUI(); } catch (e) {}
   try { map.closePopup(); } catch (e) {}
   ++_fotoFullscreenEpoch;
-  _fotoFullSrc = src; _fotoFullIme = String(meta || 'Slika'); _fotoFullObrisi = typeof obrisi === 'function' ? obrisi : null;
+  _fotoFullSrc = src; _fotoFullIme = String(meta || 'Slika'); _fotoFullObrisi = typeof obrisi === 'function' ? obrisi : null; _fotoFullSakrij = album?.sakrij || null;
   const ov = document.getElementById('foto-fullscreen'); if (!ov) return;
   document.getElementById('foto-fullscreen-meta').textContent = _fotoFullIme;
   _fotoFullOpis(opis);
@@ -25841,6 +25852,7 @@ function _fotoFullAkcije() {
   let savjet = false; try { savjet = !localStorage.getItem('tvlake_foto_savjet'); if (savjet) localStorage.setItem('tvlake_foto_savjet', '1'); } catch (e) {}
   bar.innerHTML = '<button type="button" onclick="_fotoFullPodijeli()">' + ico('ic-posalji') + '<span>Podijeli</span></button><button type="button" onclick="_fotoFullSacuvaj()">' + ico('ic-uvezi') + '<span>Sačuvaj</span></button>'
     + (moja ? '<button type="button" onclick="const t=' + Number(moja.ts) + ';closeFotoFullscreen();_fotoOpisUredi(t)">' + ico('ic-crtaj') + '<span>Opis</span></button>' : '')
+    + (_fotoFullSakrij ? '<button type="button" onclick="_fotoFullSakrijKlik()">' + ico('ic-sakrij') + '<span>Sakrij</span></button>' : '')
     + (_fotoFullObrisi ? '<button type="button" class="fz-obrisi" onclick="_fotoFullObrisiKlik()">' + ico('ic-obrisi') + '<span>Obriši</span></button>' : '')
     + (savjet ? '<div class="fz-savjet">Prstima uvećaj · dvostruki dodir = zum</div>' : '');
 }
@@ -32140,6 +32152,7 @@ function _stpKontroleRender() {
     ${uredi}`}
     <div class="stk-akcije">
       <button class="stk-zatvori" onclick="stampaZatvori()">Zatvori</button>
+      <button class="stk-posalji" onclick="StampaSlika.posalji()"><svg class="ic"><use href="#ic-posalji"/></svg> Pošalji</button>
       <button class="stk-stampaj" onclick="stampaStampaj()"><svg class="ic"><use href="#ic-stampaj"/></svg> Štampaj / PDF</button>
     </div>`;
   _stpStanje();
@@ -32164,14 +32177,15 @@ function _stpPageCss() {
   st.textContent = `@page { size: ${f.papir[0]}mm ${f.papir[1]}mm; margin: ${_STP_MARGINA_MM}mm; }`;
 }
 
+function _stpTraziOdjel() {
+  if (_stp.sazeto) _stpPregled();
+  const e = document.getElementById('stk-odjel'); e?.classList.add('fali'); e?.focus();
+  showToast('Upiši odjel za naslov, ili isključi Naslov');
+}
 var _stpStampaUToku = false;
 async function stampaStampaj() {
   if (!_stp || _stpStampaUToku) return;
-  if (_stp.naslov && !(_stp.odjel || '').trim()) {
-    if (_stp.sazeto) _stpPregled();
-    const e = document.getElementById('stk-odjel'); e?.classList.add('fali'); e?.focus();
-    showToast('Upiši odjel za naslov, ili isključi Naslov'); return;
-  }
+  if (_stp.naslov && !(_stp.odjel || '').trim()) { _stpTraziOdjel(); return; }
   _stpStampaUToku = true;
   try {
     _stpPageCss();
@@ -42395,6 +42409,7 @@ function _poslanaFotoNadji(z) {
 function _poslanaFotoOtvori(t) {
   const l = _poslaniUcitaj(), z = l.find(x => Number(x.t) === Number(t));
   if (!z) return;
+  if (/^Foto karte/.test(z.naziv) && z.ts && window.StampaSlika) { StampaSlika.poslana(z.ts).then(d => { if (d || z.thumb) _fotoPrikaziSrc(d || z.thumb, z.naziv.replace(/^Foto karte · /, 'Karta · '), null, z.opis); }); return; }
   const ts = _poslanaFotoNadji(z);
   if (ts) {
     if (z.ts !== ts) { z.ts = ts; _poslaniSnimi(l); }

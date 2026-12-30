@@ -71,6 +71,15 @@ async def main():
             await page.locator('#foto-fullscreen-akcije button', has_text='Opis').click(); await page.locator('#fop-bg').wait_for()
             await page.evaluate("document.getElementById('fop-bg').remove()")
 
+            # Sakrij (v7.1.8): kartica i pregled preko ekrana; vraća se okom u Pregledniku KML oznaka
+            naK = lambda: page.evaluate("_locFotos.map(f=>!!f.marker&&map.hasLayer(f.marker))")
+            await page.evaluate("()=>{_locFotos.forEach((f,i)=>{f.marker=_buildFotoMarker(f.la,f.lo+i*.0004,f.thumb,f.full,i,f.ts,true,false)});_sharedFotos.forEach((f,i)=>{f.marker=_buildFotoMarker(f.la+.0004,f.lo,f.thumb,f.full,i,f.ts,false,false)});_locFotos[0].marker.openPopup()}"); assert await naK() == [True, True]
+            await page.wait_for_timeout(400); await page.locator('.fpk .trp-sporedno button', has_text='Sakrij').click(); assert await naK() == [False, True] and await page.locator('.fpk').count() == 0
+            await page.evaluate("openOznakePanel()"); r = page.locator('.ml-card[data-category=photos].ml-hidden'); assert await r.count() == 1
+            await r.get_by_role('button', name='Prikaži', exact=True).click(); await page.wait_for_function("map.hasLayer(_locFotos[0].marker)"); await page.evaluate("closeOznakePanel()")
+            await page.evaluate("()=>{openFotoFullscreen(1790000000002,false)}"); await page.locator('#foto-fullscreen-akcije button', has_text='Sakrij').click(); assert await naK() == [True, False]
+            assert await page.evaluate("document.getElementById('foto-fullscreen').style.display") == 'none'
+            await page.evaluate("switchTab('tragovi');_tragoviSetTab('foto')"); assert await page.locator('#tragovi-foto-list .tv-foto', has_text='sakrivena na karti').count() == 1
             assert not err, err
             await b.close()
     print('OK kartice mjerenja i fotografije')

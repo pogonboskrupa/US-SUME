@@ -2383,7 +2383,9 @@ body.stampa-on #stampa-kontrole { display:block; }
 .stk-akcije { display:flex; gap:8px; }
 .stk-akcije button { flex:1; min-height:46px; border-radius:10px; font-size:14px; font-weight:700; cursor:pointer; }
 .stk-zatvori { background:#1e293b; border:1px solid #334155; color:#cbd5e1; }
-.stk-stampaj { flex:2 !important; background:#16a34a; border:1px solid #22c55e; color:#fff; }
+.stk-posalji { background:#1d4ed8; border:1px solid #3b82f6; color:#fff; }
+.stk-akcije button { padding:0 6px; white-space:nowrap; }
+.stk-stampaj { flex:1.45 !important; background:#16a34a; border:1px solid #22c55e; color:#fff; }
 html #stampa-kontrole { background:var(--field-card,#0f172a);color:var(--field-ink,#f1f5f9);border-color:var(--field-border,#475569);padding-top:12px; }
 .stk-head { display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:12px; }
 .stk-head b { display:block;font-size:16px; }.stk-head small { display:block;margin-top:4px;color:var(--field-muted,#b0bfd2);font-size:12px; }
@@ -5465,7 +5467,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v7.1.7';
+const APP_VER = 'v7.1.8';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -7977,6 +7979,7 @@ function _loadLocalVlake() {
 <script src="static/js/plan-kretanja.js"></script>
 <script src="static/js/doznaka-kretanje.js"></script>
 <script src="static/js/dohvat-vitla.js"></script>
+<script src="static/js/stampa-slika.js"></script>
 <script src="static/js/debug-provjere.js"></script>
 <script src="static/js/debug-snimak.js"></script>
 <script src="static/js/izvjestaj-snimanja.js"></script>
