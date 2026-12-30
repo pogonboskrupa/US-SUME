@@ -19362,6 +19362,7 @@ function _stodaljIzletiRender() {
   if (!box) return;
   const lista = _recIzleti.filter(z => vlake[z.idx]);
   let h = '';
+  _vlNeup.forEach(k => { if (vlake.includes(k.v) && _vlNeupRod(k) < 0) k.pts = _vlNeupPocetak(k.pts); });
   _vlNeup = _vlNeup.filter(k => vlake.includes(k.v) && calcL(k.pts) >= _VL_NEUP_MIN);
   if (_vlNeup.length) {
     try {
@@ -19389,6 +19390,16 @@ function _stodaljIzletiRender() {
 function _vlNeupPrikazi(i) {
   const k = _vlNeup[i];
   if (k) try { map.fitBounds(L.latLngBounds(k.pts.map(p => [p.la, p.lo])).pad(0.5), { maxZoom: 19 }); } catch (e) {}
+}
+// Hod koji postaje zasebna vlaka: kratak početak odvojen više od 30 m od ostatka upisan je dok je GPS bio odlutao.
+// Isto pravilo kao za prvu tačku nove vlake; ranije je ostajala prava linija na početku (48 m u simulaciji dana).
+function _vlNeupPocetak(pts) {
+  for (let i = 1, m = 0; i < pts.length - 1 && m < 15; i++) {
+    const d = dst(pts[i - 1].la, pts[i - 1].lo, pts[i].la, pts[i].lo);
+    if (d > _VL_NASTAVAK_MAX_M) return pts.slice(i);
+    m += d;
+  }
+  return pts;
 }
 function _vlNeupRod(k) {   // vlaka od koje je hod krenuo; -1 = krenuo je dalje od 30 m, pa bi krak vukao ravnu liniju
   const n = _vlNajblizaURodu(k.v, k.pts[0].la, k.pts[0].lo);
