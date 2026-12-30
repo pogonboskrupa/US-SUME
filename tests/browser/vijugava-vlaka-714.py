@@ -40,6 +40,10 @@ async def main():
           const k={nm:v.nm+'.1',br:v.br,kr:1,pts:[{...v.pts[7]},P(30,45,140)],projektId:'p1',junctionOnParent:7};vlake.push(k);const m=v.pts[7];
           _vlSimplifySesija(i,0);return [v.pts[k.junctionOnParent]===m,v.pts.some(p=>'_i' in p||'_zast' in p),v.pts.length,v.pts[0].la,v.pts.at(-1).t]}""")
         assert r[0] and not r[1] and r[2] < 11 and r[3] == 44.9 and r[4] == 120, r
+        # Prva tačka pala dok je GPS odlutao: vlaka počinje od druge, bez prave linije na početku
+        r = await page.evaluate("""()=>{const v=__nova(),t=Date.now()-600e3,F=(x,y,s)=>_vlakaProcessGpsPoint(44.9+y/111320,16.13+x/78850,5,400,null,t+s*1000);
+          for(let s=0;s<3;s++)F(44,0,s);for(let s=28;s<90;s++)F(0,(s-28)*.8,s);stopRec();let m=0;for(let i=1;i<v.pts.length;i++)m=Math.max(m,Math.abs(v.pts[i].lo-v.pts[i-1].lo)*78850);return [m,calcL(v.pts)]}""")
+        assert r[0] < 5 and 40 < r[1] < 56, r
         assert not err, err
         await b.close(); print('vijugava-vlaka-714 OK')
 asyncio.run(main())

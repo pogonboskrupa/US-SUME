@@ -19202,6 +19202,12 @@ function _vlakaUpisiFiks(la, lo, ac, alt, gpsSpeed, tsMs, bypassPauzu) {
 
   // 7. ZADNJA BRANA (v6.7.0): šta god da je prethodilo, spoj duži od 30 m koji se od zadnje pozicije nije mogao
   //    prehodati ne upisuje se. Korisnik je daleko od kraja vlake, pa se čeka da joj priđe ili uzme krak.
+  // Nova vlaka sa jednom tačkom, a druga je preko 30 m dalje: prva je pala dok je GPS bio odlutao. Prije nje nema
+  // ničega, pa vlaka počinje odavde (ranije je ostajala prava linija na samom početku).
+  if (v.pts.length === 1 && !(v.kr > 0) && !v.sbId && _vlSesijaPocetak[actI] === 0 && dst(v.pts[0].la, v.pts[0].lo, sla, slo) > _VL_NASTAVAK_MAX_M) {
+    v.pts.length = 0; _recNastavakGap = false; _lastPtAcceptedAt = 0;
+    if (v.poly) v.poly.setLatLngs([]);
+  }
   const kraj = v.pts[v.pts.length - 1], dK = kraj ? dst(kraj.la, kraj.lo, sla, slo) : 0;
   if (dK > (_recNastavakGap === true ? 150 : _recNastavakGap || _VL_NASTAVAK_MAX_M) && dK > 1.9 * Math.max(0, nowMs - _lastPtAcceptedAt) / 1000 + 15) {
     _recNastavakGap = false;
