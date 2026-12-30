@@ -33,6 +33,7 @@ PARALELNO=(
   tests/browser/vijugava-vlaka-714.py
   tests/browser/posalji-primi-715.py
   tests/browser/teren-podtabovi-716.py
+  tests/browser/dohvat-vitla-717.py
   tests/browser/ravne-linije-670.py
   tests/browser/snimanje-uredjaj-670.py
   tests/browser/trcanje-711.py

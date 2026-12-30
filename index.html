@@ -4082,6 +4082,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 <link rel="stylesheet" href="static/css/field-design.css">
 <link rel="stylesheet" href="static/css/doznaka-plan.css">
 <link rel="stylesheet" href="static/css/doznaka-kretanje.css">
+<link rel="stylesheet" href="static/css/dohvat-vitla.css">
 <link rel="stylesheet" href="static/css/navigation-design.css">
 <link rel="stylesheet" href="static/css/server-panel.css">
 <link rel="stylesheet" href="static/css/map-library.css">
@@ -4509,6 +4510,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
           <span style="font-size:11px;color:#94a3b8;">Mrtva zona (preklapanje) — uvijek crvena</span>
         </div>
       </details>
+      <div id="dv-vlake"></div>
       <div id="vlt-dno"></div>
 
 
@@ -5113,30 +5115,32 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         </div>
 
         <div class="sec" data-dt="vlake">
-          <div class="sec-t">Stabla van dohvata vitla</div>
-          <div style="font-size:11px;color:#64748b;margin-bottom:8px;">Učitaj KML sa tačkama doznačenih stabala; broje se i oboje ona van dometa vitla (isti bafer kao iznad).</div>
+          <div class="sec-t">Stabla u dohvatu vitla</div>
+          <div style="font-size:11px;color:#64748b;margin-bottom:8px;">KML sa tačkama doznačenih stabala. Računaju se i vlake kolega.</div>
           <input type="file" id="doz-trees-file" accept=".kml" style="display:none;" onchange="dozTreesLoadKml(event)">
           <button class="btn b" style="width:100%;margin:0 0 8px;" onclick="document.getElementById('doz-trees-file').click()"><svg class="ic"><use href="#ic-folder"/></svg> Učitaj KML sa stablima</button>
+          <div id="doz-trees-summary"></div>
+          <details class="dv-boje"><summary>Boje stabala</summary>
           <div style="display:flex;align-items:center;gap:10px;margin-bottom:6px;">
             <div style="display:flex;align-items:center;gap:5px;">
-              <div id="doz-trees-in-swatch" style="width:14px;height:14px;border-radius:3px;background:rgba(74,222,128,0.95);border:1px solid #4ade80;flex-shrink:0;cursor:pointer;position:relative;">
-                <input type="color" id="doz-trees-in-col" value="#4ade80" oninput="dozTreesStyleChange()" style="opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer;padding:0;border:none;">
+              <div id="doz-trees-in-swatch" style="width:14px;height:14px;border-radius:3px;background:rgba(46,125,50,1);border:1px solid #2e7d32;flex-shrink:0;cursor:pointer;position:relative;">
+                <input type="color" id="doz-trees-in-col" value="#2e7d32" oninput="dozTreesStyleChange()" style="opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer;padding:0;border:none;">
               </div>
-              <span style="font-size:10px;color:#64748b;">U dosegu</span>
+              <span style="font-size:10px;color:#64748b;">U dohvatu</span>
             </div>
             <div style="display:flex;align-items:center;gap:5px;">
-              <div id="doz-trees-out-swatch" style="width:14px;height:14px;border-radius:3px;background:rgba(239,68,68,0.95);border:1px solid #ef4444;flex-shrink:0;cursor:pointer;position:relative;">
-                <input type="color" id="doz-trees-out-col" value="#ef4444" oninput="dozTreesStyleChange()" style="opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer;padding:0;border:none;">
+              <div id="doz-trees-out-swatch" style="width:14px;height:14px;border-radius:3px;background:rgba(214,32,32,1);border:1px solid #d62020;flex-shrink:0;cursor:pointer;position:relative;">
+                <input type="color" id="doz-trees-out-col" value="#d62020" oninput="dozTreesStyleChange()" style="opacity:0;position:absolute;inset:0;width:100%;height:100%;cursor:pointer;padding:0;border:none;">
               </div>
-              <span style="font-size:10px;color:#64748b;">Van dosega</span>
+              <span style="font-size:10px;color:#64748b;">Van dohvata</span>
             </div>
           </div>
           <div style="display:flex;align-items:center;gap:4px;margin-bottom:8px;">
             <span style="font-size:10px;color:#64748b;">Providnost</span>
-            <input type="range" id="doz-trees-opacity" min="10" max="100" value="95" style="flex:1;accent-color:#4ade80;" oninput="dozTreesStyleChange()">
-            <span id="doz-trees-opacity-lbl" style="font-size:10px;color:#94a3b8;min-width:26px;">95%</span>
+            <input type="range" id="doz-trees-opacity" min="10" max="100" value="100" style="flex:1;accent-color:#2e7d32;" oninput="dozTreesStyleChange()">
+            <span id="doz-trees-opacity-lbl" style="font-size:10px;color:#94a3b8;min-width:26px;">100%</span>
           </div>
-          <div id="doz-trees-summary"></div>
+          </details>
         </div>
 
 
@@ -5461,7 +5465,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v7.1.6';
+const APP_VER = 'v7.1.7';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -6288,7 +6292,7 @@ function _loadLocalVlake() {
 <section class="help-sec"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Vlake, bafer i stabla u Doznaci</button><div class="help-sec-body">
 <div class="help-row"><div class="help-txt"><b>Poveži pravi projekat vlaka</b><span>U <b>Vlake</b> izaberi odgovarajući projekat pa <b>Prikaži</b>. Možeš i koristiti <b>Učitaj vlake (KML)</b>. Provjeri da trase pripadaju ovom odjelu.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Bafer vlaka</b><span>Izaberi širinu i pritisni <b>Bufferi</b>. Ukupnih 80 m znači 40 m na svaku stranu. <b>Ukloni</b> sakriva bafer.</span></div></div>
-<div class="help-row"><div class="help-txt"><b>Stabla van dohvata vitla</b><span><b>Učitaj KML sa stablima</b> prikazuje tačke stabala i razlikuje ona u/van dosega iste izabrane zone vlaka. Ako vlake nisu dostupne, rezultat nije potpuna provjera dohvata.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Stabla u dohvatu vitla</b><span><b>Učitaj KML sa stablima</b> računa koliko je stabala do izabranog dohvata od najbliže vlake, i kolegine. Zeleno je u dohvatu, crveno nije. Brojevi 1, 2, 3… su grupe gdje fali vlaka, a dodir vodi na njih. Isto se uključuje u tabu Vlake ispod Bafera, i vidi se dok crtaš vlake i u štampi. Udaljenost je vodoravna: nagib i prepreke se ne računaju.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Stil poligona</b><span>Podesi boju, ispunu, obrub i crtkano u sekciji Stil poligona, da podloga i pojasevi ostanu čitljivi.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Brisanje</b><span>Obriši odjel koristi samo vlasnik uz potvrdu. Za privremeno uklanjanje s karte koristi sakrivanje sloja; brisanje uklanja podatke.</span></div></div>
 
@@ -7972,6 +7976,7 @@ function _loadLocalVlake() {
 <script src="static/js/doznaka-plan.js"></script>
 <script src="static/js/plan-kretanja.js"></script>
 <script src="static/js/doznaka-kretanje.js"></script>
+<script src="static/js/dohvat-vitla.js"></script>
 <script src="static/js/debug-provjere.js"></script>
 <script src="static/js/debug-snimak.js"></script>
 <script src="static/js/izvjestaj-snimanja.js"></script>

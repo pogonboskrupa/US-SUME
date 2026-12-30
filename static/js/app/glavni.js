@@ -6642,6 +6642,7 @@ function _vsdRender() {
     </div>`}
     ${window.StudioD?.nacinHtml?.() || ''}
     <div class="vsd-row vsd-main">${glavni}</div>
+    ${_vsdTab === 'uredi' ? '' : window.Dohvat?.studioHtml() || ''}
     ${dodir && v && !_vsdPen && v.pts.length && !isReadOnly() ? `<button type="button" class="vsd-b vsd-lgbtn vsd-snimi" onclick="_vsdSnimi()">● Snimaj na terenu: nastavi ${_escHtml(v.nm)} ili novi krak</button>` : ''}
     ${_vsdPen && v && typeof VlakaDirection !== 'undefined' ? VlakaDirection.studioPenHtml(v) : ''}
     ${!_vsdPen && pg.bezLagera ? `<button type="button" class="vsd-b vsd-lgbtn" onclick="_vsdLagerOtvori()">🏷 Popiši lagere — ${pg.bezLagera} bez broja</button>` : ''}
@@ -6686,6 +6687,7 @@ function _vsdRender() {
   _vsdHandlesBuild();
   _vsdRoditeljPrikazi();
   if (_vsdBuf || _vsdBufNacrtan) _vsdBufOsvjezi();
+  window.Dohvat?.osvjezi();
   window.Desktop?.osvjezi?.();
 }
 
@@ -14777,6 +14779,7 @@ map.on('click', e => {
     }
     // Ruta "Vodi me" — ista zamka kao mjerenja (vidi _guideHitTest).
     if (_guideHitTest(e.latlng)) { _guideOpenPopupNa(e.latlng); return; }
+    if (bestD > HIT_PX && globalThis.Dohvat?.klik(e.latlng)) return;
     if (bestKey && bestD <= HIT_PX) { _vlDodir(_vlMoja(kolegeVlakeMap[bestKey]), bestKey, e.latlng); return; }
     if (bestI >= 0 && bestD <= HIT_PX) {
       selI(bestI);
@@ -14930,7 +14933,7 @@ function _ozrPrimijeni() {
   try {
     const sK = _ozrSkriveno('kml');
     for (const k of (typeof kmlLs !== 'undefined' ? kmlLs : [])) {
-      if (!k || !k.grp || k.vis === false) { if (k) k._zoomSakriven = false; continue; }
+      if (!k || !k.grp || k.vis === false || k._dohvat) { if (k) k._zoomSakriven = false; continue; }
       if (sK) { if (map.hasLayer(k.grp)) { map.removeLayer(k.grp); k._zoomSakriven = true; } }
       else if (k._zoomSakriven) { k._zoomSakriven = false; if (!map.hasLayer(k.grp)) k.grp.addTo(map); }
     }
@@ -22477,6 +22480,7 @@ function rndList() {
   // iz _startupRestore dok se markup možda još parsira — čitanje .innerHTML
   // nepostojećeg elementa bi tu oborilo cijelo pokretanje (dokumentovana zamka
   // v3.102.2: "Pokretanje dira DOM koji JOŠ NE POSTOJI").
+  globalThis.Dohvat?.osvjezi();   // vlaka dodana, obrisana ili stigla sa servera
   if (!el) return;
   el.innerHTML='';
   const pendingOnly = typeof _tabListPrepare === 'function' && _tabListPrepare();
@@ -25971,6 +25975,7 @@ function _ensureKmlPattern(i) {
 function togK(i) {
   const k = kmlLs[i];
   if (!k.grp) return;   // server placeholder (nije preuzeto) — nema sloja za prikaz
+  if (k._dohvat) { showToast('Ova stabla su sada prikazana u dohvatu vitla'); return; }
   if (k.vis) { map.removeLayer(k.grp); k._zoomSakriven = false; }
   else if (typeof _ozrSkriveno === 'function' && _ozrSkriveno('kml')) { k._zoomSakriven = true; showToast('Sloj je uključen — vidi se od ' + _ozrRazmjeraTxt(_ozrPostavke().kml) + ' (Meni → Prikaz oznaka u razmjeri)'); }
   else k.grp.addTo(map);
@@ -25983,6 +25988,7 @@ function togK(i) {
 function delK(i) {
   const k = kmlLs[i];
   if (!k) return false;
+  if (k._dohvat) globalThis.Dohvat?.iskljuci();
   // Obrisan sloj koji je stigao od kolege (Primljeni podaci → Na karti): nestaje i zapis u Primljenim podacima,
   // da "obrisano" ne ostane u spisku (i ne bi se ponovo stavljalo na kartu).
   try { const ime = k._origName || k.name, l = _primljeniUcitaj(), ostaje = l.filter(x => x.lokalno !== ime); if (ostaje.length !== l.length) { l.filter(x => x.lokalno === ime).forEach(x => { _kmlcDelete('primljeno:' + x.id).catch(() => {}); }); _primljeniSpremi(ostaje); _primljeniBadge(); if (document.getElementById('primljeni-panel')) _primljeniRender(); } } catch (e) {}
@@ -27093,6 +27099,7 @@ function _syncBufRadiusEverywhere(meters) {
   if (bufLayers.length > 0) drawBuffers();
   if (typeof _dozBufLayers !== 'undefined' && _dozBufLayers.length > 0) dozDrawBuf();
   if (typeof _dozTreePts !== 'undefined' && _dozTreePts.length) dozTreesAnalyze();
+  globalThis.Dohvat?.osvjezi(true);
   if (typeof _vsdOn !== 'undefined' && _vsdOn) _vsdRender();   // natpis "Bafer ±N m" u Studiju
 }
 
@@ -29219,6 +29226,7 @@ function _updMcdDist() {
 // Centralna logika vidljivosti FAB-a — poziva se iz switchTab, togRec, stopRec, mtAddLine, _stopAddLine
 function _updFabVisibility() {
   const onKarta = _activeTab === 'karta';
+  try { globalThis.Dohvat?.kartica(); } catch (e) {}
   const mdpActive = typeof _mdpIdx !== 'undefined' && _mdpIdx !== null; // ručno crtanje u toku
   const edActive  = typeof editOn !== 'undefined' && editOn && activeTool === 'edit'; // edit panel otvoren
   const guideActive = typeof _guideOn !== 'undefined' && _guideOn; // "Vodi me do odjela/lokacije" tapkanje u toku
@@ -31402,7 +31410,7 @@ function _stpLagerSvg(w = 28, h = 13, shadow = false) {
 }
 function _stpPutanje(layer) {
   const out = [];
-  const walk = l => { if (!l) return; if (l.eachLayer) l.eachLayer(walk); else if (l.setStyle && l.options) out.push(l); };
+  const walk = l => { if (!l || l._kmlSakriven) return; if (l.eachLayer) l.eachLayer(walk); else if (l.setStyle && l.options) out.push(l); };   // sakriven poligon (okvir fajla sa tačkama) ne smije na papir
   walk(layer); return out;
 }
 // Samo vidljivi slojevi. Naziv/tag daje prijedlog vrste; korisnik ga može ispraviti.
@@ -31454,7 +31462,11 @@ function _stpLinijaOk(o, z) {
 function _stpCrta(o) {
   return { color: _stp?.cb ? '#000000' : o.c, weight: o.w, dashArray: o.d || null, lineCap: o.d && !o.d.startsWith('0.01') ? 'butt' : 'round', opacity: 1 };
 }
-function _stpZadana(k) { return _stpCrta(_stpLinijaOk(_stp?.linije?.[k], _STP_LINIJE[k])); }
+function _stpZadana(k) {
+  const o = _stpLinijaOk(_stp?.linije?.[k], _STP_LINIJE[k]);
+  if (k === 'vlaka' && !_stp?.linije?.vlaka && globalThis.Dohvat?.aktivan()) o.w = 2.4;   // preko pojasa i stabala tanka linija se izgubi
+  return _stpCrta(o);
+}
 const _STP_CB_SUSJED = { color:'#9a9a9a', weight:1.8, dashArray:'10 5', lineCap:'butt', opacity:1, fill:false };
 const _STP_CB_POD = { svijetla:.97, srednja:.86, tamna:.72 };   // na koju svjetlinu ide pozadina podloge
 // Tabela za feComponentTransfer: pozadina (m) → cilj, sve tamnije od nje se dodatno potamni.
@@ -31518,7 +31530,10 @@ function _stpStilPrimijeni() {
       Object.assign(style, _stp.cb ? bezBoje : edit);
     } else style = _stp.cb ? { ...(_STP_CB[row.role] || { color:'#333333', opacity:1, fill:false }), ...bezBoje } : edit;
     if (!Object.keys(style).length) continue;
+    const linija = style;
     for (const l of row.layers) {
+      // Tačke iz fajla bez boje: sitne i sive, da ne prekriju vlake.
+      style = _stp.cb && !row.role && l._kmlIsPoint ? { color:'#777777', fillColor:'#777777', fill:true, fillOpacity:.9, weight:.5, radius:2.2, opacity:1, ...bezBoje } : linija;
       const original = _stp.originalStyles.get(l) || {};
       for (const k of Object.keys(style)) if(!Object.prototype.hasOwnProperty.call(original,k)) original[k] = l.options[k] ?? (k === 'dashArray' ? null : undefined);
       _stp.originalStyles.set(l,original); if(Object.keys(style).some(k=>l.options[k]!==style[k]))l.setStyle(style);
@@ -31579,6 +31594,7 @@ function _stpSimboli() {
     for (const l of (row.role==='vlaka'?row.layers.slice(0,1):row.layers)) { const o=l.options; variants.add(ln(o.color || '#111',o.weight || 2,o.dashArray,o.lineCap,o.vlakaOutline)); }
     groups.set(row.role,variants);
   }
+  Object.assign(sim, globalThis.Dohvat?.legenda() || {});
   for (const [role,variants] of groups) sim[role].svg = role==='vlaka' ? variants.values().next().value : [...variants].slice(0,8).join('');
   return sim;
 }
@@ -31587,6 +31603,7 @@ function _stpLegendaPodrazumijevano() {
   try { for (const v of [...vlake,...Object.values(typeof kolegeVlakeMap === 'undefined' ? {} : kolegeVlakeMap)])
     if (v.lagerMk && map.hasLayer(v.lagerMk)) out.add('lager'); } catch(e) {}
   try { if (_ovlState.slope) out.add('nagib'); } catch(e) {}
+  Object.keys(globalThis.Dohvat?.legenda() || {}).forEach(k => out.add(k));
   try { const l=ProjectTerrain.slopeLayer(); if(l && map.hasLayer(l))out.add('nagib'); } catch(e) {}
   return out;
 }
@@ -31595,7 +31612,7 @@ function _stpLegendaPodrazumijevano() {
 function _stpLegendaPocetna(post) {
   const ima = _stpLegendaPodrazumijevano(); if (!Array.isArray(post.leg)) return ima;
   const out = new Set(post.leg), bez = Array.isArray(post.legBez) ? post.legBez : [];
-  for (const k of ['vlaka', 'krak', 'lager']) if (ima.has(k) && !bez.includes(k)) out.add(k);
+  for (const k of ['vlaka', 'krak', 'lager', 'dv_pojas', 'dv_u', 'dv_van', 'dv_grupa']) if (ima.has(k) && !bez.includes(k)) out.add(k);
   return out;
 }
 function _stpPodloga(v) {
@@ -31681,8 +31698,9 @@ async function _stpGraniceUcitaj() {
   if (!['stk-odjel', 'stk-gj'].includes(document.activeElement?.id)) _stpKontroleRender();   // ponovno iscrtavanje bi prekinulo kucanje i zatvorilo tastaturu
 }
 function _stpOznake() {
+  globalThis.Dohvat?.crtaj();
   if (typeof StampaOznake === 'undefined') return;
-  StampaOznake.crtaj({ cb: _stp.cb, boja: _stpZadana('vlaka').color, linija: _stpZadana('gr_odjela'), granica: _stpGranica() });
+  StampaOznake.crtaj({ zauzeto: globalThis.Dohvat?.zauzeto(), cb: _stp.cb, boja: _stpZadana('vlaka').color, linija: _stpZadana('gr_odjela'), granica: _stpGranica() });
   const gr = !!StampaOznake.stanje().granica; if (gr !== !!_stp.cbGr) { _stp.cbGr = gr; _stpStilVrati(); _stpStilPrimijeni(); }
 }
 
@@ -31927,6 +31945,7 @@ function _stpZatvoriInterno() {
   Object.keys(p.h).forEach(k => { if (p.h[k] && map[k]) map[k].enable(); });
   map.invalidateSize({ pan: false });
   map.setView(p.center, p.zoom, { animate: false });
+  globalThis.Dohvat?.crtaj();
   const kon = document.getElementById('stampa-kontrole');
   if (kon) kon.innerHTML = '';
   if (typeof window !== 'undefined') window.Explorer?.setVisible(_activeTab==='karta');
@@ -36414,7 +36433,7 @@ function _showVersionBanner(latest, isAPK) {
 function _toastDno() {
   let dno = 70;
   const vis = window.innerHeight || 0;
-  for (const id of ['rec-banner', 'sto-dalje-sheet', 'lager-dlg', 'trag-ured', 'action-bar', 'rec-bar', 'ab-loc-popup', 'ab-izmjeri-menu', 'mjtrg-panel', 'msr-quick-meta', 'tacka-modal', 'vl-mj', 'dsk-prof', 'dsk-tab', ...(window.innerWidth <= 700 ? ['vsd-panel'] : [])]) {
+  for (const id of ['rec-banner', 'sto-dalje-sheet', 'lager-dlg', 'trag-ured', 'action-bar', 'rec-bar', 'ab-loc-popup', 'ab-izmjeri-menu', 'mjtrg-panel', 'msr-quick-meta', 'tacka-modal', 'vl-mj', 'dsk-prof', 'dsk-tab', 'dv-kart', ...(window.innerWidth <= 700 ? ['vsd-panel'] : [])]) {
     const el = document.getElementById(id);
     if (!el || getComputedStyle(el).display === 'none') continue;
     const r = el.getBoundingClientRect();
@@ -38767,7 +38786,6 @@ function dozClearBuf() {
 // za _dozBufRadius (m), a stablo je "u dosegu" ako upada u BILO KOJI od tih
 // buffera (union nije potreban, dovoljno je .some() preko svih poligona).
 let _dozTreePts   = [];  // [{lat, lon, name, desc, ext, inReach}]
-let _dozTreesLayer = null;
 
 function dozTreesLoadKml(ev) {
   const file = ev.target.files[0];
@@ -38800,55 +38818,17 @@ function dozTreesLoadKml(ev) {
       dozTreesAnalyze();
       // Karta se ne pomjera sama — ako su stabla van trenutnog vidnog polja, korisnik
       // vidi "ništa" iako su markeri stvarno nacrtani. Uvijek centriraj na njih.
-      if (_dozTreesLayer) {
-        try {
-          const b = _dozTreesLayer.getBounds();
-          if (b.isValid()) map.fitBounds(b, { padding: [30, 30] });
-        } catch(e) {}
-      }
+      try { map.fitBounds(L.latLngBounds(pts.map(t => [t.lat, t.lon])), { padding: [30, 30] }); } catch(e) {}
       showToast(`✅ Učitano ${pts.length} stabala iz KML-a`);
     } catch(x) { showToast('⚠ Greška KML: ' + x.message); }
   };
   r.readAsText(file);
 }
 
+// Račun, karta i brojke su u dohvat-vitla.js (Dohvat). Ulaz ostaje isti jer ga zovu snimanje, crtanje i povezivanje projekta.
 function dozTreesAnalyze() {
   if (!_dozTreePts.length) return;
-  const odjel = _dozOdjeli.find(o => o.id === _dozSelId);
-  // UVIJEK svjež lookup nad vlake[] — _dozVlakeIdxs je samo UI-keš za prikaz liste
-  // u sekciji "Vlake" i ažurira se JEDINO kad se eksplicitno pozove
-  // _dozShowLinkedVlake(). Ako bismo ga koristili direktno ovdje (kao ranije),
-  // "Osvježi analizu" bi promašio SVAKU vlaku dodanu poslije prvog otvaranja liste
-  // — bez obzira da li je novododana (KML uvoz), novonacrtana (ručno crtanje, koje
-  // ne prolazi kroz stopRec) ili novosnimljena. Direktan filter po projektId je
-  // jeftin (par stotina vlaka najviše) i garantovano svjež.
-  const idxs = _dozLinkedProjektId
-    ? vlake.map((v, i) => v.projektId === _dozLinkedProjektId ? i : -1).filter(i => i >= 0)
-    : (odjel ? _dozFindVlakeInBoundary(odjel) : []);
-  // VAŽNO: stabla se učitavaju i prikazuju NEZAVISNO od toga da li vlake već postoje —
-  // ako ih još nema, sva stabla su (ispravno) "van dosega" dok se prva vlaka ne snimi;
-  // čim se vlaka pojavi/promijeni (stopRec, dodavanje/uklanjanje krakova, promjena
-  // buffer radijusa, povezivanje projekta), dozTreesAnalyze() se zove ponovo i stabla
-  // koja upadnu u novi pojas postaju zelena — bez ponovnog učitavanja KML-a.
-  const radius = _dozBufRadius || 40;
-  const polys = [];
-  idxs.forEach(i => {
-    const v = vlake[i];
-    if (!v || v.pts.length < 2) return;
-    try {
-      const line = turf.lineString(v.pts.map(p => [p.lo, p.la]));
-      const buf = turf.buffer(line, radius, { units: 'meters', steps: 8 });
-      if (buf) polys.push(buf);
-    } catch(e) {}
-  });
-  let inCount = 0, outCount = 0;
-  _dozTreePts.forEach(t => {
-    const pt = turf.point([t.lon, t.lat]);
-    t.inReach = polys.length > 0 && polys.some(p => { try { return turf.booleanPointInPolygon(pt, p); } catch(e) { return false; } });
-    if (t.inReach) inCount++; else outCount++;
-  });
-  _dozRenderTreeMarkers();
-  _dozRenderTreesSummary(inCount, outCount, radius * 2, !polys.length);
+  window.Dohvat?.izDoznake();
   _dozTreesSaveCache();
 }
 
@@ -38866,7 +38846,7 @@ function _dozTreesSaveCache() {
       delete all[_dozSelId];
     }
     localStorage.setItem(_DOZ_TREES_DATA_KEY, JSON.stringify(all));
-  } catch(e) {}
+  } catch(e) { if (_dozTreePts.length) showToast('⚠ Stabla nisu sačuvana na telefonu, nema mjesta. Vide se do zatvaranja aplikacije.'); }
 }
 function _dozTreesLoadCache(odjelId) {
   try {
@@ -38891,7 +38871,7 @@ function _getDozTreesStyle() {
     const s = JSON.parse(localStorage.getItem(_DOZ_TREES_STYLE_KEY) || 'null');
     if (s && s.inCol) return s;
   } catch(e) {}
-  return { inCol: '#4ade80', outCol: '#ef4444', opacity: 0.95 };
+  return { inCol: '#2e7d32', outCol: '#d62020', opacity: 1 };
 }
 function _setDozTreesStyle(style) {
   try { localStorage.setItem(_DOZ_TREES_STYLE_KEY, JSON.stringify(style)); } catch(e) {}
@@ -38924,62 +38904,13 @@ function dozTreesStyleChange() {
   if (inSw)  { inSw.style.background  = `rgba(${_hexToRgbCsv(inCol)},${opacity})`;  inSw.style.borderColor  = inCol; }
   if (outSw) { outSw.style.background = `rgba(${_hexToRgbCsv(outCol)},${opacity})`; outSw.style.borderColor = outCol; }
   _setDozTreesStyle({ inCol, outCol, opacity });
-  if (_dozTreesLayer) _dozRenderTreeMarkers();  // samo redraw — analiza (in/out) se ne mijenja
-}
-
-function _dozRenderTreeMarkers() {
-  if (_dozTreesLayer) { try { map.removeLayer(_dozTreesLayer); } catch(e) {} }
-  _dozTreesLayer = L.layerGroup().addTo(map);
-  const st = _getDozTreesStyle();
-  _dozTreePts.forEach(t => {
-    const col = t.inReach ? st.inCol : st.outCol;
-    const m = L.circleMarker([t.lat, t.lon], {
-      radius: t.inReach ? 4 : 6, color: '#fff', weight: 1, fillColor: col, fillOpacity: st.opacity
-    });
-    const extRows = Object.entries(t.ext || {}).map(([k, v]) =>
-      `<div><b>${_escHtml(k)}:</b> ${_escHtml(v)}</div>`).join('');
-    m.bindPopup(`<div style="min-width:160px;font-size:12px;color:#1e293b;">
-      <b>${_escHtml(t.name || 'Stablo')}</b>
-      <div style="margin:4px 0;font-weight:600;color:${t.inReach ? '#16a34a' : '#dc2626'};">
-        ${t.inReach ? '✓ U dosegu vitla' : '⚠ VAN dosega vitla'}
-      </div>
-      ${t.desc ? `<div style="margin-bottom:4px;">${_escHtml(t.desc)}</div>` : ''}
-      ${extRows}
-    </div>`);
-    m.addTo(_dozTreesLayer);
-  });
-}
-
-function _dozRenderTreesSummary(inCount, outCount, totalWidthM, noVlakeYet) {
-  const el = document.getElementById('doz-trees-summary');
-  if (!el) return;
-  const total = inCount + outCount;
-  el.innerHTML = `
-    ${noVlakeYet ? `<div style="font-size:10.5px;color:#fbbf24;background:#3a2a0a;border:1px solid #78350f;border-radius:6px;padding:6px 8px;margin:8px 0 0;">⚠ Još nema snimljene vlake u ovom odjelu — sva stabla su prikazana kao "van dosega". Čim se vlaka snimi, stabla u pojasu automatski postaju zelena.</div>` : ''}
-    <div style="display:flex;gap:6px;margin:8px 0;">
-      <div style="flex:1;background:#0f172a;border:1px solid #1e3a5f;border-radius:6px;padding:8px 4px;text-align:center;">
-        <div style="font-size:18px;font-weight:700;color:#e2e8f0;">${total}</div>
-        <div style="font-size:9.5px;color:#64748b;">Ukupno stabala</div>
-      </div>
-      <div style="flex:1;background:#0f172a;border:1px solid #7f1d1d;border-radius:6px;padding:8px 4px;text-align:center;">
-        <div style="font-size:18px;font-weight:700;color:#ef4444;">${outCount}</div>
-        <div style="font-size:9.5px;color:#64748b;">Van dosega (${totalWidthM}m)</div>
-      </div>
-      <div style="flex:1;background:#0f172a;border:1px solid #14532d;border-radius:6px;padding:8px 4px;text-align:center;">
-        <div style="font-size:18px;font-weight:700;color:#4ade80;">${inCount}</div>
-        <div style="font-size:9.5px;color:#64748b;">U dosegu</div>
-      </div>
-    </div>
-    <button class="btn b" style="width:100%;font-size:11px;padding:6px;margin-bottom:6px;" onclick="dozTreesAnalyze()"><svg class="ic"><use href="#ic-osvjezi"/></svg> Osvježi analizu</button>
-    <button class="btn b" style="width:100%;font-size:11px;padding:6px;margin-bottom:6px;" onclick="dozTreesExportOut()">⬇ Izvezi listu van dosega (KML)</button>
-    <button class="btn gr" style="width:100%;font-size:11px;padding:6px;" onclick="dozTreesRemoveSaved()"><svg class="ic"><use href="#ic-zatvori"/></svg> Ukloni stabla sa karte</button>
-  `;
+  window.Dohvat?.crtaj();
 }
 
 // Čisti samo prikaz (mapa/panel) — koristi se interno pri prelasku na drugi odjel,
 // NE dira sačuvani keš (stabla ostaju zapamćena za odjel iz kojeg se izlazi).
 function dozTreesClear() {
-  if (_dozTreesLayer) { try { map.removeLayer(_dozTreesLayer); } catch(e) {} _dozTreesLayer = null; }
+  if (window.Dohvat?.stanje()?.izvor === 'doz:' + _dozSelId || !_dozSelId) window.Dohvat?.iskljuci();
   _dozTreePts = [];
   const el = document.getElementById('doz-trees-summary');
   if (el) el.innerHTML = '';
@@ -39007,11 +38938,7 @@ function dozTreesExportOut() {
 <name>Van dosega vitla - ${_escXml(odjel?.name || '')}</name>
 ${placemarks}
 </Document></kml>`;
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([kml], { type: 'application/vnd.google-earth.kml+xml' }));
-  a.download = `van_dosega_${(odjel?.name || 'odjel').replace(/[^a-zA-Z0-9_\-]/g, '_')}.kml`;
-  a.click();
-  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  _izvozFajl(`van_dohvata_${(odjel?.name || 'odjel').replace(/[^\w\-]+/g, '_')}.kml`, new Blob([kml], { type: 'application/vnd.google-earth.kml+xml' }), 'application/vnd.google-earth.kml+xml', 'Stabla van dohvata vitla');
 }
 
 // ─── Status odjela (Aktivno / Pauza / Završeno) ──────────────────

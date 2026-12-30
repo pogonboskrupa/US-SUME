@@ -16,7 +16,7 @@
 
   // ── Raspored (čista geometrija, u px papira) ───────────────────────────────
   // linije: [{id, naziv, krak, pts:[[x,y]], rucno:{x,y,ugao}?}], lageri: [{x,y,naziv}], okvir: {w,h}, sir: (tekst,vel)=>px
-  function rasporedi(linije, lageri, okvir, sir) {
+  function rasporedi(linije, lageri, okvir, sir, zauz) {
     const zauzeto = [], out = { oznake: [], lageri: [], bezMjesta: [] }, C = 24, mreza = new Map();
     const kljuc = (x, y) => Math.floor(x / C) + ':' + Math.floor(y / C);
     linije.forEach((l, id) => {   // tačke linija na 4 px: oznaka ne smije leći preko tuđe vlake
@@ -34,6 +34,7 @@
       }
       return true;
     };
+    for (const z of zauz || []) zauzeto.push(okv(z.x, z.y, z.w, z.h, 0));   // brojevi grupa stabala
     const slobodno = (o, r = 1.5) => !zauzeto.some(z => dodir(o, z, r));
     const uListu = o => { const R = Math.hypot(o.hw, o.hh); return o.x > R && o.y > R && o.x < okvir.w - R && o.y < okvir.h - R; };
     const prekoLinija = (o, svoja) => {
@@ -148,7 +149,7 @@
       const c = o.linija || { color: '#1d4ed8', weight: 3.2, dashArray: '13 6' };
       sloj.push(svg('stampaGranicaCb', `${o.cb ? `<path class="so-okolina" d="M0 0H${v.x}V${v.y}H0Z${put}" fill="#fff" fill-opacity=".45" fill-rule="evenodd"/>` : ''}<path d="${put}" fill="none" stroke="#fff" stroke-width="${c.weight + 2.4}" stroke-linejoin="round"/><path class="so-granica" d="${put}" fill="none" stroke="${c.color}" stroke-width="${c.weight}"${c.dashArray ? ` stroke-dasharray="${c.dashArray}"` : ''} stroke-linejoin="round"/>`));
     }
-    const r = rasporedi(d.L, d.G, okvir, sirina); sloj.push(svg('stampaOznake', svgOznake(r, o.cb, o.boja)));
+    const r = rasporedi(d.L, d.G, okvir, sirina, o.zauzeto); sloj.push(svg('stampaOznake', svgOznake(r, o.cb, o.boja)));
     stanje = { vlaka: r.oznake.filter(x => !x.krak).length, krak: r.oznake.filter(x => x.krak).length, lager: r.lageri.length, bezMjesta: r.bezMjesta, granica: g.length > 0 };
   }
   function skloni() { (sloj || []).forEach(e => e.remove()); sloj = null; if (typeof document !== 'undefined') document.body.classList.remove('stampa-ozn'); }
