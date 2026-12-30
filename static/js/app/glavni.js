@@ -12164,6 +12164,25 @@ function _projRedZnak(r,d,krak) {
     +(r.lager?'<span class="pv-zn">'+_escHtml(_lagTxt(r))+'</span>':krak||(r.pts||[]).length<2?'':'<span class="pv-zn bez">bez lagera</span>');
 }
 function _projektVlakeMore() { _projektVlakeLimit+=1000;_projektVlakeRender(); }
+// Kartica pregleda stavke na karti (Server, Projekat). Ranije običan bijeli prozor sa skoro nevidljivim slovima.
+// red: [[naziv, vrijednost]] su pločice; naslov i podnaslov se ovdje čiste.
+function _pregledPopupHtml(naslov, pod, boja, zatvori, red) {
+  const dat = t => String(t || '').replace(/\b(\d{4})-(\d\d)-(\d\d)\b/g, '$3.$2.$1.');
+  return '<div class="trp trp-pregled"><div class="trp-h"><span class="trp-boja" style="background:' + boja + '"></span>'
+    + '<div class="trp-t"><b>' + _escHtml(naslov) + '</b>' + (Array.isArray(pod) ? pod : [pod]).filter(Boolean).map(x => '<small>' + _escHtml(dat(x)) + '</small>').join('') + '</div>'
+    + '<button type="button" class="trp-x" aria-label="Zatvori popup" onclick="map.closePopup()">✕</button></div>'
+    + (red?.length ? '<div class="trp-red" style="grid-template-columns:repeat(' + red.length + ',minmax(0,1fr))">' + red.map(([k, v]) => '<div class="trp-c"><small>' + k + '</small><b>' + _escHtml(v) + '</b></div>').join('') + '</div>' : '')
+    + '<div class="trp-sporedno" style="grid-template-columns:1fr"><button type="button" onclick="' + zatvori + '()"><span>Skloni sa karte</span></button></div></div>';
+}
+// Cijela stavka u prikazu, a kartica na njenom najsjevernijem mjestu, da liniju ne prekrije.
+function _pregledNaKarti(layer, html) {
+  let vrh = null;
+  const t = x => { if (Array.isArray(x)) x.forEach(t); else if (x && isFinite(x.lat) && (!vrh || x.lat > vrh.lat)) vrh = x; };
+  const sloj = l => l.eachLayer ? l.eachLayer(sloj) : t(l.getLatLngs ? l.getLatLngs() : l.getLatLng());
+  sloj(layer);
+  map.fitBounds(layer.getBounds(), { paddingTopLeft: [50, Math.min(270, Math.round(map.getSize().y * .42))], paddingBottomRight: [50, 80], maxZoom: 18, animate: false });
+  layer.bindPopup(html, _popupKarta()).openPopup(vrh || undefined);
+}
 function _projektVlakePreviewClose() { if(_projektVlakePreview)map.removeLayer(_projektVlakePreview);_projektVlakePreview=null; }
 function _projektVlakeZoom(key) {
   const pid=typeof _projPid==='function'?_projPid():_aktivniProjektId;
@@ -12179,10 +12198,11 @@ function _projektVlakeZoom(key) {
     const bounds=layer.getBounds();if(!bounds.isValid())return;
     if(typeof _getHiddenProjektIds==='function'&&_getHiddenProjektIds().has(_aktivniProjektId)){_setProjektVlakeHidden(_aktivniProjektId,false);_updVlakeMapVisibility();_updPdVlakeBtn(_aktivniProjektId);}
     layer.addTo(map);switchTab('karta');map.invalidateSize();map.fitBounds(bounds,{padding:[40,40],maxZoom:18});
-    if(layer===_projektVlakePreview)layer.bindPopup('<b>'+_escHtml(r.nm)+'</b><br>'+_escHtml(r.ime||'Projektant')+'<br><button onclick="_projektVlakePreviewClose()">Zatvori pregled</button>').openPopup();
+    const kartica=()=>_pregledNaKarti(layer,_pregledPopupHtml(r.nm,r.ime||'Projektant',layer.options.color||'#f97316','_projektVlakePreviewClose',[['Dužina',Math.round(calcL(r.pts||[]))+' m']]));
+    if(layer===_projektVlakePreview)kartica();
     else if(pid===_aktivniProjektId&&own&&typeof showVlakaPopup==='function')showVlakaPopup(vlake.indexOf(own),bounds.getCenter());
     else if(pid===_aktivniProjektId&&shared&&typeof showKolegeVlakaInfo==='function')showKolegeVlakaInfo(r.korisnik_id+'::'+r.nm,bounds.getCenter());
-    else layer.bindPopup('<b>'+_escHtml(r.nm)+'</b><br>'+_escHtml(r.ime||'Projektant')+'<br><button onclick="_projektVlakePreviewClose()">Zatvori pregled</button>').openPopup();
+    else kartica();
   }catch(e){showToast('Položaj vlake nije dostupan. Preuzmi podatke projekta.');}
 }
 
@@ -38096,12 +38116,11 @@ function dozRenderMapLayers() {
       const gj = typeof m.boundary_geojson === 'string' ? JSON.parse(m.boundary_geojson) : m.boundary_geojson;
       const t = DOZ_TYPES[m.marking_type] || DOZ_TYPES.custom;
       const lyr = L.geoJSON(gj, { style:{ color:t.color, weight:2, fillColor:t.color, fillOpacity:0.2 } })
-        .bindPopup(`<div style="min-width:160px;">
-          <b style="font-size:13px;">${t.emoji} ${_escHtml(m.label || t.label)}</b>
-          ${m.note ? `<br><span style="color:#888;font-size:11px;">${_escHtml(m.note)}</span>` : ''}
-          <br><span style="color:#64748b;font-size:11px;">${m.area_ha ? fmtHa(m.area_ha) : ''}</span>
-          <br><button onclick="dozDeleteMarking('${m.id}')" style="margin-top:6px;background:#2d0a0a;color:#f87171;border:1px solid #7f1d1d;border-radius:4px;padding:2px 8px;cursor:pointer;font-size:11px;"><svg class="ic"><use href="#ic-obrisi"/></svg> Briši</button>
-        </div>`)
+        .bindPopup(`<div class="trp"><div class="trp-h"><span class="trp-boja" style="background:${t.color}"></span>
+          <div class="trp-t"><b>${t.emoji} ${_escHtml(m.label || t.label)}</b>${m.area_ha ? `<small>${fmtHa(m.area_ha)}</small>` : ''}${m.note ? `<small>${_escHtml(m.note)}</small>` : ''}</div>
+          <button type="button" class="trp-x" aria-label="Zatvori popup" onclick="map.closePopup()">✕</button></div>
+          <div class="trp-sporedno" style="grid-template-columns:1fr"><button type="button" class="trp-del" onclick="dozDeleteMarking('${m.id}')"><svg class="ic"><use href="#ic-obrisi"/></svg><span>Obriši</span></button></div>
+        </div>`, _popupKarta())
         .addTo(_dozMarkingsLayer);
       _dozMarkingLayerById[m.id] = lyr;
     } catch(e) {}

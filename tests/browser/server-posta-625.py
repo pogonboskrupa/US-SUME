@@ -40,6 +40,13 @@ MJERE = """sel=>{const e=document.querySelector(sel);return {over:document.docum
  male:[...e.querySelectorAll('button,summary')].filter(x=>x.offsetParent&&x.getBoundingClientRect().height>0&&x.getBoundingClientRect().height<38).map(x=>x.textContent.trim())}}"""
 
 
+CITKO = """e=>{const L=c=>{const v=c.match(/[\\d.]+/g).slice(0,3).map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*v[0]+.7152*v[1]+.0722*v[2]};
+ const pod=L(getComputedStyle(e.closest('.leaflet-popup-content-wrapper')).backgroundColor);const r=e.getBoundingClientRect();
+ const t=[...e.querySelectorAll('b,small,span,button')].filter(x=>x.textContent.trim());
+ return {min:Math.min(...t.map(x=>{const a=L(getComputedStyle(x).color);return (Math.max(a,pod)+.05)/(Math.min(a,pod)+.05)})),tekst:e.innerText,van:Math.max(-r.left,r.right-innerWidth),
+ odsjeceno:t.filter(x=>x.scrollWidth>x.clientWidth+1&&x.clientWidth).map(x=>x.textContent)}}"""
+
+
 async def main():
     async with async_playwright() as p:
         b, page, err = await g['pokreni'](p, {'is_admin': False, 'sumarija': 'Bosanska Krupa'})
@@ -78,6 +85,27 @@ async def main():
                 await page.evaluate("document.querySelectorAll('#syncq-panel details').forEach(d=>d.open=false)")
             assert await page.locator('#syncq-list .sp-op').count() == 7
             await page.evaluate('closeSyncQueuePanel()')
+            # ── stavka na karti: kartica se mora moći pročitati i ne smije prekriti vlaku ──
+            await page.evaluate("_kvcSave('P2',[['a1','T4',40],['a2','T4.1',20]].map(([id,nm,n])=>({id,nm,korisnik_id:'k1',projektant_ime:'Ana Anić',pts:Array.from({length:n},(_,i)=>({la:44.89+i*2e-4,lo:16.16+Math.sin(i/6)*4e-4}))})))")
+            for smjer in ('received', 'sent') if tema == 'night' else ('received',):
+                await page.evaluate(f"()=>{{_tabServer('{smjer}');document.querySelectorAll('#syncq-panel details').forEach(d=>d.open=true)}}")
+                if smjer == 'sent':
+                    await page.evaluate("()=>{const u=sbUser.id;if(!vlake.some(v=>v.nm==='T8'))_applyVlakeRows([{id:'s2',korisnik_id:u,projekt_id:'P1',nm:'T8',br:8,kr:0,pts:Array.from({length:26},(_,i)=>({la:44.89+i*2e-4,lo:16.16})),updated_at:'2026-12-20',rev:1}])}")
+                await page.locator(f'#server-{smjer}-items .sp-item-map').first.click()
+                kar = page.locator('.trp-pregled')
+                await kar.wait_for(state='visible', timeout=9000)
+                await page.wait_for_timeout(300)
+                o = await kar.evaluate(CITKO)
+                assert o['min'] >= 4.5, ('kartica nije čitka', tema, smjer, o)
+                assert o['van'] <= 0 and o['odsjeceno'] == [], (tema, smjer, o)
+                assert 'Vlaka · ' in o['tekst'] and ' m' in o['tekst'] and '2026-12' not in o['tekst'], o
+                await snimi('na-karti-' + smjer)
+                vidi = await page.evaluate("()=>{const l=map._popup._source,k=document.querySelector('.trp-pregled').getBoundingClientRect(),m=map.getContainer().getBoundingClientRect();const t=l.getLatLngs().map(x=>map.latLngToContainerPoint(x));return t.filter(p=>p.y+m.top>k.bottom&&p.y<m.height&&p.x>0&&p.x<m.width).length/t.length}")
+                assert vidi >= .9, ('kartica prekriva vlaku', vidi)
+                await kar.get_by_text('Skloni sa karte').click()
+                assert await page.locator('.trp-pregled').count() == 0 or not await kar.is_visible()
+                await page.wait_for_timeout(300)
+            await page.evaluate("document.querySelectorAll('#syncq-panel details').forEach(d=>d.open=false)")
             # ── sukob sa serverom (v6.9.9): razlog i dva izlaza uz stavku ──
             if tema == 'day':   # zadnji prolaz: ovo mijenja red za slanje
                 await page.evaluate("""()=>{const q=_OL.loadQueue(true),o=q.find(o=>o.payload?.nm==='T1');o._lastErr={code:'LOCAL_CONFLICT',message:'T1: na serveru je novija verzija (2026-12-27, 400 m; na telefonu 390 m). Izaberi šta vrijedi.'};delete o._mojom;localStorage.setItem(_OL.QUEUE,JSON.stringify(q));

@@ -9,7 +9,7 @@ let _kmlEditIdx=-1;
 const _tragIme=t=>t.name||'Trag',closeTragRegistry=()=>{},_dlgConfirm=async()=>true;
 const _srvDownload=async()=>{},_srvDelete=async()=>{};
 '''
-extra+='\n'.join(b.function(n) for n in ['_kmlFeatureCount','openOznakePanel','closeOznakePanel','_ozZoomKml','_tragRegZoom','_kmlSetNameR','_kmlSaveTag','delK'])
+extra+='\n'.join(b.function(n) for n in ['_kmlFeatureCount','openOznakePanel','closeOznakePanel','_ozZoomKml','_tragRegZoom','_kmlSetNameR','_kmlSaveTag','delK','_pregledPopupHtml','_pregledNaKarti','_popupKarta'])
 extra+='\n'+(b.ROOT/'static/js/map-library.js').read_text()
 extra+='''
 _locFotos[0].la=44.902;_locFotos[0].lo=16.002;_locFotos[0].ts=1;_locFotos[0].odjel='105';

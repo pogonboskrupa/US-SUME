@@ -199,12 +199,12 @@
   function transferMap(direction,itemKey){
     if(!['received','sent'].includes(direction))return;
     const r=transfers(direction).find(r=>identity(r)===itemKey),t=r&&target(r);if(!t)return;
-    const id=r.projectKey?.split(':').slice(1).join(':');let layer;
+    let red;const id=r.projectKey?.split(':').slice(1).join(':');let layer;
     try{
       if(t.kind==='vlaka'){
         const v=model(id).rows.find(v=>v.korisnik_id===r.uid&&(t.id?v.id===t.id:v.nm===t.nm));
         if(!v||!v.pts?.length)throw Error('Vlaka više nije u lokalnoj kopiji. Preuzmi podatke projekta.');
-        layer=L.polyline(v.pts.map(p=>[p.la,p.lo]),{color:'#f97316',weight:6});
+        layer=L.polyline(v.pts.map(p=>[p.la,p.lo]),{color:'#f97316',weight:9});red=[['Dužina',metres(length(v.pts))]];
       }else{
         const c=typeof _dozLoadCachedLayers==='function'?_dozLoadCachedLayers(id):(_OL.load(_OL.DOZ_MEMBERS)||{})[currentUid()+':'+id];
         if(t.kind==='zone'){
@@ -218,14 +218,14 @@
           layer=L.featureGroup(segments.map(p=>p.length>1?L.polyline(p,{color:'#f97316',weight:6}):L.circleMarker(p[0],{radius:6,color:'#f97316'})));
         }
       }
-      showPreview(layer,r.item,esc(prj(r.project))+'<br>'+esc(r.author));
+      showPreview(layer,r.item,[prj(r.project),r.author],red);
     }catch(e){showToast(e.message||'Stavka nije dostupna na karti.');}
   }
-  function showPreview(layer,title,sub){
+  function showPreview(layer,title,sub,red,color){
     const bounds=layer.getBounds();if(!bounds.isValid())throw Error('Stavka nema ispravan položaj.');
     if(previewLayer)map.removeLayer(previewLayer);previewLayer=layer.addTo(map);
-    layer.bindPopup('<b>'+esc(title)+'</b><br>'+sub+'<br><button onclick="_serverPreviewClose()">Zatvori pregled</button>');
-    closeSyncQueuePanel();switchTab('karta');map.invalidateSize();map.fitBounds(bounds,{padding:[40,40],maxZoom:18});layer.openPopup();
+    closeSyncQueuePanel();switchTab('karta');map.invalidateSize();
+    _pregledNaKarti(layer,_pregledPopupHtml(title,sub,color||'#f97316','_serverPreviewClose',red));
   }
   // Vlaka koja tek čeka slanje: geometrija je lokalna (red ili vlake[]), pa se
   // vidi i bez mreže — korisnik provjeri šta šalje PRIJE nego pritisne dugme.
@@ -233,7 +233,7 @@
     try{
       const v=model(projectId).rows.find(r=>r.korisnik_id===currentUid()&&r.nm===nm&&length(r.pts)!=null);
       if(!v)throw Error('Vlaka nije pronađena u lokalnim podacima.');
-      showPreview(L.polyline(v.pts.map(p=>[p.la,p.lo]),{color:'#facc15',weight:6}),'Vlaka · '+nm,esc(metres(length(v.pts)))+' · čeka slanje');
+      showPreview(L.polyline(v.pts.map(p=>[p.la,p.lo]),{color:'#facc15',weight:6}),'Vlaka · '+nm,'Čeka slanje',[['Dužina',metres(length(v.pts))]],'#facc15');
     }catch(e){showToast(e.message||'Vlaka nije dostupna na karti.');}
   }
   function pendingGroups() {
