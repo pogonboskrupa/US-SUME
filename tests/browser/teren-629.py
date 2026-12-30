@@ -32,10 +32,10 @@ async def main():
                 if SNIMI:
                     await page.screenshot(path=f'{SNIMI}/t629-{sirina}-{n}.png')
 
+            await page.evaluate("TerenP.izaberi('ovdje');TerenP.odjel(false)")
             # Prvi ekran: pozicija + šest radnji
             dno = await page.evaluate("Math.max(...[...document.querySelectorAll('#teren-panel .trn-quick button')].map(x=>x.getBoundingClientRect().bottom))")
             assert dno <= 640, dno
-            assert await page.locator('#trn-search-wrap').is_hidden(), 'tri tačke ne traže pretragu'
             # Granice: nema → preuzmi; preuzete a neučitane → pokaži; učitane → naziv
             assert 'nisu na telefonu' in await page.locator('#trn-odjel').inner_text()
             await page.evaluate("()=>{kmlLs.push({name:'Granice odjela.kml',_origName:'Granice odjela.kml',grp:L.featureGroup(),vis:false,_lijeno:true});_trnPozicijaRender()}")
@@ -50,25 +50,25 @@ async def main():
             await page.evaluate("()=>{lastP={...lastP,la:44.88};_trnPozicijaRender()}")
             # Podijeli i kopiraj: visina iz terena, kroz Android
             await page.evaluate("()=>{_nvDemSync=()=>312.4;window._dij=[];window.AndroidShare={shareText:(n,t)=>_dij.push(t)};_trnPozicijaRender()}")
-            await page.locator('.trn-position-actions button', has_text='Podijeli').click()
+            await page.get_by_role('button', name='Podijeli poziciju').click()
             d = await page.evaluate('_dij[0]')
             assert 'Visina: 312 m' in d and 'maps.google.com' in d, d
             for tema in ('night', 'day'):
                 await page.evaluate(f"document.documentElement.dataset.fieldTheme='{tema}'")
                 await snimi(f'{tema}-gore')
-                await page.evaluate("document.querySelector('.trn-ostalo').scrollIntoView({block:'end'})")
+                await page.evaluate("TerenP.izaberi('alati')")
                 await snimi(f'{tema}-dole')
-                await page.evaluate("document.getElementById('teren-panel').scrollTop=0")
+                await page.evaluate("TerenP.izaberi('ovdje')")
             # Mjerenja: površina u ha, ne dužina
-            await page.locator('#trn-seg-msr').click()
-            red = await page.locator('#trn-msr-list .trn-row', has_text='Sječina jug').inner_text()
+            await page.locator('#trn-pod-zapisi').click(); await page.locator('#trn-seg-msr').click()
+            red = await page.locator('#trn-zapisi-list .trn-z', has_text='Sječina jug').inner_text()
             assert ' ha' in red and 'Površina' in red, red
             await snimi('mjerenja')
             await page.locator('#trn-seg-trag').click()
             await snimi('tragovi')
             await page.locator('#trn-seg-tacke').click()
             # Navođenje: cilj stoji uz kompas
-            await page.evaluate("()=>{vodiMeDoTacke(1);switchTab('teren');terenRender(true);document.getElementById('trn-azimuth-card').scrollIntoView({block:'center'})}")
+            await page.evaluate("()=>{vodiMeDoTacke(1);switchTab('teren');TerenP.izaberi('ovdje');terenRender(true);document.getElementById('trn-azimuth-card').scrollIntoView({block:'center'})}")
             assert await page.locator('#trn-nav-name').inner_text() == 'Izvor kod rampe'
             await snimi('navodjenje')
             await page.locator('#trn-nav-target button').click()

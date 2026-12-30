@@ -46,11 +46,12 @@
   function ha(l) {
     try { return typeof turf !== 'undefined' ? turf.area(l.toGeoJSON()) / 10000 : NaN; } catch (e) { return NaN; }
   }
-  function dijelovi(c) {
+  function podaci(c) {
     const a = attrs(c.l), pick = re => (a.find(([k]) => re.test(k)) || [])[1];
-    const gj = pick(/^(gj|gospodarsk|gazdinsk.*jedin|g\.?j\.?)$/i), od = pick(/^odjel/i), os = pick(/^odsjek/i);
-    return { gj: gj || '', odjel: od ? String(od).replace(/\.0+$/, '') + (os || '') : '' };
+    const od = pick(/^odjel/i);
+    return { gj: pick(/^(gj|gospodarsk|gazdinsk.*jedin|g\.?j\.?)$/i) || '', odjel: od ? String(od).replace(/\.0+$/, '') : '', odsjek: String(pick(/^odsjek/i) || '') };
   }
+  function dijelovi(c) { const p = podaci(c); return { gj: p.gj, odjel: p.odjel ? p.odjel + p.odsjek : '' }; }
   function label(c) {
     const d = dijelovi(c);
     return [d.gj, d.odjel ? 'odjel ' + d.odjel : ''].filter(Boolean).join(' · ');
@@ -160,5 +161,5 @@
     }
     return naj;
   }
-  root.GraniceTrazi = { search, odjel, odjelNa, na, render, open, clear, score, label };
+  root.GraniceTrazi = { search, odjel, odjelNa, na, podaci, render, open, clear, score, label };
 })(typeof window !== 'undefined' ? window : globalThis);

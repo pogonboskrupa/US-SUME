@@ -109,40 +109,15 @@ t('N.V.: neuspjelo učitavanje pločice NE pokreće ponovno crtanje (inače petl
   assert.strictEqual(ok.env.crtanja, 1, 'stigla pločica → jedno ponovno crtanje');
 });
 
-t('lista tačaka: najbliže prvo, a dugmad nose STVARNI indeks u _tacke', () => {
-  const el = { innerHTML: '' }, cnt = { textContent: '' };
-  const f = new Function('el', 'cnt', `
-    const document = { getElementById: id => id === 'trn-tacke-list' ? el : id === 'trn-tacke-cnt' ? cnt : null };
-    const _tacke = [{ la: 44.95, lo: 16.1, nm: 'Daleko', ts: 0 }, { la: 44.9005, lo: 16.1, nm: 'Blizu', ts: 0 }, { la: 44.92, lo: 16.1, nm: 'Vozilo', ts: 0 }];
-    const lastP = { la: 44.9, lo: 16.1 };
-    const _tackaNavIdx = null;
-    const _TRN_VOZILO_NM = 'Vozilo';
-    const _escHtml = s => String(s);
-    ${fns('terenRenderTacke', 'dst', '_haversine', '_bearing', '_fmtDist', '_azimutSmjer', '_trnKad')}
-    ${PAD}
-    terenRenderTacke();`);
-  f(el, cnt);
-  const h = el.innerHTML;
-  assert.ok(h.indexOf('Blizu') < h.indexOf('Vozilo') && h.indexOf('Vozilo') < h.indexOf('Daleko'), 'nije sortirano po udaljenosti');
-  const red = nm => h.slice(h.indexOf(nm) - 400, h.indexOf(nm) + 700);
-  assert.ok(/vodiMeDoTacke\(1\)/.test(h.slice(h.indexOf('Blizu'), h.indexOf('Vozilo'))), 'Blizu mora voditi na indeks 1');
-  assert.ok(/terenZoomTacka\(0\)/.test(red('Daleko')));
-  assert.ok(/ic-vozilo/.test(red('Vozilo')), 'vozilo ima svoju ikonicu');
-  assert.strictEqual(cnt.textContent, 3);
-});
-
 t('GPS fiks crta laganu verziju; otvaranje taba crta sve (liste, projekti)', () => {
   const r = extractFn('terenRender');
   assert.ok(/if \(pun\) \{[^}]*terenRenderShared\(\)/.test(r), 'učitani projekti samo pri punom crtanju');
   assert.ok(/_trnPodaciRender\(!!pun\)/.test(r));
   assert.ok(/if \(tab === 'teren'\)\s+terenRender\(true\);/.test(HTML));
-  const p = extractFn('_trnPodaciRender');
-  assert.ok(/_trnTab === 'tacke'\) terenRenderTacke\(\)/.test(p) && /sve && _trnTab === 'trag'/.test(p));
 });
 
 t('brisanje sa Terena traži potvrdu kroz _dlgConfirm (ne sakrivenu potvrdu sa karte)', () => {
   assert.ok(/_dlgConfirm/.test(extractFn('terenObrisiTrag')) && /_dlgConfirm/.test(extractFn('terenObrisiMsr')));
-  assert.ok(!/_msrAskDelete/.test(extractFn('terenRenderMjerenja')));
 });
 
 t('otkucaj se sam gasi kad Teren nije otvoren', () => {

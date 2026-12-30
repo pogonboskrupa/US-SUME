@@ -171,7 +171,7 @@ t('ne baca kad NIJEDAN panel još ne postoji u DOM-u', () => {
     _activeTab: null, map: { invalidateSize(){} }, setTimeout: fn => fn(),
     dozCancelDraw(){}, _dozGpsOn: false, showToast(){}, _guideOn: false, _guideCancel(){},
     _msrOn: false, msrStop(){}, adminLoadUsers(){}, postavkeLoadEmails(){},
-    terenRender(){}, terenRenderTragovi(){}, _tragoviRender(){}, _tragoviUpdBtn(){},
+    terenRender(){}, _tragoviRender(){}, _tragoviUpdBtn(){},
     _updFabVisibility(){}, _mapFullScreen: false, _setMapUIVisible(){},
     _notifClear(){}, _reloadCoreData(){}, vlake: [], _projekti: [],
     // v1.6.2: grana taba Vlake sad osvježava listu pri ulasku (jer je vrući put

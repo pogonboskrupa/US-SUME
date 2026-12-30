@@ -28,13 +28,16 @@ async def main():
   }""")
   assert await page.locator('#teren-tab-btn').is_visible()
   assert await page.locator('#postavke-tab-btn').count()==0
-  await page.locator('#trn-more').click();assert await page.locator('#trn-tacke-list .trn-row').count()==40
-  await page.fill('#trn-search','Tačka 42');assert await page.locator('#trn-tacke-list .trn-row').count()==1
-  assert await page.locator('#trn-tacke-list .trn-row').evaluate("e=>e.querySelector('.trn-row-main').getAttribute('onclick')")=='terenZoomTacka(42)'
-  await page.fill('#trn-search','');await page.locator('#trn-records button').filter(has_text='+ Zapažanje').click()
+  await page.locator('#trn-pod-zapisi').click()
+  await page.locator('#trn-more').click();assert await page.locator('#trn-zapisi-list .trn-z').count()==40
+  await page.fill('#trn-search','Tačka 42');assert await page.locator('#trn-zapisi-list .trn-z').count()==1
+  await page.evaluate("()=>{window._tz=terenZoomTacka;terenZoomTacka=i=>window._zi=i}");await page.locator('#trn-zapisi-list .trn-bl-t').click()
+  assert await page.evaluate('_zi')==42   # stvarni indeks u _tacke
+  await page.evaluate('terenZoomTacka=_tz')
+  await page.fill('#trn-search','');await page.locator('#trn-novo').click();await page.locator('#dlg-actions-list button',has_text='Samo tekst').click()
   await page.fill('#dlg-input','Provjera obilaska');await page.locator('#dlg-ok').click()
   await page.wait_for_function("_tacke.some(t=>t.nm==='Provjera obilaska')")
-  await page.evaluate("_lastGpsFixTime=Date.now()-60000;_trnFixRender()")
+  await page.evaluate("TerenP.izaberi('ovdje');_lastGpsFixTime=Date.now()-60000;_trnFixRender()")
   assert 'Pozicija stara' in await page.locator('#trn-gps-dot').inner_text()
   await page.wait_for_timeout(2800) # Sačekaj da se poruka potvrde završi prije slika.
   out=ROOT/'outputs/ui-preview';out.mkdir(parents=True,exist_ok=True)
@@ -85,7 +88,7 @@ async def main():
   await page.wait_for_timeout(700)
   await page.evaluate("async()=>{sbUser={id:roleProfile.id};roleProfile={...roleProfile,odobren:true};await sbLoadProfile();switchTab('teren');}")
   for role in ['spd','admin']:
-   await page.evaluate("async r=>{roleProfile={...roleProfile,is_admin:r==='admin'};await sbLoadProfile();switchTab('teren');}",role)
+   await page.evaluate("async r=>{roleProfile={...roleProfile,is_admin:r==='admin'};await sbLoadProfile();switchTab('teren');TerenP.izaberi('ovdje');}",role)
    assert await page.locator('#teren-tab-btn').is_visible()
    assert await page.locator('#trn-profile-open').is_visible()==(role=='spd')
    assert await page.locator('#trn-voz-info, .trn-readiness, .trn-nav-links').count()==0
@@ -106,8 +109,8 @@ async def main():
      assert await page.locator('#teren-panel button').evaluate_all("es=>es.filter(e=>e.getClientRects().length).every(e=>e.getBoundingClientRect().height>=43.5)")
      await page.screenshot(path=str(out/f'teren-{role}-{theme}-{width}.png'))
    await page.set_viewport_size({'width':390,'height':800})
-   await page.locator('#trn-records').scroll_into_view_if_needed();await page.screenshot(path=str(out/f'teren-{role}-zapisi.png'))
-  await page.locator('#trn-seg-msr').click();await page.get_by_role('button',name='Izmjeri površinu',exact=True).click()
+   await page.locator('#trn-pod-zapisi').click();await page.screenshot(path=str(out/f'teren-{role}-zapisi.png'))
+  await page.locator('#trn-pod-ovdje').click();await page.locator('.q-izmjeri').click();await page.locator('#dlg-actions-list button',has_text='Površinu').click();await page.wait_for_function("_msrOn")
   assert await page.evaluate("_msrMode==='area'&&_msrOn")
   await page.evaluate("async()=>{msrStop(true);roleProfile={...roleProfile,is_admin:false,sumarija:'ŠUMARIJA BOS.KRUPA'};await sbLoadProfile();}")
   assert not await page.locator('#teren-tab-btn').is_visible()
@@ -123,6 +126,7 @@ async def main():
   await page.locator('#menu-field-work').click()
   assert await page.locator('#teren-panel').is_visible()
   assert await page.locator('#trn-profile-role').inner_text()=='ŠUMARIJA BOS.KRUPA'
+  await page.locator('#trn-pod-alati').click()
   await page.locator('#trn-explorer-toggle').uncheck();assert await page.evaluate('Explorer.enabledPreference===false&&!Explorer.active')
   await page.locator('#trn-explorer-toggle').check();assert await page.evaluate('Explorer.enabledPreference===true&&!Explorer.active')
   await page.locator('#trn-explorer-open').click();assert await page.evaluate("_activeTab==='karta'&&!Explorer.active")

@@ -11003,7 +11003,6 @@ function _trnNv(la, lo, gpsAl) {
 function _trnPozicijaRender() {
   const g = id => document.getElementById(id);
   if (!g('trn-y')) return;
-  const bar = g('trn-accbar');
   if (lastP) {
     const k = _tackaKoordTxt(lastP.la, lastP.lo), z = { z5: ' (GK 5)', z6: ' (GK 6)', wgs: 'irina' }[_koordSis()];
     g('trn-y').textContent = _koordKratko(k.y); g('trn-x').textContent = _koordKratko(k.x);
@@ -11012,18 +11011,16 @@ function _trnPozicijaRender() {
     const nv = _trnNv(lastP.la, lastP.lo, lastP.al);
     g('trn-alt').textContent = nv.txt;
     const lbl = g('trn-alt-lbl');
-    if (lbl) lbl.textContent = nv.izvor === 'gps' ? 'Visina (GPS)' : 'Nadmorska visina';
+    if (lbl) lbl.textContent = nv.izvor === 'gps' ? 'Visina (GPS)' : 'Visina';
     const q = _trnTacnost(lastP.ac);
     g('trn-acc').textContent = q.txt;
     g('trn-acc').style.color = q.boja;
     if(g('trn-acc').dataset)g('trn-acc').dataset.quality=lastP.ac==null||!Number.isFinite(lastP.ac)?'unknown':lastP.ac>25?'poor':lastP.ac>12?'fair':'good';
-    if (bar) { bar.style.width = q.pct + '%'; bar.style.background = q.boja; }
   } else {
     g('trn-y').textContent = '—'; g('trn-x').textContent = '—';
     g('trn-alt').textContent = '— m'; g('trn-acc').textContent = '— m';
     g('trn-acc').style.color = '';
     if(g('trn-acc').dataset)g('trn-acc').dataset.quality='unknown';
-    if (bar) bar.style.width = '0';
   }
   _trnFixRender();
   const odEl = g('trn-odjel');
@@ -11040,6 +11037,7 @@ function _trnPozicijaRender() {
     const html = ik + t;
     if (odEl._html !== html) { odEl._html = html; odEl.innerHTML = html; } // dodir na dugme ne smije nestati pri svakom fiksu
   }
+  window.TerenP?.ovdje();
 }
 
 // Svježina GPS pozicije. Stara pozicija se ranije nije razlikovala od svježe —
@@ -11060,6 +11058,7 @@ function _trnFixRender() {
     else { cls = 'warn'; txt = 'Pozicija stara ' + _trnTrajanje(s) + ' — izađi na čistinu ili sačekaj signal'; }
   }
   el.className = 'trn-fix' + (cls ? ' ' + cls : '');
+  const redG = document.getElementById('trn-gps-red'); if (redG) redG.hidden = cls === 'ok';   // svjež GPS se vidi po tačnosti; dugme je tada oznaka u zaglavlju
   el.innerHTML = '<i></i>' + _escHtml(txt);
 }
 
@@ -11076,16 +11075,16 @@ function _trnChipsRender() {
   const out = [];
   let fixT = 0;
   try { fixT = _lastGpsFixTime || 0; } catch(e) {}
-  if (!gpsOn) out.push('<span class="trn-chip"><i></i>GPS isklj.</span>');
-  else if (lastP && Date.now() - fixT < 30000) out.push('<span class="trn-chip ok"><i></i>GPS</span>');
-  else out.push('<span class="trn-chip warn"><i></i>GPS traži</span>');
+  const gps = !gpsOn ? ['', 'GPS isklj.'] : lastP && Date.now() - fixT < 30000 ? ['ok', _trnTacnost(lastP.ac).txt] : ['warn', 'GPS traži'];
+  out.push('<button type="button" class="trn-chip-gps" onclick="toggleGPS()" aria-label="' + (gpsOn ? 'Isključi' : 'Uključi') + ' GPS, sada: ' + gps[1] + '"><span class="trn-chip ' + gps[0] + '"><i></i>' + gps[1] + '</span></button>');
   let k = 'nepoznato';
   try { k = _isOfflineMode ? 'nema' : _netKvalitet(); } catch(e) {}
   const V = { dobra: ['ok', 'Online'], slaba: ['warn', 'Slab signal'], nema: ['bad', 'Offline'] };
   const v = V[k] || ['', (typeof navigator !== 'undefined' && navigator.onLine === false) ? 'Offline' : 'Veza'];
   out.push('<span class="trn-chip ' + v[0] + '"><i></i>' + v[1] + '</span>');
   if (_trnSyncN > 0) out.push('<button class="trn-chip warn" onclick="openSyncQueuePanel()" title="Izmjene čekaju slanje">⟳ ' + _trnSyncN + ' čeka</button>');
-  el.innerHTML = out.join('');
+  const html = out.join('');
+  if (el._html !== html) { el._html = html; el.innerHTML = html; }
 }
 
 // ── Teren: vozilo — obična tačka imena "Vozilo" ─────────────────────────────
@@ -11158,11 +11157,10 @@ function _trnSunceRender() {
   const s = _sunceDan(sad, la, lo);
   const hm = d => d ? _trnPad(d.getHours()) + ':' + _trnPad(d.getMinutes()) : '—';
   const st = _sunceStanje(s, sad);
-  if (pill) { pill.className = 'trn-pill' + (st.cls ? ' ' + st.cls : ''); pill.textContent = st.txt; }
-  el.innerHTML = '<div><span>Izlazak</span><b>' + hm(s.izlaz) + '</b></div>'
-    + '<div><span>Zalazak</span><b>' + hm(s.zalaz) + '</b></div>'
-    + '<div><span>Mrak</span><b>' + hm(s.mrak) + '</b></div>'
-    + '<div class="trn-sun-bar"><i><b style="left:' + st.pos.toFixed(1) + '%"></b></i></div>';
+  if (pill) { pill.className = st.cls || ''; pill.textContent = st.txt.charAt(0).toUpperCase() + st.txt.slice(1); }
+  const vr = document.getElementById('trn-sun-vr');
+  if (vr) vr.textContent = 'zalazak ' + hm(s.zalaz) + ' · mrak ' + hm(s.mrak);
+  el.innerHTML = '<div class="trn-sun-bar"><i><b style="left:' + st.pos.toFixed(1) + '%"></b></i></div>';
 }
 
 // Otkucaj dok je Teren otvoren: svježina GPS-a, veza/sync i sunce se mijenjaju
@@ -11178,31 +11176,13 @@ function _trnTickStart() {
   }, 5000);
 }
 
-// ── Teren: moji podaci — tabovi Tačke / Tragovi / Mjerenja ──────────────────
-var _trnTab = (() => { try { return localStorage.getItem('tvlake_teren_tab') || 'tacke'; } catch(e) { return 'tacke'; } })();
+// ── Teren: zapisi — jedan spisak sa filterom po vrsti (static/js/teren-podtabovi.js) ──
+var _trnTab = 'sve';
 function terenSetTab(tab) {
-  _trnTab = tab;
-  try { localStorage.setItem('tvlake_teren_tab', tab); } catch(e) {}
+  _trnTab = ['sve', 'foto', 'tacke', 'trag', 'msr'].includes(tab) ? tab : 'sve';
   _trnPodaciRender(true);
 }
-function _trnPodaciRender(sve) {
-  if (!['tacke', 'trag', 'msr'].includes(_trnTab)) _trnTab = 'tacke';
-  ['tacke', 'trag', 'msr'].forEach(k => {
-    const p = document.getElementById('trn-pane-' + k);
-    const b = document.getElementById('trn-seg-' + k);
-    if (p) p.style.display = k === _trnTab ? '' : 'none';
-    if (b) {b.classList.toggle('on', k === _trnTab);b.setAttribute?.('aria-selected',String(k===_trnTab));}
-  });
-  const cnt = (id, n) => { const e = document.getElementById(id); if (e) e.textContent = n; };
-  cnt('trn-tacke-cnt', _tacke.length);
-  cnt('trn-trag-cnt', _tragRegistry.length);
-  cnt('trn-msr-cnt', _msrRegistry.length);
-  // Tačke nose udaljenost od tebe pa se osvježavaju sa GPS-om; tragovi i
-  // mjerenja se ne mijenjaju pomjeranjem, pa samo pri otvaranju/promjeni taba.
-  if (_trnTab === 'tacke') terenRenderTacke();
-  else if (sve && _trnTab === 'trag') terenRenderTragovi();
-  else if (sve && _trnTab === 'msr') terenRenderMjerenja();
-}
+function _trnPodaciRender(sve) { window.TerenP?.crtaj(!!sve); }
 
 // ── Teren: trenutni odjel (tačka-u-poligonu nad granicama) ───────────────────
 // Granice dolaze iz dva izvora: stari popis (graniceOdjeli) i KML slojevi (preuzeti sa servera ili
@@ -11406,6 +11386,7 @@ function terenUpdCompass() {
   const needle = document.getElementById('trn-compass-needle');
   const hv = document.getElementById('trn-heading');
   const hd = document.getElementById('trn-heading-dir');
+  window.TerenP?.smjer();
   _terenUpdNavTarget();  // prikaži/sakrij strelicu+udaljenost do aktivne nav-tačke
   if (_compassHeading == null) {
     if (hv) hv.textContent = '—°';
@@ -11441,41 +11422,6 @@ function _terenUpdNavTarget() {
   _updateNavArrows();
 }
 
-function terenRenderTacke() {
-  const list = document.getElementById('trn-tacke-list');
-  const cnt  = document.getElementById('trn-tacke-cnt');
-  if (cnt) cnt.textContent = _tacke.length;
-  if (!list) return;
-  if (!_tacke.length) {
-    if(typeof TerenWorkspace!=='undefined')TerenWorkspace.rows([],'tacke',()=> '');
-    list.innerHTML = '<div class="trn-empty">Nema sačuvanih tačaka — dugme „Tačka“ gore označava tvoju poziciju.</div>';
-    return;
-  }
-  // Najbliže prvo kad ima GPS-a; indeks koji dugmad nose ostaje STVARNI indeks
-  // u _tacke (pozicija u listi nije indeks u nizu — v3.102.0).
-  let redovi = _tacke.map((t, i) => ({ t, i, d: lastP ? _haversine(lastP.la, lastP.lo, t.la, t.lo) : null }));
-  if (lastP) redovi.sort((a, b) => a.d - b.d);
-  if(typeof TerenWorkspace!=='undefined')redovi=TerenWorkspace.rows(redovi,'tacke',r=>r.t.nm);
-  list.innerHTML = redovi.map(({ t, i, d }) => {
-    const nm = t.nm || ('Tačka ' + (i + 1));
-    const voz = t.nm === _TRN_VOZILO_NM;
-    let sub;
-    if (d != null) {
-      const b = Math.round(_bearing(lastP.la, lastP.lo, t.la, t.lo));
-      sub = _fmtDist(d) + ' · ' + b + '° ' + _azimutSmjer(b);
-    } else sub = 'nema GPS-a · ' + _trnKad(t.ts);
-    const aktivna = _tackaNavIdx === i;
-    return `<div class="trn-row"${aktivna ? ' style="border-color:#38bdf8;"' : ''}>
-      <div class="trn-row-main" onclick="terenZoomTacka(${i})">
-        <div class="trn-row-t">${voz ? '<svg class="ic trn-voz-ic"><use href="#ic-vozilo"/></svg> ' : ''}${_escHtml(nm)}</div>
-        <div class="trn-row-s">${sub}${aktivna ? ' · <span style="color:#38bdf8;">navigacija</span>' : ''}</div>
-      </div>
-      <button class="trn-row-btn green" onclick="terenShareTacka(${i})" title="Podijeli koordinate"><svg class="ic"><use href="#ic-posalji"/></svg></button>
-      <button class="trn-row-btn" onclick="vodiMeDoTacke(${i});terenRender()"><svg class="ic"><use href="#ic-kompas"/></svg> Vodi</button>
-    </div>`;
-  }).join('');
-}
-
 function terenZoomTacka(i) {
   const t = _tacke[i];
   if (!t) return;
@@ -11491,7 +11437,7 @@ async function terenMarkHere() {
   if (!await _gpsStaroPitaj()) return;
   const nm = 'T' + (_tacke.length + 1);
   _createTacka(lastP.la, lastP.lo, nm);
-  terenSetTab('tacke');
+  _trnPodaciRender(true);
 }
 
 function terenCopyCoords() {
@@ -11538,36 +11484,6 @@ function terenUpdTragStats() {
   el.textContent = `${_tragFmtLen(d)} · ${n} tač.${traje}`;
 }
 
-function terenRenderTragovi() {
-  const list = document.getElementById('trn-trag-list');
-  const cnt = document.getElementById('trn-trag-cnt');
-  if (cnt) cnt.textContent = _tragRegistry.length;
-  if (!list) return;
-  if (!_tragRegistry.length) {
-    if(typeof TerenWorkspace!=='undefined')TerenWorkspace.rows([],'trag',()=> '');
-    list.innerHTML = '<div class="trn-empty">Nema snimljenih tragova — dugme "Snimi trag" gore počinje snimanje.</div>';
-    return;
-  }
-  // Dnevni zbir: šumar na kraju dana pita "koliko sam danas prešao", a ne
-  // dužinu svakog traga posebno.
-  const danas = _tragRegistry.filter(t => _tvPeriod(_tvTragMs(t)) === 'Danas');
-  const danasHtml = danas.length ? `<div class="trn-trag-danas"><b>Danas</b> ${danas.length} ${danas.length % 10 === 1 && danas.length % 100 !== 11 ? 'trag' : danas.length % 10 >= 2 && danas.length % 10 <= 4 && (danas.length % 100 < 12 || danas.length % 100 > 14) ? 'traga' : 'tragova'} · ${_tragFmtLen(danas.reduce((s, t) => s + _tragCalcLen(t.pts), 0))}</div>` : '';
-  const redovi = (typeof TerenWorkspace!=='undefined'?TerenWorkspace.rows(_tragRegistry,'trag',_tragIme):_tragRegistry.slice(0,20)).map(t => {
-    const len = _tragFmtLen(_tragCalcLen(t.pts));
-    const traj = String(_tragVrijeme(t)).split(' · ')[1] || '';
-    return `<div class="trn-row">
-      <div style="width:4px;align-self:stretch;border-radius:2px;background:${_escHtml(t.color || '#f97316')};flex-shrink:0;"></div>
-      <div class="trn-row-main" onclick="_tragRegZoom('${t.id}')">
-        <div class="trn-row-t">${_escHtml(_tragIme(t))}</div>
-        <div class="trn-row-s">${_trnKad(t.date)} · ${len} · ${traj || t.pts.length + ' tač.'}${t.odjel ? ' · Odj. ' + _escHtml(t.odjel) : ''}</div>
-      </div>
-      <button class="trn-row-btn green" onclick="_tragKmlMeni('${t.id}')" title="Izvezi kao KML / podijeli"><svg class="ic"><use href="#ic-posalji"/></svg> KML</button>
-      <button class="trn-row-btn red" onclick="terenObrisiTrag('${t.id}')" title="Obriši"><svg class="ic"><use href="#ic-obrisi"/></svg></button>
-    </div>`;
-  }).join('');
-  list.innerHTML = danasHtml + redovi + `<button class="trn-link" onclick="switchTab('tragovi')">Svi tragovi (${_tragRegistry.length}) →</button>`;
-}
-
 async function terenObrisiTrag(id) {
   const t = _tragRegistry.find(x => x.id === id);
   if (!t) return;
@@ -11599,31 +11515,6 @@ function _copyAndToast(txt, nm) {
   } else {
     showToast(txt);
   }
-}
-
-// ── Teren: sačuvana mjerenja ─────────────────────────────────────────────────
-function terenRenderMjerenja() {
-  const list = document.getElementById('trn-msr-list');
-  const cnt = document.getElementById('trn-msr-cnt');
-  if (cnt) cnt.textContent = _msrRegistry.length;
-  if (!list) return;
-  if (!_msrRegistry.length) {
-    if(typeof TerenWorkspace!=='undefined')TerenWorkspace.rows([],'msr',()=> '');
-    list.innerHTML = '<div class="trn-empty">Nema sačuvanih mjerenja — mjeri se na Karti (Izmjeri).</div>';
-    return;
-  }
-  list.innerHTML = (typeof TerenWorkspace!=='undefined'?TerenWorkspace.rows(_msrRegistry,'msr',m=>m.name):_msrRegistry.slice(0,20)).map(m => {
-    const v = _tvMsrVrijednost(m), vrsta = (_TV_MSR_MOD[m.mode] || _TV_MSR_MOD.dist).lbl;
-    return `<div class="trn-row">
-      <div style="width:4px;align-self:stretch;border-radius:2px;background:${_escHtml(m.color || '#fbbf24')};flex-shrink:0;"></div>
-      <div class="trn-row-main" onclick="terenZoomMsr('${m.id}')">
-        <div class="trn-row-t">${_escHtml(m.name || 'Mjerenje')}</div>
-        <div class="trn-row-s"><b>${v.v}</b> · ${vrsta} · ${_trnKad(m.date)}</div>
-      </div>
-      <button class="trn-row-btn" onclick="_msrRegZoom('${m.id}')" title="Uredi mjerenje"><svg class="ic"><use href="#ic-crtaj"/></svg></button>
-      <button class="trn-row-btn red" onclick="terenObrisiMsr('${m.id}')" title="Obriši"><svg class="ic"><use href="#ic-obrisi"/></svg></button>
-    </div>`;
-  }).join('');
 }
 
 // Samo prikaz na karti — _msrRegZoom otvara UREĐIVANJE (dugme olovke).
@@ -21501,7 +21392,7 @@ function fabSnimTrag() {
       const saved = _tragRegAdd(final, _tragLiveMeta);
       if (!saved) { showToast('⚠ Trag nije sačuvan — oslobodi prostor i pokušaj ponovo'); return; }
       if (_activeTab === 'teren') {
-        terenRenderTragovi();
+        _trnPodaciRender(true);
         showToast('✅ Trag sačuvan (' + _tragFmtLen(_tragCalcLen(final)) + ')');
       } else {
         _tqmOpen(saved.id);

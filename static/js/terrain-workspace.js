@@ -20,7 +20,6 @@ function render(full){
  const explorer=root.Explorer,check=el('trn-explorer-toggle');if(check)check.checked=explorer?.enabledPreference??true;
  text('trn-explorer-state',explorer?.active?'Odredište: '+(explorer.destination?.name||'Odabrana lokacija'):'Karta se okreće prema smjeru kretanja.');
  text('trn-explorer-open',explorer?.active?'Nastavi navođenje':'Odredište');
- const sl=typeof _locFotos!=='undefined'?_locFotos.length:0,sb=el('trn-slike');if(sb){sb.hidden=!sl;text('trn-slike-txt','Slike sa terena ('+sl+')');}
 }
 function rows(items,kind,label){
  syncOwner();
@@ -36,7 +35,7 @@ function rows(items,kind,label){
 }
 function search(value){query=String(value||'').trim().toLocaleLowerCase().slice(0,160);limit=20;_trnPodaciRender(true);}
 function more(){limit=Math.min(lastCount,limit+20);_trnPodaciRender(true);}
-function jump(id){el(id)?.scrollIntoView({block:'start',behavior:'auto'});}
+function jump(id){root.TerenP?.za(id);el(id)?.scrollIntoView({block:'start',behavior:'auto'});}
 async function note(){
  if(!allowed())return;
  if(!lastP){showToast('Uključi GPS prije bilježenja tačke.');return;}
@@ -46,7 +45,7 @@ async function note(){
  if(sbUser?.id!==owner||!allowed()){showToast('Nalog je promijenjen — tačka nije dodana.');return;}
  _createTacka(position.la,position.lo,String(name).trim().slice(0,160));
  query='';limit=20;const input=el('trn-search');if(input)input.value='';
- terenSetTab('tacke');render(false);jump('trn-records');
+ terenSetTab('sve');render(false);jump('trn-records');
 }
 function measure(mode){if(!allowed())return;switchTab('karta');_izmjeriPick(mode);}
 async function measureMeni(){
@@ -54,7 +53,7 @@ async function measureMeni(){
  const i=await root._dlgActions('Šta mjeriš?',[{label:'Dužinu'},{label:'Površinu'},{label:'Nagib između dvije tačke'}]);
  if(i!=null&&i>=0&&i<3)measure(['dist','area','nagib'][i]);
 }
-function open(){if(!allowed())return;closeMenuDropdown();switchTab('teren');el('teren-panel').scrollTop=0;}
+function open(){if(!allowed())return;closeMenuDropdown();switchTab('teren');root.TerenP?.izaberi('ovdje');el('teren-panel').scrollTop=0;}
 function explorerToggle(on){if(!allowed())return;root.Explorer?.setPreference(!!on);render(false);}
 function explorerOpen(){if(!allowed())return;switchTab('karta');if(root.Explorer?.active){root.Explorer.setExplorerEnabled(root.Explorer.enabledPreference);root.Explorer.setVisible(true);}else showGuideChoice();}
 // Meni → Explorer mode - 3D prikaz. Dva načina: 3D prikaz koji samo prati tebe (bez odredišta) ili navođenje do

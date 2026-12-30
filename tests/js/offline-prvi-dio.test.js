@@ -35,7 +35,7 @@ function trag() {
     _tragRegSave:()=>{calls.push('save');if(fail)return false;store.set('reg',JSON.stringify(env._tragRegistry));return true;},
     _tragRegAddLayer:()=>calls.push('layer'),_tragRegRender(){},
     _pauziZavrsi(){},map:{removeLayer(){}},_tragLiveClear(){},document:{getElementById:()=>null},
-    _updFabVisibility(){},_rdpSimplify:p=>p,terenRenderTragovi(){},
+    _updFabVisibility(){},_rdpSimplify:p=>p,_trnPodaciRender(){},
     showToast:m=>calls.push(m),_tragFmtLen:()=> '10 m',_tragCalcLen:()=>10,
     _tragUpisJavi(){},_tragRetraceReset(){},_tragOtReset(){},_crashClearTrag:()=>store.delete('crash'),_bgRecStopIfIdle(){},_crashStopIfIdle(){},_tragLiveMeta:null,_tragUrediZatvori(){} };
   vm.createContext(env);vm.runInContext(fn('_tragRegAdd')+'\n'+fn('fabSnimTrag'),env);
