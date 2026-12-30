@@ -44,11 +44,28 @@
       return m && Number.isFinite(m.ts) && Array.isArray(m.ids) ? m : null; }
     catch(e) { return null; }
   }
-  function downloaded(id, rows) {
-    const data = {ts:Date.now(), ids:rows.map(r => r.id).filter(Boolean)};
+  // Šta kolege imaju novo, izmijenjeno ili obrisano od zadnjeg prijema na ovom telefonu. Moje se ne broje.
+  const verzija = r => (r.rev ?? '') + '|' + (r.updated_at || '');
+  function razlika(id, rows) {
+    const m = metadata(id), uid = currentUid(), bilo = m?.revs || null, ids = new Set(m?.ids || []), d = {nove:[],izmj:[],obr:0};
+    for (const r of rows) {
+      if (r.korisnik_id === uid || !r.id) continue;
+      if (bilo ? !(r.id in bilo) : !ids.has(r.id)) d.nove.push(r.id);
+      else if (bilo && bilo[r.id] !== verzija(r)) d.izmj.push(r.id);
+    }
+    const sad = new Set(rows.map(r => r.id));
+    d.obr = Object.keys(bilo || {}).filter(k => !sad.has(k)).length;
+    return d;
+  }
+  function downloaded(id, rows, sta = razlika(id, rows)) {
+    const uid = currentUid(), kolege = rows.filter(r => r.korisnik_id !== uid);
+    const data = {ts:Date.now(), ids:rows.map(r => r.id).filter(Boolean), revs:Object.fromEntries(kolege.filter(r => r.id).map(r => [r.id, verzija(r)]))};
     try { localStorage.setItem('tvlake_server_project_v1_' + currentUid() + '_' + id, JSON.stringify(data));
       const p=allowed().find(p=>p.id===id);
-      saveTransfers('received',rows.map(r=>({projectKey:'project:'+id,project:label(p),uid:r.korisnik_id,author:name(r.korisnik_id,r),target:{kind:'vlaka',id:r.id,nm:r.nm},item:'Vlaka · '+r.nm,detail:metres(length(r.pts)),ts:data.ts})), 'project:'+id);
+      // Vrijeme prijema dobija samo ono što je sada stiglo; ostalo zadržava svoje.
+      const novi = new Set([...sta.nove,...sta.izmj]), ima = new Set(kolege.map(r => r.id)), pk = 'project:' + id;
+      const stari = transfers('received').filter(r => r.projectKey === pk && r.uid !== uid && ima.has(r.target?.id) && !novi.has(r.target.id));
+      saveTransfers('received',[...stari,...kolege.filter(r => novi.has(r.id)).map(r=>({projectKey:'project:'+id,project:label(p),uid:r.korisnik_id,author:name(r.korisnik_id,r),target:{kind:'vlaka',id:r.id,nm:r.nm},item:'Vlaka · '+r.nm,detail:metres(length(r.pts)),ts:data.ts}))], pk);
       return true; }
     catch(e) { return false; }
   }
@@ -131,7 +148,7 @@
   }
   function transfers(direction) {
     try {const raw=localStorage.getItem('tvlake_transfer_items_v1_'+currentUid()+'_'+direction);
-      if(raw===null&&direction==='received')return allowed().flatMap(p=>{const m=model(p.id);return m.rows.filter(r=>!r.pending&&!r.deleting&&!r.stale).map(r=>({projectKey:'project:'+p.id,project:label(p),uid:r.korisnik_id,author:r.ime,target:{kind:'vlaka',id:r.id,nm:r.nm},item:'Vlaka · '+r.nm,detail:metres(r.metres),ts:m.downloaded?.ts||0}));}).filter(svjez);
+      if(raw===null&&direction==='received')return allowed().flatMap(p=>{const m=model(p.id);return m.rows.filter(r=>r.korisnik_id!==currentUid()&&!r.pending&&!r.deleting&&!r.stale).map(r=>({projectKey:'project:'+p.id,project:label(p),uid:r.korisnik_id,author:r.ime,target:{kind:'vlaka',id:r.id,nm:r.nm},item:'Vlaka · '+r.nm,detail:metres(r.metres),ts:m.downloaded?.ts||0}));}).filter(svjez);
       const rows=JSON.parse(raw||'[]');if(!Array.isArray(rows))return [];
       const ostaje=rows.filter(svjez);
       if(ostaje.length!==rows.length)try{localStorage.setItem('tvlake_transfer_items_v1_'+currentUid()+'_'+direction,JSON.stringify(ostaje));}catch(e){}
@@ -145,12 +162,20 @@
   }
   function dozReceived(id,markings,tracks,members,owner) {
     if(owner!==currentUid())return;
+    dozReceived.novo=0;
+    markings=markings.filter(r=>(r.user_id||r.created_by)!==owner);tracks=tracks.filter(p=>p.user_id!==owner);   // moje nije primljeno od kolega
     const project='Doznaka · '+((_dozOdjeli||[]).find(p=>p.id===id)?.name||id),projectKey='doz:'+id,ts=Date.now();
     const who=uid=>{const k=(members||[]).find(m=>m.user_id===uid)?._korisnik;return k?[k.ime,k.prezime].filter(Boolean).join(' '):name(uid);};
     const rows=markings.map(r=>({projectKey,project,uid:r.user_id||r.created_by,author:who(r.user_id||r.created_by),target:{kind:'zone',id:r.id},item:'Zona doznake'+(r.name?' · '+r.name:''),detail:'Nacrtana zona / oznaka',ts}));
     const groups=new Map();for(const pt of tracks){const uid=pt.user_id;groups.set(uid,(groups.get(uid)||0)+1);}
     for(const [uid,count] of groups)rows.push({projectKey,project,uid,author:who(uid),target:{kind:'doz-track'},item:'Snimljeni pojas doznake',detail:tacke(count),ts});
-    saveTransfers('received',rows,projectKey);
+    // Već viđeno zadržava staro vrijeme; bez toga je svako otvaranje odjela izgledalo kao nov prijem.
+    const kljuc='tvlake_server_doz_vidjeno_v1_'+owner+'_'+id,oznaka=r=>r.target.kind==='zone'?'z:'+r.target.id:'t:'+r.uid,sadrzaj=r=>r.item+'|'+r.detail;
+    let vidjeno={};try{vidjeno=JSON.parse(localStorage.getItem(kljuc)||'{}')||{};}catch(e){}
+    const prije=new Map(transfers('received').filter(r=>r.projectKey===projectKey&&r.target).map(r=>[oznaka(r),r]));
+    const spisak=rows.filter(r=>{const k=oznaka(r);if(vidjeno[k]?.[0]===sadrzaj(r)){r.ts=vidjeno[k][1];return prije.has(k);}dozReceived.novo++;return true;});
+    try{localStorage.setItem(kljuc,JSON.stringify(Object.fromEntries(rows.map(r=>[oznaka(r),[sadrzaj(r),r.ts]]))));}catch(e){}
+    saveTransfers('received',spisak,projectKey);
   }
   let groupMode='project',groupOwner='',previewLayer=null;
   function grouped(direction){
@@ -192,7 +217,7 @@
         const who=(direction==='received'?'Od: ':'Poslao: ')+authors.slice(0,3).join(', ')+(authors.length>3?' · još '+(authors.length-3):'');
         return '<details class="sp-transfer-group" data-direction="'+direction+'" data-group="'+esc(g.key)+'" '+(opened.has(g.key)?'open':'')+'><summary><div class="sp-group-title"><i aria-hidden="true">'+(direction==='received'?'↓':'↑')+'</i><b>'+esc(g.title)+'</b><em>'+stavke(g.rows.length)+'</em></div><span class="sp-group-people">'+esc(who)+'</span><span>'+ (g.ts?'Zadnje: '+esc(kratko(g.ts)):'Lokalna kopija · prijem nije evidentiran')+'</span></summary>'+g.rows.map(r=>
           '<article class="sp-transfer-item" data-direction="'+direction+'"><span class="sp-direction-badge" title="'+(direction==='received'?'Primljeno':'Potvrđeno slanje')+'">'+(direction==='received'?'↓':'✓')+'</span><div class="sp-item-main">'+(target(r)?'<button class="sp-item-map sp-ravno" data-direction="'+direction+'" data-item="'+esc(identity(r))+'" onclick="_serverTransferMap(this.dataset.direction,this.dataset.item)">'+esc(r.item)+' ↗</button>':'<b>'+esc(r.item)+'</b>')+'<small class="sp-item-context">'+(groupMode==='day'?esc(prj(r.project))+' · ':'')+esc(r.author)+(r.uid===currentUid()?' (ti)':'')+' · '+(r.ts?esc(kratko(r.ts)):'vrijeme prijema nije evidentirano')+(r.times>1?' · '+(direction==='received'?'primljeno ':'poslano ')+r.times+'×':'')+'</small></div><strong>'+(r.detail==='Potvrđeno na serveru'?'':esc(r.detail))+'</strong></article>').join('')+'</details>';
-      }).join('')+(groups.reduce((n,g)=>n+g.rows.length,0)>=TRANSFER_SHOW_MAX?'<p class="sp-note">Prikazano zadnjih '+TRANSFER_SHOW_MAX+' razmjena.</p>':''):'<div class="sp-empty"><i aria-hidden="true">'+(direction==='received'?'↓':'↑')+'</i><b>'+ (direction==='received'?'Još nema primljenih stavki':'Još nema potvrđenog slanja')+'</b><span>'+(direction==='received'?'Pritisni Pošalji i primi za podatke kolega.':'Nakon uspješnog slanja ovdje će biti potvrde za posljednja tri projekta.')+'</span></div>';
+      }).join('')+(groups.reduce((n,g)=>n+g.rows.length,0)>=TRANSFER_SHOW_MAX?'<p class="sp-note">Prikazano zadnjih '+TRANSFER_SHOW_MAX+' razmjena.</p>':''):'<div class="sp-empty"><i aria-hidden="true">'+(direction==='received'?'↓':'↑')+'</i><b>'+ (direction==='received'?'Od kolega nema ništa novo':'Još nema potvrđenog slanja')+'</b><span>'+(direction==='received'?'Ovdje se vide nove i izmijenjene vlake i doznaka kolega iz zadnjih 7 dana.':'Nakon uspješnog slanja ovdje će biti potvrde za posljednja tri projekta.')+'</span></div>';
 
     }
   }
@@ -305,16 +330,17 @@
     }
     try{
       renderExchange();
-      await run('send','Šaljem izmjene…',()=>serverPosalji(),r=>r?.ok?{state:'ok',text:'Sve pripremljene izmjene su potvrđene'}:{state:r?.partial?'partial':'error',text:r?.pending? stavke(r.pending)+' čeka — ponovi razmjenu':'Slanje nije završeno — rad ostaje na telefonu'});
+      let poslano=0,prijem='';
+      await run('send','Šaljem izmjene…',async()=>{const r=await serverPosalji();poslano=r?.poslano||0;return r;},r=>r?.ok?{state:'ok',text:'Sve pripremljene izmjene su potvrđene'}:{state:r?.partial?'partial':'error',text:r?.pending? stavke(r.pending)+' čeka — ponovi razmjenu':'Slanje nije završeno — rad ostaje na telefonu'});
       if(!alive())return;
-      await run('vlake','Preuzimam vlake…',()=>serverPreuzmiDijeljeno(),r=>r?.ok?{state:'ok',text:r.count+' vlaka · '+(r.projects||0)+' projekata'}:{state:'error',text:'Prijem nije završen — koristi lokalnu kopiju'});
+      await run('vlake','Preuzimam vlake…',async()=>{const r=await serverPreuzmiDijeljeno();prijem=r?.tekst||'';return r;},r=>r?.ok?{state:'ok',text:r.tekst||'Vlake su preuzete'}:{state:'error',text:'Prijem nije završen — koristi lokalnu kopiju'});
       if(!alive())return;
-      await run('doz','Preuzimam doznaku…',()=>_serverPreuzmiDoznaku(selected),r=>r?.ok?{state:'ok',text:r.label+(r.open?'':' · za pojaseve otvori odjel')}:{state:r?.selectionChanged?'partial':'error',text:r?.selectionChanged?'Promijenjen je odjel tokom razmjene. Ponovi prijem za otvoreni odjel.':'Doznaka nije preuzeta — koristi lokalnu kopiju'});
+      await run('doz','Preuzimam doznaku…',async()=>{const r=await _serverPreuzmiDoznaku(selected);if(exchange)exchange.dozNovo=r?.novo||0;return r;},r=>r?.ok?{state:'ok',text:r.label+(r.open?(r.novo?' · '+r.novo+' novo':' · ništa novo'):' · za pojaseve otvori odjel')}:{state:r?.selectionChanged?'partial':'error',text:r?.selectionChanged?'Promijenjen je odjel tokom razmjene. Ponovi prijem za otvoreni odjel.':'Doznaka nije preuzeta — koristi lokalnu kopiju'});
       if(!alive())return;
       exchange.ts=Date.now();exchange.phase='Završeno';
       try{localStorage.setItem(exchangeKey(owner),JSON.stringify(exchange));}catch(e){}
       const ok=['send','vlake','doz'].every(k=>exchange[k].state==='ok');
-      showToast(ok?'✓ Slanje i prijem završeni.':'Razmjena nije završena u cijelosti. Pregledaj statuse i ponovi kada bude veze.');
+      showToast(ok?'✓ '+(poslano?'Poslano: '+stavke(poslano)+'. ':'Sve je poslano. ')+prijem+(exchange.dozNovo?' Doznaka: '+exchange.dozNovo+' novo.':''):'Razmjena nije završena u cijelosti. Pregledaj statuse i ponovi kada bude veze.');
     }finally{
       _serverRazmjena.busy=false;
       if(!alive())exchange=null;
@@ -401,12 +427,12 @@
         if(currentUid()!==uid)return {ok:false,ownerChanged:true};
         if(selectedId&&!odjel)throw Error('Otvoreni odjel nije u preuzetom spisku');
         localStorage.setItem('tvlake_server_doz_received_'+uid,JSON.stringify({ts:Date.now(),label}));
-        showToast(odjel?'✓ Doznaka preuzeta i sačuvana offline':'✓ Odjeli doznake preuzeti. Otvori odjel za njegove zone i pojaseve.');
-        return {ok:true,label,open:!!odjel};
+        if(!_serverRazmjena.busy)showToast(odjel?'✓ Doznaka preuzeta i sačuvana offline':'✓ Odjeli doznake preuzeti. Otvori odjel za njegove zone i pojaseve.');
+        return {ok:true,label,open:!!odjel,novo:odjel?dozReceived.novo||0:0};
       }catch(e){showToast('⚠ Preuzimanje doznake nije završeno — '+e.message);return {ok:false,error:e};}
       finally{_serverPreuzmiDoznaku.busy=false;if(btn)btn.disabled=false;render();}
     },
-    _serverPanelRender:render,_serverProjektModel:model,_serverProjektPreuzeto:downloaded,_serverOpContext:opContext,
+    _serverPanelRender:render,_serverProjektModel:model,_serverProjektPreuzeto:downloaded,_serverRazlika:razlika,_serverOpContext:opContext,
     _serverProjektAuthor(value){sync();author=String(value);page=0;render();},
     _serverProjektSearch(value){search=String(value);page=0;render();},
     _serverProjektPage(value){page=Math.max(0,value|0);render();byId('server-project-list')?.scrollIntoView({block:'start'});},

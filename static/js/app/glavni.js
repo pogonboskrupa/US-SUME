@@ -824,7 +824,7 @@ function _serverPrimljenoRealtime(row) {
       groups.get(item.row.projekt_id).push(item.row);
     }
     _serverPrimljenoRtRows.clear();
-    for (const [id,rows] of groups) _kvcSave(id,rows);
+    for (const [id,rows] of groups) _kvcSave(id,rows.map(r=>({...r,_pun:1})));   // cijeli red, ne treba ga ponovo skidati
     if (typeof _serverPanelRender==='function' && document.getElementById('syncq-panel')?.style.display==='flex') _serverPanelRender();
   },1000);
 }
@@ -854,6 +854,45 @@ function _serverPrimijeniMojeVlake(rows,owner) {
     return !busy && !pending.some(o=>o.payload?.id===row.id || o.payload?.nm===row.nm && o.payload?.projekt_id===row.projekt_id);
   }));
 }
+// Šta se od zadnjeg prijema promijenilo. Prvo ide kratak spisak (broj izmjene po vlaci), a trasa
+// samo za vlake koje se razlikuju od sačuvanih: ranije se svaki put skidalo sve, i moje vlake.
+async function _vlakePreuzmiRazliku(projektIds, owner) {
+  const spisak = await _vlakePreuzmiStranice(() => {
+    _mrezaSila(60000);
+    return sb.from('vlake').select('id,rev,updated_at,projekt_id,korisnik_id,nm').in('projekt_id',projektIds);
+  }, owner);
+  let kes = {};
+  try { kes = JSON.parse(localStorage.getItem(_KVC_KEY) || '{}') || {}; } catch(e) {}
+  const imam = new Map(projektIds.flatMap(id => Object.values(kes[id] || {})).filter(r => r._pun).map(r => [r.id, r]));
+  const moje = new Set(isReadOnly() ? [] : vlake.filter(v => v.sbId && v.rev != null && !v._tudja).map(v => v.sbId + ':' + v.rev));
+  const pune = new Map(), traziti = [];
+  for (const r of spisak) {
+    if (r.korisnik_id === owner && moje.has(r.id + ':' + r.rev)) continue;   // tačno ova verzija je već na telefonu
+    const k = imam.get(r.id);
+    if (k && r.rev != null && k.rev === r.rev && k.updated_at === r.updated_at && k.projekt_id === r.projekt_id && k.nm === r.nm) pune.set(r.id, k);
+    else traziti.push(r.id);
+  }
+  for (let i = 0; i < traziti.length; i += 50) {
+    _mrezaSila(60000);
+    const { data, error } = await sb.from('vlake').select('*').in('id', traziti.slice(i, i + 50));
+    if (sbUser?.id !== owner) throw { code:'OWNER_CHANGED', message:'Promijenjen nalog' };
+    if (error) throw error;
+    (data || []).forEach(r => pune.set(r.id, { ...r, _pun:1 }));
+  }
+  const trazene = new Set(traziti);
+  // Vlaka obrisana između dva upita je u spisku, a trase više nema.
+  return { pune:[...pune.values()], svi:spisak.filter(r => pune.has(r.id) || !trazene.has(r.id)).map(r => pune.get(r.id) || r) };
+}
+// „Od kolega: 2 nove vlake, 1 izmijenjena“; broji se samo ono čega na telefonu nije bilo.
+function _serverNovoTxt(n) {
+  const v = k => k % 10 === 1 && k % 100 !== 11 ? 0 : k % 10 >= 2 && k % 10 <= 4 && (k % 100 < 12 || k % 100 > 14) ? 1 : 2;
+  const d = [];
+  if (n.nove) d.push(n.nove + ' ' + ['nova vlaka','nove vlake','novih vlaka'][v(n.nove)]);
+  if (n.izmj) d.push(n.izmj + ' ' + ['izmijenjena','izmijenjene','izmijenjenih'][v(n.izmj)]);
+  if (n.obr) d.push(n.obr + ' ' + ['obrisana','obrisane','obrisanih'][v(n.obr)]);
+  return 'Od kolega ' + (d.length ? d.join(', ') : 'ništa novo') + '.' +
+    (n.moje ? ' Preuzeto sa servera: ' + n.moje + ' ' + ['tvoja vlaka','tvoje vlake','tvojih vlaka'][v(n.moje)] + '.' : '');
+}
 async function serverPreuzmiDijeljeno(projektId) {
   if (_serverPrimljenoBusy || !sbUser || !sbProfile) return {ok:false};
   if (navigator.onLine === false) { showToast('📴 Nema veze — prikazujem zadnje preuzete podatke'); return {ok:false}; }
@@ -878,10 +917,8 @@ async function serverPreuzmiDijeljeno(projektId) {
       _OL.save(_OL.PROJEKTI,_projekti);
       showToast('Nema projekata u kojima si vlasnik ili član'); return {ok:true,count:0};
     }
-    const rows = await _vlakePreuzmiStranice(() => {
-      _mrezaSila(60000);
-      return sb.from('vlake').select('*').in('projekt_id',projects.map(p=>p.id));
-    }, owner);
+    const {pune:rows, svi} = await _vlakePreuzmiRazliku(projects.map(p=>p.id), owner);
+    const novo = {nove:0,izmj:0,obr:0,moje:0};
     for (const p of _projekti) {
       if (p.korisnik_id!==owner && !ids.includes(p.id)) p.clanovi=(p.clanovi || []).filter(c=>c.korisnik_id!==owner);
     }
@@ -894,12 +931,17 @@ async function serverPreuzmiDijeljeno(projektId) {
     }
     _OL.save(_OL.PROJEKTI,_projekti);
     // Istom nalogu na drugom uređaju trebaju i njegove serverske vlake.
-    if (typeof _applyVlakeRows === 'function') _serverPrimijeniMojeVlake(rows,owner);
+    const mojeNove = isReadOnly() ? [] : rows.filter(r=>r.korisnik_id===owner && !vlake.some(v=>v.sbId===r.id && (v.rev==null || v.rev===r.rev)));
+    if (typeof _applyVlakeRows === 'function' && rows.some(r=>r.korisnik_id===owner)) _serverPrimijeniMojeVlake(rows,owner);
+    novo.moje = mojeNove.filter(r=>vlake.some(v=>v.sbId===r.id && v.rev===r.rev)).length;
+    if (novo.moje) _saveLocalVlake();
     for (const p of projects) {
-      const projektRows=rows.filter(r=>r.projekt_id===p.id);
+      const projektRows=rows.filter(r=>r.projekt_id===p.id), sviRows=svi.filter(r=>r.projekt_id===p.id);
+      const razlika = typeof _serverRazlika === 'function' ? _serverRazlika(p.id,sviRows) : null;
+      if (razlika) { novo.nove+=razlika.nove.length; novo.izmj+=razlika.izmj.length; novo.obr+=razlika.obr; }
       if (_kvcSave(p.id,projektRows) === false) throw new Error('Primljene vlake nisu sačuvane na telefonu');
       _kvcUskladi(p.id,projektRows);
-      if (typeof _serverProjektPreuzeto === 'function' && _serverProjektPreuzeto(p.id,projektRows) === false) throw new Error('Pregled projekta nije sačuvan');
+      if (typeof _serverProjektPreuzeto === 'function' && _serverProjektPreuzeto(p.id,sviRows,razlika) === false) throw new Error('Pregled projekta nije sačuvan');
       // Prepusti glavnu nit između projekata — veći keš ne blokira dodir/GPS.
       await new Promise(r=>setTimeout(r,0));
       if (sbUser?.id !== owner) return {ok:false,ownerChanged:true};
@@ -910,8 +952,9 @@ async function serverPreuzmiDijeljeno(projektId) {
       if (sbUser?.id !== owner) return {ok:false,ownerChanged:true};
     }
     rndProjektiList();
-    showToast('✓ Preuzeto ' + rows.length + ' vlaka projekta');
-    return {ok:true,count:rows.length,projects:projects.length};
+    const tekst = _serverNovoTxt(novo);
+    if (!(typeof _serverRazmjena === 'function' && _serverRazmjena.busy)) showToast('✓ ' + tekst);   // razmjena javlja jednu zajedničku poruku
+    return {ok:true,count:svi.length,projects:projects.length,novo,tekst};
   } catch(e) { showToast('⚠ Preuzimanje nije uspjelo — zadnji lokalni podaci ostaju dostupni'); return {ok:false,error:e}; }
   finally { _serverPrimljenoBusy=false; _serverPrimljenoRender(); if (typeof _serverPanelRender==='function') _serverPanelRender(); }
 }
@@ -1006,7 +1049,7 @@ async function serverPosalji() {
   const pan = document.getElementById('syncq-panel');
   if (pan && pan.style.display !== 'none') openSyncQueuePanel(); else _serverSazetakRender();
   const sendError=_OL.loadQueue().find(o=>(!o._uid||o._uid===syncOwner)&&o._lastErr)?._lastErr || _processOfflineQueue._gpsError || null;
-  return {ok:!poslije.stavki,error:sendError,pending:poslije.stavki,partial:poslije.stavki<prije.stavki || poslije.red<prije.red || poslije.doz<prije.doz};
+  return {ok:!poslije.stavki,poslano:Math.max(0,prije.stavki-poslije.stavki),error:sendError,pending:poslije.stavki,partial:poslije.stavki<prije.stavki || poslije.red<prije.red || poslije.doz<prije.doz};
 }
 
 function _fmtAgo(ts) {
@@ -1237,6 +1280,10 @@ async function _processOfflineQueue(sila) {
       } else if (op.type === 'upsert_odjel') {
         const { error } = await sb.from('odjeli').upsert(op.payload, { onConflict: 'sumarija,naziv', ignoreDuplicates: true });
         err = error;
+        if (!err && op.payload?.sumarija === sbProfile?.sumarija) {   // inače se isti odjel vraća u red pri svakom aktiviranju projekta
+          const popis = _OL.load(_OL.ODJELI) || [];
+          if (!popis.some(r => r.naziv === op.payload.naziv)) _OL.save(_OL.ODJELI, [...popis, { naziv: op.payload.naziv }]);
+        }
       } else if (op.type === 'update_projekt') {
         const { id, ...polja } = op.payload || {};
         const { data, error } = await sb.from('projekti').update({ ...polja, updated_at: new Date().toISOString() }).eq('id', id).eq('korisnik_id', syncOwner).select('id');
@@ -7695,7 +7742,8 @@ function _vlakaSyncPayload(v) {
   return {
     korisnik_id: sbUser.id,
     sumarija: sbProfile.sumarija || '',
-    odjel: getOdjel() || '',
+    // Odjel njenog projekta, ne onog koji je trenutno aktivan.
+    odjel: (v.projektId && typeof _projekti !== 'undefined' && _projekti.find(p => p.id === v.projektId)?.odjel) || getOdjel() || '',
     projekt_id: v.projektId || null,
     nm:v.nm, br:v.br, kr:v.kr, strana:v.strana || null, boja:v.color,
     lager:v.lager || null, lager_pt:v.lagerPt || null, na_putu:v.naPutu || false,
@@ -8279,7 +8327,8 @@ function _kvcSave(projektId, rows) {
       if (r.id) for (const oldKey of Object.keys(all[projektId])) {
         if (oldKey!==key && all[projektId][oldKey].id===r.id) delete all[projektId][oldKey];
       }
-      all[projektId][key] = { ...r, id:r.id || null, ime:r.projektant_ime || r.ime || null, projekt_id:projektId };
+      const isti = all[projektId][key];   // dio kolona iste verzije ne smije pokvariti cijeli sačuvan red
+      all[projektId][key] = { ...(isti && r.rev != null && isti.id === r.id && isti.rev === r.rev ? isti : {}), ...r, id:r.id || null, ime:r.projektant_ime || r.ime || null, projekt_id:projektId };
     });
     localStorage.setItem(_KVC_KEY, JSON.stringify(all));
     _serverPrimljenoZapamti(projektId, rows);

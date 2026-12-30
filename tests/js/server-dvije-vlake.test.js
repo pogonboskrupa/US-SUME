@@ -5,7 +5,7 @@ const fs = require('node:fs'), vm = require('node:vm'), assert = require('node:a
 const html = require('./_izvor').izvor();
 function fn(name) {
   const start = html.search(new RegExp('(?:async )?function ' + name + '\\('));
-  if(start < 0 && name === '_vlakePreuzmiStranice') return ''; // poređenje sa izvornom 2.1.0
+  if(start < 0 && ['_vlakePreuzmiStranice','_vlakePreuzmiRazliku','_serverNovoTxt'].includes(name)) return ''; // poređenje sa izvornom 2.1.0
   assert.ok(start >= 0, name);
   let depth = 0;
   for (let i = html.indexOf('{', start); i < html.length; i++) {
@@ -60,7 +60,7 @@ function setup(uid = 'member') {
     '_jsonKanon','_vlakaIstiSadrzaj','_vlakaSyncPayload','_sbFlushVlakaImpl','sbFlushVlaka','_flushAllPendingVlake','_retryOrphanVlake',
     '_vlakaIstaTrasa','_vlakaMjestoNaServeru','_syncVlakaOperation','_serverSlanjeDozvoljeno','serverPosalji',
     '_serverPrimljenoKljuc','_serverPrimljenoUcitaj','_serverPrimljenoZapamti','_serverPrimljenoRender',
-    '_kvcSave','_kvcLoad','_projVlakePreuzmi','_kvcUskladi','_vlakePreuzmiStranice','_removeVlakaMapLayers','sbLoadKolegeVlake','serverPreuzmiDijeljeno'
+    '_kvcSave','_kvcLoad','_projVlakePreuzmi','_kvcUskladi','_vlakePreuzmiStranice','_vlakePreuzmiRazliku','_serverNovoTxt','_removeVlakaMapLayers','sbLoadKolegeVlake','serverPreuzmiDijeljeno'
   ].map(fn).join('\n'),e);
   // Ručni gate i stvarna potvrda svake vlake; puni procesor ima zasebne regresije.
   e._processOfflineQueue=async()=>{
@@ -98,7 +98,7 @@ test('vlaka bez reda i timera se oporavi pri ručnom slanju',async()=>{
 test('vlasnik projekta preuzima obje vlake člana i odmah ih vidi na karti',async()=>{
   const h=setup('owner');h.database.push(h.row('T1','member'),h.row('T2','member'));
   await h.e.serverPreuzmiDijeljeno();assert.equal(h.e.kolegeVlake.length,2);
-  assert.equal(h.e._serverPrimljenoUcitaj().length,2);assert.ok(h.messages.some(m=>m.includes('Preuzeto 2')));
+  assert.equal(h.e._serverPrimljenoUcitaj().length,2);assert.ok(h.messages.some(m=>m.includes('Od kolega')));
 });
 test('član već vidi prvu: osvježavanje nacrta i drugu bez promjene projekta',async()=>{
   const h=setup();h.database.push(h.row('T1'));await h.e.serverPreuzmiDijeljeno();
@@ -112,13 +112,13 @@ test('zastarjela lista kolega ne odbacuje vlaku drugog člana istog projekta',as
 test('preuzimanje svih stranica (201 vlaka), bez odsijecanja na prvom odgovoru',async()=>{
   const h=setup();for(let i=1;i<=201;i++)h.database.push(h.row('T'+i));
   await h.e.serverPreuzmiDijeljeno();assert.equal(h.e.kolegeVlake.length,201);
-  assert.deepEqual(h.requests.filter(r=>r.table==='vlake').map(r=>r.start),[0,100,200,201]);
+  assert.deepEqual(h.requests.filter(r=>r.table==='vlake').map(r=>r.start),[0,100,200,201,0,0,0,0,0]);   // spisak po stranicama, pa trase po 50
 });
 test('pad druge stranice ostavlja raniji keš i kartu, bez lažnog uspjeha',async()=>{
   const h=setup();h.database.push(h.row('T1'));await h.e.serverPreuzmiDijeljeno();const before=h.store.get('kvc');
   h.messages.length=0;h.e.reply=call=>call.table==='vlake'?{data:call.start===0?Array(100).fill(h.row('T2')):null,error:call.start===100?{message:'fetch failed'}:null}:call.table==='projekt_clanovi'?{data:[{projekt_id:'P'}]}:{data:h.projects};
   await h.e.serverPreuzmiDijeljeno();assert.equal(h.store.get('kvc'),before);assert.equal(h.e.kolegeVlake.length,1);
-  assert.ok(!h.messages.some(m=>m.includes('✓ Preuzeto')));
+  assert.ok(!h.messages.some(m=>m.includes('Od kolega')));
 });
 for(const what of ['nalog','projekat'])test('zakašnjeli odgovor poslije promjene: '+what,async()=>{
   const h=setup();h.e.reply=()=>{if(what==='nalog')h.e.sbUser={id:'next'};else h.e._aktivniProjektId='next';return {data:[h.row('T2')]};};
@@ -144,6 +144,6 @@ test('puna memorija pri pripremi nove vlake ne javlja potvrdu slanja',async()=>{
 });
 test('puna memorija pri preuzimanju ne javlja uspjeh',async()=>{
   const h=setup();h.database.push(h.row('T2'));h.e.quota=true;await h.e.serverPreuzmiDijeljeno();
-  assert.ok(!h.messages.some(m=>m.includes('✓ Preuzeto')));assert.ok(h.messages.some(m=>m.includes('nije uspjelo')));
+  assert.ok(!h.messages.some(m=>m.includes('Od kolega')));assert.ok(h.messages.some(m=>m.includes('nije uspjelo')));
 });
 (async()=>{let failures=0;for(const[name,f]of tests){try{await f();console.log('OK '+name);}catch(e){failures++;console.error('FAIL '+name+'\n'+e.stack);}}console.log(`${tests.length-failures}/${tests.length}`);if(failures)process.exitCode=1;})();
