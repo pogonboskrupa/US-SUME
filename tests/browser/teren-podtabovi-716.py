@@ -64,7 +64,7 @@ async def main():
             await page.locator('#trn-seg-msr').click(); assert ' ha' in await page.locator('#trn-zapisi-list').inner_text()
             await page.locator('#trn-seg-sve').click()
             await page.locator('#trn-zapisi-list .trn-z[data-v=tacke] .trn-z-m').first.click()
-            assert await page.locator('#dlg-actions-list button').count() >= 5; await page.keyboard.press('Escape')
+            assert await page.locator('#dlg-actions-list button').count() >= 5; await page.wait_for_selector('#dlg-sheet.show'); await page.keyboard.press('Escape'); await page.wait_for_function("!document.getElementById('dlg-sheet').classList.contains('show')")
             await ev("()=>{const c=document.getElementById('dlg-cancel');c&&c.offsetParent&&c.click()}"); await page.wait_for_timeout(450)
             await page.locator('#trn-odabir button').click()
             for v in ('foto', 'tacke', 'trag', 'msr'): await page.locator(f'#trn-zapisi-list .trn-z[data-v={v}] .trn-bl-t').first.click()

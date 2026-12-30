@@ -22439,8 +22439,10 @@ function _vlFilteriRender(nSve, nMoje, nRijesi, nPreko) {
   const sad = typeof _tabCeka === 'function' && _tabCeka().on ? 'rijesi' : _vlSamoStrme ? 'strme' : _vlFilter;
   const c = (f, txt, n) => `<button type="button" class="vlf ${f}${sad === f ? ' on' : ''}" aria-pressed="${sad === f}" onclick="_vlFilterSet('${f}')">${txt} <em>${n}</em></button>`;
   el.style.display = 'flex';
-  el.innerHTML = c('sve', 'Sve', nSve) + (kol && nMoje ? c('moje', 'Moje', nMoje) : '') + (nRijesi ? c('rijesi', 'Riješiti', nRijesi) : '') + c('strme', 'Strme', nPreko)
+  const h = c('sve', 'Sve', nSve) + (kol && nMoje ? c('moje', 'Moje', nMoje) : '') + (nRijesi ? c('rijesi', 'Riješiti', nRijesi) : '') + c('strme', 'Strme', nPreko)
     + (nSve > 1 ? `<button type="button" class="vlf ik${_vlTrazi || _vlSort !== 'naziv' ? ' on' : ''}" onclick="_vlTraziTog()" aria-label="Traži i poredaj" title="Traži i poredaj"><svg class="ic" aria-hidden="true"><use href="#ic-trazi"/></svg></button>` : '');
+  // Isti sadržaj se ne crta ponovo: zamjena dugmeta između spuštanja i dizanja prsta progutala bi dodir.
+  if (_vlFilteriRender.h !== h || !el.firstChild) { el.innerHTML = h; _vlFilteriRender.h = h; }
 }
 function _vlTraziTog() {
   const a = document.getElementById('vl-alati'), inp = document.getElementById('vl-trazi'); if (!a || !inp) return;

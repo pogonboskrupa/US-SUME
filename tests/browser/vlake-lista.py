@@ -42,6 +42,7 @@ async def main():
             assert await page.locator('#vl .vcard-sub', has_text='slab GPS').count() == 1
             await page.evaluate("() => { vlake.forEach((v, i) => v.sbId = 's' + i); rndList(); }")
             await page.locator('#vl-filteri .vlf', has_text='Riješiti').click()
+            await page.wait_for_function("_vlFilter==='rijesi'&&document.querySelectorAll('#vl .vrow').length===2", timeout=8000)
             names = await page.evaluate("() => [...document.querySelectorAll('#vl .vrow .vcard-name')].map(e=>e.textContent)")
             assert names == ['T2', 'T3'], names   # T2 slab GPS i bez lagera, T3 bez lagera; krak T2.1 nije na putu pa nema lager
             # stvarni indeks u vlake[] ostaje na redu
