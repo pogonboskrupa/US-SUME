@@ -1536,10 +1536,12 @@
     cv.style.touchAction = 'none';
     cv.oncontextmenu = e => e.preventDefault();
     let dole = null; // početak dodira — kratak dodir bez pomaka = „tap” (profil)
+    // Vrijeme dodira prsta, ne obrade: na zauzetom telefonu se drugi dodir obradi kasno pa dvostruki ne bi važio.
+    const kad = e => e.timeStamp || performance.now();
     cv.onpointerdown = e => {
       if (pl) prelet(false); kamStani(); el.querySelector('#t3-info').classList.add('blijedi');
       try { cv.setPointerCapture(e.pointerId); } catch (er) {}
-      if (!tacke.size) dole = { x: e.clientX, y: e.clientY, t: Date.now() }; else dole = null;
+      if (!tacke.size) dole = { x: e.clientX, y: e.clientY, t: kad(e) }; else dole = null;
       // miš: desno/srednje dugme ili Shift = pomjeranje (pan)
       tacke.set(e.pointerId, { x: e.clientX, y: e.clientY, pan: e.pointerType === 'mouse' && (e.button === 1 || e.button === 2 || e.shiftKey) });
       if (e.pointerType === 'mouse') cv.classList.add('vuce');
@@ -1547,7 +1549,7 @@
       // dvostruki dodir/klik: priđi tom mjestu (cijelo područje vraća dugme ⟲ ili R)
       if (tacke.size === 1 && !prof.on && !mj.on && !pr.st.fp) {
         const z = zadnjiDodir; zadnjiDodir = null;   // postavlja ga samo kratak dodir bez povlačenja (pointerup)
-        if (z && !e.button && Date.now() - z.t < 350 && Math.hypot(e.clientX - z.x, e.clientY - z.y) < 30) { ocitajZatvori(); dole = null; zumMeko(...uCv({ x: e.clientX, y: e.clientY }), 2.2); }
+        if (z && !e.button && kad(e) - z.t < 350 && Math.hypot(e.clientX - z.x, e.clientY - z.y) < 30) { ocitajZatvori(); dole = null; zumMeko(...uCv({ x: e.clientX, y: e.clientY }), 2.2); }
       } else zadnjiDodir = null;
     };
     cv.onpointermove = e => {
@@ -1566,15 +1568,15 @@
     cv.onpointerup = cv.onpointercancel = e => {
       tacke.delete(e.pointerId); if (!tacke.size) cv.classList.remove('vuce');
       drziPocni();
-      if (e.type === 'pointerup' && dole && !tacke.size && (prof.on || mj.on) && Date.now() - dole.t < 600 && Math.hypot(e.clientX - dole.x, e.clientY - dole.y) < 8) {
+      if (e.type === 'pointerup' && dole && !tacke.size && (prof.on || mj.on) && kad(e) - dole.t < 600 && Math.hypot(e.clientX - dole.x, e.clientY - dole.y) < 8) {
         const r = cv.getBoundingClientRect(); if (mj.on) mjTacka(e.clientX - r.left, e.clientY - r.top); else profilTacka(e.clientX - r.left, e.clientY - r.top);
       }
-      if (e.type === 'pointerup' && pr.st.fp && dole && !tacke.size && Date.now() - dole.t < 400 && Math.hypot(e.clientX - dole.x, e.clientY - dole.y) < 8) {
+      if (e.type === 'pointerup' && pr.st.fp && dole && !tacke.size && kad(e) - dole.t < 400 && Math.hypot(e.clientX - dole.x, e.clientY - dole.y) < 8) {
         const r = cv.getBoundingClientRect(), c = pr.naTeren(e.clientX - r.left, e.clientY - r.top);
         if (c) { pr.st.fp = { X: c[0], Z: c[1] }; fp.slijedi = false; crtajUskoro(); }
       }
-      if (e.type === 'pointerup' && dole && !tacke.size && !prof.on && !mj.on && !pr.st.fp && Date.now() - dole.t < 350 && Math.hypot(e.clientX - dole.x, e.clientY - dole.y) < 8) {
-        if (!e.button) zadnjiDodir = { t: Date.now(), x: e.clientX, y: e.clientY };
+      if (e.type === 'pointerup' && dole && !tacke.size && !prof.on && !mj.on && !pr.st.fp && kad(e) - dole.t < 350 && Math.hypot(e.clientX - dole.x, e.clientY - dole.y) < 8) {
+        if (!e.button) zadnjiDodir = { t: kad(e), x: e.clientX, y: e.clientY };
         const r = cv.getBoundingClientRect(); ocitaj(e.clientX - r.left, e.clientY - r.top);
       }
       if (!tacke.size) dole = null;

@@ -64,7 +64,12 @@ async def main():
    await pinch(x,y,75,25);await pinch(x,y,50,50,50,40);g2=await page.evaluate("q=>__gdje(q)",q);assert blizu(g2,x+50,y+40,16),('pomjeranje',g2,x,y)
   # dvostruki dodir prilazi mjestu, ne vraća na početak
   await page.click('#t3-reset');await smiri(page);x,y=tac[1][:2];q=await page.evaluate("([x,y])=>__pod(x,y)",[x,y]);d0=(await page.evaluate("q=>__gdje(q)",q))[2]
-  await page.touchscreen.tap(x,y);await page.wait_for_timeout(60);await page.touchscreen.tap(x,y);await smiri(page);g3=await page.evaluate("q=>__gdje(q)",q)
+  # Zauzet telefon: prvi dodir se obrađuje 600 ms, prst je drugi put dodirnuo poslije 100 ms. Vrijedi vrijeme prsta, ne obrade.
+  await page.evaluate("()=>addEventListener('pointerup',()=>{const t=performance.now();while(performance.now()-t<600);},{once:true})")
+  t0=await page.evaluate('Date.now()/1000')
+  for i,(ty,pts) in enumerate((('touchStart',1),('touchEnd',0),('touchStart',1),('touchEnd',0))):
+   await cdp.send('Input.dispatchTouchEvent',{'type':ty,'touchPoints':[{'x':x,'y':y,'id':0}] if pts else [],'timestamp':t0+i*.05})
+  await smiri(page);g3=await page.evaluate("q=>__gdje(q)",q)
   assert g3[2]<d0/1.8 and blizu(g3,x,y,10) and not await page.locator('#t3-tacka').is_visible(),(d0,g3)
   # „Cijelo područje" i dalje vraća sve
   await page.click('#t3-reset');await smiri(page);k=await page.evaluate("()=>{const s=USFTeren3D._prikaz().st;return [s.px,s.py,s.pz]}");assert max(map(abs,k))<1,k
