@@ -35,7 +35,7 @@ async def main():
             x = [await page.evaluate(f"(()=>{{const r=__v({ac},{s},60,0,{sen});delete r.q;return r}})()") for s in range(1, 13)]
             assert sum(a['ost'] for a in x) <= 4 and sum(a['max'] for a in x) / 12 <= 3.5 + .75 * ac and max(abs(a['len']) for a in x) <= 6, (ac, sen, x)
         # Spoj kraka ostaje na vlaci i kad se stajanje prije njega sažme
-        r = await page.evaluate("""()=>{const v=__nova(),i=vlake.indexOf(v),P=(x,y,t)=>({la:44.9+y/111320,lo:16.13+x/78850,ac:6,t});stopRec();
+        r = await page.evaluate("""()=>{const v=__nova(),P=(x,y,t)=>({la:44.9+y/111320,lo:16.13+x/78850,ac:6,t});stopRec();vlake.push(v);const i=vlake.length-1;
           v.pts=[P(0,0,0),P(1,8,9),P(0,16,18),P(4,20,30),P(-3,18,42),P(2,21,60),P(0,30,72),P(3,40,84),P(8,48,96),P(9,58,108),P(8,68,120)];
           const k={nm:v.nm+'.1',br:v.br,kr:1,pts:[{...v.pts[7]},P(30,45,140)],projektId:'p1',junctionOnParent:7};vlake.push(k);const m=v.pts[7];
           _vlSimplifySesija(i,0);return [v.pts[k.junctionOnParent]===m,v.pts.some(p=>'_i' in p||'_zast' in p),v.pts.length,v.pts[0].la,v.pts.at(-1).t]}""")
