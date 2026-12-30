@@ -20638,15 +20638,16 @@ var _TV_MSR_MOD = {
 function _tragoviMsrRowHtml(m) {
   const mod = _TV_MSR_MOD[m.mode] || _TV_MSR_MOD.dist;
   const val = _tvMsrVrijednost(m);
-  const meta = [fmtDateShort(m.date), val.sub, m.odjel ? 'Odj. ' + _escHtml(m.odjel) : ''].filter(Boolean).join(' · ');
+  const meta = [fmtDateShort(m.date), m.odjel ? 'Odj. ' + _escHtml(m.odjel) : '', val.sub].filter(Boolean).join(' · ');
   return `<div class="tv-card" style="--tv-c:${m.color || '#fbbf24'};">
     <div class="tv-card-top" onclick="_msrRegZoom('${m.id}')" title="Prikaži i uredi na karti">
       <span class="tv-mod ${mod.cls}">${m.mode === 'area' ? _tvSkica(m.pts, '#fff', true) : `<svg class="ic"><use href="#${mod.ico}"/></svg>`}</span>
       <div class="tv-card-info">
         <div class="tv-card-name">${_escHtml(m.name)}</div>
-        <div class="tv-card-meta">${mod.lbl} · ${meta}</div>
+        <div class="tv-card-meta">${meta || mod.lbl}</div>
       </div>
       <div class="tv-card-val">${val.v}</div>
+      <button class="tv-oko" onclick="event.stopPropagation();_msrPosalji('${m.id}')" aria-label="Pošalji mjerenje"><svg class="ic"><use href="#ic-posalji"/></svg></button>
       <button class="tv-oko del" onclick="event.stopPropagation();_msrAskDelete('${m.id}')" aria-label="Obriši mjerenje"><svg class="ic"><use href="#ic-obrisi"/></svg></button>
     </div>
   </div>`;
@@ -21231,7 +21232,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.g
 function _tizHtml(t) {
   const nF = (t.fotos && t.fotos.length) || 0, sa = nF > 0 && _tizSaSlikama;
   const ico = n => '<svg class="ic"><use href="#' + n + '"/></svg>';
-  const meta = [_tragFmtLen(_tragCalcLen(t.pts || [])), (t.pts || []).length + ' tač.', nF ? nF + (nF === 1 ? ' slika' : nF < 5 ? ' slike' : ' slika') : 'bez slika'].join(' · ');
+  const meta = t.opis != null ? _escHtml(t.opis) : [_tragFmtLen(_tragCalcLen(t.pts || [])), (t.pts || []).length + ' tač.', nF ? nF + (nF === 1 ? ' slika' : nF < 5 ? ' slike' : ' slika') : 'bez slika'].join(' · ');
   const izbor = nF ? '<div class="tiz-izbor" role="radiogroup" aria-label="Šta šalješ">' +
     '<button type="button" role="radio" aria-checked="' + sa + '" class="tiz-opc sa' + (sa ? ' on' : '') + '" data-sa="1">' + ico('ic-slika') + '<span><b>Sa slikama</b><small>' + nF + (nF === 1 ? ' slika' : nF < 5 ? ' slike' : ' slika') + ' uz trag</small></span></button>' +
     '<button type="button" role="radio" aria-checked="' + !sa + '" class="tiz-opc bez' + (sa ? '' : ' on') + '" data-sa="0">' + ico('ic-trag') + '<span><b>Samo trag</b><small>linija, bez slika</small></span></button>' +
@@ -21252,7 +21253,10 @@ function _tizHtml(t) {
 }
 async function _tragKmlMeni(id) {
   const t = _tragRegistry.find(x => x.id === id);
-  if (!t) return;
+  if (t) _tizOtvori(t, (radnja, sa) => _tragIzvozIzvrsi(id, radnja, sa));
+}
+// Isti list za trag i nacrtano mjerenje. t: { name, color, fotos?, opis? }
+function _tizOtvori(t, izvrsi) {
   try { map.closePopup(); } catch (e) {}
   _tizZatvori();
   _tizSaSlikama = true;
@@ -21265,7 +21269,7 @@ async function _tragKmlMeni(id) {
     const o = e.target.closest('.tiz-opc');
     if (o) { _tizSaSlikama = o.dataset.sa === '1'; crtaj(); return; }
     const r = e.target.closest('.tiz-radnja');
-    if (r) { const sa = _tizSaSlikama; _tizZatvori(); _tragIzvozIzvrsi(id, r.dataset.r, sa); }
+    if (r) { const sa = _tizSaSlikama; _tizZatvori(); izvrsi(r.dataset.r, sa); }
   });
   document.body.appendChild(bg);
 }
@@ -41968,8 +41972,18 @@ function _msrToKml(m) {
 function _msrPosalji(id) {
   const m = _msrRegistry.find(x => x.id === id);
   if (!m || (m.pts || []).length < 2) return;
-  try { map.closePopup(); } catch (e) {}
-  podaciPosalji(m.mode === 'area' ? 'poligon' : 'linija', m.name || 'Mjerenje', _msrToKml(m));
+  const ime = m.name || 'Mjerenje', kml = _msrToKml(m), fajl = _tragKmlIme({ name: ime }), v = _tvMsrVrijednost(m);
+  const sacuvaj = () => {
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([kml], { type: 'application/vnd.google-earth.kml+xml' }));
+    a.download = fajl;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    showToast('💾 Sačuvano: ' + fajl);
+  };
+  _tizOtvori({ name: ime, color: m.color, opis: [v.v, v.sub].filter(Boolean).join(' · ') }, radnja =>
+    radnja === 'kolegi' ? podaciPosalji(m.mode === 'area' ? 'poligon' : 'linija', ime, kml)
+      : radnja === 'podijeli' ? _shareKmlOrDownload(fajl, kml, ime, 'Mjerenje: ' + ime, sacuvaj) : sacuvaj());
 }
 async function _layerPosalji(i) {
   const k = kmlLs[i];

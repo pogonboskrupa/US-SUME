@@ -34,6 +34,20 @@ async def main():
                 assert tuple(await page.locator('.trp-c b').all_inner_texts()) == c, await page.locator('.trp-c b').all_inner_texts()
                 assert await page.locator('.trp-sporedno button').count() == (3 if i == 'a' else 4)
                 assert await page.locator('.trp-vodi').count() == 0 and 'ačaka' not in await page.locator('.trp').inner_text(), 'bez Vodi me i broja tačaka (v6.6.0)'
+            # Pošalji: kolegi, Podijeli (Viber…) ili sačuvaj .kml, i sa karte i iz spiska mjerenja (v7.1.3)
+            await page.evaluate("()=>{window._sl=[];window.AndroidShare={shareFile:(f,d)=>_sl.push([f,decodeURIComponent(escape(atob(d.split(',')[1])))])};window._ps=[];window.podaciPosalji=podaciPosalji=(...x)=>_ps.push(x);HTMLAnchorElement.prototype.click=function(){_sl.push(['dl',this.download])};_msrOpenPopupNa(_msrRegistry.find(x=>x.id==='d'),L.latLng(44.8795,16.149))}")
+            await page.locator('.trp-posalji').click(); lst = page.locator('#tiz-bg .tiz-box'); await lst.wait_for(timeout=4000); await kartica('#tiz-bg .tiz-box', 460, 'posalji')
+            assert 'Put' in await lst.inner_text() and 'Samo trag' not in await lst.inner_text() and '112 m' in await lst.inner_text(), await lst.inner_text()
+            await page.locator('.tiz-radnja.pod').click(); f, kml = (await page.evaluate('_sl'))[0]
+            assert f == 'Put.kml' and '<LineString>' in kml and '16.1492,44.8805' in kml, (f, kml)
+            await page.evaluate("switchTab('tragovi');_tragoviSetTab('msr')"); red = page.locator('#tragovi-msr-list .tv-card', has_text='Sječina')
+            m = await red.evaluate("e=>[e.scrollWidth-e.clientWidth,e.querySelector('.tv-card-name').clientWidth]"); assert m[0] <= 0 and m[1] > 50, (w, m)
+            if SNIMI: await page.screenshot(path=f'{SNIMI}/k656-{w}-spisak.png')
+            await red.get_by_label('Pošalji mjerenje').click(); await page.locator('.tiz-radnja.sac').click()
+            assert (await page.evaluate('_sl'))[1] == ['dl', 'Sječina_b.kml'], await page.evaluate('_sl')
+            await red.get_by_label('Pošalji mjerenje').click(); await page.locator('.tiz-radnja.kol').click()
+            assert (await page.evaluate('_ps'))[0][:2] == ['poligon', 'Sječina <b>']
+            await page.evaluate("switchTab('karta')")
             # Brisanje pita
             await page.evaluate("()=>{_msrAskDelete('d')}"); await page.locator('#dlg-cancel').click()
             assert await page.evaluate("_msrRegistry.length") == 3
