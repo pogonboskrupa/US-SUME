@@ -18,7 +18,7 @@ vm.createContext(e);vm.runInContext("let _pmDetailId=null,_pmLastData=null;"+['_
  assert.equal(e._projectLog('P')[0].entries.length,1);
  e._aktivniProjektId='R';e.sbProfile.is_admin=true;e.rndLog();assert(!els.get('dnevni-log').innerHTML.includes('Ana Test'));
  e._aktivniProjektId='P';els.get('proj-detalji-sec').style.display='';e._pdProjektId='R';e.rndLog();assert(!els.get('dnevni-log').innerHTML.includes('Ana Test'),'admin pregleda drugi projekat bez aktiviranja');
- await e._pmOpenDetail('R');assert.match(els.get('pm-detail-body').innerHTML,/Nema veze.*<\/p>\[\]$/,'bez servera se ne tvrdi da vlaka nema, a tuđi dnevnik se ne vidi');
+ await e._pmOpenDetail('R');{const h=els.get('pm-detail-body').innerHTML;assert(h.includes('Nema veze sa serverom')&&h.endsWith('</p>[]'),'bez servera se ne tvrdi da vlaka nema, a tuđi dnevnik se ne vidi: '+h);}
  await e._pmOpenDetail('Q');assert(els.get('pm-detail-body').innerHTML.includes('Ana Test'));
  e._pdProjektId=null;els.get('proj-detalji-sec').style.display='none';await e.clearLog();
  assert.equal(e.dnevniLog[0].entries.length,1);assert.equal(e.dnevniLog[0].entries[0].projektId,'Q','brisanje P čuva Q');
