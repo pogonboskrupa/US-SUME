@@ -103,3 +103,5 @@ html #reference-quick-controls #rq #refkarta-quick{padding:0 9px;white-space:now
 .vsd-pre b{display:block;font:700 13px/1.3 system-ui}.vsd-pre small{display:block;font:12px/1.35 system-ui}.vsd-pre label{grid-column:1/-1;display:flex;align-items:center;gap:9px;min-height:30px;font:12.5px system-ui}.vsd-pre input{flex:1;min-width:0;accent-color:#0f766e}
 #vsd-panel:is([data-tab=lista],[data-tab=alati],[data-tab=uredi]) :is(.vsd-pre,.vsd-pre-b){display:none}
 html body.vsd-precrt #map{touch-action:none!important}html body.vsd-vuce #vsd-panel{opacity:.4;pointer-events:none}
+/* Dugme pripada karti: u ostalim tabovima je na telefonu prekrivalo filtere vlaka i skicu odjela (v7.3.0) */
+@media not all and (min-width:1000px) and (hover:hover) and (pointer:fine){body:not(.tb-karta) #reference-quick-controls{display:none}}

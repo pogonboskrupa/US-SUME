@@ -169,12 +169,25 @@ globalThis.RefKarta = (() => {
   }
   async function izaberi(id) { if (akt !== id) { akt = id; ReferenceVlake.invalidate(true); } await uskladi(); }
 
+  /* ── Projekat kojem papir pripada ── */
+  const GJ = s => String(s || '').trim().toLocaleLowerCase('bs');
+  function istiOdjel(k, p) {
+    const a = _odjelBroj(k.odjel), b = _odjelBroj(p.odjel); if (!a || !b) return false;
+    return (a === b || a.startsWith(b + ' ') || b.startsWith(a + ' ')) && (!k.gj || !p.gj || GJ(k.gj) === GJ(p.gj));   // „81” i „81 Risovac” su isti odjel, 81/1 i 81/2 nisu
+  }
+  /* akt = aktivni projekat, dobar = papir je za njega (ili se ne zna), drugi = neaktivni projekat ovog odjela */
+  function projekti(k) {
+    const svi = typeof _projekti !== 'undefined' && _projekti || [], akt = svi.find(p => p.id === _aktivniProjektId) || null, dobar = !!akt && (!k?.odjel || istiOdjel(k, akt));
+    return { akt, dobar, drugi: !dobar && k?.odjel && svi.find(p => istiOdjel(k, p)) || null };
+  }
+  const nazivProj = p => 'Odjel ' + String(p.odjel || '?').replace(/^odjel\s+/i, '') + (p.gj ? ' · ' + p.gj : '');
+
   /* ── Granica odjela ── */
   function granica(k) {
     k = k || nadji(akt); if (!k) return null;
     try {
-      const p = (_projekti || []).find(p => p.id === _aktivniProjektId), isti = p && (!k.odjel || String(p.odjel) === String(k.odjel) && (!k.gj || !p.gj || p.gj === k.gj));
-      return (isti && _projGranica(p)) || (k.odjel && _odjelGranica(k.odjel, k.gj)?.ring) || null;
+      const { akt: p, drugi } = projekti(k), q = p && (!k.odjel || istiOdjel(k, p)) ? p : drugi;
+      return (q && _projGranica(q)) || (k.odjel && _odjelGranica(k.odjel, k.gj)?.ring) || null;
     } catch (e) { return null; }
   }
   let grSloj = null, grUglovi = [];
@@ -262,7 +275,7 @@ globalThis.RefKarta = (() => {
       return `<div class="rk-k${k.vis ? ' on' : ''}"><button type="button" class="rk-k1" onclick="RefKarta.idi(${i})" aria-label="Pokaži na karti: ${esc(k.naziv)}">${k.th ? `<img src="${esc(k.th)}" alt="">` : '<i></i>'}<span><b>${esc(k.naziv)}</b><small>${esc(iz + datum(k.t))}${k.vis ? ' · na karti' : ''}</small><em class="${b}">${t}</em></span></button>
         <label class="rk-pr"><input type="checkbox" role="switch" ${k.vis ? 'checked' : ''} onchange="RefKarta.vidi(${i},this.checked)" aria-label="Prikaži ${esc(k.naziv)} na karti"><i></i></label>
         ${k.vis ? `<label class="rk-kl"><span>Providnost</span><input type="range" min="10" max="100" value="${k.opa}" oninput="RefKarta.opa(${i},this.value)"></label>` : ''}
-        <div class="rk-ra"><button type="button"${!namjesten(k) ? ' class="g"' : ''} onclick="RefKarta.poravnaj(${i})">Poravnaj</button><button type="button" onclick="RefKarta.pored(${i})">Uporedi</button><button type="button" onclick="RefKarta.vlake(${i})">Vlake</button><button type="button" onclick="RefKarta.vise(${i})" aria-label="Još radnji: ${esc(k.naziv)}">⋯</button></div></div>`;
+        <div class="rk-ra"><button type="button"${!namjesten(k) ? ' class="g"' : ''} onclick="RefKarta.poravnaj(${i})">Poravnaj</button><button type="button" onclick="RefKarta.pored(${i})">Uporedi</button><button type="button" onclick="RefKarta.vlake(${i})">Vlake${k.crtano?.length ? ' (' + k.crtano.length + ')' : ''}</button><button type="button" onclick="RefKarta.vise(${i})" aria-label="Još radnji: ${esc(k.naziv)}">⋯</button></div></div>`;
     }).join('') : '<p class="ref-note">Slikaj papirnu kartu 1:10 000 što ravnije odozgo. Ostaje na telefonu i radi bez signala.</p>';
     const s = $('rk-server'); if (!s) return;
     s.innerHTML = !server ? `<p class="ref-note">${esc(serverT || 'Karte koje su kolege sačuvale na server.')}</p>` : server.length ? server.map(r => {
@@ -282,12 +295,14 @@ globalThis.RefKarta = (() => {
   async function uredi(k) {
     const o = await _dlgPrompt('Broj odjela na papiru (po njemu tražim granicu):', k.odjel || '', { title: 'Odjel' }); if (o === null) return;
     const g = await _dlgPrompt('Gospodarska jedinica:', k.gj || '', { title: 'GJ' }); if (g === null) return;
-    k.odjel = o.trim(); k.gj = g.trim();
+    const prije = k.odjel + '|' + k.gj; k.odjel = o.trim(); k.gj = g.trim();
+    // Papir složen po granici pogrešnog odjela inače ostane tamo i piše da je namješten
+    if (prije !== k.odjel + '|' + k.gj && !k.tacke.length && !k.rucno) { k.baza = mjesto(k); delete k._H; }
     const n = await _dlgPrompt('Naziv karte:', k.odjel ? 'Odjel ' + k.odjel + (k.gj ? ' · ' + k.gj : '') : k.naziv, { title: 'Naziv' }); if (n && n.trim()) k.naziv = n.trim().slice(0, 80);
     await spremi(k); await uskladi();
   }
   async function obrisi(k) {
-    if (!await _dlgConfirm('Obrisati kartu „' + k.naziv + '” sa telefona? Slika i poravnanje se ne mogu vratiti.', { danger: true, okLabel: 'Obriši' })) return;
+    if (!await _dlgConfirm('Obrisati kartu „' + k.naziv + '” sa telefona? Slika i poravnanje se ne mogu vratiti.' + (k.crtano?.length ? ' Brišu se i precrtane vlake koje nisu dodane u projekat (' + k.crtano.length + ').' : ''), { danger: true, okLabel: 'Obriši' })) return;
     try { await tx(true, (a, b) => { a.delete(k.id); b.delete(k.id); }); } catch (e) { showToast('⚠ Brisanje nije uspjelo'); return; }
     karte = karte.filter(x => x !== k); otpusti(k.id); if (akt === k.id) { akt = null; ReferenceVlake.invalidate(true); } globali();
   }
@@ -331,13 +346,14 @@ globalThis.RefKarta = (() => {
       const tacke = (r.control_points || []).map(t => ({ imgX: t.imgX * f, imgY: t.imgY * f, lat: t.lat, lng: t.lng }));
       // Karta sačuvana starijom verzijom bez tačaka ima samo okvir: njegovi uglovi su njeno poravnanje.
       if (tacke.length < 2 && b) { const [[s, w], [n, e]] = b; tacke.splice(0, 9, { imgX: 0, imgY: 0, lat: n, lng: w }, { imgX: p.w, imgY: 0, lat: n, lng: e }, { imgX: 0, imgY: p.h, lat: s, lng: w }); }
-      const k = await dodaj({ naziv: String(r.name).slice(0, 80), od: r.user_id === kor() ? '' : 'server', srvId: r.id, w: p.w, h: p.h, tacke, izrez: izrezIz(r.control_points?.[0]?.izrez, f, p.w, p.h), oko: okoOd(r.control_points?.[0]?.oko), sirok: r.control_points?.[0]?.sirok === true }, p.blob, bmp); await izaberi(k.id); ReferenceVlake.showQuick(); pokazi(k); showToast('✓ Karta je na telefonu');
+      const c0 = r.control_points?.[0] || {}, iz = /^Odjel (.+?)(?: · (.+))?$/.exec(String(r.name)) || [];   // starije verzije nisu slale odjel, samo naziv
+      const k = await dodaj({ naziv: String(r.name).slice(0, 80), odjel: String(c0.odjel ?? iz[1] ?? ''), gj: String(c0.gj ?? iz[2] ?? ''), od: r.user_id === kor() ? '' : 'server', srvId: r.id, w: p.w, h: p.h, tacke, izrez: izrezIz(r.control_points?.[0]?.izrez, f, p.w, p.h), oko: okoOd(r.control_points?.[0]?.oko), sirok: r.control_points?.[0]?.sirok === true }, p.blob, bmp); await izaberi(k.id); ReferenceVlake.showQuick(); pokazi(k); showToast('✓ Karta je na telefonu');
     } catch (e) { showToast('⚠ ' + (_isNetworkErr(e) ? 'Nema veze sa serverom' : e.message)); } finally { radi = false; lista(); }
   }
   async function naServer(k) {
     if (!sbUser) { showToast('Prijavi se'); return; } if (!namjesten(k)) { showToast('Prvo poravnaj kartu'); return; }
     try {
-      showToast('⏳ Šaljem na server…'); const h = H(k), t = k.tacke.length > 1 ? k.tacke.map(t => ({ ...t })) : cijela(k).slice(0, 3).map(p => { const q = R.primijeni(h, p[0], p[1]), l = R.izSvijeta(q[0], q[1]); return { imgX: p[0], imgY: p[1], lat: l[0], lng: l[1] }; }); if (k.izrez) Object.assign(t[0], { izrez: k.izrez, oko: okoOd(k.oko), sirok: !!k.sirok });
+      showToast('⏳ Šaljem na server…'); const h = H(k), t = k.tacke.length > 1 ? k.tacke.map(t => ({ ...t })) : cijela(k).slice(0, 3).map(p => { const q = R.primijeni(h, p[0], p[1]), l = R.izSvijeta(q[0], q[1]); return { imgX: p[0], imgY: p[1], lat: l[0], lng: l[1] }; }); Object.assign(t[0], { odjel: k.odjel, gj: k.gj }); if (k.izrez) Object.assign(t[0], { izrez: k.izrez, oko: okoOd(k.oko), sirok: !!k.sirok });
       const b = await slikaBlob(k.id), put = sbUser.id + '/' + Date.now() + '.jpg', g = okvir(k, true);
       const u = await sb.storage.from('ref-karte').upload(put, b, { contentType: 'image/jpeg', upsert: false }); if (u.error) throw u.error;
       const { data, error } = await sb.from('ref_karte').insert({ user_id: sbUser.id, name: k.naziv, storage_path: put, bounds: [[g.getSouth(), g.getWest()], [g.getNorth(), g.getEast()]], opacity: k.opa / 100, control_points: t }).select('id').single(); if (error) throw error;
@@ -362,7 +378,7 @@ globalThis.RefKarta = (() => {
   }
   function kraj(tiho) {
     if (!mod) return; const k = nadji(akt); koloKraj();
-    if (gesta) otkaziGestu(); mod = null; prsti.clear(); crta(false); granicaCrtaj(false); oznake(false); document.body.classList.remove('rk-rad', 'rk-vuce'); $('rk-traka').hidden = true;
+    const vl = mod === 'vlake' || mod === 'prst'; if (gesta) otkaziGestu(); mod = null; ReferenceVlake.sakrij(vl); prsti.clear(); crta(false); granicaCrtaj(false); oznake(false); document.body.classList.remove('rk-rad', 'rk-vuce'); $('rk-traka').hidden = true;
     mapaRadi(true); map.doubleClickZoom.enable(); if (map.getPane('refKarte')) map.getPane('refKarte').style.visibility = ''; $('rk-crtez').replaceChildren();
     uskladi(); if (k) spremi(k); if (!tiho) openRefKartaPanel();
   }
@@ -537,15 +553,15 @@ globalThis.RefKarta = (() => {
   }
   function prstom(on) {
     if (on && !namjesten(nadji(akt))) { showToast('Prvo poravnaj kartu'); return; }
-    if (on && !_aktivniProjektId) { showToast('Prvo aktiviraj projekat'); return; }
+    if (on && isReadOnly()) { showToast('Pregledni nalog — samo čitanje'); return; }
     mod = on ? 'prst' : 'vlake'; $('rk-traka').dataset.m = mod; if (on) { map.dragging.disable(); map.doubleClickZoom.disable(); } else { map.dragging.enable(); map.doubleClickZoom.enable(); ReferenceVlake.osvjezi(); }
   }
-  async function linija(t) {
+  async function linija(t, vec) {
     let d = 0; for (let i = 1; i < t.length; i++) d += Math.hypot(t[i][0] - t[i - 1][0], t[i][1] - t[i - 1][1]); if (d < 24) return;
-    const g = t.map((p, i) => i && i < t.length - 1 ? [(t[i - 1][0] + 2 * p[0] + t[i + 1][0]) / 4, (t[i - 1][1] + 2 * p[1] + t[i + 1][1]) / 4] : p), ll = _dpSimplify2D(g, 1.2).map(p => { const q = map.containerPointToLatLng(p); return [q.lat, q.lng]; });
-    const br = ReferenceVlake.slobodanBroj(), o = await _dlgPrompt('Broj vlake sa papira:', 'T' + br, { title: 'Precrtana vlaka' }); if (o === null) return;
-    const nm = ReferenceVlake.nameOf(/^\d+$/.test(o.trim()) ? 'T' + o.trim() : o); if (!nm) { showToast('Upiši slovo T i broj, npr. T5'); return; }
-    if (!ReferenceVlake.dodajLiniju(nm, ll)) showToast(nm + ' već postoji');
+    const g = !vec && t.map((p, i) => i && i < t.length - 1 ? [(t[i - 1][0] + 2 * p[0] + t[i + 1][0]) / 4, (t[i - 1][1] + 2 * p[1] + t[i + 1][1]) / 4] : p), ll = vec || _dpSimplify2D(g, 1.2).map(p => { const q = map.containerPointToLatLng(p); return [q.lat, q.lng]; });
+    const br = ReferenceVlake.slobodanBroj(), o = await _dlgPrompt('Broj vlake sa papira (krak npr. 5.1):', 'T' + br, { title: 'Precrtana vlaka' }); if (o === null) return;
+    const nm = ReferenceVlake.nazivRuke(o); if (!nm) { showToast('Upiši broj, npr. 5 ili 5.1 za krak'); return linija(t, ll); }
+    if (!ReferenceVlake.dodajLiniju(nm, ll)) { showToast(nm + ' već postoji, upiši drugi broj'); return linija(t, ll); }
   }
 
   /* ── Vraćanje pri pokretanju ── */
@@ -559,8 +575,8 @@ globalThis.RefKarta = (() => {
   });
   // Za Studio (precrtavanje): karta koja je već na terenu; ako je nema, `ima` je ona koju prvo treba namjestiti
   async function zaPrecrtavanje() {
-    await ucitajSve(); const n = karte.filter(namjesten), p = (_projekti || []).find(p => p.id === _aktivniProjektId), isti = k => p && k.odjel && String(k.odjel) === String(p.odjel) && (!k.gj || !p.gj || k.gj === p.gj);
-    return { karta: n.find(k => k.vis && isti(k)) || n.find(isti) || n.find(k => k.vis) || null, ima: karte.find(isti) || karte.find(k => k.vis) || karte[0] || null };
+    await ucitajSve(); const n = karte.filter(namjesten), p = (_projekti || []).find(p => p.id === _aktivniProjektId), isti = k => !!p && !!k.odjel && istiOdjel(k, p);
+    return { karta: n.find(k => k.vis && isti(k)) || n.find(isti) || n.find(k => k.vis && !k.odjel) || n.find(k => k.vis) || null, ima: karte.find(isti) || karte.find(k => k.vis) || karte[0] || null };
   }
   async function zaCrtanje(id) { const k = nadji(id); if (!k) return; k.vis = true; ReferenceVlake.showQuick(); spremi(k); await izaberi(id); if (k.vis && !map.getBounds().intersects(okvir(k))) pokazi(k); }
   // Crveni X na dugmetu: papir se skine sa karte, a ostaje sačuvan u Meniju
@@ -569,5 +585,5 @@ globalThis.RefKarta = (() => {
   // Piksel slike ↔ karta za prepoznavanje vlaka
   const uPiksel = ll => { const k = nadji(akt), i = k && R.inverz(H(k)); if (!i) return null; const q = R.primijeni(i, ...R.uSvijet(ll.lat, ll.lng)); return { imgX: q[0], imgY: q[1] }; };
   const izPiksela = (x, y) => { const q = R.primijeni(H(nadji(akt)), x, y); return R.izSvijeta(q[0], q[1]); };
-  return { maska, zaPrecrtavanje, spremi: zaCrtanje, skloni, lupa: (p, trag) => lupa(p && [p.x, p.y], p && uSv(p), false, trag), ucitaj, otvori, lista, vidi, idi, opa, vise, poravnaj, pored, poredNacin, samo, vlake, prstom, vrati, obrisiTacku, alat: izaberiAlat, ocrtaj: () => ocrtaj(), kraj, serverUcitaj, preuzmi, srvObrisi, je, izKml, granica, uPiksel, izPiksela, pokreni: vrati0, dodaj, izaberi, karte: () => karte, racun: () => racun(nadji(akt)), aktivna: () => nadji(akt), mod: () => mod };
+  return { projekti: k => projekti(k || nadji(akt)), nazivProj, zapisi: k => spremi(k), maska, zaPrecrtavanje, spremi: zaCrtanje, skloni, lupa: (p, trag) => lupa(p && [p.x, p.y], p && uSv(p), false, trag), ucitaj, otvori, lista, vidi, idi, opa, vise, poravnaj, pored, poredNacin, samo, vlake, prstom, vrati, obrisiTacku, alat: izaberiAlat, ocrtaj: () => ocrtaj(), kraj, serverUcitaj, preuzmi, srvObrisi, je, izKml, granica, uPiksel, izPiksela, pokreni: vrati0, dodaj, izaberi, karte: () => karte, racun: () => racun(nadji(akt)), aktivna: () => nadji(akt), mod: () => mod };
 })();

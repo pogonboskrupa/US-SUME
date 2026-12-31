@@ -24,6 +24,9 @@
         if (!await _dlgConfirm(t + ' Poslije se vrati u Nacrtaj vlake.', { title: 'Precrtavanje s papira', okLabel: ima ? 'Namjesti kartu' : 'Učitaj kartu' }) || !_vsdOn) return;
         vlakeStudioClose(); if (ima) RefKarta.poravnaj(ima.id); else openRefKartaPanel(); return;
       }
+      const v = RefKarta.projekti(k);
+      if (v.akt && !v.dobar && !await _dlgConfirm('Papir „' + k.naziv + '” je za odjel ' + k.odjel + ', a crtaš u projekat ' + RefKarta.nazivProj(v.akt) + '. Precrtati ipak u njega?', { title: 'Drugi odjel', okLabel: 'Precrtaj' })) return;
+      if (!_vsdOn) return;
       await RefKarta.spremi(k.id); if (!_vsdOn || !k.vis) return;
       karta = k.id; ukl = true; document.body.classList.add('vsd-precrt'); root.StudioD?.nacin('prava');
       _vsdRender(); if (_vsdSel === null) await _vsdNova();
