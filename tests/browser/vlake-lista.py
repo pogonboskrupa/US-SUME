@@ -40,7 +40,10 @@ async def main():
             assert 'Riješiti 4' in txt, txt   # nijedna nije na serveru
             assert await page.locator('#vl .vrow').count() == 4
             assert await page.locator('#vl .vcard-sub', has_text='slab GPS').count() == 1
+            # Spisak se dopuni usred dodira (visine, slanje): dugme mora ostati isto, inače se dodir izgubi
+            await page.locator('#vl-filteri .vlf', has_text='Riješiti').hover(); await page.mouse.down()
             await page.evaluate("() => { vlake.forEach((v, i) => v.sbId = 's' + i); rndList(); }")
+            await page.mouse.up(); assert await page.evaluate("_vlFilter") == 'rijesi', 'dodir izgubljen dok se spisak dopunjavao'; await page.evaluate("_vlFilterSet('sve')")
             await page.locator('#vl-filteri .vlf', has_text='Riješiti').click()
             await page.wait_for_function("_vlFilter==='rijesi'&&document.querySelectorAll('#vl .vrow').length===2", timeout=8000)
             names = await page.evaluate("() => [...document.querySelectorAll('#vl .vrow .vcard-name')].map(e=>e.textContent)")

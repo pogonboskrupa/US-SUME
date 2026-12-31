@@ -22409,7 +22409,16 @@ function _vlFilteriRender(nSve, nMoje, nRijesi, nPreko) {
   const h = c('sve', 'Sve', nSve) + (kol && nMoje ? c('moje', 'Moje', nMoje) : '') + (nRijesi ? c('rijesi', 'Riješiti', nRijesi) : '') + c('strme', 'Strme', nPreko)
     + (nSve > 1 ? `<button type="button" class="vlf ik${_vlTrazi || _vlSort !== 'naziv' ? ' on' : ''}" onclick="_vlTraziTog()" aria-label="Traži i poredaj" title="Traži i poredaj"><svg class="ic" aria-hidden="true"><use href="#ic-trazi"/></svg></button>` : '');
   // Isti sadržaj se ne crta ponovo: zamjena dugmeta između spuštanja i dizanja prsta progutala bi dodir.
-  if (_vlFilteriRender.h !== h || !el.firstChild) { el.innerHTML = h; _vlFilteriRender.h = h; }
+  if (_vlFilteriRender.h === h && el.firstChild) return;
+  _vlFilteriRender.h = h;
+  // I kad se promijeni samo broj, dugme ostaje isto: spisak se dopunjava sam (visine, pokrivenost) i usred dodira.
+  const t = document.createElement('div'); t.innerHTML = h;
+  const st = [...(el.children || [])], nv = [...(t.children || [])];
+  if (st.length && st.length === nv.length && nv.every((b, i) => b.getAttribute('onclick') === st[i].getAttribute('onclick'))) nv.forEach((b, i) => {
+    st[i].className = b.className; const p = b.getAttribute('aria-pressed'), n = b.querySelector('em'), x = st[i].querySelector('em');
+    if (p !== null) st[i].setAttribute('aria-pressed', p); if (n && x) x.textContent = n.textContent;
+  });
+  else el.innerHTML = h;
 }
 function _vlTraziTog() {
   const a = document.getElementById('vl-alati'), inp = document.getElementById('vl-trazi'); if (!a || !inp) return;
