@@ -14,7 +14,7 @@
     ['#2b3139', 'Antracit tamna'], ['#5f7f63', 'Zelena'], ['#9cc4dc', 'Nebo plava'], ['#e8e2d0', 'Krem'], ['#f1f5f9', 'Bijela'],
   ];
   const ZADANO = {
-    gornja: { dizajn: 'staklo', bg: '#2b3139', alfa: 11, blur: 2, btnBg: '#f1f5f9', btnAlfa: 10, radius: 12, rub: '#e8e2d0', rubPx: 1.5, slova: '#d8c07a', aktivna: '#5f7f63', aktivniStil: 'ispuna', linija: '#d8c07a', obris: true, fs: 0 },
+    gornja: { dizajn: 'staklo', bg: '#2b3139', alfa: 11, blur: 2, btnBg: '#f1f5f9', btnAlfa: 10, radius: 12, rub: '#e8e2d0', rubPx: 1.5, slova: '#d8c07a', aktivna: '#5f7f63', aktivniStil: 'ispuna', linija: '#d8c07a', obris: true, fs: 0, korBg: '#b08d57', korSlova: '#14181d' },
     donja: { ikonaBg: '#525b67', dizajn: 'staklo', bg: '#2b3139', alfa: 11, blur: 2, btnBg: '#f1f5f9', btnAlfa: 10, radius: 14, rub: '#e8e2d0', rubPx: 1.5, slova: '#e8e2d0', obris: true, fs: 0, stanja: true, raspored: 'stupac', obojeno: 'ne' },
     karta: { dizajn: 'staklo', blur: 2, btnBg: '#2b3139', btnAlfa: 30, radius: 12, rub: '#e8e2d0', rubPx: 1, slova: '#e8e2d0', obris: true, stil: 'zadano', velicina: 100 },
     meni: { bg: '#2b3139', alfa: 100, sekBg: '#323942', btnBg: '#3f4650', btnAlfa: 100, radius: 12, rub: '#5d6672', rubPx: 1, slova: '#e8e2d0', naglasak: '#d8c07a', ikonaBg: '#525b67', fs: 0, kolone: 0, stanja: false, izgled: 'plocice', bojeSek: false },
@@ -37,7 +37,7 @@
     kapsula: { naziv: 'Kapsula', v: { alfa: 40, blur: 8, btnAlfa: 14, rubPx: 1, radius: 999, obris: true } },
   };
   const OBLICI = [['Uglasto', 4], ['Zaobljeno', 12], ['Jako zaobljeno', 20], ['Kapsula', 999]];
-  const BOJE = [['ikonaBg', 'Podloga ikone (donja)'], ['slova', 'Slova i ikone'], ['bg', 'Podloga trake'], ['btnBg', 'Podloga dugmeta'], ['rub', 'Obris'], ['aktivna', 'Otvoreni tab'], ['linija', 'Crta otvorenog taba']];
+  const BOJE = [['ikonaBg', 'Podloga ikone (donja)'], ['slova', 'Slova i ikone'], ['bg', 'Podloga trake'], ['btnBg', 'Podloga dugmeta'], ['rub', 'Obris'], ['aktivna', 'Otvoreni tab'], ['linija', 'Crta otvorenog taba'], ['korBg', 'Dugme Korisnici'], ['korSlova', 'Slova na Korisnici']];
   const BOJE_MENI = [['slova', 'Slova i ikone'], ['bg', 'Podloga Menija'], ['sekBg', 'Podloga sekcije'], ['btnBg', 'Pločica'], ['rub', 'Obris'], ['naglasak', 'Naslovi sekcija'], ['ikonaBg', 'Podloga ikone']];
   const HEX = /^#[0-9a-f]{6}$/i;
 
@@ -169,9 +169,17 @@
   // Zadana noćna tema ikonama daje tamni drop-shadow; bez obrisa bi ostao kao mrlja.
   const ikonaSjena = (sel, o) => sel + '{filter:' + (o.obris ? 'drop-shadow(0 0 1px #000) drop-shadow(0 1px 2px rgba(0,0,0,.8))' : 'none') + '!important}';
 
+  // Dugme Korisnici ima svoju boju (zadano oker, field-design.css) i šabloni je ne mijenjaju. Kad je
+  // promijenjena samo ona, ostatak trake ostaje kakav je bio.
+  const KOR = ['korBg', 'korSlova'];
+  const samoKorisnici = G => Object.keys(ZADANO.gornja).every(k => KOR.includes(k) || G[k] === ZADANO.gornja[k]);
+  const svojeKor = (p, k) => (k === 'gornja' && p && p.gornja ? { korBg: p.gornja.korBg, korSlova: p.gornja.korSlova } : {});
   function cssGornja(T, G) {
+    const kor = T + '{--kor-bg:' + G.korBg + ';--kor-ink:' + G.korSlova + '}';
+    if (samoKorisnici(G) && (G.korBg !== ZADANO.gornja.korBg || G.korSlova !== ZADANO.gornja.korSlova)) return [kor];
     const B = T + ' #tab-bar' + X;
     return [
+      kor,
       T + '.tb-karta #tab-bar' + X + '{background:' + rgba(G.bg, G.alfa) + '!important;' + zamuti(G.blur) + '}',
       T + ':not(.tb-karta) #tab-bar' + X + '{background:' + G.bg + '!important;' + zamuti(0) + '}',
       B + ' .tab-btn{' + dugme(G) + lik(G) + 'box-shadow:' + (G.rubPx ? '0 0 0 1px rgba(0,0,0,.35)' : 'none') + '!important}',
@@ -418,6 +426,7 @@
     if (!izvor) return;
     const novo = Object.assign({}, p || {}); // dijelovi koji nisu izabrani ostaju kakvi jesu
     DIJELOVI[_ed.dio][1].forEach(k => { if (izvor[k]) novo[k] = izvor[k]; });
+    if (novo.gornja && DIJELOVI[_ed.dio][1].includes('gornja')) novo.gornja = Object.assign({}, novo.gornja, svojeKor(p, 'gornja'));
     if (novo.karta && novo.karta.velicina === undefined && p && p.karta) novo.karta = Object.assign({}, novo.karta, { velicina: p.karta.velicina });
     _ed.nacrti[_ed.profil] = normalizuj(novo);
     promijenjeno(true);
@@ -432,7 +441,7 @@
   function primijeniTrakeSablon(id) {
     const m = TRAKE_SABLONI[id]; if (!m) return;
     zapamti(); const p = nacrt();
-    meta().forEach(k => { p[k] = normDio(Object.assign({ stil: p[k] && p[k].stil, velicina: p[k] && p[k].velicina }, zaCilj(m.v, k)), ZADANO[k]); });   // boje ne mijenjaju izabran izgled ni veličinu dugmadi
+    meta().forEach(k => { p[k] = normDio(Object.assign({ stil: p[k] && p[k].stil, velicina: p[k] && p[k].velicina }, zaCilj(m.v, k), svojeKor(p, k)), ZADANO[k]); });   // boje ne mijenjaju izabran izgled ni veličinu dugmadi
     promijenjeno(true);
   }
   function primijeniDonjaSablon(id) {
@@ -607,7 +616,7 @@
   const upozCiljevi = () => { const p = _ed.nacrti[_ed.profil] || {}; const l = meta().filter(k => p[k] && slaboSeVidi(p[k])); return l.length ? upozorenje(p[l[0]]) : ''; };
   const imeBoje = h => (PALETA.find(([x]) => x === h) || [h, h.toUpperCase()])[1];
   function bojeHtml(t, popis) {
-    const polja = popis.filter(([k]) => k in t && (k !== 'linija' || t.aktivniStil !== 'ispuna'));
+    const polja = popis.filter(([k]) => k in t && (k !== 'linija' || t.aktivniStil !== 'ispuna') && (!KOR.includes(k) || (_ed.profil === 'admin' && _ed.ciljevi.has('gornja'))));
     if (!polja.some(([k]) => k === _ed.boja)) _ed.boja = (polja.find(([k]) => k === 'slova') || polja[0])[0];
     const k = _ed.boja;
     return '<p class="uie-korak">1. Šta bojiš</p><div class="uie-uloge">' + polja.map(([f, n]) => '<button type="button" data-a="boja" data-v="' + f + '" aria-pressed="' + (f === k) + '"><i style="background:' + t[f] + '"></i><span>' + n + '<small>' + imeBoje(t[f]) + '</small></span></button>').join('') + '</div>' +
@@ -624,7 +633,7 @@
     const o = normDio(v, ZADANO.gornja), st = 'background:' + rgba(o.btnBg, o.btnAlfa) + ';border:' + Math.min(o.rubPx, 1.5) + 'px solid ' + o.rub + ';border-radius:' + Math.min(o.radius, 9) + 'px;color:' + o.slova + ';text-shadow:' + (o.obris ? '0 0 2px #000' : 'none') + ';';
     return '<span class="uie-mapa uie-tm"><em style="background:' + rgba(o.bg, o.alfa) + '"><i style="' + st + '">Aa</i><i style="' + st + aktivnoMini(o) + '">Aa</i><i style="' + st + '">Aa</i></em></span>';
   }
-  const istaTraka = v => { const p = _ed.nacrti[_ed.profil]; return !!p && meta().every(k => p[k] && JSON.stringify(normDio(p[k], ZADANO[k])) === JSON.stringify(normDio(Object.assign({ stil: p[k].stil, velicina: p[k].velicina }, zaCilj(v, k)), ZADANO[k]))); };
+  const istaTraka = v => { const p = _ed.nacrti[_ed.profil]; return !!p && meta().every(k => p[k] && JSON.stringify(normDio(p[k], ZADANO[k])) === JSON.stringify(normDio(Object.assign({ stil: p[k].stil, velicina: p[k].velicina }, zaCilj(v, k), svojeKor(p, k)), ZADANO[k]))); };
 
   // Umanjena donja traka sa pravim ikonama, u rasporedu i bojama šablona.
   const MINI = [['dm-tractor', 'Snimi'], ['dm-tracks', 'Trag'], ['ic-uglomjer', 'Izmjeri'], ['dm-location', 'Lokac.']];
@@ -704,7 +713,7 @@
       '<b>' + dug(K, '+') + dug(K, '★') + '</b>' + traka(D, dug(D, 'Tragovi') + dug(D, 'Izmjeri') + dug(D, 'Lokacija')) + '</span>';
   }
   function sabloniHtml() {
-    const sad = _ed.nacrti[_ed.profil], isti = v => { if (!sad) return false; return DIJELOVI[_ed.dio][1].every(k => JSON.stringify(normDio(Object.assign({ velicina: sad[k] && sad[k].velicina }, v[k]), ZADANO[k])) === JSON.stringify(normDio(sad[k], ZADANO[k]))); };
+    const sad = _ed.nacrti[_ed.profil], isti = v => { if (!sad) return false; return DIJELOVI[_ed.dio][1].every(k => JSON.stringify(normDio(Object.assign({ velicina: sad[k] && sad[k].velicina }, v[k], svojeKor(sad, k)), ZADANO[k])) === JSON.stringify(normDio(sad[k], ZADANO[k]))); };
     const red = (id, naziv, v) => '<button type="button" data-a="sablon" data-v="' + esc(id) + '" aria-pressed="' + isti(v) + '">' + telefon(v) + '<span>' + esc(naziv) + '</span></button>';
     const moji = mojiSabloni();
     const svijetla = id => svj(SABLONI[id].c.bg) > .4;

@@ -227,6 +227,8 @@ window.addEventListener('DOMContentLoaded',function(){
   padding:7px 13px; border-radius:13px; cursor:pointer; background:rgba(212,166,58,.12); border:1.5px solid #d4a63a; color:#f5d98b;
   font-family:'DM Sans',Arial,Roboto,sans-serif;
 }
+#auth-azuriraj { display:flex; align-items:center; justify-content:center; gap:7px; width:100%; min-height:44px; margin-top:8px; padding:0 12px; border:0; background:none; color:#cfe3d4; font-size:13.5px; font-weight:600; cursor:pointer; }
+#auth-azuriraj .ic { width:17px; height:17px; }
 .auth-btn-reg:active { transform:translateY(1px); background:rgba(212,166,58,0.26); }
 .auth-btn-reg-ico { flex:0 0 32px; height:32px; border-radius:50%; display:flex; align-items:center; justify-content:center; background:#d4a63a; color:#1b2a17; }
 .auth-btn-reg-ico .ic { width:20px; height:20px; }
@@ -1823,7 +1825,7 @@ select:focus { outline:none; border-color:#3b82f6; }
 }
 
 /* === AŽURIRANJE APLIKACIJE (panel preuzimanja/instalacije) === */
-#upd-bg { position:fixed; inset:0; background:rgba(2,6,23,0.62); z-index:99990; display:none; align-items:flex-end; justify-content:center; }
+#upd-bg { position:fixed; inset:0; background:rgba(2,6,23,0.62); z-index:100001; display:none; align-items:flex-end; justify-content:center; }
 #upd-bg.show { display:flex; }
 .upd-min { flex:0 0 auto; width:44px; height:44px; border-radius:12px; border:1px solid #0f3460; background:#0f3460; color:#e2e8f0; font-size:24px; line-height:1; cursor:pointer; }
 #upd-pill { position:fixed; top:62px; left:50%; transform:translateX(-50%); z-index:99991; max-width:94vw; min-height:44px; padding:0 18px; border-radius:22px;
@@ -4277,6 +4279,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
           <span class="auth-btn-reg-txt"><b>Novi korisnik</b><small>Registracija · odobrava administrator</small></span>
           <span class="auth-btn-reg-arr" aria-hidden="true"><svg class="ic"><use href="#ic-naprijed"/></svg></span>
         </button>
+        <button type="button" id="auth-azuriraj" onclick="azurirajAplikaciju()"><svg class="ic" aria-hidden="true"><use href="#ic-uvezi"/></svg> Ažuriraj aplikaciju</button>
       </div>
 
       <!-- REGISTRACIJA FORMA -->
@@ -5467,7 +5470,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v7.1.8';
+const APP_VER = 'v7.1.9';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima

@@ -970,7 +970,7 @@ async function serverPosalji() {
   }
   if (sbUser._cachedStub && typeof _sesijaPinom === 'function') {
     _mrezaSila(60000);
-    if (!await _sesijaPinom(true)) { showToast('⚠ Prijava je istekla. Sve ostaje na telefonu, pošalji kad potvrdiš PIN uz signal'); return {ok:false}; }
+    if (!await _sesijaPinom(true)) { showToast(_sesijaPoruka()); return {ok:false}; }
   }
   const pripremaOwner = sbUser.id;
   serverPosalji._priprema = true;
@@ -993,7 +993,7 @@ async function serverPosalji() {
   if (!prije.stavki) { showToast('✓ Sve je već poslano'); _serverSazetakRender(); return {ok:true,pending:0}; }
   _serverSaljem = true;
   const syncOwner = sbUser.id;
-  let ownerChanged = false;
+  let ownerChanged = false, obnovljeno = false, bezPrijave = false;
   _mrezaSila(60000);
   _serverSazetakRender();
   showToast('⬆ Šaljem na server…');
@@ -1015,8 +1015,15 @@ async function serverPosalji() {
       for (let c = 0; _syncInProgress && c < 600; c++) await new Promise(r => setTimeout(r, 100));
       _mrezaSila(60000);
       const t0 = Date.now();
+      _syncBezPrijave = false;
       await _processOfflineQueue(true);
       if (sbUser?.id !== syncOwner) { ownerChanged = true; break; }
+      // Server je usred slanja odbio prijavu (npr. pogrešan sat telefona): obnovi je pa nastavi, jednom.
+      if (!obnovljeno && _syncBezPrijave && typeof _sesijaPinom === 'function') {
+        obnovljeno = true;
+        if (!await _sesijaPinom(true, true)) { bezPrijave = true; break; }
+        k--; continue;
+      }
       if (_syncMrezaPalaU >= t0) break;
       let neprobane = 0;
       try {
@@ -1043,7 +1050,7 @@ async function serverPosalji() {
     try { localStorage.setItem(_SERVER_ZADNJE_KEY, String(Date.now())); } catch(e) {}
     showToast('⚠ Poslano djelimično — ' + poslije.stavki + ' čeka. Pokušaj ponovo.');
   } else {
-    showToast('❌ Slanje nije uspjelo — sve ostaje sačuvano na telefonu. Provjeri signal.');
+    showToast(bezPrijave ? _sesijaPoruka() : '❌ Slanje nije uspjelo — sve ostaje sačuvano na telefonu. Provjeri signal.');
   }
   _updSyncBadge();
   const pan = document.getElementById('syncq-panel');
@@ -1115,7 +1122,7 @@ let _syncInProgress = false, _syncRerun = false;
 // upis u redu visi do roka, pada, rerun za 50 ms, i tako dok traje snimanje.
 // `sila` (ručni "Sync sad", vraćena veza) preskače pauzu.
 const _SYNC_PAUZA_MS = 20 * 1000;
-let _syncMrezaPalaU = 0, _syncOdgodaT = null;
+let _syncBezPrijave = false, _syncMrezaPalaU = 0, _syncOdgodaT = null;
 async function _processOfflineQueue(sila) {
   if (!sbUser || !sbProfile) return;
   // Novi projekat je roditelj članstva/terenskih podataka. Automatski ide
@@ -1446,7 +1453,11 @@ async function _processOfflineQueue(sila) {
         if (!_authRefreshed) {
           _authRefreshed = true;
           let ok = false;
-          try { const { data } = await sb.auth.refreshSession(); ok = !!data?.session; } catch(e) {}
+          try {
+            const { data, error } = await sb.auth.refreshSession(); ok = !!data?.session;
+            // Biblioteka zadrži prijavu dok joj po satu telefona nije istekao rok, iako je server više ne priznaje.
+            _syncBezPrijave = !ok && !!error && error.name !== 'AuthRetryableFetchError' && !_isNetworkErr(error);
+          } catch(e) {}
           if (ok) _syncRerun = true;
         }
         break;   // prekini prolaz; ostatak reda ide u rerun (ako je refresh uspio) ili kasnije
@@ -1777,10 +1788,18 @@ async function initAuth() {
       // nije uspjela. NE diramo ekran (nikakav login preko korisnika koji radi),
       // samo označimo stvarno stanje: radi se lokalno, red čekanja ide na server
       // kad se veza stvarno pojavi ('online' event → _processOfflineQueue).
-      if (!_isOfflineMode) {
-        _setOfflineMode(true);
-        showToast(navigator.onLine && typeof _netKvalitet === 'function' && _netKvalitet() === 'dobra' ? 'Prijava na server je istekla. Radi normalno, PIN upisuješ kad šalješ na server.' : '📴 Offline pristup — lokalni podaci');
+      // Prva (kratka) obnova prijave nije uspjela: probaj još jednom u pozadini. Javlja se samo kad stvarno treba PIN.
+      if (navigator.onLine && sb && typeof _sesijaPinom === 'function') {
+        if (goOfflineOrLogin.probano) return;
+        goOfflineOrLogin.probano = true;
+        _sesijaPinom(false).then(ok => {
+          if (ok || !sbUser?._cachedStub) return;
+          _setOfflineMode(true);
+          showToast(_sesijaPinom.razlog === 'pin' ? 'Sve radi normalno. Kad šalješ na server, potvrdićeš PIN.' : '📴 Server se ne javlja — radi se na telefonu');
+        }).catch(() => {});
+        return;
       }
+      if (!_isOfflineMode) { _setOfflineMode(true); showToast('📴 Offline pristup — lokalni podaci'); }
       return;
     }
     // Isti helper koji koristi i sigurnosna mreža — jedan put unutra, jedno
@@ -2444,7 +2463,7 @@ async function doLogin() {
     // Mreža pala IZMEĐU provjere imena i prijave (slab signal): isti korisnik sa sačuvanim
     // profilom ulazi offline, kao i kad padne prvi korak.
     if (!wrongPin && _isNetworkErr(error) && await prijavaIzKesa()) return;
-    showAuthErr(wrongPin?'Pogrešan PIN: '+error.message:_isNetworkErr(error)?'Veza sa serverom je prekinuta. Provjeri internet i ponovi prijavu.':'Greška prijave: '+error.message);
+    showAuthErr(wrongPin?'Pogrešan PIN. Ako si ga zaboravio, novi ti postavlja administrator.':_isNetworkErr(error)?'Veza sa serverom je prekinuta. Provjeri internet i ponovi prijavu.':'Greška prijave: '+error.message);
     return;
   }
 
@@ -3234,39 +3253,80 @@ function _adminDebugRender() {
 // --- Admin: učitaj listu korisnika ---
 let _adminUsers = null; // zadnji fetch — render/filter bez ponovnog RPC poziva
 
-// Dobavlja PRAVU Supabase sesiju za isti nalog bez odjave: zapamćeni PIN, a ako
-// ga nema (ili ne važi) pita PIN u dijalogu.
-async function _sesijaPinom(pitaj) {
+// Dobavlja PRAVU Supabase sesiju za isti nalog bez odjave: zapamćeni PIN, a ako ga nema (ili ne važi)
+// pita PIN u dijalogu. Zašto nije uspjelo piše u _sesijaPinom.razlog: 'mreza' (server se ne javlja; PIN se
+// tada NE traži), 'pin' (nije zapamćen ili ne važi), 'ceka' (previše pokušaja). Ranije je i spor server
+// javljao "prijava je istekla" i tražio PIN koji je zapamćen (v7.1.9).
+// `odbijena`: server je prijavu upravo odbio, pa se ne pita biblioteka da li je još važeća.
+async function _sesijaPinom(pitaj, odbijena) {
   if (!sb || !sbProfile?.ime) return false;
-  const uid = sbUser?.id;
-  // Prvo sačekaj da se prijava obnovi sama; PIN se traži samo kad je server stvarno više ne priznaje.
   const spor = pitaj ? setTimeout(() => showToast('Obnavljam prijavu na server…'), 2500) : 0;
-  const stanje = await _prijavaStanje(pitaj ? 20000 : 8000);
-  clearTimeout(spor);
-  if (stanje !== 'nema') return stanje === 'ima';
-  const probaj = async pin => {
-    try {
-      const { data: email } = await _withTimeout(sb.rpc('get_login_email', { p_ime: sbProfile.ime, p_prezime: sbProfile.prezime }), 8000);
-      if (!email) return false;
-      const { data: sd, error } = await _withTimeout(sb.auth.signInWithPassword({ email, password: String(pin).padEnd(6, '0') }), 10000);
-      if (error) return false;
-      const u = sd?.user;
-      if (!u || (uid && u.id !== uid)) return false;
-      sbUser = u;
-      try { await _upgradeToOnlineSession(); } catch (e) {}
-      return true;
-    } catch (e) { return false; }
-  };
-  const saved = _loadSavedUser();
-  if (saved?.pin && await probaj(saved.pin)) return true;
-  if (!pitaj) return false;
+  try {
+    if (_sesijaPinom.tok) { const ok = await _sesijaPinom.tok; if (ok || !pitaj) return ok; }   // tiha obnova već traje
+    const tok = _sesijaObnovi(pitaj, odbijena);
+    _sesijaPinom.tok = tok;
+    try { if (await tok) return true; } finally { _sesijaPinom.tok = null; }
+  } finally { clearTimeout(spor); }
+  if (!pitaj || _sesijaPinom.razlog !== 'pin') return false;
+  let zasto = '';
   for (let n = 0; n < 3; n++) {
-    const pin = await _dlgPrompt('Prijava na server je istekla. Unesi svoj PIN (ostaješ prijavljen, ništa se ne briše):', '', { title: 'Potvrdi PIN', inputType: 'password', inputMode: 'numeric', okLabel: 'Potvrdi' });
+    const pin = await _dlgPrompt((zasto || 'Dugo nisi bio na serveru, pa potvrdi svoj PIN.') + '\nOstaješ prijavljen i ništa se ne briše.', '', { title: 'Potvrdi PIN', inputType: 'password', inputMode: 'numeric', okLabel: 'Potvrdi' });
     if (pin == null || pin === '') return false;
-    if (await probaj(pin)) return true;
-    showToast('PIN nije prihvaćen ili nema veze.');
+    const r = await _prijaviPinom(pin);
+    if (r === 'ok') return true;
+    _sesijaPinom.razlog = r === 'mreza' || r === 'ceka' ? r : 'pin';
+    if (r === 'ceka') return false;
+    zasto = r === 'mreza' ? 'Server nije odgovorio, PIN nije provjeren. Pokušaj ponovo.' : 'PIN nije tačan. Ako si ga zaboravio, novi ti postavlja administrator.';
   }
   return false;
+}
+async function _sesijaObnovi(pitaj, odbijena) {
+  // Prvo sačekaj da se prijava obnovi sama; PIN tek kad je server stvarno više ne priznaje.
+  const stanje = odbijena ? 'nema' : await _prijavaStanje(pitaj ? 20000 : 8000);
+  if (stanje === 'ima') return true;
+  _sesijaPinom.razlog = stanje === 'mreza' ? 'mreza' : 'pin';
+  const pin = stanje === 'nema' && _loadSavedUser()?.pin;
+  if (!pin) return false;
+  for (let k = 0; k < 3; k++) {   // prekinut pokušaj na slabom signalu nije pogrešan PIN
+    const r = await _prijaviPinom(pin);
+    if (r === 'ok') return true;
+    _sesijaPinom.razlog = r;
+    if (r !== 'mreza') return false;
+    await new Promise(ok => setTimeout(ok, 1500));
+  }
+  return false;
+}
+// 'ok' | 'pin' | 'mreza' | 'ceka'
+async function _prijaviPinom(pin) {
+  const uid = sbUser?.id;
+  const mreza = e => !!e && (e.name === 'AuthRetryableFetchError' || e.status >= 500 || _isNetworkErr(e));
+  try {
+    if (typeof _mrezaSila === 'function') _mrezaSila(60000);
+    // E-mail naloga se ne mijenja, a ime može ispraviti admin: tada traženje po starom imenu ne nalazi ništa.
+    let email = sbProfile.login_email || '';
+    if (!email) {
+      const r = await _withTimeout(sb.rpc('get_login_email', { p_ime: sbProfile.ime, p_prezime: sbProfile.prezime }), 25000);
+      if (r.error) return mreza(r.error) ? 'mreza' : 'pin';
+      email = r.data || sbUser?.email || '';
+    }
+    if (!email) return 'pin';
+    const { data: sd, error } = await _withTimeout(sb.auth.signInWithPassword({ email, password: String(pin).padEnd(6, '0') }), 40000);
+    if (error) return mreza(error) ? 'mreza' : error.status === 429 ? 'ceka' : 'pin';
+    const u = sd?.user;
+    if (!sbUser) { try { await sb.auth.signOut({ scope: 'local' }); } catch (e) {} return 'pin'; }   // odjavio se dok se čekalo
+    if (!u || (uid && u.id !== uid)) return 'pin';
+    sbUser = u;
+    try { await _upgradeToOnlineSession(); } catch (e) {}
+    try {   // da sljedeći put ne pita
+      localStorage.setItem(_SAVED_USER_KEY, JSON.stringify({ ime: sbProfile.ime, prezime: sbProfile.prezime, pin: String(pin) }));
+      await _offCredSpremi(sbProfile.ime, sbProfile.prezime, String(pin), u.id);
+    } catch (e) {}
+    return 'ok';
+  } catch (e) { return 'mreza'; }   // rok ili prekid: PIN nije ni provjeren
+}
+function _sesijaPoruka() {
+  const r = _sesijaPinom.razlog;
+  return (r === 'mreza' ? '⚠ Server se ne javlja' : r === 'ceka' ? '⚠ Previše pokušaja prijave, pričekaj minut' : '⚠ Slanje čeka da potvrdiš PIN') + '. Sve je sačuvano na telefonu.';
 }
 
 // Prvi upit poslije pokretanja zna trajati (uspostava veze, obnova prijave, server se budi).

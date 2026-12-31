@@ -62,6 +62,8 @@ async def main():
     async with async_playwright() as p:
         b, page, err = await pokreni(p, {'is_admin': True, 'sumarija': 'Krupa'})
         assert await page.evaluate("getComputedStyle(document.getElementById('menu-editor-item')).display!=='none'"), 'admin ne vidi EDITOR'
+        KOR = "(()=>{const s=getComputedStyle(document.getElementById('admin-tab-btn'));return [s.backgroundColor,s.color,s.display!=='none'].join('|')})()"
+        assert await page.evaluate(KOR) == 'rgb(176, 141, 87)|rgb(20, 24, 29)|true', ('Korisnici je oker', await page.evaluate(KOR))
         prije = await page.evaluate(TAB)
         assert await page.evaluate("['vlaka-picker','dlg-sheet'].every(i=>getComputedStyle(document.getElementById(i)).boxShadow==='none')"), 'sjena zatvorenog lista tamni donju traku'
         await page.evaluate("UiEditor.otvori()")
@@ -70,6 +72,21 @@ async def main():
         await page.click("#uie-bg button[data-a=tab][data-v=trake]")
         assert await page.is_checked('#uie-bg input[data-c=sve]'), 'zadano se mijenja sve odjednom'
         await page.uncheck('#uie-bg input[data-c=sve]')   # ostaje samo gornja traka
+        await page.wait_for_timeout(600)
+        traka = await page.evaluate(TAB)
+        await page.click("#uie-bg button[data-a=boja][data-v=korBg]")
+        await page.click("#uie-bg button[data-a=paleta][data-v='#9cc4dc']")
+        await page.wait_for_timeout(600)
+        assert (await page.evaluate(KOR)).startswith('rgb(156, 196, 220)|rgb(20, 24, 29)'), await page.evaluate(KOR)
+        assert await page.evaluate(TAB) == traka, 'boja dugmeta Korisnici ne mijenja ostatak trake'
+        if SNIMI: await page.screenshot(path=SNIMI + '/editor-korisnici.png')
+        await page.click("#uie-bg button[data-a=tstil] >> nth=3")
+        await page.wait_for_timeout(600)
+        assert (await page.evaluate(KOR)).startswith('rgb(156, 196, 220)'), 'šablon trake zadržava izabranu boju'
+        await page.click("#uie-bg button[data-a=zadano]")
+        await page.wait_for_timeout(600)
+        assert (await page.evaluate(KOR)).startswith('rgb(176, 141, 87)'), 'Zadano vraća oker'
+        await page.click("#uie-bg button[data-a=boja][data-v=slova]")
         await page.click("#uie-bg button[data-a=oblik][data-v='999']")
         await page.evaluate("(()=>{const i=document.querySelector('#uie-bg input[type=color][data-k=slova]');i.value='#ff00ff';i.dispatchEvent(new Event('input',{bubbles:true}))})()")
         await page.wait_for_timeout(600)  # .tab-btn ima transition na boji
