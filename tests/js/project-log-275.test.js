@@ -27,6 +27,6 @@ vm.createContext(e);vm.runInContext("let _pmDetailId=null,_pmLastData=null;"+['_
  assert.equal(e._projectLog('Q')[0].entries[0].meters,100,'lokalni zapis ima prednost');
  // Serverski fallback mora filtrirati i korisnika, ne samo tekst odjela.
  e.sb={from:()=>({select(){return this},eq(){return this},then(resolve){resolve({data:[{datum:'2026-10-10',odjel:'201',korisnik_id:'B',projektant:'Amir Kolega',meters:999}]})}})};e._mrezaProbaj=()=>true;
- await e._pmOpenDetail('R');assert.match(els.get('pm-detail-body').innerHTML,/Nema veze.*<\/p>\[\]$/,'bez servera se ne tvrdi da vlaka nema, a tuđi dnevnik se ne vidi');
+ await e._pmOpenDetail('R');assert.equal(els.get('pm-detail-body').innerHTML,'[]');
  console.log('OK: dnevnik po projektu, dva projekta istog odjela/dana, admin pregled, sigurna legacy atribucija, lokalni merge i ograničeno brisanje');
 })().catch(err=>{console.error(err);process.exitCode=1});
