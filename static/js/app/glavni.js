@@ -6264,12 +6264,22 @@ function _vsdImeProvjera(unos, roditelj, pid) {
   return { nm, br: roditelj.br, kr: roditelj.kr + 1, strana: n % 2 === 0 ? 'D' : 'L' };
 }
 
+// „Nova" prima bilo koji broj: 6 je vlaka, 3.1 ili 3.1.2 krak. Vlake kraka ne mora biti u projektu (radi je neko drugi).
+function _vsdImeSvako(unos, pid) {
+  const d = String(unos == null ? '' : unos).trim().replace(/^T/i, '').replace(/,/g, '.').split('.');
+  if (d.length < 2) return _vsdImeProvjera(unos, null, pid);
+  if (!d.every(x => /^\d+$/.test(x) && +x > 0)) return { greska: 'Broj kraka je npr. 3.1 ili 3.1.2' };
+  const c = d.map(Number), rodNm = 'T' + c.slice(0, -1).join('.'), pi = vlake.findIndex(x => x.nm === rodNm && (x.projektId || null) === (pid || null));
+  if (pi >= 0 && vlake[pi].pts.length < 2) return { greska: rodNm + ' još nije nacrtana' };
+  const r = _vsdImeProvjera(String(c.at(-1)), pi >= 0 ? vlake[pi] : { nm: rodNm, br: c[0], kr: c.length - 2 }, pid);
+  return r.greska ? r : { ...r, rodNm };
+}
 async function _vsdPitajIme(roditelj, predlog) {
-  let poruka = roditelj ? 'Broj kraka vlake ' + roditelj.nm + ' (npr. ' + predlog + ')' : 'Broj nove vlake (npr. ' + predlog + ')';
+  let poruka = roditelj ? 'Broj kraka vlake ' + roditelj.nm + ' (npr. ' + predlog + ')' : 'Broj vlake (npr. ' + predlog + ') ili kraka (npr. 3.1 ili 3.1.2)';
   for (;;) {
-    const val = await _dlgPrompt(poruka, predlog, { title: roditelj ? '⊕ Novi krak' : '＋ Nova vlaka', okLabel: 'Crtaj', vlakaKeyboard: true });
+    const val = await _dlgPrompt(poruka, predlog, { title: roditelj ? '⊕ Novi krak' : '＋ Nova vlaka ili krak', okLabel: 'Crtaj', vlakaKeyboard: true });
     if (val == null || !_vsdOn) return null;
-    const r = _vsdImeProvjera(val, roditelj, _vsdPid);
+    const r = roditelj ? _vsdImeProvjera(val, roditelj, _vsdPid) : _vsdImeSvako(val, _vsdPid);
     if (!r.greska) return r;
     poruka = '⚠ ' + r.greska + '. Upiši drugi broj:';
     predlog = val;
@@ -6285,8 +6295,10 @@ async function _vsdNova() {
   let ime = null;
   try { ime = await _vsdPitajIme(null, 'T' + _nextMainBr()); } finally { _vsdPitam = false; }
   if (!ime || !_vsdOn) { if (_vsdOn) _vsdRender(); return; }
-  const idx = _vsdKreiraj(ime.nm, ime.br, 0, null, getBojaVlake(), -1);
+  const pi = ime.rodNm ? vlake.findIndex(x => x.nm === ime.rodNm && (x.projektId || null) === (_vsdPid || null)) : -1;
+  const idx = _vsdKreiraj(ime.nm, ime.br, ime.kr, ime.strana, ime.kr ? getBojaKraka() : getBojaVlake(), pi);
   _vsdSelect(idx, true);
+  if (ime.rodNm) showToast(pi >= 0 ? '⊕ ' + ime.nm + ' — dodirni mjesto na ' + ime.rodNm + ' gdje krak počinje' : '⊕ ' + ime.nm + ' — ' + ime.rodNm + ' nije među tvojim vlakama, počni gdje treba');
 }
 
 async function _vsdKrak(strana) {

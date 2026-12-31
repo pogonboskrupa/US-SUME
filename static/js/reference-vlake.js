@@ -26,6 +26,15 @@ function linkPaths(paths,labels,width,height){
  for(const r of choices)if(choices.some(s=>s.index===r.index&&s.nm!==r.nm)){r.ambiguous=true;r.selected=false;}
  return choices.filter((r,i)=>choices.findIndex(s=>s.nm===r.nm&&s.index===r.index)===i).sort((a,b)=>a.nm.localeCompare(b.nm,'bs',{numeric:true})||a.d-b.d);
 }
+function unutar(p,t){let u=false;for(let i=0,j=t.length-1;i<t.length;j=i++){const a=t[i],b=t[j];if((a[1]>p[1])!==(b[1]>p[1])&&p[0]<(b[0]-a[0])*(p[1]-a[1])/(b[1]-a[1])+a[0])u=!u;}return u;}
+// Brisanje crte granice presiječe vlaku koja je prelazi; dijelovi sa obje strane se spoje ako idu u istom smjeru.
+function premosti(paths,gr,sir){
+ const krug=[...gr,gr[0]],smjer=(p,kraj)=>{const a=kraj?p.at(-1):p[0];let k=0,b=a;while(++k<p.length&&Math.hypot(b[0]-a[0],b[1]-a[1])<sir*1.5)b=kraj?p[p.length-1-k]:p[k];const l=Math.hypot(a[0]-b[0],a[1]-b[1])||1;return[(a[0]-b[0])/l,(a[1]-b[1])/l];};
+ let P=paths.map(p=>p.slice());
+ for(;;){const E=[];P.forEach((p,i)=>{for(const kraj of[0,1]){const t=kraj?p.at(-1):p[0];if(distanceToPath(t,krug)<=sir*1.6)E.push({i,kraj,t,s:smjer(p,kraj),u:unutar(t,gr)});}});
+  let naj=null;for(let a=0;a<E.length;a++)for(let b=a+1;b<E.length;b++){const A=E[a],B=E[b];if(A.i===B.i||A.u===B.u)continue;const dx=B.t[0]-A.t[0],dy=B.t[1]-A.t[1],d=Math.hypot(dx,dy);if(d>sir*3||naj&&d>=naj.d)continue;if(A.s[0]*B.s[0]+A.s[1]*B.s[1]>-.7||(d>2&&(A.s[0]*dx+A.s[1]*dy)/d<.7))continue;naj={A,B,d};}
+  if(!naj)return P;const a=P[naj.A.i],b=P[naj.B.i],spoj=(naj.A.kraj?a:a.reverse()).concat(naj.B.kraj?b.reverse():b);P=P.filter((_,i)=>i!==naj.A.i&&i!==naj.B.i);P.push(spoj);}
+}
 function currentStamp(){return JSON.stringify([typeof sbUser!=='undefined'?sbUser?.id:null,_aktivniProjektId,_refImg?.src,_refBounds,_refCPs]);}
 function pixelToLL(x,y){return RefKarta.izPiksela(x,y);}
 function existingNames(){if(typeof _projektVlakeRows==='function')return new Set(_projektVlakeRows().map(r=>r.nm));return new Set(vlake.filter(v=>v.projektId===_aktivniProjektId).map(v=>v.nm));}
@@ -102,10 +111,13 @@ async function detect(options){
  // Tekst prvo čitamo, zatim uklanjamo iz maske linija. Ručna oznaka je samo tačka.
  for(const word of words.filter(validBox).concat(labels.filter(l=>l.manual))){const x0=Math.max(0,Math.floor(word.x0*small)-2),x1=Math.max(0,Math.min(w,Math.ceil(word.x1*small)+2)),y0=Math.max(0,Math.floor(word.y0*small)-2),y1=Math.max(0,Math.min(h,Math.ceil(word.y1*small)+2));for(let y=y0;y<y1;y++)bin.fill(0,y*w+x0,y*w+x1);}
  const boundary=RefKarta.granica();
- if(boundary){const mask=document.createElement('canvas');mask.width=w;mask.height=h;const mx=mask.getContext('2d');mx.beginPath();boundary.forEach((p,i)=>{const q=_refLatLngToImgPx(L.latLng(p)),x=q.imgX*scale*small,y=q.imgY*scale*small;i?mx.lineTo(x,y):mx.moveTo(x,y);});mx.closePath();mx.fillStyle='#fff';mx.fill();mx.globalCompositeOperation='destination-out';mx.lineWidth=Math.max(5,w*.009);mx.stroke();const md=mx.getImageData(0,0,w,h).data;for(let i=0;i<bin.length;i++)if(!md[i*4+3])bin[i]=0;}
+ const gr=[];
+ if(boundary){const mask=document.createElement('canvas');mask.width=w;mask.height=h;const mx=mask.getContext('2d');
+  // Briše se samo crta granice, ne i ono izvan nje: vlaka izlazi iz odjela do kamionskog puta (v7.2.9)
+  RefKarta.maska(mx,scale*small);mx.beginPath();boundary.forEach((p,i)=>{const q=_refLatLngToImgPx(L.latLng(p)),x=q.imgX*scale*small,y=q.imgY*scale*small;gr.push([x,y]);i?mx.lineTo(x,y):mx.moveTo(x,y);});mx.closePath();mx.globalCompositeOperation='destination-out';mx.lineWidth=Math.max(5,w*.009);mx.stroke();const md=mx.getImageData(0,0,w,h).data;for(let i=0;i<bin.length;i++)if(!md[i*4+3])bin[i]=0;}
  _refRemoveSmallComponents(bin,w,h,Math.max(12,w*.012));if(options.bold)_refBoldFilter(bin,w,h,options.bold);await pause();if(!alive())return;
- _zhangSuenThin(bin,w,h);let paths=_traceSkeleton(bin,w,h,Math.max(8,Math.round(options.minLength*scale*small)));if(options.join)paths=_refJoinPaths(paths,Math.max(2,options.join*scale*small));
- const scaledLabels=labels.map(l=>({...l,x0:l.x0*small,x1:l.x1*small,y0:l.y0*small,y1:l.y1*small}));const linked=linkPaths(paths,scaledLabels,w,h);if(!alive())return;
+ _zhangSuenThin(bin,w,h);let paths=_traceSkeleton(bin,w,h,Math.max(8,Math.round(options.minLength*scale*small)));if(options.join)paths=_refJoinPaths(paths,Math.max(2,options.join*scale*small));if(gr.length)paths=premosti(paths,gr,Math.max(5,w*.009));
+ const scaledLabels=labels.map(l=>({...l,x0:l.x0*small,x1:l.x1*small,y0:l.y0*small,y1:l.y1*small}));const linked=linkPaths(paths,scaledLabels,w,h).filter(r=>r.manual||!gr.length||r.path.some(p=>unutar(p,gr)));   // vlaka cijela izvan odjela je tuđaif(!alive())return;
  rows=linked.map(r=>({...r,latlngs:r.path.map(p=>pixelToLL(p[0]/(scale*small),p[1]/(scale*small)))}));snapshot=stamp;
  rows=rows.concat(prst.filter(p=>!rows.some(r=>r.nm===p.nm)));render();status.textContent=labels.length+' oznaka · '+rows.length+' prijedloga uz oznake · ostale linije odbačene. Provjeri izbor na karti.';if(!rows.length)say('Oznake su pročitane, ali linije nisu povezane. Probaj crne/plave linije, manju debljinu ili jasniju sliku.');
 }
@@ -120,7 +132,7 @@ async function importSelected(){
  }finally{importing=false;if(rows.length)render();}
 }
 function view(id){const r=rows[Number(id)];if(!r)return;if(typeof switchTab==='function')switchTab('karta');map.fitBounds(L.latLngBounds(r.latlngs),{padding:[30,40],maxZoom:19});}
-root.ReferenceVlake={nameOf,labelsFromWords,distanceToPath,linkPaths,pixelToLL,detect,readWords,ocrReply,addLabel,stopMark,isMarking:()=>!!marking,invalidate,refreshQuick,toggleQuick,showQuick,quickMala,closeQuick,importSelected,selectRow,view,osvjezi,slobodanBroj,dodajLiniju,ukloniZadnju};
+root.ReferenceVlake={nameOf,premosti,labelsFromWords,distanceToPath,linkPaths,pixelToLL,detect,readWords,ocrReply,addLabel,stopMark,isMarking:()=>!!marking,invalidate,refreshQuick,toggleQuick,showQuick,quickMala,closeQuick,importSelected,selectRow,view,osvjezi,slobodanBroj,dodajLiniju,ukloniZadnju};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.ReferenceVlake;
 if(typeof document!=='undefined'){document.addEventListener('change',e=>{if(e.target.dataset?.refRow!==undefined)selectRow(e.target.dataset.refRow,e.target.checked);});document.addEventListener('click',e=>{const b=e.target.closest('[data-ref-view]');if(b)view(b.dataset.refView);});document.addEventListener('keydown',e=>{if(e.key==='Escape')stopMark();});}
 })(typeof window!=='undefined'?window:globalThis);

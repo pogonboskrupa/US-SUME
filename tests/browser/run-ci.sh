@@ -150,6 +150,8 @@ PARALELNO=(
   tests/browser/ref-izrez-726.py
   tests/browser/precrtaj-727.py
   tests/browser/ref-memorija-728.py
+  tests/browser/ref-sire-729.py
+  tests/browser/nova-krak-729.py
   tests/browser/project-arrows-226.py
   tests/browser/doznaka-restore-227.py
   tests/browser/doznaka-gps-controls-267.py

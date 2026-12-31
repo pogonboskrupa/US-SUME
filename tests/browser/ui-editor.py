@@ -27,7 +27,7 @@ async def pokreni(p, prof_data, extra_ls=None):
             await r.fulfill(status=404, body='')
     await ctx.route('**/*', route)
     await ctx.route_web_socket('**/*', lambda ws: ws.close())
-    await ctx.add_init_script("Object.defineProperty(navigator,'onLine',{get:()=>false});navigator.geolocation.watchPosition=()=>1;navigator.geolocation.clearWatch=()=>{};")
+    await ctx.add_init_script("Object.defineProperty(navigator,'onLine',{get:()=>false,configurable:true});navigator.geolocation.watchPosition=()=>1;navigator.geolocation.clearWatch=()=>{};")
     seed = f"localStorage.setItem('tvlake_ol_profile',{json.dumps(prof)});localStorage.setItem('tvlake_device_last_user','{UID}');localStorage.setItem('tvlake_field_theme_v1','night');"
     for k, v in (extra_ls or {}).items():
         seed += f"localStorage.setItem({json.dumps(k)},{json.dumps(v)});"

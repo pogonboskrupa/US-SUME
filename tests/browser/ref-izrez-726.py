@@ -80,18 +80,18 @@ async def main():
         await ev("RefKarta.kraj(true);podaciPosalji=async(...a)=>{window.PAK=a;return true};_dlgActions=async()=>2;RefKarta.vise(RefKarta.karte()[0].id)"); await g.wait_for_function('window.PAK')
         assert await ev("RefKarta.izKml(PAK[2],'Edin')") and await ev("RefKarta.karte().length===2&&RefKarta.aktivna().izrez.length===6"); assert abs(await ev(VEL) / v2 - 1) < 1e-3
         # drugi izbor: cijela slika vraća cijeli papir; X ne mijenja ništa
-        await ev("RefKarta.poravnaj(RefKarta.aktivna().id)"); await g.wait_for_timeout(300); await g.get_by_role('button', name='✂ Odjel').click(); await g.wait_for_selector('#rk-izrez'); assert await g.locator('#rk-izrez circle').count() == 6
+        await ev("RefKarta.poravnaj(RefKarta.aktivna().id)"); await g.wait_for_timeout(300); await g.get_by_role('button', name='✂ Izrez').click(); await g.wait_for_selector('#rk-izrez'); assert await g.locator('#rk-izrez circle').count() == 6
         await g.keyboard.press('Escape'); assert await ev("!document.getElementById('rk-izrez')&&RefKarta.mod()==='por'&&RefKarta.aktivna().izrez.length===6")
-        await g.get_by_role('button', name='✂ Odjel').click(); await g.get_by_role('button', name='Cijela slika').click(); await g.wait_for_timeout(200); assert await ev("RefKarta.aktivna().izrez===null&&!_refOverlay.izr")
+        await g.get_by_role('button', name='✂ Izrez').click(); await g.get_by_role('button', name='Cijela slika').click(); await g.wait_for_timeout(200); assert await ev("RefKarta.aktivna().izrez===null&&!_refOverlay.izr")
         # 6) Tuđi oblik: kaže da ne liči, ne laže da je složen
-        await g.get_by_role('button', name='✂ Odjel').click(); await g.wait_for_selector('#rk-izrez')
+        await g.get_by_role('button', name='✂ Izrez').click(); await g.wait_for_selector('#rk-izrez')
         for q in ([100, 100], [1400, 100], [1400, 400], [100, 400]): await ugao(q)
         await g.locator('#rk-izrez .g').click(); await g.wait_for_timeout(250); assert await ev("T.some(t=>/ne liči/.test(t))") and 'po obliku' not in await g.inner_text('#rk-hint')
         await ev('RefKarta.kraj(true)')
         # 7) Dnevni mod 320 px i računar: točkić uvećava papir oko miša, Shift okreće, karta stoji
         K = """(s)=>{const L=c=>{const a=c.match(/[\\d.]+/g).slice(0,3).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*a[0]+.7152*a[1]+.0722*a[2]};return [...document.querySelectorAll(s)].filter(e=>e.offsetHeight&&e.textContent.trim()&&!e.disabled).map(e=>{let b=e,c;do{c=getComputedStyle(b).backgroundColor;b=b.parentElement}while(b&&/, 0\\)|transparent/.test(c));const x=L(getComputedStyle(e).color),y=L(c);return [e.textContent.slice(0,20),(Math.max(x,y)+.05)/(Math.min(x,y)+.05)]}).filter(v=>v[1]<4.5)}"""
         await g.set_viewport_size({'width': 320, 'height': 600}); await ev("document.documentElement.dataset.fieldTheme='day';map.invalidateSize();RefKarta.poravnaj(RefKarta.aktivna().id)"); await g.wait_for_timeout(300); await mjere('#rk-traka'); assert await ev(K, '#rk-traka :is(button,b,p)') == []; await snimak('7-320')
-        await g.get_by_role('button', name='✂ Odjel').click(); await g.wait_for_timeout(200); await mjere('#rk-izrez'); assert await ev(K, '#rk-izrez :is(button,b,p,span)') == []; await snimak('8-320'); await g.keyboard.press('Escape')
+        await g.get_by_role('button', name='✂ Izrez').click(); await g.wait_for_timeout(200); await mjere('#rk-izrez'); assert await ev(K, '#rk-izrez :is(button,b,p,span)') == []; await snimak('8-320'); await g.keyboard.press('Escape')
         await cdp.send('Emulation.setTouchEmulationEnabled', {'enabled': False}); await g.set_viewport_size({'width': 1300, 'height': 800}); await ev('()=>{map.invalidateSize()}'); await g.wait_for_timeout(300)
         z = await ev('map.getZoom()'); v0 = await ev(VEL); u0 = await ev(ug); await g.mouse.move(700, 350)
         await g.mouse.wheel(0, -480)   # uz SNIMI probni preglednik javi upola manji pomak

@@ -5475,7 +5475,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v7.2.8';
+const APP_VER = 'v7.2.9';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -6227,7 +6227,7 @@ function _loadLocalVlake() {
 <section class="help-sec"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Prenesi vlake s papirne karte</button><div class="help-sec-body">
 <ol class="help-steps">
 <li data-n="1.">U <b>Meni → Referentna karta</b> slikaj papir što ravnije odozgo, ili izaberi sliku ili PDF. Karta ostaje na telefonu.</li>
-<li data-n="2."><b>Ocrtaj odjel</b>: dodirni uglove odjela na slici redom ukrug. Na karti ostaje samo taj dio, a veličina se sama izjednači sa granicom odjela kad je poznata.</li>
+<li data-n="2."><b>Ocrtaj odjel</b>: dodirni uglove odjela na slici redom ukrug. Veličina se sama izjednači sa granicom odjela kad je poznata. Oko odjela ostaje i 200 m papira, jer vlake idu do kamionskog puta; širinu biraš sam. <b>Šire, do puta</b>: ocrtaš koje god područje želiš, a veličinu namjestiš prstima.</li>
 <li data-n="3."><b>Poravnaj</b>: pod <b>Veličina</b> jedan prst pomjera papir, a dva ga uvećavaju i okreću. Za tačnost pređi na <b>Tačke</b> i povuci ugao odjela sa papira na isti ugao na karti. Lupa pokazuje tačno mjesto, a dva prsta pomjeraju kartu. Pet tačaka po cijelom papiru daje i procjenu greške u metrima.</li>
 <li data-n="4."><b>Uporedi</b>: povlači crtu, lijevo je papir, desno karta.</li>
 <li data-n="5."><b>Vlake</b>: precrtaj ih prstom, ili uz internet pronađi linije uz oznaku <b>T + broj</b>. Pregledaj svaku prije dodavanja u projekat.</li>
@@ -6689,7 +6689,7 @@ function _loadLocalVlake() {
   <div class="rk-th"><b id="rk-tr-nv"></b><span id="rk-gr" data-m="por" role="status"></span><span id="rk-n" data-m="vlake"></span><button type="button" onclick="RefKarta.kraj()" aria-label="Zatvori rad na karti"><svg class="ic"><use href="#ic-zatvori"/></svg></button></div>
   <div data-m="por"><div class="rk-hr"><p id="rk-hint" aria-live="polite"></p><button type="button" id="rk-tac-obr" onclick="RefKarta.obrisiTacku()" hidden></button></div>
     <div class="rk-tr rk-alat" role="group" aria-label="Šta prst radi"><button type="button" data-al="papir" onclick="RefKarta.alat('papir')" aria-pressed="false">Veličina</button><button type="button" data-al="tacka" id="rk-tacka" onclick="RefKarta.alat('tacka')" aria-pressed="true">Tačke</button><button type="button" data-al="karta" onclick="RefKarta.alat('karta')" aria-pressed="false">Karta</button></div>
-    <div class="rk-tr"><button type="button" id="rk-vrati" onclick="RefKarta.vrati()">↶ Vrati</button><button type="button" onclick="RefKarta.ocrtaj()">✂ Odjel</button><button type="button" id="rk-gotovo" class="g" onclick="RefKarta.kraj()">Gotovo</button></div></div>
+    <div class="rk-tr"><button type="button" id="rk-vrati" onclick="RefKarta.vrati()">↶ Vrati</button><button type="button" onclick="RefKarta.ocrtaj()">✂ Izrez</button><button type="button" id="rk-gotovo" class="g" onclick="RefKarta.kraj()">Gotovo</button></div></div>
   <div data-m="pored"><div class="rk-tr"><button type="button" data-pn="crta" onclick="RefKarta.poredNacin('crta')">Crta</button><button type="button" data-pn="prov" onclick="RefKarta.poredNacin('prov')">Providno</button><button type="button" id="rk-drzi">Drži da vidiš</button></div>
     <label class="rk-kl" id="rk-opa-red" hidden><span>Providnost</span><input type="range" id="rk-opa" min="10" max="100" oninput="RefKarta.opa(RefKarta.aktivna().id,this.value)"></label>
     <div class="rk-red2"><span>Samo unutar odjela</span><label class="rk-pr"><input type="checkbox" role="switch" id="rk-samo" onchange="RefKarta.samo(this.checked)" aria-label="Papir samo unutar odjela"><i></i></label></div></div>
