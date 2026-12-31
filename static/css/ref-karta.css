@@ -87,3 +87,17 @@ html body.rk-rad #map{touch-action:none!important}
 .rki-d{padding:8px 12px calc(12px + env(safe-area-inset-bottom,0px));background:var(--field-card)}.rki-d p{min-height:38px;margin:0 0 6px;font:13.5px/1.4 system-ui}
 .rki-d button{min-width:0;min-height:46px;padding:0 6px;border:1px solid var(--field-border);border-radius:12px;background:var(--field-bg);color:var(--field-ink);font:700 13.5px/1.2 system-ui;cursor:pointer}.rki-d button.g{background:#166534;border-color:#166534;color:#fff}.rki-d button:disabled{opacity:.5}
 .rk-alat{margin-bottom:8px}
+/* Dugme „Ref. karta” na karti: vuče se, smanjuje i zatvara (v7.2.7) */
+html #reference-quick-controls{max-width:none;flex-direction:column;align-items:flex-end;touch-action:none;user-select:none;-webkit-user-select:none}
+#rq{display:flex;pointer-events:auto;border:1px solid var(--field-border);border-radius:11px;background:var(--field-card);box-shadow:0 3px 12px #0003;overflow:hidden}#rq[hidden]{display:none}
+html #reference-quick-controls #rq button{min-height:36px;height:36px;border:0;border-radius:0;box-shadow:none;background:transparent;padding:0;font:600 11.5px system-ui;display:flex;align-items:center;justify-content:center;gap:5px;touch-action:none}
+html #reference-quick-controls #rq button+button{border-left:1px solid var(--field-border)}
+html #reference-quick-controls #rq #refkarta-quick{padding:0 9px;white-space:nowrap}#rq #rq-mala{width:32px}#rq #rq-x{width:36px}
+#rq .ic{width:16px;height:16px;margin:0;flex:none}#refkarta-quick[aria-pressed=true] .ic{color:#0d9488}#refkarta-quick[aria-pressed=true] .kosa,#rq-mala .r{display:none}
+#rq.mala #rq-tx,#rq.mala #rq-x,#rq.mala #rq-mala .m{display:none}#rq.mala #rq-mala .r{display:block}html #reference-quick-controls #rq.mala #refkarta-quick{width:38px;padding:0}#rq.mala #rq-mala{width:26px}
+#reference-quick-controls.vuce{opacity:.85}#reference-quick-controls.vuce button{cursor:grabbing}
+/* Precrtavanje u Studiju */
+.vsd-pre-b{width:100%;min-height:40px}.vsd-pre{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px;align-items:center;padding:7px 9px;border:1px solid #14b8a6;border-radius:11px}
+.vsd-pre b{display:block;font:700 13px/1.3 system-ui}.vsd-pre small{display:block;font:12px/1.35 system-ui}.vsd-pre label{grid-column:1/-1;display:flex;align-items:center;gap:9px;min-height:30px;font:12.5px system-ui}.vsd-pre input{flex:1;min-width:0;accent-color:#0f766e}
+#vsd-panel:is([data-tab=lista],[data-tab=alati],[data-tab=uredi]) :is(.vsd-pre,.vsd-pre-b){display:none}
+html body.vsd-precrt #map{touch-action:none!important}html body.vsd-vuce #vsd-panel{opacity:.4;pointer-events:none}

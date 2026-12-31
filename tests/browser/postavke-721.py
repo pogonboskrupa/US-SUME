@@ -48,8 +48,8 @@ async def main():
         # dnevni mod po suncu; dodir u Meniju vraća na ručno
         r = await ev("""()=>{const t=()=>document.documentElement.dataset.fieldTheme,o=[];Postavke.postavi('tema','auto');Postavke.temaPoSuncu(new Date(2026,5,5,12));o.push(t());Postavke.temaPoSuncu(new Date(2026,5,5,23));o.push(t(),Postavke.v('tema'));toggleFieldTheme();o.push(t(),Postavke.v('tema'));toggleFieldTheme();return o}""")
         assert r == ['day', 'dark', 'auto', 'day', 'rucno'], r
-        # veliko preuzimanje pita samo na mobilnoj mreži
-        r = await ev("""async()=>{const o=[];let n=0;const s=_dlgConfirm;_dlgConfirm=async()=>{n++;return false};o.push(await Postavke.smijePreuzeti('X'));MR='wifi';o.push(await Postavke.smijePreuzeti('X'));MR='mobilna';Postavke.postavi('wifi',false);o.push(await Postavke.smijePreuzeti('X'),n);Postavke.postavi('wifi',true);
+        # veliko preuzimanje: zadano ne pita (v7.2.7), uključeno pita samo na mobilnoj mreži
+        r = await ev("""async()=>{const o=[];let n=0;const s=_dlgConfirm;_dlgConfirm=async()=>{n++;return false};if(Postavke.v('wifi')||!await Postavke.smijePreuzeti('X')||n)return 'zadano mora biti isključeno';Postavke.postavi('wifi',true);o.push(await Postavke.smijePreuzeti('X'));MR='wifi';o.push(await Postavke.smijePreuzeti('X'));MR='mobilna';Postavke.postavi('wifi',false);o.push(await Postavke.smijePreuzeti('X'),n);Postavke.postavi('wifi',true);
           let az=0;window.AndroidUpdate={checkAndInstall:()=>az++};_dlgConfirm=s;return o}""")
         assert r == [False, True, True, 1], r
         # manja slika pri slanju

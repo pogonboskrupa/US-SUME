@@ -6708,7 +6708,7 @@ function _vsdRender() {
       <div class="vsd-st vsd-upute${_vsdPen ? ' pen' : ''}">${stanje}</div>
       ${nadIzabranom}
     </div>`}
-    ${window.StudioD?.nacinHtml?.() || ''}
+    ${window.StudioD?.nacinHtml?.() || ''}${_vsdTab === 'uredi' ? '' : window.StudioP?.html() || ''}
     <div class="vsd-row vsd-main">${glavni}</div>
     ${_vsdTab === 'uredi' ? '' : window.Dohvat?.studioHtml() || ''}
     ${dodir && v && !_vsdPen && v.pts.length && !isReadOnly() ? `<button type="button" class="vsd-b vsd-lgbtn vsd-snimi" onclick="_vsdSnimi()">● Snimaj na terenu: nastavi ${_escHtml(v.nm)} ili novi krak</button>` : ''}
@@ -6735,7 +6735,7 @@ function _vsdRender() {
     <label class="vsd-auto vsd-extra"><input type="checkbox" ${_vsdAutoNext ? 'checked' : ''} onchange="vlakeStudioAutoSet(this.checked)"> Poslije završene vlake odmah počni sljedeću</label>
     <details class="vsd-help vsd-extra" ${_vsdSekOtvorena('pomoc') ? 'open' : ''} ontoggle="_vsdSekToggle('pomoc',this.open)"><summary>${dodir ? '👆 Kako crtati dodirom' : '⌨ Prečice i miš'}</summary><div>${dodir
       ? '<b>Dodir</b> tačka · <b>dvostruki dodir</b> ili <b>Završi</b> kraj · <b>dodir na liniju</b> bira vlaku · <b>povuci kružić</b> pomjera tačku · <b>+</b> umeće tačku · <b>↩</b> vraća i pomjeranje/brisanje · <b>📍 Ovdje</b> tačka na GPS poziciji · <b>zelena ručka kraka</b> pomjera njegov početak po roditelju'
-      : '<b>Klik</b> tačka · <b>dvoklik / Enter</b> kraj · <b>desni klik / Backspace</b> poništi · <b>Shift</b> bez hvatanja · <b>klik na liniju</b> bira vlaku · <b>povuci ručku</b> pomjera tačku (desni klik briše) · <b>klik pa Shift+klik</b> bira dio vlake, <b>Del</b> ga briše · <b>G</b> ugladi snimak · <b>+</b> umeće tačku · <b>Ctrl+Z / Ctrl+Y</b> vrati i ponovi · <b>brojevi pa Enter</b> tačka na upisanoj dužini · <b>R</b> okreni smjer · <b>U</b> nepokriveni dijelovi · <b>I</b> izohipse · <b>V</b> profil · <b>T</b> trasa po nagibu · <b>S</b> slobodna ruka · <b>H</b> sakrij/prikaži prozor · <b>G</b> tačka na GPS poziciji · <b>prva ručka kraka</b> pomjera početak po roditelju · <b>B</b> bafer · <b>Esc</b> izlaz'}</div></details>
+      : '<b>Klik</b> tačka · <b>dvoklik / Enter</b> kraj · <b>desni klik / Backspace</b> poništi · <b>Shift</b> bez hvatanja · <b>klik na liniju</b> bira vlaku · <b>povuci ručku</b> pomjera tačku (desni klik briše) · <b>klik pa Shift+klik</b> bira dio vlake, <b>Del</b> ga briše · <b>G</b> ugladi snimak · <b>+</b> umeće tačku · <b>Ctrl+Z / Ctrl+Y</b> vrati i ponovi · <b>brojevi pa Enter</b> tačka na upisanoj dužini · <b>R</b> okreni smjer · <b>U</b> nepokriveni dijelovi · <b>I</b> izohipse · <b>V</b> profil · <b>T</b> trasa po nagibu · <b>S</b> slobodna ruka · <b>P</b> precrtaj s papira · <b>H</b> sakrij/prikaži prozor · <b>G</b> tačka na GPS poziciji · <b>prva ručka kraka</b> pomjera početak po roditelju · <b>B</b> bafer · <b>Esc</b> izlaz'}</div></details>
     </div>`;
   const nova = panel.querySelector('.vsd-list');
   if (nova) nova.scrollTop = skrol;
@@ -6825,6 +6825,7 @@ function _vsdSnimi() {
 }
 function vlakeStudioClose() {
   if (!_vsdOn) return;
+  window.StudioP?.kraj();
   window.StudioD?.kraj();
   window.StudioU?.kraj();
   _vsdFinishInterno(false);
@@ -31314,7 +31315,7 @@ map.on('moveend zoomend', () => {
 function _popupPreklop() {
   const el = map._popup && map.hasLayer(map._popup) && map._popup.getElement ? map._popup.getElement() : null;
   const p = el ? el.getBoundingClientRect() : null;
-  ['tem-legend', 'dem-legend', 'map-zoom-btns', 'map-layer-btns', 'nv-badge'].forEach(id => {
+  ['tem-legend', 'dem-legend', 'map-zoom-btns', 'map-layer-btns', 'nv-badge', 'reference-quick-controls'].forEach(id => {
     const k = document.getElementById(id);
     if (!k) return;
     const r = k.getBoundingClientRect();

@@ -4,7 +4,7 @@
 (function (g) {
   'use strict';
   const KES = 'tvlake_postavke_v1', DAN = 'tvlake_podsjetnik_dan';
-  const ZADANO = { tema: 'rucno', tekst: 'normalna', rukavice: false, podloga: 'zadnja', zvuk: true, ekran: true, obPosta: true, obKretanje: true, podsjetnik: '15:30', wifi: true, maleSlike: false };
+  const ZADANO = { tema: 'rucno', tekst: 'normalna', rukavice: false, podloga: 'zadnja', zvuk: true, ekran: true, obPosta: true, obKretanje: true, podsjetnik: '15:30', wifi: false, maleSlike: false };
   const IZBOR = {
     tema: { rucno: 'Ručno', auto: 'Automatski' },
     tekst: { normalna: 'Normalna', veca: 'Veća', najveca: 'Najveća' },

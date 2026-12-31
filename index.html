@@ -5308,7 +5308,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         </div>
       </div>
       <svg id="rk-crtez" aria-hidden="true"></svg><canvas id="rk-lupa" hidden></canvas><div id="rk-crta" role="slider" tabindex="0" aria-label="Crta između papira i karte" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" hidden><b>⇔</b></div>
-      <div id="reference-quick-controls"><button type="button" id="refkarta-quick" hidden onclick="ReferenceVlake.toggleQuick()" aria-pressed="false">Ref. karta · Sakrij</button><button type="button" id="refkarta-label-cancel" hidden onclick="ReferenceVlake.stopMark()">Odustani od oznake</button></div>
+      <div id="reference-quick-controls"><div id="rq" hidden><button type="button" id="refkarta-quick" hidden onclick="ReferenceVlake.toggleQuick()" aria-pressed="false" aria-label="Sakrij referentnu kartu"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2zM9 4v14M15 6v14"/><path class="kosa" d="M3 21L21 3"/></svg><span id="rq-tx">Ref. · Sakrij</span></button><button type="button" id="rq-mala" onclick="ReferenceVlake.quickMala()" aria-label="Smanji dugme"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path class="m" d="M6 12h12"/><path class="r" d="M15 5l-7 7 7 7"/></svg></button><button type="button" id="rq-x" onclick="ReferenceVlake.closeQuick()" aria-label="Zatvori referentnu kartu"><svg class="ic"><use href="#ic-zatvori"/></svg></button></div><button type="button" id="refkarta-label-cancel" hidden onclick="ReferenceVlake.stopMark()">Odustani od oznake</button></div>
       <!-- Kolege live indicator -->
       <div id="kolege-live-bar"></div>
       <!-- ═══ GPS SNIMANJE BANNER ═══ -->
@@ -5475,7 +5475,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v7.2.6';
+const APP_VER = 'v7.2.7';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -7856,6 +7856,7 @@ function _loadLocalVlake() {
 <script src="static/js/studio-uredi.js"></script>
 <script src="static/js/stampa-oznake.js"></script>
 <script src="static/js/studio-desktop.js"></script>
+<script src="static/js/studio-precrtaj.js"></script>
 <script src="static/js/izvjestaji.js"></script>
 <script src="static/js/doznaka-plan.js"></script>
 <script src="static/js/plan-kretanja.js"></script>

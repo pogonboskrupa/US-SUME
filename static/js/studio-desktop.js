@@ -136,23 +136,30 @@
   }
   // Slobodna ruka: pritisnut miš crta, pušten završava potez; cijeli potez je jedan korak za Poništi
   function nacinPrimijeni() {
-    const ruka = on() && nacin === 'ruka' && _vsdPen && !_vsdLagerMod;
+    const ruka = on() && nacin === 'ruka' && _vsdPen && !_vsdLagerMod || !!root.StudioP?.crta();
     if (ruka) map.dragging.disable(); else if (!map.dragging.enabled()) map.dragging.enable();
   }
   function rukaDolje(e) {
-    if (!on() || nacin !== 'ruka' || !_vsdPen || _vsdPitam || e.originalEvent.button || e.originalEvent.target.closest?.('.vsd-h,.vsd-m')) return;
-    potez = { t: [e.latlng], o: e.containerPoint, on: false };
+    if (root.StudioP?.crta() || !on() || nacin !== 'ruka' || !_vsdPen || _vsdPitam || e.originalEvent.button || e.originalEvent.target.closest?.('.vsd-h,.vsd-m')) return;
+    potOd(e.latlng, e.containerPoint);
   }
+  // Isti potez koristi i precrtavanje s papira (StudioP), na telefonu i na računaru
+  function potOd(ll, cp) { potez = { t: [ll], o: cp, on: false }; }
+  function potBris() { if (potez?.s) map.removeLayer(potez.s); potez = null; }
   function rukaMis(e) {
-    if (!potez) return false;
+    if (!potez || root.StudioP?.crta()) return !!potez;
     if (!(e.originalEvent.buttons & 1)) { rukaGore(); return true; }
-    if (!potez.on && e.containerPoint.distanceTo(potez.o) < 6) return true;
-    potez.on = true; const z = potez.t.at(-1); if (map.latLngToContainerPoint(z).distanceTo(e.containerPoint) >= 3) potez.t.push(e.latlng);
+    potDo(e.latlng, e.containerPoint); return true;
+  }
+  function potDo(latlng, cp) {
+    if (!potez || !potez.on && cp.distanceTo(potez.o) < 6) return false;
+    potez.on = true; const z = potez.t.at(-1); if (map.latLngToContainerPoint(z).distanceTo(cp) >= 3) potez.t.push(latlng);
     const v = vlake[_vsdSel], kraj = v?.pts.at(-1), ll = [...(kraj ? [[kraj.la, kraj.lo]] : []), ...potez.t];
     if (!potez.s) { _vsdClearPreview(); potez.s = L.polyline(ll, { color: v.color, weight: 3, interactive: false, pane: 'vlakeLines', renderer: _zivaRenderer('vlakeLines') }).addTo(map); } else potez.s.setLatLngs(ll);
     return true;
   }
-  function rukaGore() {
+  function rukaGore() { if (!root.StudioP?.crta()) potKraj(); }
+  function potKraj() {
     const x = potez; potez = null; if (!x) return; if (x.s) map.removeLayer(x.s);
     const v = vlake[_vsdSel]; if (!x.on || !v || !_vsdPen) return;
     potezT = Date.now();
@@ -160,7 +167,8 @@
     const mpp = map.distance(map.containerPointToLatLng([0, 0]), map.containerPointToLatLng([1, 0]));
     const q = _dpSimplifyGeo(x.t.map(p => ({ la: p.lat, lo: p.lng })), Math.max(1, Math.min(5, mpp * 1.5)));
     if (prazna) _vsdDodajTacku(L.latLng(q[0].la, q[0].lo), false); else _vsdZapamti(v);
-    const z = v.pts.at(-1), pocni = prazna || dst(z.la, z.lo, q[0].la, q[0].lo) < 3 ? 1 : 0;   // potez počet na kraju vlake ne duplira tačku
+    const z = v.pts.at(-1), blizu = Math.max(3, mpp * 14); let pocni = prazna ? 1 : 0;
+    while (pocni < q.length - 1 && dst(z.la, z.lo, q[pocni].la, q[pocni].lo) < blizu) pocni++;   // potez nastavljen kod kraja vlake ne pravi kuku
     q.slice(pocni, -1).forEach(p => v.pts.push({ la: p.la, lo: p.lo, al: 0 }));
     const kr = _vsdResolve(L.latLng(q.at(-1).la, q.at(-1).lo), false); v.pts.push({ la: kr.la, lo: kr.lo, al: kr.al || 0 });
     if (prazna && _vsdIst.length > red + 1) _vsdIst.length = red + 1;
@@ -187,7 +195,7 @@
     }
     if (e.ctrlKey || e.metaKey || e.altKey) return false;
     if (StudioU.tipka(k)) return true;
-    const f = { u: () => pok.dij?.length && nepokriveno(), i: () => sloj('kont'), t: () => postaviNacin('nagib'), s: () => postaviNacin('ruka') }[k.toLowerCase()];
+    const f = { u: () => pok.dij?.length && nepokriveno(), i: () => sloj('kont'), t: () => postaviNacin('nagib'), s: () => postaviNacin('ruka'), p: () => root.StudioP?.prebaci() }[k.toLowerCase()];
     if (!f) return false; f(); return true;
   }
   const teren = () => { if (nacin === 'nagib') ucitajTeren(); };
@@ -203,6 +211,6 @@
     posao++; map.off('mousedown', rukaDolje); map.off('mouseup', rukaGore); map.off('moveend', teren); if (potez?.s) map.removeLayer(potez.s); potez = null; nacin = 'prava'; trasaKes = null; demK = ''; if (!map.dragging.enabled()) map.dragging.enable(); if (pokSloj) { map.removeLayer(pokSloj); pokSloj = null; } pok = { k: '', stanje: '' }; otkucano = '';
     upaljeno.forEach(id => _ovlState[id] && _instToggle(id, false)); upaljeno.clear();   // sloj koji je korisnik upalio ranije ostaje
   }
-  root.StudioD = { html, redNagib, panel, tipka, mis, klik, duzina, pogled, sloj, nepokriveno, dio, granice, kraj, nacin: postaviNacin, nacinHtml, nacinPrimijeni, granicaTrase, put, tekst, trasa, najveci,
+  root.StudioD = { potez: { od: potOd, do: potDo, kraj: potKraj, otkazi: potBris }, html, redNagib, panel, tipka, mis, klik, duzina, pogled, sloj, nepokriveno, dio, granice, kraj, nacin: postaviNacin, nacinHtml, nacinPrimijeni, granicaTrase, put, tekst, trasa, najveci,
     on, otkucano: () => otkucano, tacka: () => { otkucano = ''; }, stanje: () => pok };
 })(window);

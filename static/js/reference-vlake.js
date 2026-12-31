@@ -36,10 +36,27 @@ function quickLoad(){const uid=typeof sbUser!=='undefined'?sbUser?.id||'guest':'
 function quickSave(){try{localStorage.setItem('tvlake_reference_hidden_'+quickScope,quickHidden?'1':'0');}catch(e){say('Prikaz je promijenjen; izbor nije sačuvan.');}}
 function refreshQuick(){
  quickLoad();
- const button=$('refkarta-quick');if(!button)return;const all=[_refOverlay,...Object.values(_refRepoOverlays)].filter(Boolean),visible=all.some(l=>map.hasLayer(l))&&!quickHidden;button.hidden=!all.length;
- button.textContent=visible?'Ref. karta · Sakrij':'Ref. karta · Prikaži';button.setAttribute('aria-pressed',String(visible));button.title=visible?'Sakrij referentne slike':'Prikaži referentne slike';
+ const button=$('refkarta-quick');if(!button)return;const all=[_refOverlay,...Object.values(_refRepoOverlays)].filter(Boolean),naKarti=all.some(l=>map.hasLayer(l)),visible=naKarti&&!quickHidden;button.hidden=!naKarti;
+ $('rq').hidden=!naKarti;$('rq-tx').textContent=visible?'Ref. · Sakrij':'Ref. · Prikaži';button.setAttribute('aria-label',visible?'Sakrij referentnu kartu':'Prikaži referentnu kartu');button.setAttribute('aria-pressed',String(visible));button.title=visible?'Sakrij referentne slike':'Prikaži referentne slike';
  if(map.getPane('refKarte'))map.getPane('refKarte').style.visibility=quickHidden?'hidden':'';
+ quickPokreni();quickMjesto();
 }
+// Dugme se vuče, smanjuje i zatvara. Bez izabranog mjesta stoji ispod desne kolone dugmadi (ispod Oznaka).
+const QP='tvlake_refbtn_v1';let qs=null;
+function quickStanje(){if(!qs){try{qs=JSON.parse(localStorage.getItem(QP)||'{}')||{};}catch(e){qs={};}}return qs;}
+function quickStanjeSpremi(){try{localStorage.setItem(QP,JSON.stringify(qs));}catch(e){}}
+function quickZadano(){const c=$('map-layer-btns'),m=map.getContainer().getBoundingClientRect(),r=c?.getBoundingClientRect();return r&&r.height?{d:m.right-r.right,y:r.bottom-m.top+8}:{d:10,y:116};}
+function quickMjesto(){const e=$('reference-quick-controls');if(!e)return;const s=quickStanje(),m=map.getContainer().getBoundingClientRect(),w=e.offsetWidth,h=e.offsetHeight;$('rq').classList.toggle('mala',!!s.mala);const z=quickZadano();if(!m.width)return;
+ const wd=e.offsetWidth||w,x=Number.isFinite(s.x)?s.x:m.width-z.d-wd,y=Number.isFinite(s.y)?s.y:z.y;e.style.left=Math.max(4,Math.min(x,m.width-wd-4))+'px';e.style.top=Math.max(4,Math.min(y,m.height-h-4))+'px';e.style.right='auto';}
+function quickMala(){const s=quickStanje(),e=$('reference-quick-controls'),w=e.offsetWidth;s.mala=!s.mala;$('rq').classList.toggle('mala',s.mala);if(Number.isFinite(s.x))s.x=Math.max(4,s.x+w-e.offsetWidth);quickStanjeSpremi();const b=$('rq-mala');b.setAttribute('aria-label',s.mala?'Raširi dugme':'Smanji dugme');b.setAttribute('aria-expanded',String(!s.mala));quickMjesto();}
+function quickPokreni(){const e=$('reference-quick-controls');if(!e||typeof map==='undefined'||e._v)return;e._v=1;L.DomEvent.disableClickPropagation(e);let d=null,vukao=0;
+ e.addEventListener('pointerdown',x=>{if(x.button>0)return;vukao=0;const r=e.getBoundingClientRect();d={id:x.pointerId,x:x.clientX,y:x.clientY,dx:x.clientX-r.left,dy:x.clientY-r.top};});
+ addEventListener('pointermove',x=>{if(!d||x.pointerId!==d.id||!d.on&&Math.hypot(x.clientX-d.x,x.clientY-d.y)<7)return;d.on=true;x.preventDefault();e.classList.add('vuce');const m=map.getContainer().getBoundingClientRect(),s=quickStanje();s.x=Math.max(4,Math.min(x.clientX-d.dx-m.left,m.width-e.offsetWidth-4));s.y=Math.max(4,Math.min(x.clientY-d.dy-m.top,m.height-e.offsetHeight-4));quickMjesto();},{passive:false});
+ const kraj=x=>{if(!d||x.pointerId!==d.id)return;if(d.on){vukao=Date.now();const s=quickStanje(),z=quickZadano(),m=map.getContainer().getBoundingClientRect();if(Math.hypot(s.x-(m.width-z.d-e.offsetWidth),s.y-z.y)<22){delete s.x;delete s.y;quickMjesto();}quickStanjeSpremi();}d=null;e.classList.remove('vuce');};
+ addEventListener('pointerup',kraj);addEventListener('pointercancel',kraj);e.addEventListener('click',x=>{if(Date.now()-vukao<350){x.stopImmediatePropagation();x.preventDefault();}},true);
+ addEventListener('resize',quickMjesto);if(typeof ResizeObserver==='function'){const o=new ResizeObserver(quickMjesto),c=$('map-layer-btns');o.observe(map.getContainer());if(c)o.observe(c);}
+ const b=$('rq-mala'),mala=!!quickStanje().mala;b.setAttribute('aria-label',mala?'Raširi dugme':'Smanji dugme');b.setAttribute('aria-expanded',String(!mala));quickMjesto();}
+async function closeQuick(){stopMark();await RefKarta.skloni();refreshQuick();say('Referentna karta je sklonjena. Vraćaš je u Meni → Referentna karta.');}
 function toggleQuick(){quickLoad();const visible=[_refOverlay,...Object.values(_refRepoOverlays)].filter(Boolean).some(l=>map.hasLayer(l))&&!quickHidden;quickHidden=visible;quickSave();if(quickHidden)stopMark();refreshQuick();}
 function showQuick(){quickLoad();quickHidden=false;quickSave();refreshQuick();}
 function selectRow(id,on){const row=rows[Number(id)];if(!row||row.conflict)return;if(on){for(const r of rows)if(r!==row&&(r.nm===row.nm||r.index===row.index))r.selected=false;}row.selected=!!on;render();}
@@ -103,7 +120,7 @@ async function importSelected(){
  }finally{importing=false;if(rows.length)render();}
 }
 function view(id){const r=rows[Number(id)];if(!r)return;if(typeof switchTab==='function')switchTab('karta');map.fitBounds(L.latLngBounds(r.latlngs),{padding:[30,40],maxZoom:19});}
-root.ReferenceVlake={nameOf,labelsFromWords,distanceToPath,linkPaths,pixelToLL,detect,readWords,ocrReply,addLabel,stopMark,isMarking:()=>!!marking,invalidate,refreshQuick,toggleQuick,showQuick,importSelected,selectRow,view,osvjezi,slobodanBroj,dodajLiniju,ukloniZadnju};
+root.ReferenceVlake={nameOf,labelsFromWords,distanceToPath,linkPaths,pixelToLL,detect,readWords,ocrReply,addLabel,stopMark,isMarking:()=>!!marking,invalidate,refreshQuick,toggleQuick,showQuick,quickMala,closeQuick,importSelected,selectRow,view,osvjezi,slobodanBroj,dodajLiniju,ukloniZadnju};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.ReferenceVlake;
 if(typeof document!=='undefined'){document.addEventListener('change',e=>{if(e.target.dataset?.refRow!==undefined)selectRow(e.target.dataset.refRow,e.target.checked);});document.addEventListener('click',e=>{const b=e.target.closest('[data-ref-view]');if(b)view(b.dataset.refView);});document.addEventListener('keydown',e=>{if(e.key==='Escape')stopMark();});}
 })(typeof window!=='undefined'?window:globalThis);
