@@ -2172,7 +2172,7 @@ function _startupRestore() {
     // pa se adminske stavke Menija ovdje, poslije DOM-a, usklade još jednom.
     korak('uiIzgled',  () => { try { _pregledMeniSync(); } catch (e) {} if (typeof UiEditor !== 'undefined') { UiEditor.primijeni(); return UiEditor.ucitaj(); } });
     korak('msrReg',    () => _msrRegLoad());
-    korak('refRepo',   () => _refRepoLoad());
+    korak('refRepo',   () => { if (typeof RefKarta !== 'undefined') RefKarta.pokreni(); });
     korak('tacke',     () => _restoreTacke());
     korak('fotos',     () => _restoreFotos());
     korak('localKml',  () => _localKmlRestore());
@@ -13543,7 +13543,7 @@ function _vlNagibToggle(on) {
   if (!_vlNagibSteep.length) showToast('⚠ Nijedna vidljiva vlaka nema nadmorske visine za bojenje po nagibu');
 }
 
-map.createPane('refKarte');    map.getPane('refKarte').style.zIndex    = 620;
+map.createPane('refKarte');    map.getPane('refKarte').style.zIndex    = 380;   // papir ispod vlaka, granica i moje pozicije
 map.createPane('putevi');      map.getPane('putevi').style.zIndex      = 390;
 map.createPane('demOverlay'); map.getPane('demOverlay').style.zIndex = 250;
 const _puteviRenderer = L.canvas({ pane: 'putevi', padding: 0.3 });
@@ -16186,18 +16186,6 @@ function dodiISnimi() {
 // izlaska iz crtanja poslije svake. Tapaš tačke duž vlake, dupli tap = kraj te
 // vlake; ako je lančano uključeno, ODMAH se kreira i aktivira sljedeća vlaka.
 let _chainTraceOn = false;
-
-function _refStartTrace() {
-  if (isReadOnly()) { showToast('Pregledni nalog — samo čitanje'); return; }
-  if (!_aktivniProjektId) { showToast('⚠ Prvo aktiviraj projekat'); return; }
-  _chainTraceOn = document.getElementById('refkarta-chain')?.checked !== false;
-  switchTab('karta');
-  addV().then(() => {
-    if (actI === null) return;
-    mtAddLine();
-    showToast('✏ Tapaj tačke duž vlake · dupli tap = kraj' + (_chainTraceOn ? ' → sljedeća' : ''));
-  });
-}
 
 // Tiho ukloni praznu vlaku (0–1 tačaka) — bez potvrde/servera (prazne se ni ne
 // šalju na server, vidi _sbFlushVlakaImpl). Koristi se za odbacivanje zadnje
@@ -23751,783 +23739,17 @@ function togglePutevi(show) {
   try { localStorage.setItem('tvlake_putevi_visible', show ? '1' : '0'); } catch(e) {}
 }
 
-let _refVisible = true, _refLoadSeq = 0;
+// Referentna karta: slike, poravnanje i poređenje su u static/js/ref-karta.js. Ovdje je samo izabrana karta,
+// koju čita prepoznavanje vlaka (reference-vlake.js).
 let _refImg = null;       // HTMLImageElement
 let _refBounds = null;    // [[south,west],[north,east]]
-let _refOverlay = null;   // L.imageOverlay / AffineImageOverlay (aktivna, nesačuvana)
-let _refImpGroup = null;  // L.layerGroup — detektovane vlake
-let _refRepoOverlays = {}; // id → overlay za sačuvane slike iz repozitorija
-let _refRepoData = [];     // lokalna kopija unesenih stavki
-let _refCPs = [];          // kontrolne tačke aktivne slike: [{imgX,imgY,lat,lng}]
-let _refCalibOn = false;   // mod kalibracije
-let _refCalibStage = 'img';// 'img' (klik na slici) | 'map' (klik gdje treba)
-let _refCalibTmp = null;   // privremeni {imgX,imgY} dok se čeka ciljni klik
-let _refCalibLayer = null; // L.layerGroup s markerima kontrolnih tačaka
-
-function refKartaLoad(e) {
-  const file=e.target.files[0];if(!file)return;const token=++_refLoadSeq,url=URL.createObjectURL(file),img=new Image();
-  img.onload=()=>{if(token!==_refLoadSeq){URL.revokeObjectURL(url);return;}const previous=_refImg?.src;ReferenceVlake.invalidate(true);_refImg=img;_refVisible=true;_refCPs=[];if(_refCalibOn)_refCalibStop();if(_refCalibLayer)_refCalibLayer.clearLayers();document.getElementById('refkarta-ctrl').style.display='';ReferenceVlake.showQuick();refKartaFitView();if(previous?.startsWith('blob:'))URL.revokeObjectURL(previous);showToast('Karta učitana. Poravnaj je pa detektuj vlake uz oznake T + broj.');if(typeof _refKartaPanelSync==='function')_refKartaPanelSync();};
-  img.onerror=()=>{URL.revokeObjectURL(url);if(token===_refLoadSeq)showToast('Greška pri učitavanju slike.');};img.src=url;
-}
-
-function refKartaFitView() {
-  if (!_refImg) return;
-  const b = map.getBounds();
-  _refBounds = [[b.getSouth(), b.getWest()], [b.getNorth(), b.getEast()]];
-  _placeRefOverlay();
-  showToast('📐 Karta postavljena na trenutni prikaz');
-}
-
-function refKartaFitOdjel() {
-  if (!_refImg) return;
-  if (!graniceOdjeli.length) { showToast('⚠ Nema učitanog KML odjela'); return; }
-  const b = graniceOdjeli[0].bounds;
-  _refBounds = [[b.getSouth(), b.getWest()], [b.getNorth(), b.getEast()]];
-  _refClipToOdjel = true;
-  const cb = document.getElementById('refkarta-clip');
-  if (cb) cb.checked = true;
-  _placeRefOverlay();
-  showToast('📐 Karta postavljena i isječena po odjelu');
-}
-
-// ─── Afina/sličnosna transformacija iz parova (imgPx → ciljni px) ─────────────
-// Riješi z = p*x + q*y + r metodom najmanjih kvadrata (3 nepoznate).
-function _refSolve3(rows, zs) {
-  // Normalne jednačine 3x3
-  let Sxx=0,Sxy=0,Sx=0,Syy=0,Sy=0,n=rows.length,Sxz=0,Syz=0,Sz=0;
-  for (let i=0;i<n;i++){
-    const x=rows[i][0], y=rows[i][1], z=zs[i];
-    Sxx+=x*x; Sxy+=x*y; Sx+=x; Syy+=y*y; Sy+=y;
-    Sxz+=x*z; Syz+=y*z; Sz+=z;
-  }
-  const A=[[Sxx,Sxy,Sx],[Sxy,Syy,Sy],[Sx,Sy,n]], B=[Sxz,Syz,Sz];
-  return _solve3x3(A,B);
-}
-function _solve3x3(A,B){
-  // Gaussova eliminacija s pivotiranjem
-  const M=[[...A[0],B[0]],[...A[1],B[1]],[...A[2],B[2]]];
-  for (let c=0;c<3;c++){
-    let piv=c; for(let r=c+1;r<3;r++) if(Math.abs(M[r][c])>Math.abs(M[piv][c])) piv=r;
-    [M[c],M[piv]]=[M[piv],M[c]];
-    if (Math.abs(M[c][c])<1e-12) return null;
-    for (let r=0;r<3;r++){ if(r===c) continue; const f=M[r][c]/M[c][c]; for(let k=c;k<4;k++) M[r][k]-=f*M[c][k]; }
-  }
-  return [M[0][3]/M[0][0], M[1][3]/M[1][1], M[2][3]/M[2][2]];
-}
-// Vrati {a,b,c,d,e,f}: X=a*x+c*y+e, Y=b*x+d*y+f   (CSS matrix konvencija)
-function _refAffineFromPairs(pairs) {
-  // pairs: [{x,y,X,Y}]
-  if (pairs.length === 2) {
-    // Sličnosna (translacija+rotacija+skala)
-    const [p,q]=pairs;
-    const dx=q.x-p.x, dy=q.y-p.y, dX=q.X-p.X, dY=q.Y-p.Y;
-    const den=dx*dx+dy*dy || 1e-9;
-    const a=(dx*dX+dy*dY)/den;
-    const b=(dx*dY-dy*dX)/den;
-    return { a, b, c:-b, d:a, e:p.X-a*p.x+b*p.y, f:p.Y-b*p.x-a*p.y };
-  }
-  // ≥3: puna afina (najmanji kvadrati)
-  const rows = pairs.map(p=>[p.x,p.y]);
-  const sx = _refSolve3(rows, pairs.map(p=>p.X)); // [a,c,e]
-  const sy = _refSolve3(rows, pairs.map(p=>p.Y)); // [b,d,f]
-  if (!sx || !sy) return null;
-  return { a:sx[0], c:sx[1], e:sx[2], b:sy[0], d:sy[1], f:sy[2] };
-}
-
-// ─── Custom Leaflet layer: slika transformisana afinom (rotacija+skala+skew) ──
-const AffineImageOverlay = L.Layer.extend({
-  initialize(src, cps, opts) { this._src=src; this._cps=cps; this.options=opts||{}; },
-  setControlPoints(cps){ this._cps=cps; if(this._img) this._reset(); },
-  setOpacity(o){ this.options.opacity=o; if(this._img) this._img.style.opacity=o; },
-  onAdd(map) {
-    this._map = map;
-    const img = this._img = L.DomUtil.create('img');
-    img.src = this._src;
-    img.style.position = 'absolute';
-    img.style.transformOrigin = '0 0';
-    img.style.opacity = this.options.opacity ?? 0.6;
-    img.style.pointerEvents = 'none';
-    img.style.imageRendering = 'auto';
-    img.draggable = false;
-    (map.getPane(this.options.pane) || map.getPanes().overlayPane).appendChild(img);
-    map.on('zoom viewreset', this._reset, this);
-    this._reset();
-    return this;
-  },
-  onRemove(map) {
-    if (this._img) L.DomUtil.remove(this._img);
-    map.off('zoom viewreset', this._reset, this);
-  },
-  _reset() {
-    if (!this._img || !this._cps || this._cps.length < 2) return;
-    const map = this._map;
-    const pairs = this._cps.map(cp => {
-      const lp = map.latLngToLayerPoint([cp.lat, cp.lng]);
-      return { x:cp.imgX, y:cp.imgY, X:lp.x, Y:lp.y };
-    });
-    const M = _refAffineFromPairs(pairs);
-    if (!M) return;
-    this._img.style.transform =
-      `matrix(${M.a},${M.b},${M.c},${M.d},${M.e},${M.f})`;
-  }
-});
-
-// Prikaži aktivnu sliku — afino ako ima ≥2 kontrolne tačke, inače bbox
-function _placeRefOverlay() {
-  if(typeof ReferenceVlake!=='undefined')ReferenceVlake.invalidate();
-  if (_refOverlay) { map.removeLayer(_refOverlay); _refOverlay = null; }
-  if (!_refImg) return;
-  const opa = parseInt(document.getElementById('refkarta-opa').value) / 100;
-  if (_refCPs.length >= 2) {
-    _refOverlay = new AffineImageOverlay(_refImg.src, _refCPs, { opacity:opa, pane:'refKarte' }).addTo(map);
-  } else if (_refBounds) {
-    _refOverlay = L.imageOverlay(_refImg.src, _refBounds, {
-      opacity: opa, interactive: false, crossOrigin: true, pane: 'refKarte'
-    }).addTo(map);
-  }
-  const saveBtn = document.getElementById('refkarta-save-btn');
-  if (saveBtn) saveBtn.style.display = '';
-  if(!_refVisible&&_refOverlay)map.removeLayer(_refOverlay);
-  _refApplyClipPath();
-  if(typeof ReferenceVlake!=='undefined')ReferenceVlake.refreshQuick();
-}
-
-// ─── Clip slike po poligonu odjela ─────────────────────────────────────────
-let _refClipToOdjel = false;
-
-function _refToggleClip(on) {
-  _refClipToOdjel = on;
-  _refApplyClipPath();
-}
-
-function _refApplyClipPath() {
-  if (!_refOverlay) return;
-  const el = _refOverlay.getElement ? _refOverlay.getElement() : _refOverlay._img;
-  if (!el) return;
-
-  if (!_refClipToOdjel || !_refBounds || !graniceOdjeli.length || !graniceOdjeli[0].ring) {
-    el.style.clipPath = '';
-    return;
-  }
-  const [[south, west], [north, east]] = _refBounds;
-  const ring = graniceOdjeli[0].ring;
-  const pts = ring.map(([lat, lon]) => {
-    const xP = ((lon - west) / (east - west) * 100).toFixed(2);
-    const yP = ((north - lat) / (north - south) * 100).toFixed(2);
-    return `${xP}% ${yP}%`;
-  });
-  el.style.clipPath = `polygon(${pts.join(',')})`;
-}
-
-// ─── Ručno fitovanje (drag handles na uglovima i stranama) ─────────────────
-let _refManualFitOn = false;
-let _refFitHandles = [];
-
-function _refToggleManualFit() {
-  _refManualFitOn = !_refManualFitOn;
-  if (_refManualFitOn) _refShowFitHandles();
-  else _refHideFitHandles();
-  const btn = document.getElementById('refkarta-manfit-btn');
-  if (btn) {
-    btn.classList.toggle('on', _refManualFitOn); btn.setAttribute('aria-pressed', String(_refManualFitOn));
-  }
-}
-
-function _refShowFitHandles() {
-  _refHideFitHandles();
-  if (!_refBounds) { showToast('⚠ Prvo postavi sliku na kartu'); _refManualFitOn = false; return; }
-  const [[s,w],[n,e]] = _refBounds;
-  const defs = [
-    { pos:[n,w], t:'nw' }, { pos:[n,e], t:'ne' },
-    { pos:[s,e], t:'se' }, { pos:[s,w], t:'sw' },
-    { pos:[n,(w+e)/2], t:'n' }, { pos:[s,(w+e)/2], t:'s' },
-    { pos:[(n+s)/2,w], t:'w' }, { pos:[(n+s)/2,e], t:'e' }
-  ];
-  const cur = {nw:'nwse-resize',ne:'nesw-resize',se:'nwse-resize',sw:'nesw-resize',
-               n:'ns-resize',s:'ns-resize',w:'ew-resize',e:'ew-resize'};
-  defs.forEach(({pos, t}) => {
-    const isCorner = t.length === 2;
-    const mk = L.marker(pos, {
-      draggable: true,
-      icon: L.divIcon({
-        className: '',
-        html: `<div style="width:${isCorner?14:10}px;height:${isCorner?14:10}px;background:${isCorner?'#38bdf8':'#a78bfa'};border:2px solid #fff;border-radius:${isCorner?2:5}px;cursor:${cur[t]};box-shadow:0 1px 4px rgba(0,0,0,0.5);"></div>`,
-        iconSize: [isCorner?14:10, isCorner?14:10],
-        iconAnchor: [isCorner?7:5, isCorner?7:5]
-      })
-    }).addTo(map);
-    mk._fitType = t;
-    mk.on('drag', () => _refOnFitDrag(mk));
-    mk.on('dragend', () => _refOnFitDragEnd());
-    _refFitHandles.push(mk);
-  });
-}
-
-function _refOnFitDrag(mk) {
-  const ll = mk.getLatLng();
-  let [[s,w],[n,e]] = _refBounds;
-  switch(mk._fitType) {
-    case 'nw': n=ll.lat; w=ll.lng; break;
-    case 'ne': n=ll.lat; e=ll.lng; break;
-    case 'se': s=ll.lat; e=ll.lng; break;
-    case 'sw': s=ll.lat; w=ll.lng; break;
-    case 'n': n=ll.lat; break;
-    case 's': s=ll.lat; break;
-    case 'w': w=ll.lng; break;
-    case 'e': e=ll.lng; break;
-  }
-  _refBounds = [[s,w],[n,e]];
-  if (_refOverlay && _refOverlay.setBounds) {
-    _refOverlay.setBounds(L.latLngBounds([[s,w],[n,e]]));
-  }
-  _refApplyClipPath();
-  const posMap = {
-    nw:[n,w], ne:[n,e], se:[s,e], sw:[s,w],
-    n:[n,(w+e)/2], s:[s,(w+e)/2], w:[(n+s)/2,w], e:[(n+s)/2,e]
-  };
-  _refFitHandles.forEach(h => {
-    if (h._fitType !== mk._fitType) h.setLatLng(posMap[h._fitType]);
-  });
-}
-
-function _refOnFitDragEnd() {
-  _placeRefOverlay();
-  if (_refManualFitOn) _refShowFitHandles();
-}
-
-function _refHideFitHandles() {
-  _refFitHandles.forEach(mk => map.removeLayer(mk));
-  _refFitHandles = [];
-}
-
-function refKartaSetOpacity(v) {
-  if (_refOverlay) _refOverlay.setOpacity(parseInt(v) / 100);
-}
-
-function refKartaSetVisible(v) {
-  _refVisible=!!v;if(!_refOverlay)return;if(v)_refOverlay.addTo(map);else map.removeLayer(_refOverlay);
-  if(typeof ReferenceVlake!=='undefined'){if(v)ReferenceVlake.showQuick();else ReferenceVlake.refreshQuick();}
-}
-
-function refKartaRemove() {
-  ++_refLoadSeq;const oldSrc=_refImg?.src;if(typeof ReferenceVlake!=='undefined')ReferenceVlake.invalidate(true);
-  if (_refCalibOn) _refCalibStop();
-  if (_refManualFitOn) { _refHideFitHandles(); _refManualFitOn = false; }
-  if (_refOverlay) { map.removeLayer(_refOverlay); _refOverlay = null; }
-  _refImg = null; _refBounds = null; _refCPs = [];
-  if(oldSrc?.startsWith('blob:'))URL.revokeObjectURL(oldSrc);
-  _refClipToOdjel = false;
-  const cb = document.getElementById('refkarta-clip');
-  if (cb) cb.checked = false;
-  document.getElementById('refkarta-ctrl').style.display = 'none';
-  document.getElementById('refkarta-file').value = '';
-  const saveBtn = document.getElementById('refkarta-save-btn');
-  if (saveBtn) { saveBtn.style.display = 'none'; saveBtn.disabled = false; saveBtn.innerHTML = '<svg class="ic"><use href="#ic-server"/></svg> Sačuvaj na server'; }
-  refKartaClearImported();
-  ReferenceVlake.refreshQuick();
-}
-
-// ─── Kalibracija preko kontrolnih tačaka ──────────────────────────────────────
-// Pretvori klik na karti (latlng) → piksel slike, koristeći trenutni prikaz.
-function _refLatLngToImgPx(latlng) {
-  if (_refCPs.length >= 2) {
-    // Invertuj afinu pixel→layerPoint
-    const pairs = _refCPs.map(cp => {
-      const lp = map.latLngToLayerPoint([cp.lat, cp.lng]);
-      return { x:cp.imgX, y:cp.imgY, X:lp.x, Y:lp.y };
-    });
-    const M = _refAffineFromPairs(pairs);
-    if(!M)return null;
-    const lp = map.latLngToLayerPoint(latlng);
-    const det = M.a*M.d - M.b*M.c;
-    if (Math.abs(det) < 1e-12) return null;
-    const dx = lp.x - M.e, dy = lp.y - M.f;
-    return { imgX:( M.d*dx - M.c*dy)/det, imgY:(-M.b*dx + M.a*dy)/det };
-  }
-  if (_refBounds && _refImg) {
-    const [[s,w],[n,e]] = _refBounds;
-    return {
-      imgX: (latlng.lng - w)/(e - w) * _refImg.width,
-      imgY: (n - latlng.lat)/(n - s) * _refImg.height
-    };
-  }
-  return null;
-}
-
-let _refCalibSnap = true;       // veži ciljni klik na centar najbližeg odjela
-let _refSnapTargetLayer = null; // markeri centara odjela tokom kalibracije
-
-function _refCalibSnapChanged(on) {
-  _refCalibSnap = on;
-  if (_refCalibOn) _refShowSnapTargets();
-}
-
-function _refCalibToggle() {
-  if (_refCalibOn) _refCalibStop(); else _refCalibStart();
-}
-function _refCalibStart() {
-  if (!_refImg) { showToast('⚠ Prvo učitaj sliku'); return; }
-  if (!_refOverlay) { showToast('⚠ Prvo postavi sliku na kartu'); return; }
-  refKartaSetVisible(true);
-  _refCalibOn = true;
-  _refCalibStage = 'img';
-  _refCalibTmp = null;
-  if (!_refCalibLayer) _refCalibLayer = L.layerGroup().addTo(map);
-  _refCalibRedrawMarkers();
-  map.on('click', _refCalibClick);
-  _refOverlay.setOpacity(0.55);
-  _refShowSnapTargets();
-  _refCalibUpdateUI();
-}
-function _refCalibStop() {
-  _refCalibOn = false;
-  _refCalibTmp = null;
-  map.off('click', _refCalibClick);
-  _refHideSnapTargets();
-  // Pojas sigurnosti: markeri kalibracije su od v1.6.0 divIcon (bez canvasa),
-  // ali uređaj koji je kalibrirao PRIJE ovog update-a — ili bilo koji budući
-  // canvas sloj u ovom pane-u — ostavio bi renderer na z-indexu 620 koji guta
-  // sve dodire. Oslobađa se ovdje jer u 'refKarte' ništa drugo ne crta u canvas
-  // (slike su <img> sa pointer-events:none, ostali markeri su divIcon).
-  _oslobodiPaneRenderer('refKarte');
-  // Vrati providnost na vrijednost slidera
-  const opaEl = document.getElementById('refkarta-opa');
-  if (_refOverlay && opaEl) _refOverlay.setOpacity(parseInt(opaEl.value)/100);
-  _refCalibUpdateUI();
-}
-function _refCalibClick(e) {
-  if (!_refCalibOn) return;
-  if (_refCalibStage === 'img') {
-    const px = _refLatLngToImgPx(e.latlng);
-    if (!px) return;
-    _refCalibTmp = px;
-    // Plavi marker = tačka na slici (kako je sada).
-    // v1.6.0: NAMJERNO divIcon, a NE L.circleMarker. Karta radi sa
-    // preferCanvas:true, pa bi circleMarker natjerao Leaflet da za pane
-    // 'refKarte' (z-index 620 — IZNAD mjerenja 410, vlaka 400 i oznaka 401)
-    // napravi canvas renderer preko CIJELE karte. Taj canvas guta SVAKI dodir
-    // ispod sebe, a Leaflet ga NIKAD sam ne ukloni — ostajao bi i nakon
-    // _refCalibLayer.clearLayers(), dakle do kraja sesije. Dokazano
-    // reprodukcijom: jedna kalibraciona tačka = 0 klikova na izmjerenu
-    // površinu, i poslije brisanja markera. Zeleni marker ispod je oduvijek
-    // divIcon; ovim je cijeli kalibracioni tok bez canvasa.
-    L.marker(e.latlng, {
-      pane:'refKarte', interactive:false,
-      icon: L.divIcon({ className:'', iconSize:[18,18], iconAnchor:[9,9],
-        html:'<div style="width:14px;height:14px;border-radius:50%;background:#38bdf8;border:2px solid #fff;box-shadow:0 0 4px rgba(0,0,0,0.6);"></div>' })
-    }).addTo(_refCalibLayer);
-    _refCalibStage = 'map';
-  } else {
-    // Zeleni marker = gdje stvarno treba. Ako je snap uključen, veži na centar odjela.
-    let lat = e.latlng.lat, lng = e.latlng.lng;
-    if (_refCalibSnap) {
-      const od = _refNearestOdjel(e.latlng);
-      if (od) {
-        lat = od.c[0]; lng = od.c[1];
-        showToast(`📍 Vezano na centar odjela: ${od.name}`);
-      } else {
-        showToast('⚠ Nema odjela za snap — uzeta tačka klika');
-      }
-    }
-    _refCPs.push({ imgX:_refCalibTmp.imgX, imgY:_refCalibTmp.imgY, lat, lng });
-    _refCalibTmp = null;
-    _refCalibStage = 'img';
-    _placeRefOverlay();
-    if (_refCalibOn) _refOverlay.setOpacity(0.55);
-    _refCalibRedrawMarkers();
-  }
-  _refCalibUpdateUI();
-}
-
-// Centroid odjela (poklapa se s pozicijom broja-labela na topo karti)
-function _refOdjelCentroid(od) {
-  if (od.ring && od.ring.length) return _coordsCentroid(od.ring);
-  if (od.bounds) { const c = od.bounds.getCenter(); return [c.lat, c.lng]; }
-  return null;
-}
-
-// Ray-casting: da li je tačka unutar poligona (ring = [[lat,lng],...])
-function _refPointInRing(lat, lng, ring) {
-  let inside = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const yi = ring[i][0], xi = ring[i][1];
-    const yj = ring[j][0], xj = ring[j][1];
-    if (((yi > lat) !== (yj > lat)) &&
-        (lng < (xj - xi) * (lat - yi) / ((yj - yi) || 1e-12) + xi)) inside = !inside;
-  }
-  return inside;
-}
-
-// Nađi odjel u kojem je klik (ili najbliži po centru); vrati {name, c:[lat,lng]}
-function _refNearestOdjel(latlng) {
-  if (!graniceOdjeli.length) return null;
-  // 1) Odjel koji sadrži tačku
-  for (const od of graniceOdjeli) {
-    if (od.ring && od.ring.length > 2 && _refPointInRing(latlng.lat, latlng.lng, od.ring)) {
-      const c = _refOdjelCentroid(od);
-      if (c) return { name: od.name || '?', c };
-    }
-  }
-  // 2) Inače najbliži centar
-  let best = null, bestD = Infinity;
-  for (const od of graniceOdjeli) {
-    const c = _refOdjelCentroid(od);
-    if (!c) continue;
-    const d = (c[0]-latlng.lat)**2 + (c[1]-latlng.lng)**2;
-    if (d < bestD) { bestD = d; best = { name: od.name || '?', c }; }
-  }
-  return best;
-}
-
-// Prikaži centre svih odjela kao snap-ciljeve tokom kalibracije
-function _refShowSnapTargets() {
-  _refHideSnapTargets();
-  if (!_refCalibSnap || !graniceOdjeli.length) return;
-  _refSnapTargetLayer = L.layerGroup().addTo(map);
-  graniceOdjeli.forEach(od => {
-    const c = _refOdjelCentroid(od);
-    if (!c) return;
-    L.marker(c, {
-      pane:'refKarte', interactive:false,
-      icon: L.divIcon({ className:'', iconSize:[null,null], iconAnchor:[0,0],
-        html:`<div style="transform:translate(-50%,-50%);display:flex;align-items:center;gap:3px;white-space:nowrap;">
-                <span style="width:8px;height:8px;border-radius:50%;background:#f59e0b;border:1.5px solid #fff;box-shadow:0 0 3px rgba(0,0,0,0.7);"></span>
-                <span style="font-size:10px;font-weight:700;color:#fbbf24;text-shadow:0 0 3px #000,0 0 3px #000;">${od.name||''}</span>
-              </div>` })
-    }).addTo(_refSnapTargetLayer);
-  });
-}
-function _refHideSnapTargets() {
-  if (_refSnapTargetLayer) { map.removeLayer(_refSnapTargetLayer); _refSnapTargetLayer = null; }
-}
-function _refCalibRedrawMarkers() {
-  if (!_refCalibLayer) return;
-  _refCalibLayer.clearLayers();
-  _refCPs.forEach((cp, i) => {
-    L.marker([cp.lat, cp.lng], {
-      pane:'refKarte', draggable:true,
-      icon: L.divIcon({ className:'', iconSize:[20,20], iconAnchor:[10,10],
-        html:`<div style="width:18px;height:18px;border-radius:50%;background:#22c55e;border:2px solid #fff;box-shadow:0 0 4px rgba(0,0,0,0.6);color:#fff;font-size:11px;font-weight:700;display:flex;align-items:center;justify-content:center;">${i+1}</div>` })
-    }).on('dragend', ev => {
-      const ll = ev.target.getLatLng();
-      _refCPs[i].lat = ll.lat; _refCPs[i].lng = ll.lng;
-      _placeRefOverlay(); if (_refCalibOn) _refOverlay.setOpacity(0.55);
-    }).on('contextmenu', ev => {
-      L.DomEvent.stop(ev);
-      _refCPs.splice(i,1); _placeRefOverlay();
-      if(_refCalibOn) _refOverlay.setOpacity(0.55);
-      _refCalibRedrawMarkers(); _refCalibUpdateUI();
-    }).addTo(_refCalibLayer);
-  });
-}
-function _refCalibUpdateUI() {
-  const btn = document.getElementById('refkarta-calib-btn');
-  const hint = document.getElementById('refkarta-calib-hint');
-  if (btn) {
-    btn.textContent = _refCalibOn ? '✓ Završi postavljanje tačaka' : 'Tačka po tačka (najtačnije)';
-    btn.classList.toggle('on', _refCalibOn);
-  }
-  if (hint) {
-    if (!_refCalibOn) { hint.style.display = 'none'; return; }
-    hint.style.display = '';
-    const n = _refCPs.length;
-    if (_refCalibStage === 'img')
-      hint.innerHTML = _refCalibSnap
-        ? `<b style="color:#38bdf8;">Korak 1:</b> klikni <b>broj odjela na slici</b> (npr. „14"). <span style="color:#64748b;">Tačaka: ${n}</span>`
-        : `<b style="color:#38bdf8;">Korak 1:</b> klikni prepoznatljivu tačku <b>na slici</b> (raskrsnica, ugao odjela…). <span style="color:#64748b;">Tačaka: ${n}</span>`;
-    else
-      hint.innerHTML = _refCalibSnap
-        ? `<b style="color:#22c55e;">Korak 2:</b> klikni na <b>isti odjel na karti</b> — automatski se veže na njegov centar (🟠).`
-        : `<b style="color:#22c55e;">Korak 2:</b> klikni gdje ta tačka <b>stvarno treba biti</b> na karti.`;
-  }
-}
-
-function refKartaImportedVisible(v) {
-  if (!_refImpGroup) return;
-  if (v) _refImpGroup.addTo(map); else map.removeLayer(_refImpGroup);
-}
-
-function refKartaClearImported() {
-  if(typeof ReferenceVlake!=='undefined'){ReferenceVlake.invalidate();return;}
-  if(_refImpGroup){map.removeLayer(_refImpGroup);_refImpGroup=null;}_refDetectedLines=[];document.getElementById('refkarta-imp-ctrl').style.display='none';
-}
-
-async function refKartaImportDetected() { await ReferenceVlake.importSelected(); }
-
-// ─── Repozitorij referentnih slika (Supabase) ─────────────────────────────────
-
-async function _refRepoLoad() {
-  const el = document.getElementById('refkarta-repo-list');
-  if (!el) return;
-  el.innerHTML = '<p class="ref-note">Učitavam…</p>';
-  try {
-    const { data, error } = await sb.from('ref_karte')
-      .select('*').order('uploaded_at', { ascending: false });
-    if (error) throw error;
-    _refRepoData = data || [];
-    _refRepoRender();
-  } catch(e) {
-    el.innerHTML = `<p class="ref-note">${typeof _isNetworkErr === 'function' && _isNetworkErr(e) ? 'Nema veze sa serverom. Slike sa servera će biti dostupne kad dobiješ signal.' : 'Slike se ne mogu učitati: ' + _escHtml(e.message || '?')}</p>`;
-  }
-}
-
-function _refRepoRender() {
-  if(typeof ReferenceVlake!=='undefined')ReferenceVlake.refreshQuick();
-  const el = document.getElementById('refkarta-repo-list');
-  if (!el) return;
-  if (!_refRepoData.length) {
-    el.innerHTML = '<p class="ref-note">Na serveru nema sačuvanih slika.</p>';
-    return;
-  }
-  el.innerHTML = _refRepoData.map(r => {
-    const isOwner = sbUser && sbUser.id === r.user_id;
-    const active  = !!_refRepoOverlays[r.id];
-    const opa     = Math.round((r.opacity || 0.55) * 100);
-    return `<div class="rk-rep${active ? ' on' : ''}"><label><input type="checkbox" ${active ? 'checked' : ''} onchange="_refRepoToggle('${r.id}',this.checked)"><span>${_escHtml(r.name)}</span></label>
-      ${isOwner ? `<button type="button" onclick="_refRepoDelete('${r.id}')" aria-label="Obriši ${_escHtml(r.name)} sa servera"><svg class="ic"><use href="#ic-obrisi"/></svg></button>` : ''}
-      ${active ? `<div class="rk-kl"><span>Providnost</span><input type="range" min="5" max="95" value="${opa}" aria-label="Providnost slike ${_escHtml(r.name)}" oninput="_refRepoOpacity('${r.id}',this.value)"><b id="rrop-lbl-${r.id}">${opa}%</b></div>` : ''}</div>`;
-  }).join('');
-}
-
-async function _refRepoToggle(id, on) {
-  const r = _refRepoData.find(x => x.id === id);
-  if (!r) return;
-  if (on) {
-    if (!_refRepoOverlays[id]) {
-      const src = `${SUPA_URL}/storage/v1/object/public/ref-karte/${r.storage_path}`;
-      if (r.control_points && r.control_points.length >= 2) {
-        _refRepoOverlays[id] = new AffineImageOverlay(src, r.control_points, {
-          opacity: r.opacity || 0.55, pane: 'refKarte'
-        }).addTo(map);
-        const b = L.latLngBounds(r.control_points.map(cp => [cp.lat, cp.lng])).pad(0.5);
-        map.fitBounds(b, {padding:[30,30]});
-        _refRepoRender();
-      } else {
-        const img = new Image();
-        img.crossOrigin = 'anonymous';
-        img.onload = () => {
-          _refRepoOverlays[id] = L.imageOverlay(img.src, r.bounds, {
-            opacity: r.opacity || 0.55, interactive: false, pane: 'refKarte'
-          }).addTo(map);
-          map.fitBounds(r.bounds, {padding:[30,30]});
-          _refRepoRender();
-        };
-        img.onerror = () => showToast('⚠ Greška pri učitavanju slike s servera');
-        img.src = src;
-      }
-    }
-  } else {
-    if (_refRepoOverlays[id]) { map.removeLayer(_refRepoOverlays[id]); delete _refRepoOverlays[id]; }
-    _refRepoRender();
-  }
-}
-
-function _refRepoOpacity(id, val) {
-  const opa = parseInt(val) / 100;
-  const r = _refRepoData.find(x => x.id === id);
-  if (r) r.opacity = opa;
-  if (_refRepoOverlays[id]) _refRepoOverlays[id].setOpacity(opa);
-  const lbl = document.getElementById('rrop-lbl-' + id);
-  if (lbl) lbl.textContent = val + '%';
-  // Debounce upis u bazu
-  clearTimeout(_refRepoOpacity._t);
-  _refRepoOpacity._t = setTimeout(async () => {
-    if (sbUser) await sb.from('ref_karte').update({ opacity: opa }).eq('id', id);
-  }, 800);
-}
-
-async function _refRepoDelete(id) {
-  if (!await _dlgConfirm('Obrisati referentnu sliku s servera?', { danger: true })) return;
-  const r = _refRepoData.find(x => x.id === id);
-  if (!r) return;
-  if (_refRepoOverlays[id]) { map.removeLayer(_refRepoOverlays[id]); delete _refRepoOverlays[id]; }
-  try {
-    await sb.storage.from('ref-karte').remove([r.storage_path]);
-    await sb.from('ref_karte').delete().eq('id', id);
-    _refRepoData = _refRepoData.filter(x => x.id !== id);
-    _refRepoRender();
-    showToast('🗑 Slika obrisana');
-  } catch(e) { showToast('⚠ Greška brisanja: ' + e.message); }
-}
-
-async function refKartaSaveToServer() {
-  if (!_refImg || !_refBounds) { showToast('⚠ Nema postavljene slike'); return; }
-  if (!sbUser) { showToast('⚠ Prijavi se za čuvanje na server'); return; }
-  const btn = document.getElementById('refkarta-save-btn');
-  if (btn) { btn.disabled = true; btn.innerHTML = '<svg class="ic"><use href="#ic-cekanje"/></svg> Snimam...'; }
-  try {
-    const resp = await fetch(_refImg.src);
-    const blob = await resp.blob();
-    const ext  = blob.type.includes('png') ? 'png' : blob.type.includes('webp') ? 'webp' : 'jpg';
-    const path = `${sbUser.id}/${Date.now()}.${ext}`;
-    const { error: upErr } = await sb.storage.from('ref-karte').upload(path, blob, { contentType: blob.type, upsert: false });
-    if (upErr) throw upErr;
-    const name = (await _dlgPrompt('Naziv referentne slike:', 'Karta ' + new Date().toLocaleDateString('bs-BA'), { title: 'Sačuvaj ref. sliku' })) || 'Karta';
-    const { error: dbErr } = await sb.from('ref_karte').insert({
-      user_id: sbUser.id, name, storage_path: path,
-      bounds: _refBounds, opacity: parseInt(document.getElementById('refkarta-opa').value) / 100,
-      control_points: _refCPs.length >= 2 ? _refCPs : null
-    });
-    if (dbErr) throw dbErr;
-    showToast('✓ Slika sačuvana na server');
-    _refRepoLoad();
-    if (btn) { btn.style.display = 'none'; }
-  } catch(e) {
-    showToast('⚠ Greška: ' + e.message);
-    if (btn) { btn.disabled = false; btn.innerHTML = '<svg class="ic"><use href="#ic-server"/></svg> Sačuvaj na server'; }
-  }
-}
-
-// ─── Precizno poravnanje na granicu odjela ────────────────────────────────────
-//
-// Algoritam:
-//  1. Parsira binarnu sliku (isti prag tame kao za detekciju)
-//  2. Sampuje KML poligon na 100 ravnomjernih tačaka
-//  3. Svaku KML tačku konvertuje u piksel-koordinate (gruba aproksimacija)
-//  4. Za svaku tačku traži najbliži tamni piksel unutar search radiusa
-//  5. Median svih offset-a = translacijska korekcija
-//  6. Least-squares slope u X i Y = korekcija razmjere
-//  7. Ažurira _refBounds → precizno poravnanje
-
-function refKartaAlign() {
-  if (!_refImg) { showToast('⚠ Učitaj sliku karte!'); return; }
-  const odjel = graniceOdjeli.find(o => o.ring && o.ring.length > 3)
-              || graniceOdjeli[0];
-  if (!odjel) { showToast('⚠ Treba učitan KML odjel s poligonom'); return; }
-  if (!_refBounds) { refKartaFitOdjel(); if (!_refBounds) return; }
-
-  const btn = document.getElementById('refkarta-align-btn');
-  btn.innerHTML = '<svg class="ic"><use href="#ic-cekanje"/></svg> Poravnavam...'; btn.disabled = true;
-  setTimeout(() => {
-    try { _doAlign(odjel); }
-    catch(e) { showToast('⚠ Greška: ' + e.message); console.error(e); }
-    finally { btn.innerHTML = '<svg class="ic"><use href="#ic-meta"/></svg> Precizno poravnaj na granicu odjela'; btn.disabled = false; }
-  }, 60);
-}
-
-function _doAlign(odjel) {
-  // 1. Downsample + binary image
-  const MAX_W = 1400;
-  const sc = Math.min(1, MAX_W / _refImg.width);
-  const W = Math.round(_refImg.width * sc);
-  const H = Math.round(_refImg.height * sc);
-  const cv = document.createElement('canvas');
-  cv.width = W; cv.height = H;
-  const ctx = cv.getContext('2d');
-  ctx.drawImage(_refImg, 0, 0, W, H);
-  const px = ctx.getImageData(0, 0, W, H).data;
-  const thr = parseInt(document.getElementById('refkarta-thr').value);
-  const bin = new Uint8Array(W * H);
-  for (let i=0;i<W*H;i++){
-    bin[i] = (0.299*px[i*4]+0.587*px[i*4+1]+0.114*px[i*4+2]) < thr ? 1 : 0;
-  }
-
-  // 2. Resample KML polygon to N evenly-spaced points
-  const ring = odjel.ring || _boundsToRing(odjel.bounds);
-  const N = 120;
-  const sampled = _resampleRing(ring, N);
-
-  // 3. Current transform: lat/lon → pixel
-  const [[south, west], [north, east]] = _refBounds;
-  const latSpan = north - south, lonSpan = east - west;
-  const latToPy = (lat) => (north - lat) / latSpan * H;
-  const lonToPx = (lon) => (lon - west)  / lonSpan * W;
-
-  // 4. For each sampled KML point, find nearest dark pixel in image
-  const SR = Math.max(20, Math.round(Math.min(W, H) * 0.08)); // search radius 8%
-  const matches = [];
-  for (const [lat, lon] of sampled) {
-    const ex = lonToPx(lon), ey = latToPy(lat);
-    const x0=Math.max(0,Math.round(ex-SR)), x1=Math.min(W-1,Math.round(ex+SR));
-    const y0=Math.max(0,Math.round(ey-SR)), y1=Math.min(H-1,Math.round(ey+SR));
-    let bDist = SR+1, bx=ex, by=ey;
-    for (let y=y0;y<=y1;y++) for (let x=x0;x<=x1;x++) {
-      if (!bin[y*W+x]) continue;
-      const d = Math.hypot(x-ex, y-ey);
-      if (d < bDist) { bDist=d; bx=x; by=y; }
-    }
-    if (bDist <= SR) matches.push({ ex, ey, bx, by });
-  }
-
-  if (matches.length < 8) {
-    showToast(`⚠ Premalo podudaranja (${matches.length}/${N}) — smanji prag tame ili fituj ručno`);
-    return;
-  }
-
-  // 5. Median translation
-  const oxArr = matches.map(m => m.bx - m.ex);
-  const oyArr = matches.map(m => m.by - m.ey);
-  const tx = _median(oxArr);
-  const ty = _median(oyArr);
-
-  // 6. Scale correction using linear regression (offset vs position)
-  //    expected_actual = scale * expected_from_bounds
-  //    bx = scale_x * ex + shift_x  → solve by least squares
-  const scale_x = _lsSlope(matches.map(m=>m.ex), matches.map(m=>m.bx));
-  const scale_y = _lsSlope(matches.map(m=>m.ey), matches.map(m=>m.by));
-  // Clamp scale to reasonable range to avoid degenerate fits
-  const sx = Math.max(0.85, Math.min(1.15, scale_x));
-  const sy = Math.max(0.85, Math.min(1.15, scale_y));
-
-  // 7. Compute corrected bounds
-  // New transform: pixel → geo
-  //   lon(px) = west' + px / (W * sx) * lonSpan
-  //   lat(py) = north' - py / (H * sy) * latSpan
-  // With translation correction (tx, ty are in "scaled image" pixels):
-  const new_west  = west  - tx / W * lonSpan;
-  const new_east  = new_west + lonSpan / sx;
-  const new_north = north + ty / H * latSpan;
-  const new_south = new_north - latSpan / sy;
-
-  _refBounds = [[new_south, new_west], [new_north, new_east]];
-  _placeRefOverlay();
-
-  const residuals = matches.map(m =>
-    Math.hypot(m.bx - (m.ex*sx + tx), m.by - (m.ey*sy + ty))
-  );
-  const meanRes = Math.round(_mean(residuals));
-  const mReal = Math.round(meanRes / sc / W * lonSpan * 111320); // approx metres
-  showToast(`✓ Poravnato! ${matches.length}/${N} tač., greška ~${meanRes}px (~${mReal}m)`);
-}
+let _refOverlay = null;   // sloj izabrane karte
+let _refImpGroup = null;  // L.layerGroup — pronađene vlake
+let _refRepoOverlays = {}; // id → sloj ostalih prikazanih karata
+let _refCPs = [];          // tačke poravnanja izabrane karte: [{imgX,imgY,lat,lng}]
+const _refLatLngToImgPx = ll => RefKarta.uPiksel(ll);
 
 // Helpers
-function _boundsToRing(b) {
-  // Convert L.latLngBounds to [[lat,lon]] ring
-  return [[b.getNorth(),b.getWest()],[b.getNorth(),b.getEast()],
-          [b.getSouth(),b.getEast()],[b.getSouth(),b.getWest()]];
-}
-function _resampleRing(ring, n) {
-  const segs = ring.map((p,i) => {
-    const q = ring[(i+1)%ring.length];
-    return { a:p, b:q, d:Math.hypot(q[0]-p[0], q[1]-p[1]) };
-  });
-  const total = segs.reduce((s,sg)=>s+sg.d, 0);
-  const step = total / n;
-  const result = [];
-  let cumDist = 0, si = 0;
-  for (let i=0;i<n;i++) {
-    const target = i * step;
-    while (si < segs.length-1 && cumDist + segs[si].d < target) { cumDist += segs[si].d; si++; }
-    const t = segs[si].d > 1e-10 ? (target - cumDist) / segs[si].d : 0;
-    const {a,b} = segs[si];
-    result.push([a[0]+t*(b[0]-a[0]), a[1]+t*(b[1]-a[1])]);
-  }
-  return result;
-}
-function _median(arr) {
-  const s = [...arr].sort((a,b)=>a-b);
-  const m = Math.floor(s.length/2);
-  return s.length%2 ? s[m] : (s[m-1]+s[m])/2;
-}
-function _mean(arr) { return arr.reduce((s,v)=>s+v,0)/arr.length; }
-function _lsSlope(xs, ys) {
-  // slope = cov(x,y) / var(x)
-  const n = xs.length;
-  const mx = _mean(xs), my = _mean(ys);
-  let cov=0, vx=0;
-  for (let i=0;i<n;i++) { cov+=(xs[i]-mx)*(ys[i]-my); vx+=(xs[i]-mx)**2; }
-  return vx < 1e-10 ? 1 : cov/vx;
-}
 
 // ─── Line Detection Pipeline ───────────────────────────────────────────────
 
@@ -29360,7 +28582,7 @@ function switchTab(tab) {
   if(tab!=='karta'&&typeof VlakaDirection!=='undefined')VlakaDirection.cancelPick();
   if(tab!=='karta'&&typeof VlakaLager!=='undefined')VlakaLager.cancelPick();
   if (tab !== 'karta' && typeof _vlMj !== 'undefined' && _vlMj) _vlMjZatvori();
-  if (tab !== 'karta' && typeof closeRefKartaPanel === 'function') closeRefKartaPanel();
+  if (tab !== 'karta' && typeof closeRefKartaPanel === 'function') { closeRefKartaPanel(); globalThis.RefKarta?.kraj?.(true); }
   if (tab === 'debug' && !sbProfile?.is_admin) return;
   const prev = _activeTab;
   // v6.0.7: traka se sama sakrije samo kad se panel otvara iz Menija; svaki drugi prelaz je vraća.
@@ -31761,7 +30983,7 @@ function stampaOtvori() {
   try { history.pushState({ stampa: 1 }, ''); _stp.historija = true; } catch (e) {}
 }
 // Ulaz iz Menija (naziv zadržan — "🖨 Print / štampanje").
-function showPrintModal() { stampaOtvori(); }
+function showPrintModal() { globalThis.RefKarta?.kraj?.(true); stampaOtvori(); }
 // Referentna karta: plutajući prozor preko karte — može se povući (zaglavlje), minimizirati i vratiti.
 // Služi i uz Studio vlaka (da se vidi raspored vlaka na papiru dok se crta). Položaj i minimizacija se pamte.
 const _RK_POS_KEY = 'tvlake_rk_pos_v1', _RK_MIN_KEY = 'tvlake_rk_min_v1'; // minimizacija se pamti samo za sesiju prozora
@@ -31782,33 +31004,15 @@ function _rkMinimiziraj(on) {
   try { localStorage.setItem(_RK_MIN_KEY, v ? '1' : '0'); } catch (e) {}
   _rkPrimijeniPoziciju();
 }
-// Koraci su kartice: slika → poravnanje → vlake. Bez slike je dostupan samo prvi.
-function _rkKorak(n) {
-  const m = document.getElementById('refkarta-modal'); if (!m) return;
-  if (!_refImg) n = 1;
-  m.dataset.korak = n;
-  m.querySelectorAll('.rk-steps button').forEach((b, i) => { b.setAttribute('aria-selected', String(i + 1 === n)); b.disabled = i > 0 && !_refImg; });
-  const t = m.querySelector('.rk-body'); if (t) t.scrollTop = 0;
-}
 function openRefKartaPanel() {
   const m = document.getElementById('refkarta-modal'); if (!m) return;
   if (typeof switchTab === 'function' && typeof _activeTab !== 'undefined' && _activeTab !== 'karta') switchTab('karta');
   m.classList.add('show');
   _rkMinimiziraj(false); // otvaranje uvijek pokaže cijeli prozor
-  _rkPrimijeniPoziciju(); _rkKorak(+m.dataset.korak || (_refImg ? 2 : 1)); _refKartaPanelSync();
-  if (!openRefKartaPanel._rep && navigator.onLine !== false) { openRefKartaPanel._rep = true; _refRepoLoad(); }
+  _rkPrimijeniPoziciju(); RefKarta.otvori();
 }
 function closeRefKartaPanel() {
   const m = document.getElementById('refkarta-modal'); if (m) m.classList.remove('show');
-}
-function _refKartaPanelSync() {
-  const m = document.getElementById('refkarta-modal'); if (!m) return;
-  const ima = !!(typeof _refImg !== 'undefined' && _refImg);
-  m.classList.toggle('rk-ima', ima);
-  // Nova slika vodi na poravnanje; uklonjena vraća na prvi korak
-  if (ima !== _refKartaPanelSync._ima) { _refKartaPanelSync._ima = ima; _rkKorak(ima ? 2 : 1); }
-  const cp = typeof _refCPs !== 'undefined' ? _refCPs.length : 0;
-  m.querySelectorAll('.rk-steps button').forEach((e, i) => e.classList.toggle('done', ima && (i === 0 || (i === 1 && cp >= 2))));
 }
 (function _rkDrag() {
   let d = null;
@@ -31833,13 +31037,6 @@ function _refKartaPanelSync() {
   };
   document.addEventListener('pointerup', kraj, true); document.addEventListener('pointercancel', kraj, true);
 })();
-// Radnje koje traže dodir na karti (kalibracija, trasiranje, ručno fitovanje, ručna oznaka) minimiziraju prozor.
-document.addEventListener('click', e => {
-  const b = e.target.closest && e.target.closest('#refkarta-calib-btn, #refkarta-manfit-btn, .ref-manual-label, #refkarta-modal button[onclick*="_refStartTrace"]');
-  if (b) setTimeout(() => _rkMinimiziraj(true), 0);
-  else if (e.target.closest && e.target.closest('#refkarta-modal')) setTimeout(_refKartaPanelSync, 400);
-}, true);
-
 function _stpZatvoriInterno() {
   if (!_stp) return;
   const p = _stp.prev;
@@ -36344,7 +35541,7 @@ function _showVersionBanner(latest, isAPK) {
 function _toastDno() {
   let dno = 70;
   const vis = window.innerHeight || 0;
-  for (const id of ['rec-banner', 'sto-dalje-sheet', 'lager-dlg', 'trag-ured', 'action-bar', 'rec-bar', 'ab-loc-popup', 'ab-izmjeri-menu', 'mjtrg-panel', 'msr-quick-meta', 'tacka-modal', 'vl-mj', 'dsk-prof', 'dsk-tab', 'dv-kart', ...(window.innerWidth <= 700 ? ['vsd-panel'] : [])]) {
+  for (const id of ['rec-banner', 'sto-dalje-sheet', 'lager-dlg', 'trag-ured', 'action-bar', 'rec-bar', 'ab-loc-popup', 'ab-izmjeri-menu', 'mjtrg-panel', 'msr-quick-meta', 'tacka-modal', 'vl-mj', 'dsk-prof', 'dsk-tab', 'dv-kart', 'rk-traka', ...(window.innerWidth <= 700 ? ['vsd-panel'] : [])]) {
     const el = document.getElementById(id);
     if (!el || getComputedStyle(el).display === 'none') continue;
     const r = el.getBoundingClientRect();
@@ -42989,6 +42186,8 @@ async function _primljeniNaKarti(id) {
   }
   const sadrzaj = await _kmlcGet('primljeno:' + id);
   if (typeof sadrzaj !== 'string') { showToast('Sadržaj nije pronađen na telefonu'); return; }
+  // Papirna karta od kolege ide u Referentne karte, sa slikom i poravnanjem
+  if (typeof RefKarta !== 'undefined' && RefKarta.je(x)) { try { if (await RefKarta.izKml(sadrzaj, x.odIme)) { x.vidjeno = true; _primljeniSpremi(lista); return; } } catch (e) { showToast('⚠ ' + e.message); return; } }
   showToast('⏳ Učitavam na kartu…');
   await new Promise(r => setTimeout(r, 80));   // da se poruka iscrta prije teškog parsiranja
   const _t0 = performance.now();

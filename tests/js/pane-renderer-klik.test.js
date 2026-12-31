@@ -93,24 +93,12 @@ t('pad Leafleta unutra se guta (čišćenje ne smije oboriti pozivaoca)', () => 
 
 console.log('\nKalibracija referentne karte — bez canvasa u pane-u 620:');
 
-t('KLJUČNO: plava kalibraciona tačka NIJE circleMarker (canvas u refKarte)', () => {
-  const src = extractFn('_refCalibClick');
-  const uRefKarte = src.split('\n').filter(r => /circleMarker/.test(r) && /refKarte/.test(r));
-  assert.strictEqual(uRefKarte.length, 0,
-    'circleMarker u pane-u refKarte (z-index 620) natjera Leaflet da napravi canvas ' +
-    'preko cijele karte koji guta sve dodire ispod. Nađeno: ' + uRefKarte.join(' | '));
-});
-
-t('kalibraciona tačka se crta kao divIcon marker (DOM, ne canvas)', () => {
-  const src = extractFn('_refCalibClick');
-  assert.ok(/L\.marker\(/.test(src) && /divIcon/.test(src),
-    'plava tačka mora biti divIcon, isto kao zeleni marker u _refCalibRedrawMarkers');
-});
-
-t('_refCalibStop oslobađa pane i za uređaje koji su kalibrirali prije update-a', () => {
-  const src = extractFn('_refCalibStop');
-  assert.ok(/_oslobodiPaneRenderer\('refKarte'\)/.test(src),
-    'bez ovoga renderer zaostao iz starije verzije ostaje do kraja sesije');
+t('tačke poravnanja su divIcon u pane-u bez dodira, a platno granice se oslobodi na kraju', () => {
+  const src = fs.readFileSync(path.join(__dirname, '../../static/js/ref-karta.js'), 'utf8');
+  assert.ok(/L\.marker\([^\n]*pane: 'refTacke', interactive: false, icon: L\.divIcon/.test(src));
+  assert.ok(/createPane\('refTacke'\)\.style, \{ zIndex: 640, pointerEvents: 'none' \}/.test(src));
+  assert.ok(/_oslobodiPaneRenderer\('refTacke'\)/.test(src));
+  assert.ok(!/L\.circleMarker/.test(src));
 });
 
 console.log('\nINVARIJANTA — nijedan canvas sloj iznad interaktivnih pane-ova:');

@@ -1,0 +1,75 @@
+/* Referentna karta (v7.2.5) */
+#refkarta-modal{max-height:min(82dvh,680px)}
+#refkarta-modal.rk-min .rk-body{display:none}
+#refkarta-modal .rk-body{padding:0 12px 14px}
+#rk-stanje{margin:0 0 8px;padding:9px 11px;border-radius:10px;background:var(--field-bg);font:600 13px system-ui}
+.rk-novo{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.rk-novo button:first-child{grid-column:1/-1;min-height:52px;background:#166534;border-color:#166534;color:#fff}
+.rk-novo button,.rk-ra button,.rk-s button,#rk-traka button{min-width:0;min-height:44px;padding:0 8px;border:1px solid var(--field-border);border-radius:12px;background:var(--field-bg);color:var(--field-ink);font:700 13.5px/1.2 system-ui;cursor:pointer}
+.rk-k{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:0 8px;margin-bottom:9px;padding:8px;border:1px solid var(--field-border);border-radius:14px;background:var(--field-bg)}
+.rk-k.on{border-color:#14b8a6}
+.rk-k1{display:grid;grid-template-columns:62px minmax(0,1fr);gap:10px;align-items:center;min-height:62px;padding:0;border:0;background:none;color:var(--field-ink);text-align:left;cursor:pointer}
+.rk-k1>:is(img,i){width:62px;height:62px;border-radius:10px;object-fit:cover;background:var(--field-card)}
+.rk-k1 :is(b,small,em){display:block;overflow-wrap:anywhere}
+.rk-k1 b{font:700 14.5px/1.25 system-ui}.rk-k1 small{font:12px/1.4 system-ui;color:var(--field-muted)}.rk-k1 em{font:700 12.5px/1.35 system-ui}
+.rk-k1 em.d,#rk-gr.d{color:#4ade80}.rk-k1 em.z,#rk-gr.z,.ref-result small.z{color:#fbbf24}
+html[data-field-theme=day] :is(.rk-k1 em.d,#rk-gr.d){color:#166534}html[data-field-theme=day] :is(.rk-k1 em.z,#rk-gr.z,.ref-result small.z){color:#92400e}
+.rk-pr{position:relative;display:grid;place-items:center;width:56px;height:48px;cursor:pointer}
+.rk-pr input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
+.rk-pr i{position:relative;width:46px;height:26px;border-radius:13px;background:#475569;pointer-events:none}
+.rk-pr i::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:transform .15s}
+.rk-pr input:checked+i{background:#0f766e}.rk-pr input:checked+i::after{transform:translateX(20px)}.rk-pr input:focus-visible+i{outline:2px solid #38bdf8;outline-offset:2px}
+.rk-pr input:disabled+i{opacity:.45}
+.rk-k>.rk-kl,.rk-ra{grid-column:1/-1}
+.rk-ra{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) 46px;gap:7px;margin-top:7px}
+.rk-ra button{background:var(--field-card)}.rk-ra button.g{background:#166534;border-color:#166534;color:#fff}
+.rk-s{display:flex;align-items:center;gap:8px;min-height:50px;border-bottom:1px solid var(--field-border);font:600 13.5px/1.3 system-ui}
+.rk-s span{flex:1;min-width:0;overflow-wrap:anywhere}.rk-s em{font:12.5px system-ui;color:var(--field-muted)}.rk-s .rk-del{width:44px;color:#f87171}
+html[data-field-theme=day] .rk-s .rk-del{color:#991b1b}
+/* Papir i tačke na karti */
+.rk-slika{position:absolute;left:0;top:0;max-width:none!important;max-height:none!important;transform-origin:0 0;pointer-events:none}
+.rk-t b{display:grid;place-items:center;width:30px;height:30px;box-sizing:border-box;border:2.5px solid #fff;border-radius:50%;background:#0f766e;color:#fff;font:700 14px system-ui;box-shadow:0 1px 5px #0009}
+.rk-t.los b{background:#c2410c}.rk-t.izb b{outline:3px solid #facc15}
+#rk-crtez{position:absolute;inset:0;width:100%;height:100%;z-index:650;pointer-events:none}
+#rk-crtez polyline{fill:none;stroke:#ea580c;stroke-width:4;stroke-linejoin:round;stroke-linecap:round;filter:drop-shadow(0 0 1.5px #fff)}
+#rk-lupa{position:absolute;z-index:1200;width:132px;height:132px;border:4px solid #0f1a2e;border-radius:50%;box-shadow:0 4px 16px #0009;pointer-events:none}
+#rk-lupa[data-uhv=true]{border-color:#15803d}
+#rk-crta{position:absolute;top:0;bottom:0;width:48px;margin-left:-24px;z-index:660;cursor:ew-resize;touch-action:none}
+#rk-crta::before{content:"";position:absolute;left:22px;top:0;bottom:0;width:4px;background:#fff;box-shadow:0 0 0 1px #0f172a}
+#rk-crta b{position:absolute;left:2px;top:50%;width:44px;height:44px;box-sizing:border-box;margin-top:-22px;display:grid;place-items:center;border:3px solid #0f172a;border-radius:50%;background:#fff;color:#0f172a;font:700 17px system-ui}
+/* Traka */
+#rk-traka{position:fixed;left:8px;right:8px;bottom:calc(8px + env(safe-area-inset-bottom,0px));z-index:1640;max-width:520px;margin:0 auto;padding:9px 11px 11px;border:1px solid var(--field-border);border-radius:18px;background:var(--field-card);color:var(--field-ink);box-shadow:0 6px 24px #0008}
+:is(#rk-traka,#rk-traka [data-m],#rk-crta,#rk-lupa,#rk-opa-red,#rk-tac-obr,#rk-stanje)[hidden]{display:none!important}
+#rk-traka[data-m=por] [data-m]:not([data-m=por]),#rk-traka[data-m=pored] [data-m]:not([data-m=pored]),#rk-traka[data-m=vlake] [data-m]:not([data-m=vlake]),#rk-traka[data-m=prst] [data-m]:not([data-m=prst]){display:none}
+.rk-th{display:flex;align-items:center;gap:8px;min-height:40px}
+.rk-th b{flex:1;min-width:0;font:700 15.5px/1.25 system-ui;overflow-wrap:anywhere}.rk-th span{font:700 14.5px system-ui;white-space:nowrap}
+#rk-traka .rk-th button{width:44px;min-height:40px;flex:none;padding:0;font-size:17px}
+.rk-hr{display:flex;align-items:center;gap:8px;min-height:44px;margin-bottom:6px}
+.rk-hr p{flex:1;margin:0;font:13px/1.4 system-ui;color:var(--field-muted)}
+.rk-tr{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}.rk-tr.dva{grid-template-columns:1fr 1.2fr}
+#rk-traka button.g{background:#166534;border-color:#166534;color:#fff}
+#rk-traka button[aria-pressed=true]{background:#0f766e;border-color:#0f766e;color:#fff}
+#rk-traka button:disabled{opacity:.5}
+#rk-drzi{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#rk-traka .rk-red2{display:flex;align-items:center;justify-content:space-between;min-height:46px;font:600 14px system-ui}
+#rk-traka .rk-kl{display:flex;align-items:center;gap:10px;min-height:44px;font:13px system-ui;color:var(--field-muted)}#rk-traka .rk-kl input[type=range],.rk-k .rk-kl input{flex:1;min-width:0;accent-color:#0f766e}
+.rk-k .rk-kl{display:flex;align-items:center;gap:10px;min-height:40px;font:12.5px system-ui;color:var(--field-muted)}
+#rk-traka [data-m=vlake]{max-height:min(52dvh,430px);overflow-y:auto}
+#refkarta-results .ref-result{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center;margin:0 0 7px;padding:4px 8px;border:1px solid var(--field-border);border-radius:12px;background:var(--field-bg)}
+#refkarta-results .ref-result.on{border-color:#14b8a6}
+#refkarta-results label{display:flex;align-items:center;gap:10px;min-height:46px;min-width:0;cursor:pointer}#refkarta-results label input{width:22px;height:22px;flex:none;accent-color:#0f766e}
+#refkarta-results b{display:block;font:700 14.5px/1.3 system-ui}#refkarta-results small{display:block;font:12.5px/1.35 system-ui}
+#refkarta-results small:not(.z){color:var(--field-muted)}
+#rk-traka details{margin:8px 0 0;border:1px solid var(--field-border);border-radius:12px;padding:0 10px}#rk-traka summary{min-height:44px;display:flex;align-items:center;font:600 13.5px system-ui;cursor:pointer}
+#rk-traka details select{flex:1;min-width:0;min-height:44px;border:1px solid var(--field-border);border-radius:10px;background:var(--field-bg);color:var(--field-ink)}
+#rk-traka details .rk-kl>span:first-child{flex:0 0 92px}#rk-traka details .rk-kl>span:last-child:not(:first-child){flex:0 0 40px;text-align:right;color:var(--field-ink)}
+#rk-traka .rk-pun{width:100%;margin:0 0 8px}
+/* Dok se radi na papiru donje trake ne smetaju */
+html body.rk-rad :is(#action-bar,#rec-bar,#dem-legend,#map-center-dot,#reference-quick-controls):not(#x1):not(#x2):not(#x3){display:none!important}
+html body.rk-vuce #rk-traka{opacity:.35;pointer-events:none}
+@media(min-width:1000px) and (hover:hover) and (pointer:fine){#rk-traka{left:var(--rail);bottom:calc(var(--dno,0px) + 12px)}}
+#refkarta-modal .rk-rep-h{display:flex;align-items:center;justify-content:space-between;margin-top:4px;border-top:1px solid var(--field-border)}
+#refkarta-modal .rk-rep-h h4{margin:0;font:700 14px system-ui}#refkarta-modal .rk-rep-h button{width:44px;height:44px;margin-top:6px;border:1px solid var(--field-border);border-radius:11px;background:var(--field-bg);color:var(--field-ink)}
+/* Leaflet bez povlačenja karte vraća pregledniku pomjeranje prstom, pa bi prekinuo povlačenje papira */
+html body.rk-rad #map{touch-action:none!important}
+@media(max-width:379px){.rk-ra{grid-template-columns:repeat(3,minmax(0,1fr)) 40px;gap:5px}.rk-ra button{padding:0 2px;font-size:12.5px}#rk-traka .rk-tr button{padding:0 3px;font-size:12.5px}}@media(max-width:339px){.rk-ra button{font-size:12px;letter-spacing:-.2px}#rk-traka .rk-tr button{font-size:12px}}

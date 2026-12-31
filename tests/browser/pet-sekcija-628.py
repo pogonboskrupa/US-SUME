@@ -94,24 +94,11 @@ async def main():
             assert await page.evaluate("_temMaps[0].theme==='uredjajni_razred'") and await page.locator('.tem-pg-row').count() > 1
             await raspored('.tem-panel'); await slika('te'); await page.evaluate('closeTemModal()')
 
-            # 5) Referentna karta: koraci
-            await page.evaluate('openRefKartaPanel()')
-            korak = lambda: page.evaluate("document.getElementById('refkarta-modal').dataset.korak")
-            assert await korak() == '1' and await page.locator('.rk-steps button').nth(1).is_disabled()
-            await page.set_input_files('#refkarta-file', str(ROOT / 'icon-192.png'))
-            await page.wait_for_function("document.getElementById('refkarta-modal').dataset.korak==='2'")
-            assert await page.locator('#refkarta-align-btn').is_visible() and not await page.locator('#refkarta-detect-btn').is_visible()
-            await raspored('#refkarta-modal'); await slika('rk2')
-            await page.locator('.rk-steps button').nth(2).click()
-            assert await page.locator('#refkarta-detect-btn').is_visible() and not await page.locator('#refkarta-align-btn').is_visible()
-            await raspored('#refkarta-modal'); await slika('rk3')
-            assert await page.evaluate("(()=>{const a=document.getElementById('refkarta-quick').getBoundingClientRect(),b=document.getElementById('map-layer-btns').getBoundingClientRect();return a.right<=b.left+1||a.top>=b.bottom})()"), 'dugme Ref. karta prekriva dugmad karte'
-            await page.locator('.rk-steps button').nth(1).click(); await page.click('#refkarta-calib-btn'); await page.wait_for_timeout(150)
-            assert await page.evaluate("_refCalibOn&&document.getElementById('refkarta-modal').classList.contains('rk-min')")
-            await page.evaluate("_refCalibStop();_rkMinimiziraj(false);refKartaRemove()"); await page.wait_for_timeout(150)
-            if await page.locator('#dlg-sheet.show').count(): await page.locator('#dlg-ok').click(); await page.wait_for_timeout(400)
-            await page.evaluate('_refKartaPanelSync()'); assert await korak() == '1'
-            await page.evaluate('closeRefKartaPanel()')
+            # 5) Referentna karta: slika vodi na poravnanje (puni tok je u ref-karta-725.py)
+            await page.evaluate('openRefKartaPanel()'); await page.wait_for_timeout(200); await raspored('#refkarta-modal')
+            await page.set_input_files('#refkarta-file', str(ROOT / 'icon-192.png')); await page.wait_for_function("RefKarta.mod()==='por'")
+            await raspored('#rk-traka'); await slika('rk2'); await page.click('#rk-gotovo'); await page.evaluate('closeRefKartaPanel()'); await page.wait_for_timeout(150)
+            assert await page.evaluate("(()=>{const a=document.getElementById('refkarta-quick').getBoundingClientRect(),b=document.getElementById('map-layer-btns').getBoundingClientRect();return a.width>0&&(a.right<=b.left+1||a.top>=b.bottom)})()"), 'dugme Ref. karta prekriva dugmad karte'
             assert not err, err
             await b.close()
     print('OK pet sekcija')

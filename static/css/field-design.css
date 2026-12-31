@@ -1444,21 +1444,13 @@ html[data-field-theme=day] .tem-leg-row.sve{color:#1d4ed8}
 #refkarta-modal .rk-hdr{cursor:grab;touch-action:none;user-select:none}
 #refkarta-modal .rk-acts{display:flex;gap:6px}
 #refkarta-modal.rk-min{max-height:none;width:min(260px,calc(100vw - 16px))}
-#refkarta-modal.rk-min .rk-steps,#refkarta-modal.rk-min .rk-body{display:none}
 #refkarta-modal.rk-min .rk-hdr{padding-bottom:10px}
 #refkarta-modal.show{display:flex}
 #refkarta-modal .rk-hdr{display:flex;align-items:center;justify-content:space-between;padding:10px 14px 6px}
 #refkarta-modal .rk-hdr small{font-size:10px;letter-spacing:.08em;color:var(--field-muted)}
 #refkarta-modal .rk-hdr h2{margin:0;font-size:17px}
 #refkarta-modal .rk-close{width:44px;height:44px;border-radius:12px;border:1px solid var(--field-border,#334155);background:transparent;color:inherit;display:grid;place-items:center}
-#refkarta-modal .rk-steps{list-style:none;display:flex;gap:6px;margin:0;padding:0 14px 8px;font-size:11px}
-#refkarta-modal .rk-steps li{flex:1;padding:6px 8px;border-radius:10px;background:rgba(148,163,184,.14);color:var(--field-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#refkarta-modal .rk-steps li b{display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;background:rgba(148,163,184,.3);margin-right:4px}
-#refkarta-modal.rk-ima .rk-steps li{color:var(--field-ink)}
-#refkarta-modal .rk-steps li.done b{background:#16a34a;color:#fff}
 #refkarta-modal .rk-body{overflow-y:auto;padding:0 14px 16px;-webkit-overflow-scrolling:touch}
-#refkarta-modal .reference-card{border:0;background:transparent;padding:0;margin:0}
-#refkarta-modal .rk-body .btn{min-height:44px}
 
 /* Učitaj kartu / pregled: segmentirani tabovi, naglašen izbor, mekše kartice */
 html .lm-tabs{position:sticky;top:0;z-index:2;gap:4px;padding-top:8px;padding-bottom:8px}
@@ -3710,37 +3702,7 @@ html #tem-modal .tem-pg-leg{font-size:11px}
 html #tem-modal .tem-mc-ti .sub{font-size:12px}
 
 /* Referentna karta: koraci kao kartice */
-#refkarta-modal .rk-steps{padding:0 14px 10px;gap:4px}
-#refkarta-modal .rk-steps button{flex:1;min-height:44px;border:1px solid var(--field-border);border-radius:10px;background:var(--field-bg);color:var(--field-muted);font:700 13px system-ui;display:flex;align-items:center;justify-content:center;gap:6px}
-#refkarta-modal .rk-steps b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:rgba(148,163,184,.3);font-size:12px}
-#refkarta-modal .rk-steps button.done b{background:#166534;color:#fff}
-#refkarta-modal .rk-steps button[aria-selected=true]{background:#0f766e;border-color:#0f766e;color:#fff}
-#refkarta-modal .rk-steps button:disabled{opacity:.45}
-#refkarta-modal[data-korak="1"] [data-rk]:not([data-rk="1"]),#refkarta-modal[data-korak="2"] [data-rk]:not([data-rk="2"]),#refkarta-modal[data-korak="3"] [data-rk]:not([data-rk="3"]){display:none!important}
 #refkarta-modal .rk-hdr{padding:8px 10px 8px 14px}
-#refkarta-modal .rk-body .btn{width:100%;margin:0 0 8px;border:1px solid var(--field-border);border-radius:11px;background:var(--field-bg);color:var(--field-ink);font:700 13px system-ui;display:flex;align-items:center;justify-content:center;gap:7px}
-#refkarta-modal .rk-body .btn.g,#refkarta-modal .rk-body .btn.on{background:#166534;border-color:#166534;color:#fff}
-#refkarta-modal .rk-body .btn.rk-del{background:transparent;color:#f87171}
-html[data-field-theme=day] #refkarta-modal .rk-body .btn.rk-del{color:#991b1b}
-#refkarta-modal .rk-red{display:grid;grid-template-columns:1fr 1fr;gap:8px}
-#refkarta-modal .rk-cek{display:flex;align-items:center;gap:10px;min-height:44px;font-size:13px;color:var(--field-ink);cursor:pointer}
-#refkarta-modal .rk-cek input{width:20px;height:20px;flex:none;accent-color:#0f766e}
-#refkarta-modal .rk-kl{display:flex;align-items:center;gap:10px;min-height:40px;font-size:12.5px;color:var(--field-muted)}
-#refkarta-modal .rk-kl>span:first-child{flex:0 0 96px}
-#refkarta-modal .rk-kl input[type=range]{flex:1;min-width:0;accent-color:#0f766e}
-#refkarta-modal .rk-kl>:is(b,span:last-child):not(:first-child){flex:0 0 38px;text-align:right;color:var(--field-ink);font-weight:600}
-#refkarta-modal .rk-kl select{flex:1;min-width:0;min-height:44px;padding:0 10px;border:1px solid var(--field-border);border-radius:10px;background:var(--field-bg);color:var(--field-ink);font-size:14px}
-#refkarta-modal .rk-napredno{margin:0 0 8px;border:1px solid var(--field-border);border-radius:11px;padding:0 12px}
-#refkarta-modal .rk-napredno summary{min-height:44px;display:flex;align-items:center;font-size:13px;font-weight:600;color:var(--field-ink);cursor:pointer}
-#refkarta-modal .rk-dio{margin-top:6px;padding-top:8px;border-top:1px solid var(--field-border)}
-#refkarta-modal #refkarta-calib-hint{margin:0 0 8px;padding:9px 11px;border:1px solid var(--field-border);border-radius:10px;background:var(--field-bg);color:var(--field-ink);font-size:12.5px;line-height:1.5}
-#refkarta-modal .rk-rep-h{display:flex;align-items:center;justify-content:space-between}
-#refkarta-modal .rk-rep-h button,#refkarta-modal .rk-rep>button{width:44px;height:44px;border:1px solid var(--field-border);border-radius:10px;background:var(--field-bg);color:var(--field-ink)}
-#refkarta-modal .rk-rep{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:4px 8px;padding:2px 0;border-bottom:1px solid var(--field-border)}
-#refkarta-modal .rk-rep label{display:flex;align-items:center;gap:10px;min-height:46px;font-size:13px;font-weight:600;color:var(--field-ink);min-width:0}
-#refkarta-modal .rk-rep label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#refkarta-modal .rk-rep input[type=checkbox]{width:20px;height:20px;flex:none;accent-color:#0f766e}
-#refkarta-modal .rk-rep .rk-kl{grid-column:1/-1}
 #refkarta-modal #rk-min-btn{color:var(--field-ink)!important;background:var(--field-bg)!important;border-color:var(--field-border)!important}
 
 /* Granice i putevi */

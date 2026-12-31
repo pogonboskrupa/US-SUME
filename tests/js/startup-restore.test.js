@@ -9,7 +9,7 @@
 // je bacao TypeError, a showApp() nije imao try/catch — sve poslije te linije
 // se preskakalo:
 //     loadProj, sbInitData, _processOfflineQueue, sqlmapRestoreAll,
-//     geojsonOdjeliRestore, _tragRegLoad, _msrRegLoad, _refRepoLoad,
+//     geojsonOdjeliRestore, _tragRegLoad, _msrRegLoad, RefKarta,
 //     _restoreTacke, _restoreFotos, _localKmlRestore, _kmlcInit, _temRestore
 // Korisnik je to vidio kao "ponekad ne mogu aktivirati učitane karte": karte su
 // uredno na uređaju, ali ih niko nikad nije pokupio. Izmjereno nad stvarnim
@@ -73,7 +73,7 @@ function makeEnv({ readyState = 'complete', pucaju = [], delayed = false } = {})
     switchTab: step('switchTab'), loadProj: step('loadProj'), sbInitData: step('sbInitData'),
     _processOfflineQueue: step('queue'), sqlmapRestoreAll: step('sqlmapRestore'),
     geojsonOdjeliRestore: step('geojsonOdjeli'), _tragRegLoad: step('tragReg'),
-    sbFlushTrag: () => {}, _msrRegLoad: step('msrReg'), _refRepoLoad: step('refRepo'),
+    sbFlushTrag: () => {}, _msrRegLoad: step('msrReg'), RefKarta: { pokreni: step('refRepo') },
     _restoreTacke: step('tacke'), _restoreFotos: step('fotos'),
     _localKmlRestore: step('localKml'), _kmlcInit: step('kmlcInit'),
     _temRestore: step('temRestore'), isVodeci: () => false, showProjectManagement: () => {},

@@ -4096,6 +4096,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 <link rel="stylesheet" href="static/css/spd-profile.css">
 <link rel="stylesheet" href="static/css/postavke.css">
 <link rel="stylesheet" href="static/css/karte-sekcija.css">
+<link rel="stylesheet" href="static/css/ref-karta.css">
 <link rel="stylesheet" href="static/css/desktop.css" media="(min-width:1000px) and (hover:hover) and (pointer:fine)">
 </head>
 <body>
@@ -5306,6 +5307,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
           <span id="sync-status-dot" class="sync-dot sync-dot--off" title="Realtime sync" style="margin:6px 2px 0 4px;"></span>
         </div>
       </div>
+      <svg id="rk-crtez" aria-hidden="true"></svg><canvas id="rk-lupa" hidden></canvas><div id="rk-crta" role="slider" tabindex="0" aria-label="Crta između papira i karte" aria-valuemin="0" aria-valuemax="100" aria-valuenow="50" hidden><b>⇔</b></div>
       <div id="reference-quick-controls"><button type="button" id="refkarta-quick" hidden onclick="ReferenceVlake.toggleQuick()" aria-pressed="false">Ref. karta · Sakrij</button><button type="button" id="refkarta-label-cancel" hidden onclick="ReferenceVlake.stopMark()">Odustani od oznake</button></div>
       <!-- Kolege live indicator -->
       <div id="kolege-live-bar"></div>
@@ -5473,7 +5475,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v7.2.4';
+const APP_VER = 'v7.2.5';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -6224,11 +6226,11 @@ function _loadLocalVlake() {
 </div></section>
 <section class="help-sec"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Prenesi vlake s papirne karte</button><div class="help-sec-body">
 <ol class="help-steps">
-<li data-n="1.">U <b>Meni → Referentna karta</b> učitaj fotografiju ili sken karte.</li>
-<li data-n="2.">Poravnaj sliku s odjelom. Za kontrolne tačke biraj isto prepoznatljivo mjesto na slici i digitalnoj karti.</li>
-<li data-n="3.">Uz internet pokreni prepoznavanje. Traže se crne/plave linije uz natpis <b>T + broj</b> da se razlikuju od granica.</li>
-<li data-n="4.">Pregledaj svaki prijedlog prije uvoza. Nečitljiv T natpis možeš označiti ručno.</li>
-<li data-n="5.">Koristi <b>Ref. karta · Sakrij / Prikaži</b> za poređenje s podlogom.</li>
+<li data-n="1.">U <b>Meni → Referentna karta</b> slikaj papir što ravnije odozgo, ili izaberi sliku ili PDF. Karta ostaje na telefonu.</li>
+<li data-n="2."><b>Poravnaj</b>: povuci ugao odjela sa papira na isti ugao na karti. Lupa pokazuje tačno mjesto, a dva prsta pomjeraju kartu. Pet tačaka po cijelom papiru daje i procjenu greške u metrima.</li>
+<li data-n="3."><b>Uporedi</b>: povlači crtu, lijevo je papir, desno karta.</li>
+<li data-n="4."><b>Vlake</b>: precrtaj ih prstom, ili uz internet pronađi linije uz oznaku <b>T + broj</b>. Pregledaj svaku prije dodavanja u projekat.</li>
+<li data-n="5.">Preko <b>⋯</b> poravnatu kartu pošalješ kolegi kroz Poštu.</li>
 </ol>
 </div></section>
 <h3 class="help-grp" data-uloge="projektant vodeci">Doznaka</h3>
@@ -6668,55 +6670,37 @@ function _loadLocalVlake() {
   </div>
 </div>
 
-<!-- ═══ REFERENTNA KARTA (Meni → ispod Print) ═══ -->
+<!-- ═══ REFERENTNA KARTA (Meni → Karte i slojevi) — static/js/ref-karta.js ═══ -->
 <div id="refkarta-modal" role="dialog" aria-modal="true" aria-labelledby="refkarta-title">
   <header class="rk-hdr"><div><h2 id="refkarta-title">Referentna karta</h2></div><div class="rk-acts"><button type="button" id="rk-min-btn" class="rk-close" onclick="_rkMinimiziraj()" aria-label="Sakrij referentnu kartu" aria-pressed="false">—</button><button type="button" class="rk-close" onclick="closeRefKartaPanel()" aria-label="Zatvori referentnu kartu"><svg class="ic"><use href="#ic-zatvori"/></svg></button></div></header>
-  <div class="rk-steps" role="tablist" aria-label="Koraci"><button type="button" role="tab" onclick="_rkKorak(1)"><b>1</b>Slika</button><button type="button" role="tab" onclick="_rkKorak(2)"><b>2</b>Poravnaj</button><button type="button" role="tab" onclick="_rkKorak(3)"><b>3</b>Vlake</button></div>
   <div class="rk-body">
-      <div class="sec reference-card" id="reference-card">
-        <input type="file" id="refkarta-file" accept="image/*" style="display:none" onchange="refKartaLoad(event)">
-        <p class="ref-note" data-rk="1">Slikaj ili skeniraj papirnu kartu 1:10 000 pa je postavi preko terena.</p>
-        <button class="btn g rk-puno" data-rk="1" onclick="document.getElementById('refkarta-file').click()">
-          <svg class="ic"><use href="#ic-kamera"/></svg> Učitaj sliku karte
-        </button>
-        <!-- Kontrole (vidljive tek nakon učitavanja) -->
-        <div id="refkarta-ctrl" style="display:none;">
-          <div data-rk="2"><p class="ref-note">Prvo postavi sliku grubo, pa je precizno poravnaj.</p><div class="rk-red">
-            <button class="btn" onclick="refKartaFitView()" title="Postavi sliku na trenutni prikaz mape"><svg class="ic"><use href="#ic-uglomjer"/></svg> Na prikaz karte</button>
-            <button class="btn" onclick="refKartaFitOdjel()" title="Postavi sliku na učitani KML odjel"><svg class="ic"><use href="#ic-uglomjer"/></svg> Na odjel</button>
-          </div>
-          <div class="rk-red">
-            <label class="rk-cek">
-              <input type="checkbox" id="refkarta-clip" onchange="_refToggleClip(this.checked)">
-              Isijeci po odjelu
-            </label>
-            <button class="btn" id="refkarta-manfit-btn"
-                    onclick="_refToggleManualFit()" title="Ručno razvuci sliku po uglovima i stranama"><svg class="ic"><use href="#ic-rucno"/></svg> Razvuci ručno</button>
-          </div>
-          <button class="btn g" id="refkarta-align-btn"
-                  onclick="refKartaAlign()" title="Pronađi granicu odjela u slici i precizno poravnaj na KML poligon">
-            <svg class="ic"><use href="#ic-meta"/></svg> Poravnaj na granicu odjela
-          </button>
-          <button class="btn" id="refkarta-calib-btn"
-                  onclick="_refCalibToggle()" title="Postavi kontrolne tačke (klik na slici → klik gdje treba)">
-            <svg class="ic"><use href="#ic-meta"/></svg> Tačka po tačka (najtačnije)
-          </button>
-          <div id="refkarta-calib-hint" style="display:none;"></div>
-          <label class="rk-cek">
-            <input type="checkbox" id="refkarta-calib-snap" checked onchange="_refCalibSnapChanged(this.checked)">
-            <span>Tačku veži na <b>broj odjela</b></span>
-          </label>
-          <button type="button" class="btn rk-dalje" onclick="_rkKorak(3)">Dalje: vlake ›</button></div>
-          <div class="rk-kl"><span>Providnost</span><input type="range" id="refkarta-opa" min="5" max="95" value="55" aria-label="Providnost slike"
-                 oninput="refKartaSetOpacity(this.value)"></div>
-          <label class="rk-cek">
-            <input type="checkbox" id="refkarta-vis" checked onchange="refKartaSetVisible(this.checked)">
-            Prikaži sliku na karti
-          </label>
-          <!-- Detekcija linija -->
-          <div data-rk="3">
-            <h4 class="ref-heading">Vlake označene na papiru</h4><p class="ref-note">U obzir ulaze samo linije uz oznaku <b>T + broj</b>, npr. T12. Granice i izohipse bez takve oznake se odbacuju. Nejasnu vezu oznake i linije provjeri prije uvoza.</p><div class="ref-presets"><button type="button" onclick="ReferenceVlakePreset('dark')">Crne vlake</button><button type="button" onclick="ReferenceVlakePreset('blue')">Plave vlake</button></div>
-            <details class="rk-napredno"><summary>Podešavanje prepoznavanja</summary>
+    <input type="file" id="refkarta-cam" accept="image/*" capture="environment" hidden onchange="RefKarta.ucitaj(event)">
+    <input type="file" id="refkarta-file" accept="image/*" hidden onchange="RefKarta.ucitaj(event)">
+    <input type="file" id="refkarta-pdf" accept="application/pdf,image/*" hidden onchange="RefKarta.ucitaj(event)">
+    <div class="rk-novo"><button type="button" onclick="document.getElementById('refkarta-cam').click()"><svg class="ic"><use href="#ic-kamera"/></svg> Slikaj kartu</button><button type="button" onclick="document.getElementById('refkarta-file').click()">Iz galerije</button><button type="button" onclick="document.getElementById('refkarta-pdf').click()">PDF ili sken</button></div>
+    <p id="rk-stanje" role="status" aria-live="polite" hidden></p>
+    <div id="rk-lista"></div>
+    <div class="rk-rep-h"><h4 class="ref-heading">Sa servera</h4><button type="button" onclick="RefKarta.serverUcitaj()" aria-label="Osvježi karte sa servera"><svg class="ic"><use href="#ic-osvjezi"/></svg></button></div>
+    <div id="rk-server"></div>
+  </div>
+</div>
+<section id="rk-traka" aria-label="Rad na referentnoj karti" hidden>
+  <div class="rk-th"><b id="rk-tr-nv"></b><span id="rk-gr" data-m="por" role="status"></span><span id="rk-n" data-m="vlake"></span><button type="button" onclick="RefKarta.kraj()" aria-label="Zatvori rad na karti"><svg class="ic"><use href="#ic-zatvori"/></svg></button></div>
+  <div data-m="por"><div class="rk-hr"><p id="rk-hint" aria-live="polite"></p><button type="button" id="rk-tac-obr" onclick="RefKarta.obrisiTacku()" hidden></button></div>
+    <div class="rk-tr"><button type="button" id="rk-vrati" onclick="RefKarta.vrati()">↶ Vrati</button><button type="button" id="rk-tacka" onclick="RefKarta.ruka()" aria-pressed="true" title="Uključeno: prst povlači papir. Isključeno: prst pomjera kartu.">＋ Tačka</button><button type="button" id="rk-gotovo" class="g" onclick="RefKarta.kraj()">Gotovo</button></div></div>
+  <div data-m="pored"><div class="rk-tr"><button type="button" data-pn="crta" onclick="RefKarta.poredNacin('crta')">Crta</button><button type="button" data-pn="prov" onclick="RefKarta.poredNacin('prov')">Providno</button><button type="button" id="rk-drzi">Drži da vidiš</button></div>
+    <label class="rk-kl" id="rk-opa-red" hidden><span>Providnost</span><input type="range" id="rk-opa" min="10" max="100" oninput="RefKarta.opa(RefKarta.aktivna().id,this.value)"></label>
+    <div class="rk-red2"><span>Samo unutar odjela</span><label class="rk-pr"><input type="checkbox" role="switch" id="rk-samo" onchange="RefKarta.samo(this.checked)" aria-label="Papir samo unutar odjela"><i></i></label></div></div>
+  <div data-m="prst"><div class="rk-hr"><p>Povuci prstom preko vlake na papiru. Dva prsta pomjeraju kartu.</p></div><div class="rk-tr dva"><button type="button" onclick="RefKarta.vrati()">↶ Ukloni zadnju</button><button type="button" class="g" onclick="RefKarta.prstom(false)">Gotovo</button></div></div>
+  <div data-m="vlake" id="refkarta-ctrl">
+    <div id="refkarta-results"></div>
+    <div class="rk-tr dva"><button type="button" onclick="RefKarta.prstom(true)">Precrtaj prstom</button><button type="button" class="g" id="refkarta-import-btn" onclick="ReferenceVlake.importSelected()" disabled>Dodaj u projekat</button></div>
+    <details id="rk-nadji"><summary>Pronađi vlake uz oznaku T + broj</summary>
+      <div class="rk-tr dva" style="margin-bottom:8px"><button type="button" onclick="ReferenceVlakePreset('dark')">Crne vlake</button><button type="button" onclick="ReferenceVlakePreset('blue')">Plave vlake</button></div>
+      <button type="button" class="g rk-pun" id="refkarta-detect-btn" onclick="refKartaRunDetect()"><svg class="ic"><use href="#ic-trazi"/></svg> Pronađi vlake (T + broj)</button>
+      <button type="button" class="rk-pun ref-manual-label" onclick="ReferenceVlake.addLabel()">Označi broj ručno</button>
+      <p id="refkarta-detect-status" class="ref-note" role="status" aria-live="polite">Čitanje brojeva traži internet. Rukopis se često ne pročita, tada precrtaj prstom.</p>
+      <details class="rk-napredno"><summary>Podešavanje</summary>
             <div class="rk-kl">
               <span>Traži po</span>
               <select id="refkarta-detect-mode" aria-label="Traži po"
@@ -6736,8 +6720,8 @@ function _loadLocalVlake() {
             <div id="refkarta-color-opts" style="display:none;">
               <div class="rk-kl">
                 <span>Boja vlake:</span>
-                <input type="color" id="refkarta-detect-color" value="#1e40af" style="width:32px;height:22px;border:1px solid #334155;border-radius:3px;cursor:pointer;padding:0;">
-                <button onclick="_refPickColorFromMap()" style="padding:2px 6px;background:#1e3a5f;color:#38bdf8;border:none;border-radius:4px;font-size:10px;cursor:pointer;" title="Uzmi boju sa slike"><svg class="ic"><use href="#ic-pipeta"/></svg> Uzmi</button>
+                <input type="color" id="refkarta-detect-color" value="#1e40af">
+                <button onclick="_refPickColorFromMap()" title="Uzmi boju sa slike"><svg class="ic"><use href="#ic-pipeta"/></svg> Uzmi</button>
               </div>
               <div class="rk-kl">
                 <span>Tolerancija:</span>
@@ -6765,45 +6749,9 @@ function _loadLocalVlake() {
               <span id="refkarta-join-val">14px</span>
             </div>
             </details>
-            <button class="btn g" id="refkarta-detect-btn"
-                    onclick="refKartaRunDetect()"><svg class="ic"><use href="#ic-trazi"/></svg> Pronađi vlake (T + broj)</button>
-            <button class="btn ref-manual-label" type="button" onclick="ReferenceVlake.addLabel()">Označi natpis ručno</button>
-            <p id="refkarta-detect-status" class="ref-note" role="status" aria-live="polite">Prepoznavanje radi uz internet, na uređaju bez slanja fotografije. Za nečitljiv rukopis označi natpis ručno.</p>
-            <div class="rk-dio"><h4 class="ref-heading">Ili ih precrtaj prstom</h4>
-              <label class="rk-cek">
-                <input type="checkbox" id="refkarta-chain" checked>
-                <span>Poslije jedne odmah počni sljedeću</span>
-              </label>
-              <button class="btn"
-                      onclick="_refStartTrace()" title="Tapaj tačke duž vlake preko slike; dupli tap = kraj i (ako je lančano) odmah počni sljedeću."><svg class="ic"><use href="#ic-crtaj"/></svg> Crtaj vlake preko slike</button>
-            </div>
-          </div>
-          <button type="button" class="btn g rk-dalje" data-rk="1" onclick="_rkKorak(2)">Dalje: poravnaj ›</button>
-          <button id="refkarta-save-btn" class="btn" data-rk="1" style="display:none;"
-                  onclick="refKartaSaveToServer()"><svg class="ic"><use href="#ic-server"/></svg> Sačuvaj na server</button>
-          <button class="btn rk-del" data-rk="1"
-                  onclick="refKartaRemove()"><svg class="ic"><use href="#ic-obrisi"/></svg> Ukloni sliku</button>
-        </div>
-        <!-- Detektovane vlake toggle -->
-        <div id="refkarta-imp-ctrl" class="rk-dio" data-rk="3" style="display:none;">
-          <label class="rk-cek">
-            <input type="checkbox" id="refkarta-imp-vis" checked onchange="refKartaImportedVisible(this.checked)">
-            <span>Prikaži pronađene vlake <b id="refkarta-imp-count"></b></span>
-          </label>
-          <div id="refkarta-results" class="ref-results"></div>
-          <button class="btn g"
-                  id="refkarta-import-btn" onclick="refKartaImportDetected()"><svg class="ic"><use href="#ic-dodaj"/></svg> Dodaj u projekat kao vlake</button>
-          <button class="btn rk-del"
-                  onclick="refKartaClearImported()"><svg class="ic"><use href="#ic-obrisi"/></svg> Obriši prijedloge</button>
-        </div>
-        <!-- Repozitorij -->
-        <div class="rk-dio" data-rk="1">
-          <div class="rk-rep-h"><h4 class="ref-heading">Slike sa servera</h4><button type="button" onclick="_refRepoLoad()" aria-label="Osvježi slike sa servera"><svg class="ic"><use href="#ic-osvjezi"/></svg></button></div>
-          <div id="refkarta-repo-list"><p class="ref-note">Dodirni osvježi za prikaz.</p></div>
-        </div>
-      </div>
+    </details>
   </div>
-</div>
+</section>
 
 <!-- ═══ UČITAJ KARTU — konsolidirani ekran ═══ -->
 <div id="loadmap-modal" role="dialog" aria-modal="true" aria-labelledby="loadmap-title">
@@ -7876,6 +7824,8 @@ function _loadLocalVlake() {
 <script src="static/js/map-visibility.js"></script>
 <script src="static/js/map-library.js"></script>
 <div id="project-draw-toolbar" hidden><div><b>Crtanje poligona odjela</b><small id="project-draw-count"></small></div><div class="project-draw-actions"><button id="project-draw-undo" type="button" onclick="ProjectTerrain.undo()">↶ Vrati tačku</button><button id="project-draw-save" type="button" onclick="ProjectTerrain.finish()">✓ Sačuvaj</button><button type="button" onclick="ProjectTerrain.cancel()">Odustani</button></div></div>
+<script src="static/js/ref-karta-racun.js"></script>
+<script src="static/js/ref-karta.js"></script>
 <script src="static/js/reference-vlake.js"></script>
 <script src="static/js/doznaka-boundary.js"></script>
 <div id="direction-pick-toolbar" hidden><b id="direction-pick-title"></b><p>Dodirni ovu vlaku gdje određuješ razdvajanje prema dva izlaza na put. Dodirni prikazanu tačku ili mjesto između tačaka. Položaj se veže za vlaku.</p><button type="button" onclick="VlakaDirection.cancelPick()">Odustani</button></div>
