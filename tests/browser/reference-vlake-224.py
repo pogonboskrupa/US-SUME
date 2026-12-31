@@ -87,6 +87,6 @@ async def main():
     assert await page.locator('#fixture-ref').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1');await page.screenshot(path=str(b.OUT/f'reference-panel-{theme}-{w}-{h}.png'))
     await page.evaluate("document.querySelector('#rk-traka').hidden=true;document.querySelector('#fixture-ref').style.display='none'");await b.bounds(page,'#refkarta-quick',w,h)
     await page.screenshot(path=str(b.OUT/f'reference-quick-{theme}-{w}-{h}.png'))
-  await page.evaluate("_dlgActions=async()=>3;RefKarta.vise(RefKarta.aktivna().id)");assert await page.evaluate('_refImg') is None;assert not errors,errors;await browser.close()
+  await page.evaluate("_dlgActions=async()=>4;RefKarta.vise(RefKarta.aktivna().id)");assert await page.evaluate('_refImg') is None;assert not errors,errors;await browser.close()
  print('OK: vrai raster, T-only filtering, original T numbers, online detection, offline import, duplicate protection, hidden fit, repo quick-toggle, stale OCR, affine coordinates, direction and 16 PNG')
 if __name__=='__main__':asyncio.run(main())

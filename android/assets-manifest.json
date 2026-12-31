@@ -59,6 +59,7 @@
     "static/data/usk-boundary.geojson",
     "static/js/reference-vlake.js",
     "static/js/ref-karta-racun.js",
+    "static/js/ref-izrez.js",
     "static/js/ref-karta.js",
     "static/css/ref-karta.css",
     "static/libs/pdf.min.js",

@@ -96,7 +96,7 @@ async def main():
 
             # 5) Referentna karta: slika vodi na poravnanje (puni tok je u ref-karta-725.py)
             await page.evaluate('openRefKartaPanel()'); await page.wait_for_timeout(200); await raspored('#refkarta-modal')
-            await page.set_input_files('#refkarta-file', str(ROOT / 'icon-192.png')); await page.wait_for_function("RefKarta.mod()==='por'")
+            await page.set_input_files('#refkarta-file', str(ROOT / 'icon-192.png')); await page.wait_for_selector('#rk-izrez'); await page.get_by_role('button', name='Cijela slika').click(); await page.wait_for_function("RefKarta.mod()==='por'")
             await raspored('#rk-traka'); await slika('rk2'); await page.click('#rk-gotovo'); await page.evaluate('closeRefKartaPanel()'); await page.wait_for_timeout(150)
             assert await page.evaluate("(()=>{const a=document.getElementById('refkarta-quick').getBoundingClientRect(),b=document.getElementById('map-layer-btns').getBoundingClientRect();return a.width>0&&(a.right<=b.left+1||a.top>=b.bottom)})()"), 'dugme Ref. karta prekriva dugmad karte'
             assert not err, err

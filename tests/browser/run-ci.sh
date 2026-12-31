@@ -147,6 +147,7 @@ PARALELNO=(
   tests/browser/project-terrain-222.py
   tests/browser/reference-vlake-224.py
   tests/browser/ref-karta-725.py
+  tests/browser/ref-izrez-726.py
   tests/browser/project-arrows-226.py
   tests/browser/doznaka-restore-227.py
   tests/browser/doznaka-gps-controls-267.py

@@ -82,12 +82,12 @@
     return naj;
   }
 
-  /* t: tačke; baza {X,Y,k}: gdje slika stoji dok tačaka nema (gornji lijevi ugao i razmjera).
+  /* t: tačke; baza {X,Y,k,b}: gdje slika stoji dok tačaka nema (gornji lijevi ugao, razmjera k i zaokret b).
      → { H, tip, greska (m ili null), najgora: {i, m} | null } */
   function izracunaj(t, baza, w, h, m) {
-    const n = t.length, B = [baza.k, 0, baza.X, 0, baza.k, baza.Y, 0, 0, 1];
+    const n = t.length, kb = baza.b || 0, B = [baza.k, -kb, baza.X, kb, baza.k, baza.Y, 0, 0, 1];
     if (!n) return { H: B, tip: 'baza', greska: null, najgora: null };
-    if (n === 1) return { H: [baza.k, 0, t[0].X - baza.k * t[0].x, 0, baza.k, t[0].Y - baza.k * t[0].y, 0, 0, 1], tip: 'pomak', greska: null, najgora: null };
+    if (n === 1) return { H: [baza.k, -kb, t[0].X - baza.k * t[0].x + kb * t[0].y, kb, baza.k, t[0].Y - kb * t[0].x - baza.k * t[0].y, 0, 0, 1], tip: 'pomak', greska: null, najgora: null };
     const probaj = tip => { const H = uklopi(t, tip); return H && (tip === 'slicna' || zdrava(H, w, h)) ? H : null; };
     let tip = 'slicna', H = uklopi(t, 'slicna');
     if (!H) return { H: B, tip: 'baza', greska: null, najgora: null };
@@ -117,7 +117,50 @@
     P.forEach((p, i) => { const a = hod(i, -1), b = hod(i, 1), u = Math.atan2(p[1] - a[1], p[0] - a[0]), v = Math.atan2(b[1] - p[1], b[0] - p[0]); let s = Math.abs(v - u); if (s > Math.PI) s = 2 * Math.PI - s; if (s > .5) out.push({ X: p[0], Y: p[1], s }); });
     return out.filter(a => !out.some(b => b !== a && (b.s > a.s || b.s === a.s && out.indexOf(b) < out.indexOf(a)) && Math.hypot(a.X - b.X, a.Y - b.Y) < d));
   }
-  const api = { Z, uSvijet, izSvijeta, mPoPx, primijeni, inverz, mul, uklopi, izracunaj, uglovi };
+  /* Papir pomjeren, uvećan i zaokrenut kao cjelina: mjesta a → b na karti (jedan ili dva prsta).
+     Dva prsta se nikad ne šire bez malog uvijanja, pa se do 5° ne okreće. */
+  function pomjeri(baza, a, b, bezZaokreta) {
+    let u = 1, v = 0;
+    if (a.length > 1) {
+      const p = [a[1][0] - a[0][0], a[1][1] - a[0][1]], q = [b[1][0] - b[0][0], b[1][1] - b[0][1]], dp = Math.hypot(...p), dq = Math.hypot(...q);
+      if (dp > 1e-6 && dq > 1e-6) { let r = Math.atan2(p[0] * q[1] - p[1] * q[0], p[0] * q[0] + p[1] * q[1]); r = bezZaokreta ? 0 : Math.sign(r) * Math.max(0, Math.abs(r) - .087); u = dq / dp * Math.cos(r); v = dq / dp * Math.sin(r); }
+    }
+    const s = t => [t.reduce((z, p) => z + p[0], 0) / t.length, t.reduce((z, p) => z + p[1], 0) / t.length], A = s(a), C = s(b), kb = baza.b || 0;
+    return { k: u * baza.k - v * kb, b: v * baza.k + u * kb, X: u * (baza.X - A[0]) - v * (baza.Y - A[1]) + C[0], Y: v * (baza.X - A[0]) + u * (baza.Y - A[1]) + C[1] };
+  }
+  // Oblik kao n jednako razmaknutih tačaka, težište i površina
+  function oblik(t, n) {
+    const L = t.map((p, i) => { const q = t[(i + 1) % t.length]; return Math.hypot(q[0] - p[0], q[1] - p[1]); }), uk = L.reduce((a, b) => a + b, 0), T = []; let i = 0, d = 0;
+    if (!(uk > 0)) return null;
+    for (let j = 0; j < n; j++) { const c = uk * j / n; while (i < L.length - 1 && d + L[i] < c) d += L[i++]; const f = L[i] ? (c - d) / L[i] : 0, p = t[i], q = t[(i + 1) % t.length]; T.push([p[0] + (q[0] - p[0]) * f, p[1] + (q[1] - p[1]) * f]); }
+    let P = 0, x = 0, y = 0; const [ox, oy] = t[0];
+    t.forEach((p, i) => { const q = t[(i + 1) % t.length], a = p[0] - ox, b = p[1] - oy, c = q[0] - ox, e = q[1] - oy, k = a * e - c * b; P += k; x += (a + c) * k; y += (b + e) * k; });
+    return P ? { T, x: ox + x / 3 / P, y: oy + y / 3 / P, P: Math.abs(P) / 2 } : null;
+  }
+  /* Ocrtan odjel sa papira → granica odjela: ista površina i težište, zaokret po obliku, pa dotjerivanje na najbliže tačke.
+     → { baza, odstupa } ; odstupa = koliko oblik promašuje u dijelovima veličine odjela (0 = isti oblik). */
+  function poObliku(izrez, prsten) {
+    const n = 90, a = izrez?.length > 2 && oblik(izrez, n), W = prsten?.length > 2 && prsten.map(p => uSvijet(p[0], p[1])), g = W && oblik(W, n * 4);
+    if (!a || !g) return null;
+    const vel = Math.sqrt(g.P), k = Math.sqrt(g.P / a.P), naj = (p, T) => { let d = Infinity, o = null; for (const q of T) { const e = (p[0] - q[0]) ** 2 + (p[1] - q[1]) ** 2; if (e < d) { d = e; o = q; } } return [d, o]; };
+    const ocjena = (B, T) => { const M = T.map(p => [B.k * p[0] - B.b * p[1] + B.X, B.b * p[0] + B.k * p[1] + B.Y]); return Math.sqrt((M.reduce((s, p) => s + naj(p, g.T)[0], 0) / M.length + g.T.reduce((s, p) => s + naj(p, M)[0], 0) / g.T.length) / 2) / vel; };
+    const za = r => { const c = k * Math.cos(r), s = k * Math.sin(r); return { k: c, b: s, X: g.x - c * a.x + s * a.y, Y: g.y - s * a.x - c * a.y }; };
+    let B = null, o = Infinity;
+    // Papir se obično slika uspravno: jače okrenut položaj vrijedi samo ako je oblik jasno bliži
+    for (let i = -36; i < 36; i++) { const x = za(i * Math.PI / 36), e = ocjena(x, a.T) + (Math.abs(i) > 8 ? .02 : 0); if (e < o) { o = e; B = x; } }
+    for (let i = 0, zad = 0; i < 80 && zad < 3; i++) {
+      const t = a.T.map(p => { const M = [B.k * p[0] - B.b * p[1] + B.X, B.b * p[0] + B.k * p[1] + B.Y], q = naj(M, g.T)[1]; return { x: p[0], y: p[1], X: q[0], Y: q[1] }; });
+      const h = uklopi(t, 'slicna'); if (!h) break; const x = { k: h[0], b: h[3], X: h[2], Y: h[5] }, v = Math.hypot(x.k, x.b); if (v < k * .8 || v > k * 1.25) break; zad = Math.hypot(x.k - B.k, x.b - B.b) < k * 1e-5 ? zad + 1 : 0; B = x;
+    }
+    return { baza: B, odstupa: ocjena(B, a.T) };
+  }
+  // Isijecanje ide malo izvan ocrtane linije, da se granica sa papira vidi pored plave granice na karti
+  function prosiri(t, d) {
+    let P = 0; t.forEach((p, i) => { const q = t[(i + 1) % t.length]; P += p[0] * q[1] - q[0] * p[1]; }); const z = P > 0 ? 1 : -1, n = t.length;
+    return t.map((p, i) => { const a = t[(i + n - 1) % n], b = t[(i + 1) % n], u = [p[0] - a[0], p[1] - a[1]], v = [b[0] - p[0], b[1] - p[1]], lu = Math.hypot(...u) || 1, lv = Math.hypot(...v) || 1;
+      const x = u[1] / lu + v[1] / lv, y = -u[0] / lu - v[0] / lv, l = Math.hypot(x, y); if (l < .2) return [p[0] + z * d * u[1] / lu, p[1] - z * d * u[0] / lu]; const f = z * d * Math.min(2 / l, 2) / l; return [p[0] + x * f, p[1] + y * f]; });
+  }
+  const api = { Z, uSvijet, izSvijeta, mPoPx, primijeni, inverz, mul, uklopi, izracunaj, uglovi, pomjeri, poObliku, prosiri };
   root.RefKartaRacun = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

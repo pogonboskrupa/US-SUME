@@ -37,7 +37,8 @@ async def main():
         assert await g.get_attribute('#refkarta-cam', 'capture') == 'environment'
         png = base64.b64decode((await ev(PAPIR, [RING, VLAKA])).split(',')[1])
         await g.set_input_files('#refkarta-file', {'name': 'papir.png', 'mimeType': 'image/png', 'buffer': png})
-        await g.wait_for_function("RefKarta.mod()==='por'"); await g.wait_for_timeout(400)
+        await g.wait_for_selector('#rk-izrez'); await g.get_by_role('button', name='Cijela slika').click()
+        await g.wait_for_function("RefKarta.mod()==='por'"); await g.wait_for_timeout(400); await g.click('#rk-tacka')
         assert await ev("RefKarta.aktivna().naziv==='Odjel 81 · Gomila'&&!document.getElementById('refkarta-modal').classList.contains('show')")
         assert await ev("getComputedStyle(document.getElementById('action-bar')).display") == 'none'
         await mjere('#rk-traka'); await snimak('2-pocetak')
@@ -81,7 +82,7 @@ async def main():
         await dodir('touchEnd', []); await g.wait_for_timeout(500)
         assert await ev('RefKarta.aktivna().tacke.length') == n and await ev('map.getZoom()') > z, 'dva prsta zumiraju'
         # isključeno dugme Tačka: jedan prst pomjera kartu
-        await g.click('#rk-tacka'); c0 = await ev('map.getCenter().lng'); await dodir('touchStart', [[60, 200]])
+        await g.click('[data-al=karta]'); c0 = await ev('map.getCenter().lng'); await dodir('touchStart', [[60, 200]])
         for d in (20, 50, 80): await dodir('touchMove', [[60 + d, 200]]); await g.wait_for_timeout(30)
         await dodir('touchEnd', []); await g.wait_for_timeout(400)
         assert await ev('map.getCenter().lng') < c0 and await ev('RefKarta.aktivna().tacke.length') == n
@@ -131,7 +132,7 @@ async def main():
         await g.keyboard.press('Escape'); assert await ev("RefKarta.mod()===null&&document.getElementById('refkarta-modal').classList.contains('show')")
 
         # 6) Kolegi: paket stane u Poštu, a kod njega je ista karta, jednom
-        await ev("podaciPosalji=async(...a)=>{window.PAK=a;return true};_dlgActions=async()=>1;RefKarta.vise(RefKarta.karte()[0].id)"); await g.wait_for_function('window.PAK')
+        await ev("podaciPosalji=async(...a)=>{window.PAK=a;return true};_dlgActions=async()=>2;RefKarta.vise(RefKarta.karte()[0].id)"); await g.wait_for_function('window.PAK')
         assert await ev("PAK[0]==='kml'&&RefKarta.je({naziv:PAK[1]})&&PAK[2].length<2.8e6&&new DOMParser().parseFromString(PAK[2],'text/xml').querySelector('parsererror')===null")
         prije = await ev('RefKarta.racun().H.map(Number)')
         assert await ev("(async()=>{const a=await RefKarta.izKml(PAK[2],'Edin <b>'),b=await RefKarta.izKml(PAK[2],'Edin <b>');return a&&b&&RefKarta.karte().length===2})()"), 'ista poruka se ne uveze dvaput'
@@ -140,11 +141,11 @@ async def main():
         await ev('openRefKartaPanel()'); await g.wait_for_timeout(250); assert await g.locator('.rk-k').count() == 2 and await g.locator('.rk-k b b').count() == 0; await mjere('#refkarta-modal'); await snimak('14-dvije')
         # prekidač sklanja kartu, brisanje je trajno
         await g.locator('.rk-k .rk-pr').first.click(); await g.wait_for_timeout(200); assert await g.locator('.rk-slika').count() == 1
-        await ev("_dlgActions=async()=>3;RefKarta.vise(RefKarta.karte()[0].id)"); await g.wait_for_timeout(300); assert await ev('RefKarta.karte().length') == 1
+        await ev("_dlgActions=async()=>4;RefKarta.vise(RefKarta.karte()[0].id)"); await g.wait_for_timeout(300); assert await ev('RefKarta.karte().length') == 1
 
         # 7) PDF
 
-        await g.set_input_files('#refkarta-pdf', {'name': 'sken.pdf', 'mimeType': 'application/pdf', 'buffer': PDF}); await g.wait_for_function("RefKarta.karte().length===2&&RefKarta.mod()==='por'", timeout=15000)
+        await g.set_input_files('#refkarta-pdf', {'name': 'sken.pdf', 'mimeType': 'application/pdf', 'buffer': PDF}); await g.wait_for_selector('#rk-izrez', timeout=15000); await g.get_by_role('button', name='Cijela slika').click(); await g.wait_for_function("RefKarta.karte().length===2&&RefKarta.mod()==='por'", timeout=15000)
         assert await ev("(()=>{const k=RefKarta.aktivna();return Math.max(k.w,k.h)===2800&&Math.abs(k.w/k.h-1.5)<.01})()"); await ev('RefKarta.kraj(true)')
 
         # 8) Dnevni mod, 320 px i računar (miš)
@@ -153,7 +154,7 @@ async def main():
             K = """(s)=>{const L=c=>{const a=c.match(/[\\d.]+/g).slice(0,3).map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*a[0]+.7152*a[1]+.0722*a[2]};return [...document.querySelectorAll(s)].filter(e=>e.offsetHeight&&e.textContent.trim()).map(e=>{let b=e,c;do{c=getComputedStyle(b).backgroundColor;b=b.parentElement}while(b&&/, 0\\)|transparent/.test(c));const x=L(getComputedStyle(e).color),y=L(c);return [e.textContent.slice(0,20),(Math.max(x,y)+.05)/(Math.min(x,y)+.05)]}).filter(v=>v[1]<4.5)}"""
             assert await ev(K, '#refkarta-modal :is(button,b,small,em,p,h4)') == []
             for m in ('poravnaj', 'pored', 'vlake'): await ev(f"RefKarta.{m}(RefKarta.karte().at(-1).id)"); await g.wait_for_timeout(250); await mjere('#rk-traka'); assert await ev(K, '#rk-traka :is(button,b,span,p)') == [], m; await snimak(f'16-{m}-{w}'); await ev('RefKarta.kraj(true)')
-        await g.set_viewport_size({'width': 1300, 'height': 800}); await ev("map.invalidateSize();RefKarta.poravnaj(RefKarta.karte().at(-1).id)"); await g.wait_for_timeout(300)
+        await g.set_viewport_size({'width': 1300, 'height': 800}); await ev("map.invalidateSize();RefKarta.poravnaj(RefKarta.karte().at(-1).id)"); await g.wait_for_timeout(300); await g.click('#rk-tacka')
         n = await ev('RefKarta.aktivna().tacke.length'); q = await ev(EKR, [44.898, 16.206]); await g.mouse.move(*q); await g.mouse.down(); await g.mouse.move(q[0] + 3, q[1] + 2, steps=3); await g.mouse.up(); await g.wait_for_timeout(150)
         assert await ev('RefKarta.aktivna().tacke.length') == n + 1; await snimak('17-racunar'); await g.mouse.move(400, 300); z = await ev('map.getZoom()'); await g.mouse.wheel(0, -300); await g.wait_for_timeout(500); assert await ev('map.getZoom()') > z
         await ev("switchTab('vlake')"); assert await ev("RefKarta.mod()===null&&map.dragging.enabled()"), 'odlazak sa karte završava rad'
