@@ -5473,7 +5473,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v7.2.2';
+const APP_VER = 'v7.2.3';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -5707,7 +5707,7 @@ function _loadLocalVlake() {
 
 <!-- Glavni Meni: korisnik i verzija su na kraju skrolabilnog sadržaja. -->
 <div id="menu-dropdown" aria-label="Glavni Meni" style="display:none;">
-  <div class="mdrop-top"><b>Meni</b><button type="button" class="mdrop-user" id="menu-user-btn" onclick="nalogOtvori()" aria-label="Moj nalog: uredi ime i promijeni PIN"><i id="menu-user-ini" aria-hidden="true">?</i><span id="menu-user-label">Nije prijavljen</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="mdrop-x" onclick="closeMenuDropdown()" aria-label="Zatvori Meni">✕</button></div>
+  <div class="mdrop-top"><b>Meni</b><button type="button" class="mdrop-user" id="menu-user-btn" onclick="closeMenuDropdown();Postavke.otvori('nalog')" aria-label="Moj nalog: podaci i PIN"><i id="menu-user-ini" aria-hidden="true">?</i><span id="menu-user-label">Nije prijavljen</span><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M9 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><button type="button" class="mdrop-x" onclick="closeMenuDropdown()" aria-label="Zatvori Meni">✕</button></div>
   <div class="mdrop-scroll"><div class="mdrop-trazi" role="search"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="11" cy="11" r="7" fill="none" stroke="currentColor" stroke-width="2"/><path d="m20 20-4-4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><input id="menu-trazi" type="search" placeholder="Traži u Meniju…" aria-label="Traži u Meniju" autocomplete="off" enterkeyhint="search" oninput="_menuTrazi(this.value)"></div><p id="menu-trazi-nema" class="mdrop-trazi-nema" hidden>Nema stavke za tu riječ.</p>
 <section class="mdrop-section mdrop-server-section mdrop-hitno" aria-label="Server">
   <div class="mdrop-hdr"><svg class="dm-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-server"/></svg>Server</div>
@@ -5745,8 +5745,8 @@ function _loadLocalVlake() {
   <button type="button" class="mdrop-item" id="mdrop-izvjestaji" style="display:none;" onclick="closeMenuDropdown();showIzvjestaji()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-calendar"/></svg></span><span class="mdrop-lbl">Sedmični / mjesečni izvještaji</span></button>
   </section><section class="mdrop-section mdrop-sek-izg" data-sek="izg">
   <div class="mdrop-hdr mdrop-hdr-izg" role="button" tabindex="0" aria-expanded="true" onclick="_menuSek(event)" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();_menuSek(event)}"><svg class="dm-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-settings"/></svg>Postavke<button class="mdrop-tema" id="field-theme-toggle" type="button" onclick="toggleFieldTheme()" aria-pressed="false"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-sun"/></svg></span><span>Dnevni mod</span><i class="mdrop-sw" aria-hidden="true"></i></button></div>
-  <button type="button" class="mdrop-item mdrop-siroka" id="menu-postavke" data-kw="postavke podesavanja koordinate koordinatni sistem mgi wgs zona gauss razmjera zum vidljivost oznaka stil boja debljina linija trag vlaka lager strelice velicina teksta slova rukavice podloga zvuk ekran sumski baterija pozadina obavjestenja podsjetnik wifi mobilni podaci memorija kopija" onclick="closeMenuDropdown();Postavke.otvori()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-settings"/></svg></span><span class="mdrop-lbl">Postavke<small>Izgled, karta, snimanje, podaci</small></span></button>
-  <button type="button" class="mdrop-item mdrop-siroka" id="menu-editor-item" data-kw="editor izgled traka dugmad boja providnost profil" style="display:none;" onclick="closeMenuDropdown();UiEditor.otvori()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-editor"/></svg></span><span class="mdrop-lbl">EDITOR — trake i dugmad<small>Izgled po profilu (samo admin)</small></span></button>
+  <button type="button" class="mdrop-item mdrop-siroka" id="menu-postavke" data-kw="nalog korisnik pin sifra lozinka postavke podesavanja koordinate koordinatni sistem mgi wgs zona gauss razmjera zum vidljivost oznaka stil boja debljina linija trag vlaka lager strelice velicina teksta slova rukavice podloga zvuk ekran sumski baterija pozadina obavjestenja podsjetnik wifi mobilni podaci memorija kopija" onclick="closeMenuDropdown();Postavke.otvori()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-settings"/></svg></span><span class="mdrop-lbl">Postavke<small>Izgled, karta, snimanje, podaci</small></span></button>
+  <button type="button" class="mdrop-item mdrop-siroka" id="menu-editor-item" data-kw="editor izgled traka dugmad boja providnost profil sablon" onclick="closeMenuDropdown();UiEditor.otvori()"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-editor"/></svg></span><span class="mdrop-lbl">EDITOR — trake, dugmad i Meni<small>Složi izgled po svom, samo za sebe</small></span></button>
   </section><details class="mdrop-section mdrop-sek-rac" id="menu-racun" data-sek="rac" ontoggle="_menuSekRacun(this)">
   <summary class="mdrop-hdr"><svg class="dm-heading-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-users"/></svg>Račun i pomoć<span class="mdrop-rac-n" id="menu-racun-n"></span></summary><div class="mdrop-rac-g">
   <button type="button" class="mdrop-item" id="menu-admin-item" data-kw="korisnici odobri" style="display:none;" onclick="closeMenuDropdown();switchTab('admin')"><span class="mdrop-ico" aria-hidden="true"><svg class="dm-menu-svg" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="static/icons/navigation.svg#dm-users"/></svg></span><span class="mdrop-lbl">Admin — korisnici</span></button>
@@ -5771,7 +5771,7 @@ function _loadLocalVlake() {
     <header class="nalog-head"><i id="nalog-ini" class="nalog-av" aria-hidden="true">?</i><div><h2 id="nalog-naslov">Moj nalog</h2><small id="nalog-uloga"></small></div><button type="button" class="nalog-x" onclick="nalogZatvori()" aria-label="Zatvori">✕</button></header>
     <p id="nalog-offline" class="nalog-upoz" hidden>Nema interneta. Promjene u nalogu traže vezu sa serverom.</p>
     <div class="nalog-body">
-      <form class="nalog-kartica" onsubmit="nalogSacuvajIme();return false" autocomplete="off">
+      <form class="nalog-kartica" data-dio="ime" onsubmit="nalogSacuvajIme();return false" autocomplete="off">
         <h3>Ime i prezime</h3>
         <label for="nalog-ime">Ime</label><input id="nalog-ime" class="nalog-in" type="text" maxlength="40" autocomplete="off" data-lpignore="true" data-1p-ignore="true" enterkeyhint="next">
         <label for="nalog-prezime">Prezime</label><input id="nalog-prezime" class="nalog-in" type="text" maxlength="40" autocomplete="off" data-lpignore="true" data-1p-ignore="true" enterkeyhint="done">
@@ -5779,21 +5779,21 @@ function _loadLocalVlake() {
         <p id="nalog-ime-msg" class="nalog-msg" role="status" aria-live="polite"></p>
         <button type="submit" id="nalog-ime-btn" class="nalog-btn">Sačuvaj ime</button>
       </form>
-      <form id="nalog-rm-kartica" class="nalog-kartica" onsubmit="nalogSacuvajRadnoMjesto();return false" autocomplete="off">
+      <form id="nalog-rm-kartica" data-dio="rm" class="nalog-kartica" onsubmit="nalogSacuvajRadnoMjesto();return false" autocomplete="off">
         <h3>Radno mjesto</h3>
         <label for="nalog-rm">Na kojem radnom mjestu radiš</label><select id="nalog-rm" class="nalog-in"></select>
         <p class="nalog-nap">Samo oznaka — adminu pomaže da te poveže sa kolegama. Ne mijenja šta vidiš u aplikaciji.</p>
         <p id="nalog-rm-msg" class="nalog-msg" role="status" aria-live="polite"></p>
         <button type="submit" id="nalog-rm-btn" class="nalog-btn">Sačuvaj radno mjesto</button>
       </form>
-      <form id="nalog-prip-kartica" class="nalog-kartica" hidden onsubmit="nalogSacuvajPripadnost();return false" autocomplete="off">
+      <form id="nalog-prip-kartica" data-dio="prip" class="nalog-kartica" hidden onsubmit="nalogSacuvajPripadnost();return false" autocomplete="off">
         <h3>Pripadnost šumariji</h3>
         <label for="nalog-prip">Šumarija u kojoj radiš</label><select id="nalog-prip" class="nalog-in"></select>
         <p class="nalog-nap">Samo oznaka — adminu pomaže da te poveže sa kolegama iz iste šumarije. Ne mijenja šta vidiš u aplikaciji.</p>
         <p id="nalog-prip-msg" class="nalog-msg" role="status" aria-live="polite"></p>
         <button type="submit" id="nalog-prip-btn" class="nalog-btn">Sačuvaj pripadnost</button>
       </form>
-      <form class="nalog-kartica" onsubmit="nalogSacuvajPin();return false" autocomplete="off">
+      <form class="nalog-kartica" data-dio="pin" onsubmit="nalogSacuvajPin();return false" autocomplete="off">
         <h3>Promjena PIN-a</h3>
         <label for="nalog-pin1">Novi PIN (4–6 cifara)</label><input id="nalog-pin1" class="nalog-in pin-maska" type="text" inputmode="numeric" maxlength="6" autocomplete="off" data-lpignore="true" data-1p-ignore="true" enterkeyhint="next">
         <label for="nalog-pin2">Ponovi novi PIN</label><input id="nalog-pin2" class="nalog-in pin-maska" type="text" inputmode="numeric" maxlength="6" autocomplete="off" data-lpignore="true" data-1p-ignore="true" enterkeyhint="done">
@@ -6090,7 +6090,8 @@ function _loadLocalVlake() {
 <text x="160" y="204" text-anchor="middle" font-size="11" fill="currentColor">Odjava</text></svg><figcaption>Shema Menija. Sekcije se sklapaju dodirom na naslov, a pretraga skriva pločice koje ne odgovaraju.</figcaption></figure>
 <div class="help-row"><div class="help-txt"><b>Pretraga</b><span>Ukucaj riječ (npr. „mjer“ ili „štampa“) i Meni pokaže samo odgovarajuće pločice.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Server</b><span>Red na vrhu: <b>Pošalji na server</b>, <b>Pošta</b> i <b>Ažuriraj aplikaciju</b>. Broj u uglu pločice znači da nešto čeka (npr. neposlano ili nepročitano).</span></div></div>
-<div class="help-row"><div class="help-txt"><b>Moj nalog</b><span>Dodirni svoje ime u zaglavlju Menija. Tu mijenjaš ime, prezime i PIN, a biraš i svoje <b>radno mjesto</b>. Promjena imena i PIN-a traži internet.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>Moj nalog</b><span>Dodirni svoje ime u zaglavlju Menija ili otvori Postavke → Nalog. Tu vidiš svoje podatke i PIN, i mijenjaš ime, PIN i <b>radno mjesto</b>. Promjena traži internet.</span></div></div>
+<div class="help-row"><div class="help-txt"><b>EDITOR</b><span>Meni → Izgled. Biraš gotov šablon ili sam mijenjaš boje, oblik i veličinu dugmadi. Vidiš ga samo ti; „Zadano“ vraća izgled koji imaju svi.</span></div></div>
 <div class="help-row"><div class="help-txt"><b>Odjava</b><span>Crvena traka na dnu Menija. Ako imaš neposlanih podataka, aplikacija te prije odjave pita da li da ih pošalje.</span></div></div>
 </div></section>
 <section class="help-sec"><button type="button" class="help-sec-hdr" aria-expanded="false" onclick="toggleHelpSec(this)"><span class="h-arrow" aria-hidden="true">▶</span>Pošta: poruke, fotografije i fajlovi</button><div class="help-sec-body"><div class="help-row"><div class="help-txt"><b>Gdje je</b><span><b>Meni → Pošta</b>. Pet kartica: <b>Fajlovi</b>, <b>Fotografije</b>, <b>Poruke</b>, <b>Poslano</b> i <b>Kolege</b>. Broj na kartici pokazuje šta je novo.</span></div></div>

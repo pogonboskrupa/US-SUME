@@ -57,7 +57,7 @@ async def main():
    u=await page.locator('#menu-user-btn').bounding_box();assert u['x']+u['width']<=x['x']+1 and u['height']>=44,u
    assert await page.locator('#menu-dropdown').evaluate('e=>e.scrollWidth<=e.clientWidth+1')
    await page.screenshot(path=str(out/f'nalog-meni-{w}-{tema}.png'))
-   await page.locator('#menu-user-btn').click()
+   await page.evaluate('closeMenuDropdown();nalogOtvori()')
    assert await page.locator('#nalog-modal').is_visible() and not await page.locator('#menu-dropdown').is_visible()
    assert await page.locator('#nalog-ime').input_value()=='Emina' and await page.locator('#nalog-prezime').input_value()=='Projektant'
    assert (await page.locator('#nalog-uloga').inner_text()).startswith('Projektant')

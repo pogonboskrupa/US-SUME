@@ -5,7 +5,7 @@
 #post-bg header b{font-size:18px}
 #post-bg .pst-x{width:44px;height:44px;border-radius:12px;border:1px solid rgba(248,113,113,.5);background:rgba(248,113,113,.12);color:#f87171;font-size:18px;cursor:pointer}
 html[data-field-theme=day] #post-bg .pst-x{color:#b91c1c;border-color:#fca5a5;background:#fee2e2}
-#post-bg .pst-tabs{display:grid;grid-template-columns:1.35fr 1fr .9fr;border-bottom:1px solid var(--field-border,#1e3a5f);padding:0 10px}
+#post-bg .pst-tabs{display:grid;grid-template-columns:repeat(4,1fr);border-bottom:1px solid var(--field-border,#1e3a5f);padding:0 10px}
 #post-bg .pst-tabs button{min-height:44px;padding:0 2px;border:0;border-bottom:3px solid transparent;background:none;color:var(--field-muted,#94a3b8);font:600 14px system-ui;cursor:pointer}
 #post-bg .pst-tabs button[aria-selected=true]{color:var(--field-ink,#e2e8f0);border-bottom-color:#d8b25c}
 html[data-field-theme=day] #post-bg .pst-tabs button[aria-selected=true]{border-bottom-color:#7a5410}
@@ -32,6 +32,29 @@ html[data-field-theme=day] #post-bg .pst-r em{color:#7a5410}
 #post-bg button:focus-visible{outline:2px solid #60a5fa;outline-offset:-2px}
 #post-bg .pst-n{margin:9px 5px;font-size:12px;line-height:1.4;color:var(--field-muted,#94a3b8)}
 @media (min-width:1000px){#post-bg{align-items:center}#post-bg .pst-sh{height:min(760px,92vh);border-radius:18px}}
+
+#post-bg .pst-ik{flex:none;display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--pi,#1e40af);color:#fff}
+#post-bg .pst-ik svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+#post-bg .pst-t[data-t=nalog]{--pi:#1e40af}#post-bg .pst-t[data-t=izgled]{--pi:#6d28d9}#post-bg .pst-t[data-t=rad]{--pi:#166534}#post-bg .pst-t[data-t=podaci]{--pi:#9a3412}
+#post-bg .pst-iz>p{display:flex;align-items:center;gap:12px;margin:0}
+#post-bg .pst-iz>p>span{flex:1;min-width:0}
+#post-bg .pst-iz>div{flex-wrap:nowrap;gap:3px;padding:3px;border-radius:12px;background:var(--field-bg,#0b1424);border:1px solid var(--field-border,#334155)}
+#post-bg .pst-iz button{flex:1 1 auto;min-width:0;padding:0 5px;border:0;border-radius:9px;font-size:12.5px}
+#post-bg .pst-iz button[aria-pressed=true]{border:0}
+#post-bg .pst-ja{display:flex;align-items:center;gap:14px;margin:12px 0 0;padding:14px;border-radius:16px;background:linear-gradient(120deg,#14532d,#164e63);color:#fff}
+#post-bg .pst-ja>i{flex:none;display:grid;place-items:center;width:54px;height:54px;border-radius:50%;background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.5);font:800 19px system-ui}
+#post-bg .pst-ja span{min-width:0}#post-bg .pst-ja b{display:block;font-size:18px;overflow-wrap:anywhere}#post-bg .pst-ja small{display:block;margin-top:2px;font-size:13px;color:#e2f3ea}
+#post-bg .pst-r em{max-width:46%;overflow-wrap:anywhere}
+#post-bg .pst-r em.pst-pin{font:700 17px ui-monospace,monospace;letter-spacing:2px;white-space:nowrap}
+#post-bg .pst-vidi{flex:none;min-height:42px;padding:0 12px;border:1px solid var(--field-border,#334155);border-radius:10px;background:none;color:inherit;font:700 13px system-ui;cursor:pointer}
+#post-bg [data-a=odjava] b,#post-bg [data-a=odjava] em{color:#f87171}#post-bg [data-a=odjava]{--pi:#991b1b}
+html[data-field-theme=day] #post-bg [data-a=odjava] :is(b,em){color:#b91c1c}
+@media(max-width:340px){#post-bg .pst-r{gap:9px;padding-left:10px;padding-right:10px}#post-bg .pst-iz button{font-size:11.5px;padding:0 3px}}
+/* Nalog: iz Postavki se otvara samo dio koji se mijenja, iznad njih. */
+#nalog-modal{z-index:99995}
+#nalog-modal[data-samo]:not([data-samo=""]) .nalog-kartica{display:none}
+#nalog-modal[data-samo=ime] [data-dio=ime],#nalog-modal[data-samo=rm] [data-dio=rm],#nalog-modal[data-samo=prip] [data-dio=prip],#nalog-modal[data-samo=pin] [data-dio=pin]{display:block!important}
+.uie-moj{flex:1;min-width:0;font:700 17px system-ui}
 
 /* Veličina teksta: tabovi, Meni, Pošta i ovaj ekran. Karta i trake ostaju iste. */
 html[data-tekst=veca] :is(#main>:is(#panel,#proj-panel,#doznaka-panel,#admin-panel,#teren-panel,#tragovi-panel),#menu-dropdown .mdrop-scroll,#primljeni-panel .prm-body,#server-scroll,#post-bg .pst-t){zoom:1.08}

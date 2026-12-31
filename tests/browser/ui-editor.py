@@ -397,7 +397,7 @@ async def main():
         b, page, err = await pokreni(p, {'is_admin': False, 'sumarija': 'ŠPD US ŠUME'}, {'tvlake_ui_izgled_v1': kes})
         st = await page.evaluate(TAB)
         assert st['c'] == 'rgb(0, 255, 0)' and st['r'] == '4px', st
-        assert await page.evaluate("getComputedStyle(document.getElementById('menu-editor-item')).display==='none'"), 'terenski vidi EDITOR'
+        assert await page.evaluate("getComputedStyle(document.getElementById('menu-editor-item')).display!=='none'"), 'EDITOR vide svi'
         if SNIMI:
             await page.screenshot(path=os.path.join(SNIMI, 'ui-editor-teren.png'))
         assert not err, err

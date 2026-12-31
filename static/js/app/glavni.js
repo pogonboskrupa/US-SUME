@@ -2609,7 +2609,7 @@ async function doRegister() {
 // --- Logout ---
 // --- Moj nalog (v4.7.0): ime/prezime i PIN u jednom modalu, otvara se klikom na ime u Meniju ---
 // promijeniPin ostaje kao ulaz (ŠPD profil, stari pozivi) i samo otvara modal.
-function promijeniPin() { nalogOtvori(); }
+function promijeniPin() { nalogOtvori('pin'); }
 function _nalogInicijali(p) {
   const a = String(p?.ime || '').trim(), b = String(p?.prezime || '').trim();
   return ((a[0] || '') + (b[0] || '')).toUpperCase() || '?';
@@ -2620,7 +2620,8 @@ function _nalogPoruka(id, tekst, ok) {
   e.textContent = tekst || ''; e.dataset.stanje = tekst ? (ok ? 'ok' : 'greska') : '';
 }
 function _nalogOffline() { return navigator.onLine === false; }
-function nalogOtvori() {
+// samo = 'ime' | 'rm' | 'prip' | 'pin': pokaži samo taj dio (iz Postavki → Nalog).
+function nalogOtvori(samo) {
   if (!sbUser || !sbProfile) { showToast('Prvo se prijavite'); return; }
   const m = _nalogEl('nalog-modal'); if (!m) return;
   try { closeMenuDropdown(); } catch (e) {}
@@ -2633,8 +2634,9 @@ function nalogOtvori() {
   _nalogEl('nalog-offline').hidden = !_nalogOffline();
   _nalogPripadnostPripremi();
   _nalogRmPripremi();
-  m.hidden = false;
-  setTimeout(() => { try { _nalogEl('nalog-ime').focus(); } catch (e) {} }, 60);
+  m.hidden = false; m.dataset.samo = samo || '';
+  _nalogEl('nalog-naslov').textContent = { ime: 'Ime i prezime', rm: 'Radno mjesto', prip: 'Pripadnost šumariji', pin: 'Promijeni PIN' }[samo] || 'Moj nalog';
+  setTimeout(() => { try { _nalogEl({ pin: 'nalog-pin1', rm: 'nalog-rm', prip: 'nalog-prip' }[samo] || 'nalog-ime').focus(); } catch (e) {} }, 60);
 }
 // ── Pripadnost terenskog profila šumariji (v4.7.4) ──────────────────────────
 // Terenski profil ostaje u 'ŠPD US ŠUME' (po tome app zna da je terenski), a
@@ -2858,7 +2860,12 @@ async function _rmUpravljaj() {
   bg.addEventListener('click', e => { if (e.target === bg) zatvori(); });
   crtaj();
 }
-function nalogZatvori() { const m = _nalogEl('nalog-modal'); if (m) m.hidden = true; }
+function nalogZatvori() { const m = _nalogEl('nalog-modal'); if (m) m.hidden = true; globalThis.Postavke?.osvjezi?.(); }
+// PIN kojim je korisnik prijavljen na OVOM telefonu; server ga ne može vratiti. '' = nije zapamćen.
+function nalogTrenutniPin() {
+  const s = _loadSavedUser();
+  return s && s.pin && sbProfile && _offCredKljuc(s.ime, s.prezime) === _offCredKljuc(sbProfile.ime, sbProfile.prezime) ? String(s.pin) : '';
+}
 function nalogPinPrikazi() {
   const ids = ['nalog-pin1', 'nalog-pin2'], skriven = _nalogEl(ids[0]).classList.contains('pin-maska');
   for (const id of ids) _nalogEl(id).classList.toggle('pin-maska', !skriven);
@@ -2895,7 +2902,7 @@ async function nalogSacuvajPin() {
     showToast('✅ PIN promijenjen');
   } finally { btn.disabled = false; }
 }
-document.addEventListener('keydown', e => { if (e.key === 'Escape' && _nalogEl('nalog-modal') && !_nalogEl('nalog-modal').hidden) nalogZatvori(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && _nalogEl('nalog-modal') && !_nalogEl('nalog-modal').hidden) { e.stopImmediatePropagation(); nalogZatvori(); } });
 
 // Ime i prezime: login_email se ne mijenja pa PIN važi dalje. Offline prijava pamti staro ime
 // do prve online prijave pod novim imenom (hash ključa uključuje ime).
@@ -43106,8 +43113,8 @@ var _PREGLED_IMENA = { '': 'Administrator', projektant: 'Projektant', teren: 'Te
 function _pregledMeniSync() {
   const el = document.getElementById('menu-pregled-item');
   if (el) el.style.display = _stvarnoAdmin() ? '' : 'none';
-  const ed = document.getElementById('menu-editor-item');
-  if (ed) ed.style.display = _stvarnoAdmin() ? '' : 'none';
+  const ed = document.querySelector('#menu-editor-item small');
+  if (ed) ed.textContent = _stvarnoAdmin() ? 'Izgled po profilu, za sve korisnike' : 'Složi izgled po svom, samo za sebe';
   const lbl = document.getElementById('menu-pregled-txt');
   if (lbl) lbl.textContent = 'Pregled kao: ' + _PREGLED_IMENA[_pregledAktivan() ? _pregledKao : ''];
   let bar = document.getElementById('pregled-kao-bar');

@@ -80,6 +80,7 @@ PARALELNO=(
   tests/browser/korisnici-prijava-683.py
   tests/browser/postavke-721.py
   tests/browser/karte-722.py
+  tests/browser/moj-izgled-723.py
   tests/browser/prijava-istekla-719.py
   tests/browser/projekat-vodi-688.py
   tests/browser/admin-brise-projekat-683.py

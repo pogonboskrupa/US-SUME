@@ -4,6 +4,8 @@
 // 20261216_ui_izgled.sql) i keširaju se lokalno, pa važe i offline.
 // Svaki dio (gornja/donja/karta/meni) je NEOBAVEZAN: CSS se ubacuje samo za dio
 // koji je admin stvarno podesio, ostalo zadržava zadani izgled aplikacije.
+// v7.2.3: ostali korisnici isti editor koriste za SVOJ izgled (profil 'moj'). On ostaje na telefonu,
+// vezan za nalog, i čuva samo dijelove koji se razlikuju od izgleda koji je postavio admin.
 (function (g) {
   'use strict';
   const KES = 'tvlake_ui_izgled_v1';
@@ -343,9 +345,31 @@
     if (!el) { el = document.createElement('style'); el.id = 'ui-izgled-css'; document.head.appendChild(el); }
     if (el.textContent !== txt) el.textContent = txt;
   }
+  // ── Lični izgled ──
+  const MOJ = 'tvlake_ui_moj_v1';
+  const uid = () => { try { return (typeof sbUser !== 'undefined' && sbUser && sbUser.id) || ''; } catch (e) { return ''; } };
+  const imeProfila = k => (k === 'moj' ? 'Moj izgled' : PROFILI[k]);
+  const mojiSvi = () => { try { const o = JSON.parse(localStorage.getItem(MOJ) || '{}'); return o && typeof o === 'object' && !Array.isArray(o) ? o : {}; } catch (e) { return {}; } };
+  function licni() {   // izgled od admina, preko njega dijelovi koje je korisnik sam promijenio
+    const b = _sve[profilKorisnika()], m = uid() && mojiSvi()[uid()];
+    if (!m || typeof m !== 'object') return b || null;
+    const o = normalizuj(Object.assign({}, b, m)); if (!('dan' in m)) o.dan = !!(b && b.dan);
+    return o;
+  }
+  const sacuvan = k => (k === 'moj' ? licni() : _sve[k]) || null;
+  function licniUpisi(p) {
+    if (!uid()) throw Error('Nisi prijavljen');
+    const b = _sve[profilKorisnika()] || {}, o = mojiSvi(), m = {}, isto = (x, y, z) => JSON.stringify(normDio(x, z)) === JSON.stringify(normDio(y, z));
+    if (p) Object.keys(ZADANO).forEach(k => { if (p[k] && !(b[k] && isto(p[k], b[k], ZADANO[k]))) m[k] = p[k]; });
+    if (p && !!p.dan !== !!b.dan) m.dan = !!p.dan;
+    if (Object.keys(m).length) o[uid()] = m; else delete o[uid()];
+    localStorage.setItem(MOJ, JSON.stringify(o));
+  }
+  function mojUkloni() { try { licniUpisi(null); } catch (e) {} primijeni(); }
+  const imaMoj = () => !!(uid() && mojiSvi()[uid()]);
   function primijeni() {
     if (_ed) { const n = _ed.nacrti[_ed.profil]; upisiStil(n ? css(n) : ''); return; }
-    const p = _sve[profilKorisnika()];
+    const p = jeAdmin() ? _sve[profilKorisnika()] : licni();
     upisiStil(p ? css(p) : '');
   }
   function sacuvajKes() { try { localStorage.setItem(KES, JSON.stringify(_sve)); } catch (e) {} }
@@ -363,16 +387,19 @@
     } catch (e) { return false; }
   }
 
-  // ── Editor (samo pravi admin) ──────────────────────────────────────────────
+  // ── Editor: admin uređuje profile, ostali svoj izgled ──────────────────────────────────────────────
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
   function jeAdmin() { try { return typeof _stvarnoAdmin === 'function' ? _stvarnoAdmin() : !!(g.sbProfile && g.sbProfile.is_admin); } catch (e) { return false; } }
   function poruka(t) { if (typeof showToast === 'function') showToast(t); }
 
   function otvori() {
-    if (!jeAdmin()) { poruka('Editor izgleda je samo za administratora.'); return; }
-    const nacrti = {};
-    Object.keys(PROFILI).forEach(k => { nacrti[k] = _sve[k] ? normalizuj(_sve[k]) : null; });
-    _ed = { profil: profilKorisnika(), tab: 'sabloni', pod: 'gotovi', visoko: {}, dio: 'sve', ton: 'svi', ciljevi: new Set(), boja: 'slova', koraci: [], naprijed: [], pregledPrije: g._pregledKao, nacrti, izmijenjeno: new Set(), status: '' };
+    if (!uid()) { poruka('Prvo se prijavi.'); return; }
+    // Dok je editor otvoren dugmad na karti ne rade svoj posao, pa se tokom snimanja ne bi moglo pauzirati.
+    try { if (typeof _anyRecOn === 'function' && _anyRecOn()) { poruka('Prvo završi snimanje, pa mijenjaj izgled.'); return; } } catch (e) {}
+    const licno = !jeAdmin(), nacrti = {};
+    if (licno) { const m = licni(); nacrti.moj = m ? normalizuj(m) : null; }
+    else Object.keys(PROFILI).forEach(k => { nacrti[k] = _sve[k] ? normalizuj(_sve[k]) : null; });
+    _ed = { licno, profil: licno ? 'moj' : profilKorisnika(), tab: 'sabloni', pod: 'gotovi', visoko: {}, dio: 'sve', ton: 'svi', ciljevi: new Set(), boja: 'slova', koraci: [], naprijed: [], pregledPrije: g._pregledKao, nacrti, izmijenjeno: new Set(), status: '' };
     try { if (typeof switchTab === 'function') switchTab('karta'); } catch (e) {}
     let bg = document.getElementById('uie-bg');
     if (!bg) {
@@ -387,12 +414,12 @@
     }
     DODIRI.forEach(v => g.addEventListener(v, dodirTrake, { capture: true, passive: false }));
     render(); prikaziProfil(_ed.profil);
-    ucitaj().then(ok => { if (ok && _ed) { Object.keys(PROFILI).forEach(k => { if (!_ed.izmijenjeno.has(k)) _ed.nacrti[k] = _sve[k] ? normalizuj(_sve[k]) : null; }); render(); primijeni(); } });
+    ucitaj().then(ok => { if (ok && _ed) { Object.keys(_ed.nacrti).forEach(k => { const p = sacuvan(k); if (!_ed.izmijenjeno.has(k)) _ed.nacrti[k] = p ? normalizuj(p) : null; }); render(); primijeni(); } });
   }
   function zatvori() {
     if (_ed && _ed.izmijenjeno.size && typeof confirm === 'function' && !confirm('Ima nesačuvanih izmjena. Zatvoriti bez čuvanja?')) return;
-    const prije = _ed && _ed.pregledPrije; _ed = null; DODIRI.forEach(v => g.removeEventListener(v, dodirTrake, true)); document.getElementById('uie-bg')?.remove(); document.getElementById('uie-nazad')?.remove();
-    postaviPregled(prije); primijeni();
+    const prije = _ed && _ed.pregledPrije, licno = _ed && _ed.licno; _ed = null; DODIRI.forEach(v => g.removeEventListener(v, dodirTrake, true)); document.getElementById('uie-bg')?.remove(); document.getElementById('uie-nazad')?.remove();
+    if (!licno) postaviPregled(prije); primijeni();
   }
   // Trake na karti izgledaju kao kod profila koji se uređuje (npr. admin ima samo
   // pilulu Lokacija, projektant cijelu donju traku). Privremeno — ne pamti se.
@@ -403,7 +430,7 @@
     try { if (typeof switchTab === 'function') switchTab('karta'); } catch (e) {}
     const bar = document.getElementById('pregled-kao-bar'); if (bar) bar.remove();
   }
-  function prikaziProfil(k) { postaviPregled(k === 'admin' ? '' : k); primijeni(); }
+  function prikaziProfil(k) { if (k !== 'moj') postaviPregled(k === 'admin' ? '' : k); primijeni(); }
   // Dok je editor otvoren, dodir trake ili dugmeta na karti otvara njegove boje umjesto da ga pokrene.
   const DODIRI = ['pointerdown', 'pointerup', 'mousedown', 'mouseup', 'touchstart', 'touchend', 'contextmenu', 'click'];
   function dodirTrake(e) {
@@ -425,7 +452,7 @@
     _ed.pod = podovi(t)[pod || _ed.pod] ? pod || _ed.pod : Object.keys(podovi(t))[0];
   }
   // Pritisni i drži: vidi se izgled koji korisnici imaju sada.
-  function prije(da) { if (!_ed) return; if (da) { const p = _sve[_ed.profil]; upisiStil(p ? css(p) : ''); } else primijeni(); }
+  function prije(da) { if (!_ed) return; if (da) { const p = sacuvan(_ed.profil); upisiStil(p ? css(p) : ''); } else primijeni(); }
 
   const slikaStanja = () => { const p = _ed.nacrti[_ed.profil]; return { profil: _ed.profil, p: p ? normalizuj(p) : null, bio: _ed.izmijenjeno.has(_ed.profil) }; };
   // Jedan korak po potezu: povlačenje klizača se ne gomila.
@@ -543,7 +570,9 @@
   function zadano() {
     zapamti();
     const p = _ed.nacrti[_ed.profil];
-    if (p) meta().forEach(k => { delete p[k]; });
+    // Lično: „Zadano” vraća ono što je za taj dio postavio admin.
+    const b = _ed.licno ? _sve[profilKorisnika()] : null;
+    if (p) meta().forEach(k => { if (b && b[k]) p[k] = normDio(b[k], ZADANO[k]); else delete p[k]; });
     if (p && !Object.keys(ZADANO).some(k => p[k])) _ed.nacrti[_ed.profil] = null;
     promijenjeno(true);
   }
@@ -633,6 +662,14 @@
   async function sacuvaj() {
     const prof = Array.from(_ed.izmijenjeno);
     if (!prof.length) { _ed.status = 'Nema izmjena za čuvanje.'; statusRed(); return; }
+    if (_ed.licno) {
+      const p = _ed.nacrti.moj, staro = licni();
+      try {
+        licniUpisi(p ? normalizuj(p) : null); if (JSON.stringify(staro) !== JSON.stringify(licni())) historijaDodaj('moj', staro);
+        _ed.izmijenjeno.clear(); _ed.status = 'Sačuvano na ovom telefonu. Vidiš ga samo ti.';
+      } catch (e) { _ed.status = 'Nije sačuvano — memorija telefona je puna.'; }
+      render(); primijeni(); return;
+    }
     if (typeof sb === 'undefined' || !sb || navigator.onLine === false) { _ed.status = 'Čuvanje traži internet — izmjene su još samo u editoru.'; statusRed(); return; }
     _ed.status = 'Čuvam…'; statusRed();
     const greske = [];
@@ -655,7 +692,7 @@
   }
   function statusRed() {
     const s = document.getElementById('uie-status'); if (!s || !_ed) return;
-    s.textContent = _ed.status || (_ed.izmijenjeno.size ? 'Nesačuvano: ' + Array.from(_ed.izmijenjeno).map(k => PROFILI[k]).join(', ') : (_ed.nacrti[_ed.profil] ? 'Sačuvan izgled za ovaj profil.' : 'Ovaj profil koristi zadani izgled aplikacije.'));
+    s.textContent = _ed.status || (_ed.izmijenjeno.size ? 'Nesačuvano: ' + Array.from(_ed.izmijenjeno).map(imeProfila).join(', ') : _ed.licno ? (imaMoj() ? 'Tvoj izgled je sačuvan na ovom telefonu.' : 'Koristiš izgled koji imaju svi.') : (_ed.nacrti[_ed.profil] ? 'Sačuvan izgled za ovaj profil.' : 'Ovaj profil koristi zadani izgled aplikacije.'));
     s.className = _ed.status || _ed.izmijenjeno.size ? 'paznja' : '';
   }
 
@@ -756,7 +793,7 @@
   function stavkeHtml(t) {
     const M = document.getElementById('menu-dropdown'), ima = k => { const e = k.startsWith('s_') ? true : M && M.querySelector('.mdrop-item[onclick*="' + STAVKE[k][1] + '"]'); return e === true || (e && !e.hidden && e.style.display !== 'none'); };
     let sek = '';
-    return '<p class="uie-nap">Skini kvačicu za ono što ovom profilu ne treba. Pretraga u Meniju to i dalje nalazi.</p><div class="uie-stavke">' + Object.keys(STAVKE).filter(ima).map(k => {
+    return '<p class="uie-nap">Skini kvačicu za ono što ' + (_ed.licno ? 'ti' : 'ovom profilu') + ' ne treba. Pretraga u Meniju to i dalje nalazi.</p><div class="uie-stavke">' + Object.keys(STAVKE).filter(ima).map(k => {
       if (k.startsWith('s_')) sek = k;
       const zak = sek && sek !== k && t.skrij.includes(sek);
       return '<label' + (k.startsWith('s_') ? ' class="uie-sek"' : '') + '><input type="checkbox" data-st="' + k + '"' + (t.skrij.includes(k) || zak ? '' : ' checked') + (zak ? ' disabled' : '') + '><span>' + STAVKE[k][0] + '</span></label>';
@@ -789,8 +826,8 @@
       (moji.length ? '<div class="uie-sabloni uie-moji">' + moji.map(m => '<div>' + red(m.id, m.naziv, m.v) + '<button type="button" class="uie-brisi" data-a="mojbrisi" data-v="' + esc(m.id) + '" aria-label="Obriši šablon ' + esc(m.naziv) + '">Obriši</button></div>').join('') + '</div>' : '<p class="uie-nap">Nema vlastitih. Doradi izgled pa ga sačuvaj ovdje za kasnije.</p>');
     if (_ed.pod === 'vise') {
       const d = n => String(n).padStart(2, '0'), kad = t => { const x = new Date(t); return d(x.getDate()) + '.' + d(x.getMonth() + 1) + '. u ' + d(x.getHours()) + ':' + d(x.getMinutes()); }, h = historija();
-      return '<p class="uie-lbl">Raniji izgledi profila ' + PROFILI[_ed.profil] + '</p>' + (h.length ? '<div class="uie-hist">' + h.map((x, i) => '<div>' + telefon(x.p) + '<span>Važio do ' + kad(x.t) + '</span><button type="button" data-a="vrati" data-v="' + i + '">Vrati</button></div>').join('') + '</div>' : '<p class="uie-nap">Kad sačuvaš novi izgled, prethodni ostaje ovdje (zadnjih 5, na ovom uređaju).</p>') +
-        '<button type="button" class="uie-pogled" data-a="kopiraj">Kopiraj ovaj izgled na sve profile</button>' + kv('dan', 'Primijeni i u dnevnom modu', !!(sad && sad.dan));
+      return '<p class="uie-lbl">' + (_ed.licno ? 'Moji raniji izgledi' : 'Raniji izgledi profila ' + PROFILI[_ed.profil]) + '</p>' + (h.length ? '<div class="uie-hist">' + h.map((x, i) => '<div>' + telefon(x.p) + '<span>Važio do ' + kad(x.t) + '</span><button type="button" data-a="vrati" data-v="' + i + '">Vrati</button></div>').join('') + '</div>' : '<p class="uie-nap">Kad sačuvaš novi izgled, prethodni ostaje ovdje (zadnjih 5, na ovom uređaju).</p>') +
+        (_ed.licno ? '' : '<button type="button" class="uie-pogled" data-a="kopiraj">Kopiraj ovaj izgled na sve profile</button>') + kv('dan', 'Primijeni i u dnevnom modu', !!(sad && sad.dan));
     }
     return '<p class="uie-korak uie-prvi">Na šta ide šablon</p>' + chips('dio', Object.keys(DIJELOVI).map(k => [k, DIJELOVI[k][0]]), _ed.dio) +
       chips('ton', [['svi', 'Svi (' + Object.keys(SABLONI).length + ')'], ['tamni', 'Tamni'], ['svijetli', 'Svijetli']], _ed.ton) +
@@ -805,7 +842,7 @@
     const p = _ed.nacrti[_ed.profil] || {};
     const v = visoko(), ik = d => '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="' + d + '"/></svg>';
     bg.innerHTML = '<section class="uie-sh"' + (v ? '' : ' data-nisko') + '>' +
-      '<header class="uie-h"><div class="uie-seg" role="group" aria-label="Profil čiji izgled uređuješ">' + Object.keys(PROFILI).map(k => '<button type="button" data-a="profil" data-v="' + k + '" aria-pressed="' + (k === _ed.profil) + '" title="' + PROFILI[k] + '">' + { admin: 'Admin', projektant: 'Projektant', teren: 'Terenski' }[k] + (_ed.izmijenjeno.has(k) ? '<i title="Nesačuvano"></i>' : '') + '</button>').join('') + '</div>' +
+      '<header class="uie-h">' + (_ed.licno ? '<b class="uie-moj">Moj izgled</b>' : '<div class="uie-seg" role="group" aria-label="Profil čiji izgled uređuješ">' + Object.keys(PROFILI).map(k => '<button type="button" data-a="profil" data-v="' + k + '" aria-pressed="' + (k === _ed.profil) + '" title="' + PROFILI[k] + '">' + { admin: 'Admin', projektant: 'Projektant', teren: 'Terenski' }[k] + (_ed.izmijenjeno.has(k) ? '<i title="Nesačuvano"></i>' : '') + '</button>').join('') + '</div>') +
       '<button type="button" class="uie-oko" data-a="karta" aria-label="Vidi kartu">' + ik('M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12zM12 9a3 3 0 100 6 3 3 0 000-6') + '</button>' +
       '<button type="button" class="uie-oko" data-a="visina" aria-label="' + (v ? 'Smanji prozor' : 'Povećaj prozor') + '">' + ik(v ? 'M6 9l6 6 6-6' : 'M6 15l6-6 6 6') + '</button><button type="button" class="uie-x" aria-label="Zatvori editor">✕</button></header>' +
       '<div class="uie-vrh">' +
@@ -824,5 +861,5 @@
     statusRed();
   }
 
-  g.UiEditor = { otvori, zatvori, ucitaj, primijeni, css, normalizuj, profilKorisnika, _stanje: () => ({ sve: _sve, ed: _ed }) };
+  g.UiEditor = { otvori, zatvori, ucitaj, primijeni, css, normalizuj, profilKorisnika, mojUkloni, imaMoj, _stanje: () => ({ sve: _sve, ed: _ed }) };
 })(typeof window !== 'undefined' ? window : globalThis);

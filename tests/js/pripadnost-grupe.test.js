@@ -42,7 +42,7 @@ t('_sumKratko i oznaka korisnika po vrsti/pripadnosti', () => {
 
 t('Moj nalog: kartica pripadnosti samo za terenski profil, čuva preko RPC-a', () => {
   const html = fs.readFileSync(__dirname + '/../../index.html', 'utf8');
-  assert(/<form id="nalog-prip-kartica" class="nalog-kartica" hidden onsubmit="nalogSacuvajPripadnost\(\);return false"/.test(html));
+  assert(/<form id="nalog-prip-kartica" data-dio="prip" class="nalog-kartica" hidden onsubmit="nalogSacuvajPripadnost\(\);return false"/.test(html));
   assert(/<select id="nalog-prip" class="nalog-in">/.test(html));
   assert(/_nalogPripadnostPripremi\(\);\s*_nalogRmPripremi\(\);\s*m\.hidden = false;/.test(fn('nalogOtvori')));
   assert(/f\.hidden = !teren/.test(fn('_nalogPripadnostPripremi')));

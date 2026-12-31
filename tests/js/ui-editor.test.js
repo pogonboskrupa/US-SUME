@@ -102,14 +102,13 @@ t('pokvaren keš ne ruši modul', () => {
   assert.strictEqual(a.stil(), null);
 });
 
-t('registracija: index, sw.js, manifest, meni samo za admina, migracija u provjeri', () => {
+t('registracija: index, sw.js, manifest, meni za sve, migracija u provjeri', () => {
   const idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   assert.ok(idx.includes('<script src="static/js/ui-editor.js"></script>'));
-  assert.ok(/id="menu-editor-item"[^>]*style="display:none;"/.test(idx));
+  assert.ok(/id="menu-editor-item"/.test(idx) && !/id="menu-editor-item"[^>]*display:none/.test(idx), 'EDITOR vide svi');
   assert.ok(fs.readFileSync(path.join(ROOT, 'sw.js'), 'utf8').includes("'./static/js/ui-editor.js'"));
   assert.ok(fs.readFileSync(path.join(ROOT, 'android/assets-manifest.json'), 'utf8').includes('"static/js/ui-editor.js"'));
   const g = fs.readFileSync(path.join(ROOT, 'static/js/app/glavni.js'), 'utf8');
-  assert.ok(/menu-editor-item'\);\n\s*if \(ed\) ed\.style\.display = _stvarnoAdmin\(\)/.test(g));
   assert.ok(g.includes("mig: '20261216_ui_izgled'"));
   assert.ok(g.includes("korak('uiIzgled'"));
 });

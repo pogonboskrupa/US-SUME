@@ -48,7 +48,7 @@ t('admin: kartica, izbor u Upravljaj, filter + ⚙ Spisak, Grupe editor', () => 
 
 t('Moj nalog: kartica za sve korisnike, čuva preko RPC-a', () => {
   const html = fs.readFileSync(__dirname + '/../../index.html', 'utf8');
-  assert(/<form id="nalog-rm-kartica" class="nalog-kartica" onsubmit="nalogSacuvajRadnoMjesto\(\);return false"/.test(html));
+  assert(/<form id="nalog-rm-kartica" data-dio="rm" class="nalog-kartica" onsubmit="nalogSacuvajRadnoMjesto\(\);return false"/.test(html));
   assert(/_nalogRmPripremi\(\);\s*m\.hidden = false;/.test(fn('nalogOtvori')));
   const s = fn('nalogSacuvajRadnoMjesto');
   assert(/sb\.rpc\('postavi_svoje_radno_mjesto', \{ p_rm: v \}\)/.test(s) && /_profileSave\(sbProfile\)/.test(s));
