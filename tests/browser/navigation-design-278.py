@@ -72,7 +72,7 @@ async def main():
     await page.locator('#menu-btn').click();await page.locator('#menu-dropdown').wait_for(state='visible')
     assert await page.locator('#menu-school-report').is_visible()
     assert await page.locator('#menu-school-report small').inner_text()=='Krupa'
-    assert await page.locator('#menu-dropdown .dm-map-art').count()==7
+    assert await page.locator('#menu-dropdown .dm-map-art').count()==5
     if theme=='day':lose=await mirno(page,'#menu-dropdown');assert not lose,lose
     boxes=await page.locator('#menu-dropdown .dm-menu-svg:visible use').evaluate_all('(es)=>es.map(e=>e.getBBox().width)');assert len(boxes)>=20 and all(w>0 for w in boxes),boxes
     assert await page.locator('#menu-dropdown .mdrop-scroll').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')

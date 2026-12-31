@@ -105,8 +105,8 @@ async def main():
         s = await stanje(page)
         assert not s['foto'] and s['kml'], ('vrati zadano', s)
         await page.click('#ozr-bg .ozr-x')
-        # meni stavka je prije "Stil linija"
-        html = await page.evaluate("document.getElementById('menu-dropdown').innerHTML")
+        # u Postavkama je prije "Stil linija"
+        html = await page.evaluate("(()=>{Postavke.otvori('izgled');const h=document.getElementById('post-bg').innerHTML;Postavke.zatvori();return h})()")
         assert 0 <= html.index('Prikaz oznaka u razmjeri') < html.index('Stil linija')
         await browser.close()
         assert not greske, greske
