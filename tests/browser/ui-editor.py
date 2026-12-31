@@ -27,7 +27,7 @@ async def pokreni(p, prof_data, extra_ls=None):
             await r.fulfill(status=404, body='')
     await ctx.route('**/*', route)
     await ctx.route_web_socket('**/*', lambda ws: ws.close())
-    await ctx.add_init_script("Object.defineProperty(navigator,'onLine',{get:()=>false});navigator.geolocation.watchPosition=()=>1;navigator.geolocation.clearWatch=()=>{};")
+    await ctx.add_init_script("Object.defineProperty(navigator,'onLine',{get:()=>window.__net===true,configurable:true});navigator.geolocation.watchPosition=()=>1;navigator.geolocation.clearWatch=()=>{};")
     seed = f"localStorage.setItem('tvlake_ol_profile',{json.dumps(prof)});localStorage.setItem('tvlake_device_last_user','{UID}');localStorage.setItem('tvlake_field_theme_v1','night');"
     for k, v in (extra_ls or {}).items():
         seed += f"localStorage.setItem({json.dumps(k)},{json.dumps(v)});"
@@ -58,6 +58,72 @@ async def popupi(page):
         await page.evaluate(f"document.getElementById('{pop}').style.display='none'")
 
 
+# Otvori dio ekrana i podtab
+GO = "([t,p])=>{document.querySelector(`#uie-bg button[data-a=tab][data-v=${t}]`).click();document.querySelector(`#uie-bg button[data-a=pod][data-v=${p}]`).click()}"
+SVI = "[...document.querySelectorAll('#uie-bg button[data-a=tab]')].flatMap(t=>{const v=t.dataset.v;document.querySelector(`#uie-bg button[data-a=tab][data-v=${v}]`).click();return [...document.querySelectorAll('#uie-bg button[data-a=pod]')].map(p=>[v,p.dataset.v])})"
+
+
+async def nove_mogucnosti(page):
+    """v7.2.0: dodir trake, nijansa, ponovi, prije, stavke Menija, raniji izgledi."""
+    BOJA = "getComputedStyle(document.querySelector('#tab-bar .tab-btn:not(.active):not(#admin-tab-btn)')).backgroundColor"
+    ED = "UiEditor._stanje().ed"
+    await page.add_style_tag(content='*{transition:none!important}')
+    # dodir na traku otvara njene boje i NE pokreće tab; isto prstom
+    await page.evaluate(GO, ['meni', 'sabloni'])
+    await page.click('#btn-projekat, #tab-bar .tab-btn >> nth=2')
+    assert await page.evaluate(f"[{ED}.tab,{ED}.pod,{ED}.boja,_activeTab].join()") == 'gornja,boje,btnBg,karta', await page.evaluate(f"[{ED}.tab,{ED}.pod,{ED}.boja,_activeTab].join()")
+    await page.click('#admin-tab-btn'); assert await page.evaluate(ED + '.boja') == 'korBg'
+    await page.click('#layer-switch-btn')
+    assert await page.evaluate(ED + '.tab') == 'karta' and not await page.evaluate("getComputedStyle(document.getElementById('layer-sheet')).display!=='none'"), 'dugme na karti ne smije otvoriti karte'
+    # nijansa: polazi od osnovne boje, vlastita boja ostaje u nizu zadnjih
+    await page.evaluate(GO, ['gornja', 'boje'])
+    await page.click("#uie-bg button[data-a=boja][data-v=btnBg]")
+    await page.click("#uie-bg button[data-a=paleta][data-v='#5f7f63']")
+    osnova = await page.evaluate(BOJA)
+    KL = "v=>{const i=document.querySelector('#uie-bg input[data-k=nijansa]');i.value=v;i.dispatchEvent(new Event('input',{bubbles:true}));i.dispatchEvent(new Event('change',{bubbles:true}))}"
+    for v in (40, -40, 0):
+        await page.evaluate(KL, v)
+        n = await page.evaluate(ED + '.nacrti.admin.gornja.btnBg')
+        assert (n == '#5f7f63') == (v == 0), (v, n)
+    await page.evaluate(KL, 40)
+    svjetla = await page.evaluate(ED + '.nacrti.admin.gornja.btnBg')
+    assert await page.locator(f"#uie-bg button[data-a=paleta][data-v='{svjetla}']").count() == 1, 'zadnja boja se nudi ponovo'
+    # Poništi / Ponovi
+    sad = await page.evaluate(BOJA)
+    await page.click("#uie-bg button[data-a=ponisti]"); assert await page.evaluate(BOJA) != sad
+    await page.click("#uie-bg button[data-a=ponovi]"); assert await page.evaluate(BOJA) == sad
+    assert await page.locator("#uie-bg button[data-a=ponovi]").is_disabled()
+    # Prije: dok se drži vidi se izgled koji korisnici imaju sada
+    p = await page.locator("#uie-bg button[data-a=prije]").bounding_box()
+    await page.mouse.move(p['x'] + 10, p['y'] + 10); await page.mouse.down()
+    assert not await page.evaluate("document.getElementById('ui-izgled-css')")
+    await page.mouse.up(); assert await page.evaluate(BOJA) == sad
+    # Stavke Menija po profilu: sklonjeno se ne vidi, pretraga ga nalazi, šablon izbor ne mijenja
+    await page.evaluate(GO, ['meni', 'stavke'])
+    assert await page.locator('#uie-bg input[data-st=izvjestaji]').count() == 1, 'admin ima sedmične izvještaje'
+    await page.uncheck('#uie-bg input[data-st=granice]'); await page.uncheck('#uie-bg input[data-st=s_proj]')
+    assert await page.locator('#uie-bg input[data-st=stampa]').is_disabled()
+    await page.click("#uie-bg button[data-a=pod][data-v=sabloni]"); await page.click("#uie-bg button[data-a=mstil] >> nth=1")
+    assert await page.evaluate(ED + '.nacrti.admin.meni.skrij.join()') == 'granice,s_proj'
+    VID = "q=>{const e=document.querySelector('#menu-dropdown '+q);return !!e&&e.getBoundingClientRect().height>0}"
+    await page.click("#uie-bg button[data-a=pogled]"); await page.locator('#menu-dropdown').wait_for(state='visible')
+    G, K = '[onclick*=openGraniceModal]', '[onclick*=showTemModal]'
+    assert [await page.evaluate(VID, x) for x in (G, K, '.mdrop-sek-proj')] == [False, True, False]
+    await page.fill('#menu-trazi', 'granice'); assert await page.evaluate(VID, G), 'pretraga nalazi sklonjenu stavku'
+    await page.fill('#menu-trazi', ''); assert not await page.evaluate(VID, G)
+    await page.click('#uie-nazad')
+    # Raniji izgled ostaje poslije čuvanja i može se vratiti
+    await page.evaluate("()=>{const o=UiEditor._stanje();o.sve.admin=UiEditor.normalizuj({gornja:{btnBg:'#112233',btnAlfa:100}});window.__rpc=sb;sb={rpc:async()=>({error:null})};window.__net=true}")
+    await page.click("#uie-bg button[data-a=sacuvaj]")
+    await page.wait_for_function("document.getElementById('uie-status').textContent.startsWith('Sačuvano')")
+    await page.evaluate("()=>{sb=window.__rpc;window.__net=false}")
+    await page.evaluate(GO, ['sabloni', 'vise'])
+    if SNIMI: await page.screenshot(path=os.path.join(SNIMI, 'ed-historija.png'))
+    await page.click("#uie-bg button[data-a=vrati]")
+    assert await page.evaluate(BOJA) == 'rgb(17, 34, 51)'
+    await page.evaluate("()=>{delete UiEditor._stanje().sve.admin}")
+
+
 async def main():
     async with async_playwright() as p:
         b, page, err = await pokreni(p, {'is_admin': True, 'sumarija': 'Krupa'})
@@ -69,9 +135,10 @@ async def main():
         await page.evaluate("UiEditor.otvori()")
         await page.locator('#uie-bg .uie-sh').wait_for(state='visible')
         await page.click("#uie-bg button[data-a=profil][data-v=admin]")
-        await page.click("#uie-bg button[data-a=tab][data-v=trake]")
-        assert await page.is_checked('#uie-bg input[data-c=sve]'), 'zadano se mijenja sve odjednom'
-        await page.uncheck('#uie-bg input[data-c=sve]')   # ostaje samo gornja traka
+        await page.evaluate(GO, ['gornja', 'boje'])
+        assert await page.locator('#uie-bg input[data-c]:checked').count() == 0, 'zadano se mijenja samo izabrani dio'
+        # niži prozor: dugmad na karti ostaju vidljiva dok se mijenjaju
+        assert await page.evaluate("document.querySelector('#uie-bg .uie-sh').getBoundingClientRect().top>=document.getElementById('oznake-btn').getBoundingClientRect().bottom"), 'editor prekriva dugmad na karti'
         await page.wait_for_timeout(600)
         traka = await page.evaluate(TAB)
         await page.click("#uie-bg button[data-a=boja][data-v=korBg]")
@@ -80,14 +147,17 @@ async def main():
         assert (await page.evaluate(KOR)).startswith('rgb(156, 196, 220)|rgb(20, 24, 29)'), await page.evaluate(KOR)
         assert await page.evaluate(TAB) == traka, 'boja dugmeta Korisnici ne mijenja ostatak trake'
         if SNIMI: await page.screenshot(path=SNIMI + '/editor-korisnici.png')
+        await page.evaluate(GO, ['gornja', 'sabloni'])
         await page.click("#uie-bg button[data-a=tstil] >> nth=3")
         await page.wait_for_timeout(600)
         assert (await page.evaluate(KOR)).startswith('rgb(156, 196, 220)'), 'šablon trake zadržava izabranu boju'
         await page.click("#uie-bg button[data-a=zadano]")
         await page.wait_for_timeout(600)
         assert (await page.evaluate(KOR)).startswith('rgb(176, 141, 87)'), 'Zadano vraća oker'
-        await page.click("#uie-bg button[data-a=boja][data-v=slova]")
+        await page.evaluate(GO, ['gornja', 'oblik'])
         await page.click("#uie-bg button[data-a=oblik][data-v='999']")
+        await page.evaluate(GO, ['gornja', 'boje'])
+        await page.click("#uie-bg button[data-a=boja][data-v=slova]")
         await page.evaluate("(()=>{const i=document.querySelector('#uie-bg input[type=color][data-k=slova]');i.value='#ff00ff';i.dispatchEvent(new Event('input',{bubbles:true}))})()")
         await page.wait_for_timeout(600)  # .tab-btn ima transition na boji
         poslije = await page.evaluate(TAB)
@@ -113,7 +183,7 @@ async def main():
         if SNIMI:
             await page.screenshot(path=os.path.join(SNIMI, 'ui-editor-vise.png'))
         # Podtab Meni: pregled na pravom Meniju i povratak
-        await page.click("#uie-bg button[data-a=tab][data-v=meni]")
+        await page.evaluate(GO, ['meni', 'sabloni'])
         # v6.2.2: 6 šablona Menija — svaki provjeren na PRAVOM Meniju: raspored, čitljivost, ništa odsječeno, Ažuriraj zlatan
         sab = await page.evaluate("[...document.querySelectorAll('#uie-bg button[data-a=mstil]')].map(b=>b.dataset.v)")
         assert len(sab) == 12, sab
@@ -146,8 +216,10 @@ async def main():
         assert sum(x.endswith('true') for x in rasporedi) >= 2, ('lista i krugovi su bez okvira pločice', rasporedi)
         assert len(rasporedi) >= 6, ('šabloni moraju imati različit raspored', rasporedi)
         assert await page.evaluate(TAB) == trake_prije, 'šablon Menija ne smije dirati trake'
-        await page.click("#uie-bg button[data-a=izgled][data-v=plocice]")
+        await page.evaluate(GO, ['meni', 'boje'])
         await page.click("#uie-bg button[data-a=paleta][data-v='#b08d57']")
+        await page.evaluate(GO, ['meni', 'oblik'])
+        await page.click("#uie-bg button[data-a=izgled][data-v=plocice]")
         await page.click("#uie-bg button[data-a=kolone][data-v='2']")
         if SNIMI:
             await page.screenshot(path=os.path.join(SNIMI, 'ui-editor-meni-tab.png'))
@@ -162,8 +234,9 @@ async def main():
         assert await page.evaluate("getComputedStyle(document.getElementById('menu-dropdown')).display==='none'&&getComputedStyle(document.getElementById('uie-bg')).display!=='none'")
         # Projektant: editor privremeno pokazuje njegovu donju traku, "Sve" mijenja sve
         await page.click("#uie-bg button[data-a=profil][data-v=projektant]")
-        await page.click("#uie-bg button[data-a=tab][data-v=trake]")
-        await page.check('#uie-bg input[data-c=sve]')
+        await page.evaluate(GO, ['gornja', 'boje'])
+        await page.check('#uie-bg input[data-c=donja]')
+        await page.check('#uie-bg input[data-c=karta]')
         await page.click("#uie-bg button[data-a=boja][data-v=btnBg]")
         await page.click("#uie-bg button[data-a=paleta][data-v='#5f7f63']")
         await page.wait_for_timeout(600)
@@ -171,7 +244,7 @@ async def main():
         assert all(x.startswith('rgba(95, 127, 99') or x.startswith('rgb(95, 127, 99') for x in bg), bg
         assert await page.locator('#action-bar #btragovi').is_visible(), 'projektantova donja traka'
         # Šabloni: jedan dodir mijenja sve; Poništi vraća
-        await page.click("#uie-bg button[data-a=tab][data-v=sabloni]")
+        await page.evaluate(GO, ['sabloni', 'gotovi'])
         assert await page.locator('#uie-bg button[data-a=sablon]').count() == 12
         if SNIMI:
             await page.screenshot(path=os.path.join(SNIMI, 'ui-editor-sabloni.png'))
@@ -210,7 +283,9 @@ async def main():
                 await page.screenshot(path=os.path.join(SNIMI, f'sab-{k}.png'))
                 await page.evaluate("document.querySelector('#uie-bg').style.display=''")
         # Šabloni za trake i dugmad: idu samo na označeno, Meni ostaje
-        await page.click("#uie-bg button[data-a=tab][data-v=trake]")
+        await page.evaluate(GO, ['donja', 'sabloni'])
+        await page.check('#uie-bg input[data-c=gornja]')
+        await page.check('#uie-bg input[data-c=karta]')
         meni_prije = await page.evaluate("JSON.stringify(UiEditor._stanje().ed.nacrti.projektant.meni)")
         ts = await page.evaluate("[...document.querySelectorAll('#uie-bg button[data-a=tstil]')].map(b=>b.dataset.v)")
         assert len(ts) == 12, ts
@@ -261,13 +336,15 @@ async def main():
         if SNIMI: await page.screenshot(path=os.path.join(SNIMI, 'donja-izbor.png'))
         # Nečitka slova: upozorenje i popravka jednim dodirom
         await page.click("#uie-bg button[data-a=tstil][data-v=papir]")
+        await page.click("#uie-bg button[data-a=pod][data-v=boje]")
         await page.click("#uie-bg button[data-a=boja][data-v=slova]")
         await page.click("#uie-bg button[data-a=paleta][data-v='#f1f5f9']")
         await page.click("#uie-bg button[data-a=popravi]")
         assert await page.locator('#uie-bg .uie-upoz').count() == 0 and not await page.evaluate(CITKO)
-        await page.click("#uie-bg button[data-a=tab][data-v=sabloni]")
+        await page.evaluate(GO, ['sabloni', 'gotovi'])
         # Vlastiti šablon: sačuvaj → primijeni → obriši; pregled karte vraća editor
         await page.evaluate("window._dlgPrompt=async()=>'Moj izgled'")
+        await page.click("#uie-bg button[data-a=pod][data-v=moji]")
         await page.click("#uie-bg button[data-a=mojdodaj]")
         await page.locator('#uie-bg .uie-moji button[data-a=sablon]').wait_for()
         assert await page.locator('#uie-bg button[data-a=sablon][aria-pressed=true]').count() == 1
@@ -280,18 +357,18 @@ async def main():
         await page.set_viewport_size({'width': 360, 'height': 740})
         for tema in ('night', 'day'):
             await page.evaluate("t=>document.documentElement.setAttribute('data-field-theme',t)", tema)
-            for tab in ('sabloni', 'trake', 'meni'):
-                await page.click(f"#uie-bg button[data-a=tab][data-v={tab}]")
-                await page.evaluate("document.querySelectorAll('#uie-bg details').forEach(d=>d.open=true)")
+            for tab, pod in await page.evaluate(SVI):
+                await page.evaluate(GO, [tab, pod])
                 lose = await page.evaluate("""(()=>{const o=[];const B=document.querySelector('#uie-bg .uie-sh').getBoundingClientRect();
                   document.querySelectorAll('#uie-bg button,#uie-bg summary').forEach(b=>{const r=b.getBoundingClientRect();if(r.height<39.5||r.left<B.left||r.right>B.right+1||b.scrollWidth>b.clientWidth+1)o.push([b.textContent.slice(0,24),Math.round(r.height),b.scrollWidth,b.clientWidth])});
                   const y=document.querySelector('#uie-bg .uie-body');if(y.scrollWidth>y.clientWidth+1)o.push('hskrol');return o})()""")
-                assert not lose, (tema, tab, lose)
+                assert not lose, (tema, tab, pod, lose)
                 if SNIMI:
-                    await page.screenshot(path=os.path.join(SNIMI, f'ed-{tema}-{tab}.png'))
+                    await page.screenshot(path=os.path.join(SNIMI, f'ed-{tema}-{tab}-{pod}.png'))
         await page.evaluate("document.documentElement.setAttribute('data-field-theme','night')")
         await page.set_viewport_size({'width': 390, 'height': 800})
         await page.click("#uie-bg button[data-a=profil][data-v=admin]")
+        await nove_mogucnosti(page)
         # Sačuvaj offline: izmjena ostaje u editoru, poruka kaže zašto
         await page.click("#uie-bg button[data-a=sacuvaj]")
         assert 'internet' in await page.text_content('#uie-status')

@@ -16,7 +16,7 @@ async def main():
         zadano = await page.evaluate(MJERI)
         await page.evaluate("UiEditor.otvori()")
         await page.click("#uie-bg button[data-a=profil][data-v=admin]")
-        await page.click("#uie-bg button[data-a=tab][data-v=trake]")
+        await page.click("#uie-bg button[data-a=tab][data-v=karta]"); await page.click("#uie-bg button[data-a=pod][data-v=sabloni]")
         assert await page.locator('#uie-bg button[data-a=kstil]').count() == 7
         if SNIMI:
             await page.evaluate("document.querySelector('#uie-bg input[data-k=velicina]').closest('label').scrollIntoView({block:'center'})")

@@ -138,3 +138,6 @@ body:has(#vsd-panel) #toast-msg{left:calc(50% + 210px)!important}
 html:not([data-field-theme=day]) #vsd-panel .vsd-skrij{background:#22324b;color:#e8eef7}html:not([data-field-theme=day]) #vsd-panel :is(.vsd-pct,.vsd-drz){color:#dbe5f2}html:not([data-field-theme=day]) #vsd-panel .vsd-pct small{color:#b3c1d4}
 /* Uredi: panel je visok koliko i sadržaj, karta ostaje vidljiva */
 html body #vsd-panel[data-tab=uredi]{bottom:auto;max-height:calc(100vh - var(--dno) - 20px)}
+/* EDITOR izgleda: lijevo uz +/−, da se vide navigacija, dok i dugmad na karti */
+#uie-bg .uie-sh,#uie-bg .uie-sh[data-nisko]{left:calc(var(--rail) + 60px);right:auto;top:10px;bottom:calc(var(--dno,30px) + 86px);width:400px;margin:0}
+#uie-bg .uie-oko[data-a=visina]{display:none}

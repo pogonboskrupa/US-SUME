@@ -15225,6 +15225,7 @@ function _menuTrazi(q) {
   const m = document.getElementById('menu-dropdown'); if (!m) return;
   const rijeci = _menuNorm(q).trim().split(/\s+/).filter(Boolean);
   _menuTraziAktivna = rijeci.length > 0;
+  m.toggleAttribute?.('data-trazi', _menuTraziAktivna);   // pretraga nalazi i stavke koje je EDITOR sklonio
   let ukupno = 0;
   m.querySelectorAll('.mdrop-section').forEach(sec => {
     let pogodaka = 0;

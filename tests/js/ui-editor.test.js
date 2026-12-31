@@ -138,6 +138,21 @@ t('v6.4.5: oznaka otvorenog taba i novi rasporedi Menija', () => {
   assert.ok(JSON.stringify(U.normalizuj(cijeli)).length < 8000, 'staje u ograničenje servera');
 });
 
+t('v7.2.0: stavke Menija — samo poznate, u obje teme, ne diraju izgled; pretraga ih nalazi', () => {
+  const { U } = okolina();
+  const p = U.normalizuj({ meni: { skrij: ['granice', 'x"]{}', 's_proj', 'granice'] } });
+  assert.strictEqual(p.meni.skrij.join(), 'granice,s_proj');
+  assert.strictEqual(U.normalizuj({ meni: { skrij: 'granice' } }).meni.skrij.length, 0);
+  const c = U.css({ meni: { skrij: ['granice', 's_proj'] } });
+  assert.strictEqual(c.split('\n').length, 2, 'samo skrivanje, bez boja');
+  assert.ok(c.split('\n').every(x => x.startsWith('html body #menu-dropdown:not([data-trazi])') && x.endsWith('{display:none!important}')));
+  // Svaka stavka mora pogoditi tačno jedno dugme u Meniju
+  const idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), klikovi = [...idx.matchAll(/class="mdrop-item[^>]*onclick="([^"]*)"/g)].map(m => m[1]);
+  const kljucevi = [...SRC.slice(SRC.indexOf('const STAVKE'), SRC.indexOf('const SEK_BOJE')).matchAll(/(\w+): \['[^']+', (?:'([^']+)'|"([^"]+)")\]/g)].filter(m => !m[1].startsWith('s_'));
+  assert.ok(kljucevi.length >= 20);
+  kljucevi.forEach(m => { const q = m[2] || m[3]; assert.strictEqual(klikovi.filter(k => k.includes(q)).length, 1, q); });
+});
+
 t('objava samo za admina: oznaka bez broja, nikad "latest"', () => {
   const y = fs.readFileSync(path.join(ROOT, '.github/workflows/codex-webview.yml'), 'utf8');
   const kanal = fs.readFileSync(path.join(ROOT, 'android/objava-kanal.txt'), 'utf8').trim();
