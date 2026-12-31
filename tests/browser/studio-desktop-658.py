@@ -38,7 +38,10 @@ async def main():
             await page.get_by_text('Sljedeći', exact=True).click()
             # Paralelna vlaka je uklonjena na zahtjev (v6.6.8)
             await ev("()=>{map.setView([44.9022,16.002],17,{animate:false})}"); await page.wait_for_timeout(400)
-            n = await ev('vlake.length'); await page.keyboard.press('p'); assert await page.get_by_text('Paralelna').count() == 0 and await ev('vlake.length') == n
+            n = await ev('vlake.length'); assert await page.get_by_text('Paralelna').count() == 0
+            # P od v7.2.7 pali precrtavanje s papira; bez referentne karte pita i na Odustani ostaje u Studiju
+            await page.keyboard.press('p'); await page.locator('#dlg-sheet').get_by_text('Precrtavanje s papira').wait_for(); await page.locator('#dlg-sheet').get_by_role('button', name='Odustani').click()
+            await page.wait_for_function("!document.querySelector('#dlg-overlay').classList.contains('show')"); assert await ev('_vsdOn&&vlake.length') == n
             # Okretanje: krak ostaje na istom čvoru, Ctrl+Z vraća
             await ev("()=>{_vsdSelect(vlake.findIndex(v=>v.nm==='T1'),false)}"); await page.keyboard.press('r')
             q = "()=>{const v=vlake.find(q=>q.nm==='T1'),k=vlake.find(q=>q.nm==='T1.1');return [v.pts[0].la,k.junctionOnParent,v.pts[k.junctionOnParent].la===k.pts[0].la]}"
