@@ -51,7 +51,7 @@ ocekivane(ime, otisak, migracija) as (values
   ('codex_delete_doz_project','ccf2f93a5152ec223b1ce8bf6acbf822','20261009_doz_atomic_delete'),
   ('codex_save_gps_point','11b2279efb4aafdf86bb4fe66a7dc70a','20260911_codex_gps_idempotent'),
   ('create_share_code','b61fbe1ee7d4b2fa10d17640613e7a6c','20260727_pristup_odobrenje'),
-  ('get_login_email','0611b691358d83a290f89d37b8a9bab6','20260331_admin_kml_styles'),
+  ('get_login_email','37b57d1741862f6841e72acc6a271565','20261231_prijava_i_opozvani'),
   ('ime_zauzeto','f8cf678bb3716577ba13f85340489a6d','20260728_pristup_dovrsetak'),
   ('internal_expire_stale_registrations','93eda3f47fbfe3538729045b170e30d0','20261005_probni_pristup_7_dana'),
   ('izvjestaj_aktivnost','b57c7c9939d8a13ea2d36c3adeadd0f2','20261224_ucinak_iz_vlaka'),

@@ -83,8 +83,9 @@ async def main():
         for nacin,pauza,ostao,m,rucna in r: assert pauza and not ostao and m>380 and rucna,(nacin,pauza,ostao,m,rucna)
         await page.evaluate("()=>{_dlgConfirm=async()=>true}");await page.evaluate(JS)
         lose=[]
-        for s in range(od,do):
-            r=await page.evaluate(f"()=>__fuzz({s},{N})")
+        # 206…323: vlaka dobila ID osvježavanjem dok je njen upis čekao bez njega; nastajala je druga kopija ili vječni sukob (v7.3.1)
+        for s,n in [(s,N) for s in range(od,do)]+([] if len(sys.argv)>3 else [(206,70),(312,70),(313,70),(323,70)]):
+            r=await page.evaluate(f"()=>__fuzz({s},{n})")
             if r: lose.append((s,json.dumps(r,ensure_ascii=False)[:900]))
         assert not lose,lose
         assert not err,err

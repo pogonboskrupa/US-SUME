@@ -5294,8 +5294,9 @@ async function removeProjektClan(projekt_id, korisnik_id) {
   const p = _projekti.find(x => x.id === projekt_id);
   if (!p || p.korisnik_id !== sbUser?.id) { showToast('Samo vlasnik projekta može uklanjati članove'); return; }
   if (!await _dlgConfirm('Ukloniti projektanta iz projekta?')) return;
-  await sb.from('projekt_clanovi').delete()
+  const { error } = await sb.from('projekt_clanovi').delete()
     .eq('projekt_id', projekt_id).eq('korisnik_id', korisnik_id);
+  if (error) { showToast(_isNetworkErr(error) ? 'Nema veze sa serverom — projektant nije uklonjen' : '⚠ Projektant nije uklonjen: ' + error.message); return; }
   await sbLoadProjekti();
   showProjektDetalji(projekt_id);
   await sbLoadKolegeVlake();
@@ -7568,6 +7569,19 @@ function _vlakaUToku(v, i) {
   if (typeof recOn === 'undefined' || !recOn) return false;
   return i === actI || i === _recParentIdx || (typeof _vlSesijaPocetak !== 'undefined' && _vlSesijaPocetak[i] !== undefined);
 }
+// Vlaka je dobila ID sa servera (osvježavanje poslije izgubljenog odgovora), a njen upis u redu je još bez njega:
+// preimenovanje i brisanje ga po ID-u ne bi našli, pa bi se stara verzija poslala kao druga vlaka.
+function _redVeziId() {
+  let q; try { q = _OL.loadQueue(true); } catch (e) { return; }
+  let n = 0;
+  for (const o of q) {
+    const p = o.payload;
+    if (o.type !== 'upsert_vlaka' || !p || p.id || o._uid && o._uid !== sbUser?.id) continue;
+    const v = vlake.find(v => v.sbId && !v._tudja && v.nm === p.nm && (v.projektId || null) === (p.projekt_id || null));
+    if (v) { p.id = v.sbId; o.knownRev = v.rev ?? null; n++; }
+  }
+  if (n) { try { localStorage.setItem(_OL.QUEUE, JSON.stringify(q)); } catch (e) {} }
+}
 function _applyVlakeRows(rows) {
   const pending = _OL.loadQueue().filter(op => op.type === 'upsert_vlaka' && (!op._uid || op._uid === sbUser?.id));
   // Obrisana na telefonu, brisanje još čeka slanje: red sa servera je ne smije vratiti.
@@ -7625,6 +7639,7 @@ function _applyVlakeRows(rows) {
     attachPolyClick(poly);
     if (row._ceka) scheduleVlakaSave(vlake.length - 1);
   });
+  globalThis._redVeziId?.();
   rndList();
   vlake.forEach((v, i) => updateVlakaLabel(i));
   _syncIbr();
@@ -7992,6 +8007,11 @@ async function _syncSukob(qid, moja) {
 }
 
 async function _syncVlakaOperation(op) {
+  if (!op.payload.id) {
+    // Osvježavanje je vlaci već našlo njen red na serveru, a upis je u red stavljen prije toga: bez ID-a bi nastala druga kopija.
+    const v = vlake.find(v => v.sbId && !v._tudja && v.nm === op.payload.nm && (v.projektId || null) === (op.payload.projekt_id || null));
+    if (v) { op.payload.id = v.sbId; op.knownRev = v.rev ?? null; }
+  }
   const { id, ...payload } = op.payload;
   let target = id, result;
   if (!target) {
@@ -9421,7 +9441,7 @@ async function onLocPhotoSelected(input) {
     // OS-V2: full u IndexedDB dok ne stigne na server — localStorage čuva samo thumb,
     // a Android ubija WebView pri povratku iz kamere; bez ovoga offline foto trajno
     // izgubi punu rezoluciju. Od v1.9.6 ostaje trajno — fotografija se ne šalje sama.
-    _kmlcSave('fotofull:' + ts, full).catch(() => {});
+    _kmlcSave('fotofull:' + ts, full).catch(() => showToast('⚠ Puna slika nije sačuvana na telefonu (nema mjesta?). Pošalji je ili podijeli prije zatvaranja aplikacije.'));
     if (_tragFotoCeka && _tragOn && ((_tragLiveMeta && _tragLiveMeta.fotos) || []).length >= 30) {
       // Trag nosi najviše 30 slika (pri spremanju se višak odsijecao TIHO). Slika ostaje kao obična fotografija.
       _tragFotoCeka = false;
@@ -26659,21 +26679,23 @@ function _pmKartaUskladi() {
   _pmKartaSet.forEach((e, id) => { if (id === _aktivniProjektId && nacrtan) _pmKartaGrp.removeLayer(e.grp); else _pmKartaGrp.addLayer(e.grp); });
 }
 async function _pmKartaVlake(p) {
-  let rows = [];
+  let rows = [], stiglo = false;
   if (_mrezaProbaj() && typeof sb !== 'undefined') {
     try {
       const { data } = await sb.from('vlake').select('nm,kr,pts,lager,lager_pt,na_putu').eq('projekt_id', p.id);
-      if (data) rows = data;
+      if (data) { rows = data; stiglo = true; }
     } catch(e) {}
   }
   if (!rows.length) rows = _pmProjectRows(p);
-  return rows.filter(r => (r.pts || []).length >= 2);
+  rows = rows.filter(r => (r.pts || []).length >= 2);
+  rows.stiglo = stiglo;
+  return rows;
 }
 async function _pmKartaUkljuci(id) {
   const p = (_pmNadzor && Array.isArray(_pmAdminRows) ? _pmAdminRows : _projekti).find(x => x.id === id) || _projekti.find(x => x.id === id);
   if (!p || _pmKartaSet.has(id)) return !!p;
   const rows = await _pmKartaVlake(p);
-  if (!rows.length) { showToast('Odjel nema vlaka za prikaz'); return false; }
+  if (!rows.length) { showToast(rows.stiglo ? 'Odjel nema vlaka za prikaz' : 'Nema veze sa serverom, a vlake ovog odjela nisu na telefonu'); return false; }
   if (!_pmKartaGrp) _pmKartaGrp = L.layerGroup();
   if (!map.hasLayer(_pmKartaGrp)) _pmKartaGrp.addTo(map);
   const grp = L.featureGroup(), pts = [], zauzeto = [];
@@ -27132,12 +27154,12 @@ async function _pmOpenDetail(id) {
   d.innerHTML = '<div class="pm-empty">⏳ Učitavanje statistike...</div>';
 
   // Dohvati podatke: vlake po projektu (svi projektanti) + dnevni log po odjelu
-  let vlakeRows = [], logRows = [];
+  let vlakeRows = [], logRows = [], stiglo = false;
   if (_mrezaProbaj() && typeof sb !== 'undefined') {
     try {
       const { data } = await sb.from('vlake')
         .select('*').eq('projekt_id', id);   // * a ne spisak: created_at dolazi tek sa migracijom 20261224
-      if (data) vlakeRows = data;
+      if (data) { vlakeRows = data; stiglo = true; }
     } catch(e) {}
     try {
       const { data } = await sb.from('dnevni_log')
@@ -27170,7 +27192,7 @@ async function _pmOpenDetail(id) {
   logRows = _radPoDanima(vlakeRows, logRows);
 
   _pmLastData = { p, vlakeRows, logRows };
-  d.innerHTML = _pmBuildDetail(p, vlakeRows, logRows);
+  d.innerHTML = (!stiglo && !vlakeRows.length ? '<p class="pm-empty">Nema veze sa serverom, a vlake ovog odjela nisu na telefonu. Brojke ispod nisu potpune.</p>' : '') + _pmBuildDetail(p, vlakeRows, logRows);
   if (typeof RadPoDanima !== 'undefined') RadPoDanima.crtaj('pm', document.getElementById('pm-dani'), vlakeRows, id);
 }
 
