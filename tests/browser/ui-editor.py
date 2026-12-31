@@ -27,7 +27,7 @@ async def pokreni(p, prof_data, extra_ls=None):
             await r.fulfill(status=404, body='')
     await ctx.route('**/*', route)
     await ctx.route_web_socket('**/*', lambda ws: ws.close())
-    await ctx.add_init_script("Object.defineProperty(navigator,'onLine',{get:()=>window.__net===true,configurable:true});navigator.geolocation.watchPosition=()=>1;navigator.geolocation.clearWatch=()=>{};")
+    await ctx.add_init_script("Object.defineProperty(navigator,'onLine',{get:()=>false});navigator.geolocation.watchPosition=()=>1;navigator.geolocation.clearWatch=()=>{};")
     seed = f"localStorage.setItem('tvlake_ol_profile',{json.dumps(prof)});localStorage.setItem('tvlake_device_last_user','{UID}');localStorage.setItem('tvlake_field_theme_v1','night');"
     for k, v in (extra_ls or {}).items():
         seed += f"localStorage.setItem({json.dumps(k)},{json.dumps(v)});"
@@ -113,10 +113,10 @@ async def nove_mogucnosti(page):
     await page.fill('#menu-trazi', ''); assert not await page.evaluate(VID, G)
     await page.click('#uie-nazad')
     # Raniji izgled ostaje poslije čuvanja i može se vratiti
-    await page.evaluate("()=>{const o=UiEditor._stanje();o.sve.admin=UiEditor.normalizuj({gornja:{btnBg:'#112233',btnAlfa:100}});window.__rpc=sb;sb={rpc:async()=>({error:null})};window.__net=true}")
+    await page.evaluate("()=>{const o=UiEditor._stanje();o.sve.admin=UiEditor.normalizuj({gornja:{btnBg:'#112233',btnAlfa:100}});window.__rpc=sb;sb={rpc:async()=>({error:null})};window.__nav=Object.getOwnPropertyDescriptor(window,'navigator');Object.defineProperty(window,'navigator',{value:{onLine:true},configurable:true})}")
     await page.click("#uie-bg button[data-a=sacuvaj]")
     await page.wait_for_function("document.getElementById('uie-status').textContent.startsWith('Sačuvano')")
-    await page.evaluate("()=>{sb=window.__rpc;window.__net=false}")
+    await page.evaluate("()=>{sb=window.__rpc;Object.defineProperty(window,'navigator',window.__nav)}")
     await page.evaluate(GO, ['sabloni', 'vise'])
     if SNIMI: await page.screenshot(path=os.path.join(SNIMI, 'ed-historija.png'))
     await page.click("#uie-bg button[data-a=vrati]")
