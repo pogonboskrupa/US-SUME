@@ -27,11 +27,11 @@ async def main():
             await page.fill('#tacka-nm-input', 'Kamen <b>'); await page.locator('#tacka-btn-confirm').click()
             await page.wait_for_function('_tacke.length===1'); await page.wait_for_timeout(500)
             for natpis, y, x, prvi in (('MGI zona 5', 'Y', 'X', '559'), ('WGS 84', 'Š', 'D', '44.88'), ('MGI zona 6', 'Y', 'X', '635')):
-                await page.evaluate("()=>{toggleMenuDropdown()}"); await page.locator('#menu-koord').click()
+                await page.evaluate("()=>{toggleMenuDropdown()}"); await page.locator('#menu-postavke').click(); await page.locator('#post-bg [data-a=koord]').click()
                 await page.wait_for_timeout(350)
                 if SNIMI and prvi == '559': await page.screenshot(path=f'{SNIMI}/t657-{w}-izbor.png')
                 await page.locator('#dlg-sheet button', has_text=natpis).click(); await page.wait_for_timeout(500)
-                assert await page.locator('#menu-koord-sis').text_content() == natpis
+                assert natpis in await page.locator('#post-bg [data-a=koord] em').text_content(); await page.locator('#post-bg .pst-x').click()
                 r = await page.evaluate("()=>{const t=i=>document.getElementById(i)?.textContent.replace(/\\s/g,'')||'';const l=[...document.querySelectorAll('#nv-koord .nv-lbl')].map(e=>e.textContent);return {l,y:t('omgi-y'),dsk:t('dsk-xy'),kopija:_tackaKoordTxt(44.88,16.15).txt,k:document.getElementById('nv-koord').scrollWidth-document.getElementById('nv-koord').clientWidth}}")
                 assert r['l'] == [y, x] and r['y'].startswith(prvi) and r['k'] <= 1 and (w < 1000 or r['dsk'].startswith(y + prvi)), (natpis, r)
                 assert prvi in r['kopija'], r

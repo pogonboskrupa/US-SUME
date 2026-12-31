@@ -1239,8 +1239,25 @@ public class MainActivity extends Activity {
                         .put("memoryGb", memory.totalMem > 0 ? Math.round(memory.totalMem / gib * 10d) / 10d : 0)
                         .put("availableMemoryGb", memory.availMem > 0 ? Math.round(memory.availMem / gib * 10d) / 10d : 0)
                         .put("lowRam", am != null && am.isLowRamDevice())
+                        .put("mreza", vrstaMreze())
                         .toString();
             } catch (Exception ignored) { return "{}"; }
+        }
+        // "wifi" / "mobilna" / "" (ne zna se) - Postavke, pitanje prije velikog preuzimanja.
+        private String vrstaMreze() {
+            try {
+                android.net.ConnectivityManager cm = (android.net.ConnectivityManager) getSystemService(CONNECTIVITY_SERVICE);
+                android.net.NetworkCapabilities c = cm == null ? null : cm.getNetworkCapabilities(cm.getActiveNetwork());
+                if (c == null) return "";
+                if (c.hasTransport(android.net.NetworkCapabilities.TRANSPORT_WIFI) || c.hasTransport(android.net.NetworkCapabilities.TRANSPORT_ETHERNET)) return "wifi";
+                return c.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) ? "mobilna" : "";
+            } catch (RuntimeException e) { return ""; }
+        }
+        @JavascriptInterface public void ekranUpaljen(boolean da) {
+            runOnUiThread(() -> {
+                if (da) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+                else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+            });
         }
         @JavascriptInterface public void openBattery() {
             runOnUiThread(() -> open(DeviceSettings.batteryIntents(MainActivity.this)));

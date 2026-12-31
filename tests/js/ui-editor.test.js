@@ -149,7 +149,7 @@ t('v7.2.0: stavke Menija — samo poznate, u obje teme, ne diraju izgled; pretra
   // Svaka stavka mora pogoditi tačno jedno dugme u Meniju
   const idx = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8'), klikovi = [...idx.matchAll(/class="mdrop-item[^>]*onclick="([^"]*)"/g)].map(m => m[1]);
   const kljucevi = [...SRC.slice(SRC.indexOf('const STAVKE'), SRC.indexOf('const SEK_BOJE')).matchAll(/(\w+): \['[^']+', (?:'([^']+)'|"([^"]+)")\]/g)].filter(m => !m[1].startsWith('s_'));
-  assert.ok(kljucevi.length >= 20);
+  assert.ok(kljucevi.length >= 18);
   kljucevi.forEach(m => { const q = m[2] || m[3]; assert.strictEqual(klikovi.filter(k => k.includes(q)).length, 1, q); });
 });
 

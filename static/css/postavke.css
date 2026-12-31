@@ -1,0 +1,43 @@
+/* Postavke (v7.2.1) */
+#post-bg{position:fixed;inset:0;z-index:99990;background:rgba(0,0,0,.55);display:flex;align-items:flex-end;justify-content:center}
+#post-bg .pst-sh{display:flex;flex-direction:column;width:100%;max-width:560px;height:calc(100% - env(safe-area-inset-top,0px) - 10px);background:var(--field-bg,#0b1424);color:var(--field-ink,#e2e8f0);border-radius:18px 18px 0 0;overflow:hidden;font-family:system-ui,-apple-system,'Segoe UI',sans-serif}
+#post-bg header{display:flex;align-items:center;justify-content:space-between;padding:10px 12px 6px 16px}
+#post-bg header b{font-size:18px}
+#post-bg .pst-x{width:44px;height:44px;border-radius:12px;border:1px solid rgba(248,113,113,.5);background:rgba(248,113,113,.12);color:#f87171;font-size:18px;cursor:pointer}
+html[data-field-theme=day] #post-bg .pst-x{color:#b91c1c;border-color:#fca5a5;background:#fee2e2}
+#post-bg .pst-tabs{display:grid;grid-template-columns:1.35fr 1fr .9fr;border-bottom:1px solid var(--field-border,#1e3a5f);padding:0 10px}
+#post-bg .pst-tabs button{min-height:44px;padding:0 2px;border:0;border-bottom:3px solid transparent;background:none;color:var(--field-muted,#94a3b8);font:600 14px system-ui;cursor:pointer}
+#post-bg .pst-tabs button[aria-selected=true]{color:var(--field-ink,#e2e8f0);border-bottom-color:#d8b25c}
+html[data-field-theme=day] #post-bg .pst-tabs button[aria-selected=true]{border-bottom-color:#7a5410}
+#post-bg .pst-t{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:2px 12px calc(18px + env(safe-area-inset-bottom,0px))}
+#post-bg h3{margin:14px 4px 7px;font-size:13px;font-weight:700;color:#d8b25c}
+html[data-field-theme=day] #post-bg h3{color:#7a5410}
+#post-bg .pst-k{border:1px solid var(--field-border,#1e3a5f);border-radius:14px;background:var(--field-card,#0f172a);overflow:hidden}
+#post-bg .pst-r{display:flex;align-items:center;gap:12px;width:100%;min-height:52px;box-sizing:border-box;margin:0;padding:8px 13px;border:0;border-top:1px solid var(--field-border,#1e3a5f);border-radius:0;background:none;color:inherit;font:inherit;text-align:left}
+#post-bg button.pst-r{cursor:pointer}
+#post-bg .pst-k>.pst-r:first-child{border-top:0}
+#post-bg .pst-r>span{flex:1;min-width:0}
+#post-bg .pst-r b{display:block;font-size:14.5px;font-weight:600}
+#post-bg .pst-r small{display:block;margin-top:1px;font-size:12px;line-height:1.3;color:var(--field-muted,#94a3b8)}
+#post-bg .pst-r em{font-style:normal;font-size:13px;font-weight:700;text-align:right;color:#d8b25c}
+html[data-field-theme=day] #post-bg .pst-r em{color:#7a5410}
+#post-bg .pst-iz{flex-direction:column;align-items:stretch;gap:8px;padding-bottom:11px}
+#post-bg .pst-iz>div{display:flex;flex-wrap:wrap;gap:6px}
+#post-bg .pst-iz button{flex:1 1 auto;min-height:42px;padding:0 9px;border-radius:10px;border:1px solid var(--field-border,#334155);background:none;color:inherit;font:600 13px system-ui;cursor:pointer}
+#post-bg .pst-iz button[aria-pressed=true]{background:#1d4ed8;border-color:#60a5fa;color:#fff}
+#post-bg .pst-sw{position:relative;flex:none;width:46px;height:26px;border-radius:20px;background:#475569}
+#post-bg .pst-sw:after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+#post-bg [aria-checked=true] .pst-sw{background:#16a34a}
+#post-bg [aria-checked=true] .pst-sw:after{left:23px}
+#post-bg button:focus-visible{outline:2px solid #60a5fa;outline-offset:-2px}
+#post-bg .pst-n{margin:9px 5px;font-size:12px;line-height:1.4;color:var(--field-muted,#94a3b8)}
+@media (min-width:1000px){#post-bg{align-items:center}#post-bg .pst-sh{height:min(760px,92vh);border-radius:18px}}
+
+/* Veličina teksta: tabovi, Meni, Pošta i ovaj ekran. Karta i trake ostaju iste. */
+html[data-tekst=veca] :is(#main>:is(#panel,#proj-panel,#doznaka-panel,#admin-panel,#teren-panel,#tragovi-panel),#menu-dropdown .mdrop-scroll,#primljeni-panel .prm-body,#server-scroll,#post-bg .pst-t){zoom:1.08}
+html[data-tekst=najveca] :is(#main>:is(#panel,#proj-panel,#doznaka-panel,#admin-panel,#teren-panel,#tragovi-panel),#menu-dropdown .mdrop-scroll,#primljeni-panel .prm-body,#server-scroll,#post-bg .pst-t){zoom:1.16}
+
+/* Rad u rukavicama: `scale` se množi sa veličinom iz EDITOR-a. */
+html[data-rukavice] body #map-layer-btns{scale:1.22;transform-origin:top right}
+html[data-rukavice] body #map-zoom-btns{scale:1.22;transform-origin:top left}
+html[data-rukavice] body #action-bar:not(#a):not(#b):not(#c):not(#d) :is(button.ab-btn,#ab-izmjeri,#ab-loc),html[data-rukavice] body #action-bar:not(#a):not(#b):not(#c):not(#d)>button{min-height:58px!important}

@@ -78,6 +78,7 @@ PARALELNO=(
   tests/browser/korisnik-projekti-648.py
   tests/browser/korisnici-spor-682.py
   tests/browser/korisnici-prijava-683.py
+  tests/browser/postavke-721.py
   tests/browser/prijava-istekla-719.py
   tests/browser/projekat-vodi-688.py
   tests/browser/admin-brise-projekat-683.py

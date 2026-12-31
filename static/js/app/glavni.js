@@ -2170,7 +2170,7 @@ function _startupRestore() {
     korak('tabbar',    () => { _tbSync(); _tbInit(); });
     // _primijeniUlogeUI zna se izvršiti prije nego je markup Menija parsiran (offline-first ulaz),
     // pa se adminske stavke Menija ovdje, poslije DOM-a, usklade još jednom.
-    korak('uiIzgled',  () => { try { _koordSisNatpis(); _pregledMeniSync(); } catch (e) {} if (typeof UiEditor !== 'undefined') { UiEditor.primijeni(); return UiEditor.ucitaj(); } });
+    korak('uiIzgled',  () => { try { _pregledMeniSync(); } catch (e) {} if (typeof UiEditor !== 'undefined') { UiEditor.primijeni(); return UiEditor.ucitaj(); } });
     korak('msrReg',    () => _msrRegLoad());
     korak('refRepo',   () => _refRepoLoad());
     korak('tacke',     () => _restoreTacke());
@@ -6530,7 +6530,7 @@ function _vsdChip(on, fn, txt) {
   return `<button type="button" class="vsd-chip${on ? ' act' : ''}" onclick="${fn}">${txt}</button>`;
 }
 
-// Stil vlaka: isti projektni stil kao Meni → Stil i boja vlaka (_bojaChange), bez drugog stanja.
+// Stil vlaka: isti projektni stil kao Meni → Postavke → Stil i boja vlaka (_bojaChange), bez drugog stanja.
 function _vsdSekStilHtml() {
   const b = _loadBoje(_vsdPid), w = b.weight || 2, d = b.dash || 'dash', ob = b.outline !== false;
   const col = (c, d0) => /^#[a-f\d]{6}$/i.test(c || '') ? c : d0;
@@ -8840,7 +8840,7 @@ function _tackaKoordTxt(la, lo) {
   else gk = wgsToMGI(la, lo);
   return gk ? { y: String(gk.y), x: String(gk.x), oy: 'Y', ox: 'X', txt: 'Y ' + gk.y + '  X ' + gk.x } : { y: la.toFixed(6), x: lo.toFixed(6), oy: 'Š', ox: 'D', txt: la.toFixed(6) + ', ' + lo.toFixed(6) };
 }
-// Koordinatni sistem za CIJELU aplikaciju (Meni → Izgled → Koordinatni sistem): traka na karti, Teren, tačke, slike, kopiranje.
+// Koordinatni sistem za CIJELU aplikaciju (Meni → Postavke → Koordinatni sistem): traka na karti, Teren, tačke, slike, kopiranje.
 const _KOORD_SIS = { z5: 'MGI zona 5', z6: 'MGI zona 6', wgs: 'WGS 84' };
 function _koordSis() {
   if (!_koordSis.k) { let k = null; try { k = localStorage.getItem('tvlake_koord_sistem'); } catch (e) {} _koordSis.k = _KOORD_SIS[k] ? k : 'z6'; }
@@ -8849,10 +8849,9 @@ function _koordSis() {
 function _koordSisSet(k) {
   if (!_KOORD_SIS[k]) return;
   _koordSis.k = k; try { localStorage.setItem('tvlake_koord_sistem', k); } catch (e) {}
-  _koordSisNatpis(); map.closePopup();
+  map.closePopup();
   const c = map.getCenter(); updMGI(c.lat, c.lng); _trnPozicijaRender(); map.fire('move');
 }
-function _koordSisNatpis() { const e = document.getElementById('menu-koord-sis'); if (e) e.textContent = _KOORD_SIS[_koordSis()]; }
 async function koordSisOtvori() {
   const k = Object.keys(_KOORD_SIS), i = await _dlgActions('Koordinatni sistem', k.map(x => ({ label: (x === _koordSis() ? '✓ ' : '') + _KOORD_SIS[x] })));
   if (k[i]) { _koordSisSet(k[i]); showToast('Koordinate su sada u sistemu ' + _KOORD_SIS[k[i]]); }
@@ -9742,6 +9741,7 @@ async function _fotoPosalji(tsKey) {
   if (!slika) slika = f.thumb;   // puna slika nije na telefonu — šalje se mala, uz upozorenje
   if (!slika) { showToast('Fotografija nije dostupna za slanje'); return; }
   if (slika === f.thumb && !f.full) showToast('Puna fotografija nije na telefonu — šalje se smanjena');
+  if (globalThis.Postavke?.v('maleSlike') && slika !== f.thumb) { try { slika = await _resizeImg(await (await fetch(slika)).blob(), 600, 0.7) || slika; } catch (e) {} }
   let kml = _fotoToKml(f, slika);
   if (new Blob([kml]).size > _PRIM_MAX_BAJTA && f.thumb) kml = _fotoToKml(f, f.thumb);
   const dt = new Date(f.ts).toLocaleString('hr', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
@@ -10440,7 +10440,7 @@ function _onShareAck(p) {
 }
 
 function _notifyShareLoc(name, body, la, lo) {
-  if (document.visibilityState === 'visible') return;
+  if (document.visibilityState === 'visible' || globalThis.Postavke?.v('obKretanje') === false) return;
   // Android WebView nema window.Notification — sistemska obavijest ide kroz most.
   try {
     if (window.AndroidNotif && typeof AndroidNotif.show === 'function') {
@@ -11897,6 +11897,7 @@ function _nvDemOpisTxt(n) {
 async function nvDemPreuzmiUi() {
   if (_nvDemDlUToku) { showToast('⏳ Preuzimanje terena je već u toku'); return; }
   if (!await _mrezaZaPreuzimanje('Preuzimanje terena')) return;
+  if (globalThis.Postavke && !await Postavke.smijePreuzeti('Preuzimanje terena')) return;
   const podr = _nvDemPodrucja();
   if (!podr.length) { showToast('Nema područja za preuzimanje'); return; }
   const i = await _dlgActions('⛰ Preuzmi teren za offline — područje', podr.map(o => ({
@@ -16663,7 +16664,7 @@ function _stopBgAudio() {
 }
 
 async function _acquireWakeLock() {
-  if (!('wakeLock' in navigator)) return;
+  if (!('wakeLock' in navigator) || globalThis.Postavke?.v('ekran') === false) return;
   try {
     _wakeLock = await navigator.wakeLock.request('screen');
     _wakeLock.addEventListener('release', () => { _wakeLock = null; _updWakeLockIcon(); });
@@ -18675,7 +18676,7 @@ function _recUpisPostavi(st) {
   if ((st === 'van' || _bio === 'van') && recOn && !recPaused) { try { _startRecNotification(); } catch (e) {} }
   const b = document.getElementById('rec-banner');
   if (b) { b.classList.toggle('ceka-gps', st === 'gps'); b.classList.toggle('prebrzo', st === 'brzo'); b.classList.toggle('slab-gps', st === 'slab'); b.classList.toggle('miruje', st === 'miruje'); b.classList.toggle('van', st === 'van'); }
-  if (st && st !== 'slab' && st !== 'miruje' && recOn && !recPaused && !_vlSig) { try { navigator.vibrate && navigator.vibrate([180, 90, 180]); } catch (e) {} }
+  if (st && st !== 'slab' && st !== 'miruje' && recOn && !recPaused && !_vlSig) { try { navigator.vibrate && navigator.vibrate([180, 90, 180]); } catch (e) {} globalThis.Postavke?.ton(); }
 }
 // Najbliže mjesto na već snimljenim linijama iste vlake (matična i svi krakovi).
 function _vlNajblizaURodu(v, la, lo) {
@@ -26052,7 +26053,7 @@ function togK(i) {
   if (!k.grp) return;   // server placeholder (nije preuzeto) — nema sloja za prikaz
   if (k._dohvat) { showToast('Ova stabla su sada prikazana u dohvatu vitla'); return; }
   if (k.vis) { map.removeLayer(k.grp); k._zoomSakriven = false; }
-  else if (typeof _ozrSkriveno === 'function' && _ozrSkriveno('kml')) { k._zoomSakriven = true; showToast('Sloj je uključen — vidi se od ' + _ozrRazmjeraTxt(_ozrPostavke().kml) + ' (Meni → Prikaz oznaka u razmjeri)'); }
+  else if (typeof _ozrSkriveno === 'function' && _ozrSkriveno('kml')) { k._zoomSakriven = true; showToast('Sloj je uključen — vidi se od ' + _ozrRazmjeraTxt(_ozrPostavke().kml) + ' (Meni → Postavke → Prikaz oznaka u razmjeri)'); }
   else k.grp.addTo(map);
   k.vis = !k.vis;
   saveKmlStyles();
@@ -36113,6 +36114,7 @@ async function azurirajAplikaciju() {
   }
 
   if (window.AndroidUpdate && typeof window.AndroidUpdate.checkAndInstall === 'function') {
+    if (globalThis.Postavke && !await Postavke.smijePreuzeti('Nova verzija (oko 15 MB)')) return;
     _azurirajNapredak({ faza:'provjera', poruka:'Provjeravam novu verziju…' });
     try { window.AndroidUpdate.checkAndInstall(); }
     catch(e) { _azurirajNapredak({ faza:'greska', poruka:'Ažuriranje nije uspjelo pokrenuti — pokušaj ponovo.' }); }
@@ -41440,7 +41442,7 @@ function _primljeniBadge() {
   } catch (e) {}
 }
 function _primljeniObavijesti(novi) {
-  if (!novi.length) return;
+  if (!novi.length || globalThis.Postavke?.v('obPosta') === false) return;   // broj na Meniju ostaje
   const por = novi.length === 1 && novi[0].poruka != null;
   const txt = por ? novi[0].odIme + ': ' + String(novi[0].poruka).slice(0, 120)
     : novi.length === 1 ? '„' + novi[0].naziv + '“ od ' + novi[0].odIme : novi.length + ' nova podatka od kolega';

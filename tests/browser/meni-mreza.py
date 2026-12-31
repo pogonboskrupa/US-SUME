@@ -107,7 +107,7 @@ async def main():
         await page.locator('#menu-racun > summary').click()
         assert await page.evaluate("document.getElementById('menu-racun').open")
         n = await page.locator('#menu-racun-n').inner_text()
-        assert n == '6 stavki', n
+        assert n == '5 stavki', n
         assert await page.locator('#menu-admin-item').evaluate("e=>getComputedStyle(e).flexDirection") == 'column'
         # Dnevni mod: prekidač mijenja aria-pressed, ikona ostaje dm-sun.
         await page.locator('#field-theme-toggle').click()

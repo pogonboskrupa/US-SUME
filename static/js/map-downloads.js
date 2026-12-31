@@ -156,6 +156,7 @@
   async function start(id){
     const s=source(id);if(!s||busy.has(id)||installers.has(id))return;
     const previous=states.get(id)?.status;
+    if(!['installed','ready'].includes(previous?.state)&&root.Postavke&&!await root.Postavke.smijePreuzeti('Offline karta'))return;
     if(previous?.state==='installed'){
       const list=await _sqlWCall({type:'list'}),map=(list.rows||[]).find(m=>m.meta?._nativeId===previous.file?.nativeId);
       if(map){await _loadmapShow(map.name);return;}

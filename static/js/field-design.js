@@ -15,7 +15,9 @@
       button.title=theme==='day'?'Isključi Dnevni mod':'Uključi Dnevni mod';
     }
   }
-  window.toggleFieldTheme=function () {
+  // sama=true: prebacuje sat (Postavke → Dnevni mod → Automatski); dodir korisnika vraća na ručno.
+  window.toggleFieldTheme=function (sama) {
+    if(sama!==true&&window.Postavke?.v('tema')==='auto')window.Postavke.postavi('tema','rucno');
     theme=theme==='day'?'dark':'day';
     apply();
     try { localStorage.setItem(key,theme); }

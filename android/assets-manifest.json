@@ -25,6 +25,8 @@
     "static/js/field-tools.js",
     "static/js/tab-data.js",
     "static/js/field-design.js",
+    "static/js/postavke.js",
+    "static/css/postavke.css",
     "static/css/field-design.css",
     "static/css/desktop.css",
     "static/libs/leaflet.min.js",

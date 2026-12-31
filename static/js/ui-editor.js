@@ -125,7 +125,6 @@
     s_karte: ['Karte i slojevi', 'karte'], ucitaj: ['Učitaj kartu', 'openLoadMapScreen'], instalirane: ['Instalirane karte', "_lsTab('inst')"], kml: ['Dodaj KML / SHP', 'openLayerImport'], granice: ['Granice odjela', 'openGraniceModal'], tematska: ['Tematska karta', 'showTemModal'], referentna: ['Referentna karta', 'openRefKartaPanel'],
     s_teren: ['Rad na terenu', 'teren'], rad: ['Rad na terenu (tab Teren)', 'TerenWorkspace.open('], slika: ['Uslikaj lokaciju', 'startLocPhoto'], vodi: ['Vodi me do odjela', 'showGuideChoice'], mjerenja: ['Mjerenja i tragovi', 'toggleMjtrgDropdown'], kretanje: ['Dijeljenje kretanja', 'shareSheetOpen'], explorer: ['Explorer 3D', 'explorerMeni'], teren3d: ['3D teren', 'Teren3D.izbor'], snimanja: ['Izvještaj snimanja vlaka', 'IzvjestajSnimanja'],
     s_proj: ['Projekti i izvoz', 'proj'], odjel: ['Izvještaj odjela', 'DepartmentReport'], upravljanje: ['Upravljanje projektima', 'showProjectManagement()'], stampa: ['Print / štampa', 'showPrintModal'], sumarija: ['Izvještaj šumarije', 'showProjectManagement(true)'], izvjestaji: ['Sedmični / mjesečni izvještaji', 'showIzvjestaji'],
-    razmjera: ['Prikaz oznaka u razmjeri', 'ozrOtvori'], linije: ['Stil linija', 'openStilLinija'], vlake: ['Stil i boja vlaka', 'openVlakaStyle'],
   };
   const SEK_BOJE = { teren: '#15803d', karte: '#0369a1', proj: '#b45309', izg: '#7c3aed', rac: '#526077' };
 
@@ -758,9 +757,9 @@
     const M = document.getElementById('menu-dropdown'), ima = k => { const e = k.startsWith('s_') ? true : M && M.querySelector('.mdrop-item[onclick*="' + STAVKE[k][1] + '"]'); return e === true || (e && !e.hidden && e.style.display !== 'none'); };
     let sek = '';
     return '<p class="uie-nap">Skini kvačicu za ono što ovom profilu ne treba. Pretraga u Meniju to i dalje nalazi.</p><div class="uie-stavke">' + Object.keys(STAVKE).filter(ima).map(k => {
-      if (k.startsWith('s_')) sek = k; else if (k === 'razmjera') sek = '';
+      if (k.startsWith('s_')) sek = k;
       const zak = sek && sek !== k && t.skrij.includes(sek);
-      return (k === 'razmjera' ? '<b class="uie-lbl">Izgled</b>' : '') + '<label' + (k.startsWith('s_') ? ' class="uie-sek"' : '') + '><input type="checkbox" data-st="' + k + '"' + (t.skrij.includes(k) || zak ? '' : ' checked') + (zak ? ' disabled' : '') + '><span>' + STAVKE[k][0] + '</span></label>';
+      return '<label' + (k.startsWith('s_') ? ' class="uie-sek"' : '') + '><input type="checkbox" data-st="' + k + '"' + (t.skrij.includes(k) || zak ? '' : ' checked') + (zak ? ' disabled' : '') + '><span>' + STAVKE[k][0] + '</span></label>';
     }).join('') + '</div>';
   }
   function meniHtml() {
