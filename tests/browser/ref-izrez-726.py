@@ -52,7 +52,7 @@ async def main():
         # 2) Na karti je samo odjel, već u veličini i položaju granice
         await g.wait_for_function("RefKarta.mod()==='por'"); await g.wait_for_timeout(300)
         k = await ev("(()=>{const k=RefKarta.aktivna();return {n:k.izrez.length,o:k.oblik,t:k.tacke.length}})()"); m = await ev(PROMASAJ, RING); print('po obliku:', k, 'najveći promašaj', round(m, 1), 'm'); assert k['n'] == 6 and k['t'] == 0 and k['o'] < .03 and m < 22, (k, m)
-        assert await ev("_refOverlay.getElement().style.clipPath.split(',').length") == 6; assert 'po obliku' in await g.inner_text('#rk-hint') and await g.get_attribute('[data-al=papir]', 'aria-pressed') == 'true'
+        assert await ev("_refOverlay._obris().length") == 6; assert 'po obliku' in await g.inner_text('#rk-hint') and await g.get_attribute('[data-al=papir]', 'aria-pressed') == 'true'
         await mjere('#rk-traka'); await snimak('4-slozeno')
         # 3) Prsti: jedan pomjera, dva uvećavaju; karta stoji, a Vrati vraća korak
         pog = await ev('[map.getCenter().lat,map.getZoom()]'); v0 = await ev(VEL); M = "RefKarta.izPiksela(900,760)"; EKR = "()=>{const p=map.latLngToContainerPoint(RefKarta.izPiksela(900,760));return [p.x,p.y]}"
@@ -76,13 +76,13 @@ async def main():
         assert 'namještena · tačnost se ne zna' in await g.inner_text('.rk-k em') and await ev("map.touchZoom.enabled()&&map.dragging.enabled()"); await mjere('#refkarta-modal'); await snimak('6-lista')
         # 5) Ručna veličina i ocrtan odjel ostaju poslije ponovnog pokretanja i kad se Poravnaj opet otvori; idu i kolegi
         await g.wait_for_timeout(300); await g.reload(); await spremno(); await g.wait_for_function("document.querySelector('.rk-slika')"); await ev("RefKarta.poravnaj(RefKarta.karte()[0].id)"); await g.wait_for_timeout(400)
-        assert abs(await ev(VEL) / v2 - 1) < 1e-6 and await ev("RefKarta.aktivna().izrez.length===6&&_refOverlay.getElement().style.clipPath!==''")
+        assert abs(await ev(VEL) / v2 - 1) < 1e-6 and await ev("RefKarta.aktivna().izrez.length===6&&!!_refOverlay.izr")
         await ev("RefKarta.kraj(true);podaciPosalji=async(...a)=>{window.PAK=a;return true};_dlgActions=async()=>2;RefKarta.vise(RefKarta.karte()[0].id)"); await g.wait_for_function('window.PAK')
         assert await ev("RefKarta.izKml(PAK[2],'Edin')") and await ev("RefKarta.karte().length===2&&RefKarta.aktivna().izrez.length===6"); assert abs(await ev(VEL) / v2 - 1) < 1e-3
         # drugi izbor: cijela slika vraća cijeli papir; X ne mijenja ništa
         await ev("RefKarta.poravnaj(RefKarta.aktivna().id)"); await g.wait_for_timeout(300); await g.get_by_role('button', name='✂ Odjel').click(); await g.wait_for_selector('#rk-izrez'); assert await g.locator('#rk-izrez circle').count() == 6
         await g.keyboard.press('Escape'); assert await ev("!document.getElementById('rk-izrez')&&RefKarta.mod()==='por'&&RefKarta.aktivna().izrez.length===6")
-        await g.get_by_role('button', name='✂ Odjel').click(); await g.get_by_role('button', name='Cijela slika').click(); await g.wait_for_timeout(200); assert await ev("RefKarta.aktivna().izrez===null&&_refOverlay.getElement().style.clipPath===''")
+        await g.get_by_role('button', name='✂ Odjel').click(); await g.get_by_role('button', name='Cijela slika').click(); await g.wait_for_timeout(200); assert await ev("RefKarta.aktivna().izrez===null&&!_refOverlay.izr")
         # 6) Tuđi oblik: kaže da ne liči, ne laže da je složen
         await g.get_by_role('button', name='✂ Odjel').click(); await g.wait_for_selector('#rk-izrez')
         for q in ([100, 100], [1400, 100], [1400, 400], [100, 400]): await ugao(q)

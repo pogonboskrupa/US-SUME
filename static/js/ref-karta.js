@@ -39,25 +39,72 @@ globalThis.RefKarta = (() => {
   }
 
   /* ── Slika na karti ── */
+  // Na karti je samo vidljivi dio papira. Cijela slika (do 2800 px) u gustoći ekrana je zauzimala ~16 ekrana
+  // grafičke memorije, pa je telefon prestajao crtati komade Menija, traka i karte (v7.2.8).
+  const RUB = .25;
   const Sloj = L.Layer.extend({
-    initialize(src, w, h, H, opa) { Object.assign(this, { src, w, h, H, opa }); },
+    initialize(img, w, h, H, opa) { Object.assign(this, { img, w, h, H, opa }); },
     onAdd(m) {
-      const i = this._img = L.DomUtil.create('img', 'rk-slika leaflet-zoom-animated'); i.src = this.src; i.alt = ''; i.draggable = false;
-      i.style.width = this.w + 'px'; i.style.height = this.h + 'px'; i.style.opacity = this.opa;
-      m.getPane('refKarte').appendChild(i); m.on('zoom viewreset', this.crtaj, this); if (m.options.zoomAnimation) m.on('zoomanim', this._anim, this); this.crtaj();
+      const c = this._c = L.DomUtil.create('canvas', 'rk-slika leaflet-zoom-animated'); c.style.opacity = this.opa; c.width = c.height = 0;
+      // Crta procesor: grafička memorija drži samo ovo platno, ne i cijelu sliku.
+      this._x = c.getContext('2d', { willReadFrequently: true }); m.getPane('refKarte').appendChild(c);
+      m.on('moveend zoomend resize viewreset', this.crtaj, this); m.on('move', this._dopuni, this); m.on('zoom', this._z, this); if (m.options.zoomAnimation) m.on('zoomanim', this._za, this); this.crtaj();
     },
-    onRemove(m) { this._img.remove(); m.off('zoom viewreset', this.crtaj, this); m.off('zoomanim', this._anim, this); this._img = null; },
-    getElement() { return this._img; },
-    setOpacity(o) { this.opa = o; if (this._img) this._img.style.opacity = o; },
-    setH(H) { this.H = H; this.crtaj(); },
-    setRez(prsten) { this.rez = prsten; this.crtaj(); },
-    _anim(e) { this._postavi(e.zoom, this._map._getNewPixelOrigin(e.center, e.zoom)); },
-    crtaj() { if (this._map && this._img) this._postavi(this._map.getZoom(), this._map.getPixelOrigin()); },
-    _postavi(z, o) {
-      const s = 2 ** (z - R.Z), M = R.mul([s, 0, -o.x, 0, s, -o.y, 0, 0, 1], this.H).map((v, i, a) => v / a[8]);
-      this._img.style.transform = `matrix3d(${M[0]},${M[3]},0,${M[6]},${M[1]},${M[4]},0,${M[7]},0,0,1,0,${M[2]},${M[5]},0,1)`;
-      const inv = this.rez && R.inverz(this.H), t = this.rez ? inv && this.rez.map(p => R.primijeni(inv, ...R.uSvijet(p[0], p[1]))) : this.izr;
-      this._img.style.clipPath = t && t.every(p => isFinite(p[0]) && isFinite(p[1])) ? 'polygon(' + t.map(p => p[0].toFixed(1) + 'px ' + p[1].toFixed(1) + 'px').join(',') + ')' : '';
+    onRemove(m) {
+      m.off('moveend zoomend resize viewreset', this.crtaj, this); m.off('move', this._dopuni, this); m.off('zoom', this._z, this); m.off('zoomanim', this._za, this);
+      cancelAnimationFrame(this._raf); clearTimeout(this._puna); this._raf = 0; this._brzo = false; this._c.remove(); this._c.width = this._c.height = 0; this._c = this._x = this._d = null;
+    },
+    getElement() { return this._c; },
+    setOpacity(o) { this.opa = o; if (this._c) this._c.style.opacity = o; },
+    // Dok se papir namješta prstom slika ide grublje, puna čim prst stane
+    setH(H) {
+      const t = performance.now(); this.H = H; this._brzo = t - (this._tH || -1e9) < 150; this._tH = t; this._zakazi();
+      clearTimeout(this._puna); if (this._brzo) this._puna = setTimeout(() => { this._brzo = false; this.crtaj(); }, 160);
+    },
+    setRez(prsten) { this.rez = prsten; this._zakazi(); },
+    _zakazi() { if (this._map && !this._raf) this._raf = requestAnimationFrame(() => { this._raf = 0; this.crtaj(); }); },
+    _z() { this._xf(this._map.getCenter(), this._map.getZoom()); }, _za(e) { this._xf(e.center, e.zoom); },
+    _xf(c, z) { const d = this._d; if (!d) return; const s = this._map.getZoomScale(z, d.z), o = this._map._getNewPixelOrigin(c, z); L.DomUtil.setTransform(this._c, L.point(d.x * s - o.x, d.y * s - o.y), s); },
+    // Dio koji treba nacrtati, u pikselima svijeta na tom zumu: ekran sa rubom, i nikad više od papira
+    _dio(z, rub) {
+      const m = this._map, s = m.getSize(), a = m.getPixelOrigin().add(m.containerPointToLayerPoint([-s.x * rub, -s.y * rub])), e = 2 ** (z - R.Z), t = this._obris().map(p => [p[0] * e, p[1] * e]), xs = t.map(p => p[0]), ys = t.map(p => p[1]);
+      const x0 = Math.floor(Math.max(a.x, Math.min(...xs) - 1)), y0 = Math.floor(Math.max(a.y, Math.min(...ys) - 1)), x1 = Math.ceil(Math.min(a.x + s.x * (1 + 2 * rub), Math.max(...xs) + 1)), y1 = Math.ceil(Math.min(a.y + s.y * (1 + 2 * rub), Math.max(...ys) + 1));
+      return x1 > x0 && y1 > y0 ? { x: x0, y: y0, w: x1 - x0, h: y1 - y0, z } : null;
+    },
+    _obris() { return this.rez ? this.rez.map(p => R.uSvijet(p[0], p[1])) : (this.izr || [[0, 0], [this.w, 0], [this.w, this.h], [0, this.h]]).map(p => R.primijeni(this.H, p[0], p[1])); },
+    // Dok prst vuče: crta se ponovo tek kad se pojavi dio koji još nije nacrtan
+    _dopuni() { const z = this._map.getZoom(), d = this._d; if (d && d.z !== z) return; const t = this._dio(z, 0); if (t && (!d || t.x < d.x || t.y < d.y || t.x + t.w > d.x + d.w || t.y + t.h > d.y + d.h)) this._zakazi(); },
+    crtaj() {
+      const m = this._map, c = this._c; if (!m || !c) return;
+      const z = m.getZoom(), d = this._d = this._dio(z, this._brzo ? .05 : RUB); if (!d) { c.width = c.height = 0; c.style.width = c.style.height = '0'; return; }
+      const g = this._brzo ? 1 : Math.min(devicePixelRatio || 1, 2), W = Math.ceil(d.w * g), V = Math.ceil(d.h * g), x = this._x, o = m.getPixelOrigin(), e = 2 ** (z - R.Z);
+      if (c.width !== W || c.height !== V) { c.width = W; c.height = V; } else { x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, W, V); }
+      c.style.width = W / g + 'px'; c.style.height = V / g + 'px'; L.DomUtil.setTransform(c, L.point(d.x - o.x, d.y - o.y), 1);
+      const M = R.mul([e * g, 0, -d.x * g, 0, e * g, -d.y * g, 0, 0, 1], this.H).map((v, i, a) => v / a[8]), P = (a, b) => R.primijeni(M, a, b);
+      x.save(); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'medium';
+      if (this.rez || this.izr) { x.beginPath(); this._obris().forEach((p, i) => { const q = [(p[0] * e - d.x) * g, (p[1] * e - d.y) * g]; i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]); }); x.closePath(); x.clip(); }
+      if (Math.abs(M[6]) * this.w + Math.abs(M[7]) * this.h < 1e-6) { x.setTransform(M[0], M[3], M[1], M[4], M[2], M[5]); x.drawImage(this.img, 0, 0, this.w, this.h); }
+      else this._koso(x, M, P, W, V);
+      x.restore();
+    },
+    // Papir uslikan ukoso: platno ne zna perspektivu, pa ide polje po polje, svako sa svojim nagibom (greška ispod pola piksela)
+    _koso(x, M, P, W, V) {
+      const w = this.w, h = this.h; let n = 4, polja;
+      for (; ; n *= 2) {
+        const a = w / n, b = h / n; let gr = 0; polja = [];
+        for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) {
+          const k = [P(i * a, j * b), P(i * a + a, j * b), P(i * a + a, j * b + b), P(i * a, j * b + b)], X = k.map(p => p[0]), Y = k.map(p => p[1]);
+          if (Math.max(...X) < 0 || Math.max(...Y) < 0 || Math.min(...X) > W || Math.min(...Y) > V) continue;
+          const s = P((i + .5) * a, (j + .5) * b); gr = Math.max(gr, Math.hypot((X[0] + X[1] + X[2] + X[3]) / 4 - s[0], (Y[0] + Y[1] + Y[2] + Y[3]) / 4 - s[1])); polja.push([i, j, s]);
+        }
+        if (gr < .5 || n >= 64) break;
+      }
+      const a = w / n, b = h / n;
+      for (const [i, j, s] of polja) {
+        const u = (i + .5) * a, v = (j + .5) * b, q = M[6] * u + M[7] * v + M[8], A = (M[0] - s[0] * M[6]) / q, B = (M[3] - s[1] * M[6]) / q, C = (M[1] - s[0] * M[7]) / q, D = (M[4] - s[1] * M[7]) / q;
+        const r = 1 + 1 / Math.sqrt(Math.abs(A * D - B * C)), x0 = Math.max(0, i * a - r), y0 = Math.max(0, j * b - r), x1 = Math.min(w, i * a + a + r), y1 = Math.min(h, j * b + b + r);   // preklop, da se ne vide spojevi
+        x.setTransform(A, B, C, D, s[0] - A * u - C * v, s[1] - B * u - D * v); x.drawImage(this.img, x0, y0, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0);
+      }
     }
   });
   const svijet = t => t.map(p => { const q = R.uSvijet(p.lat, p.lng); return { x: p.imgX, y: p.imgY, X: q[0], Y: q[1] }; });
@@ -91,7 +138,7 @@ globalThis.RefKarta = (() => {
       const treba = k.vis || k.id === akt, o = treba ? await slikaZa(k).catch(e => { showToast('⚠ ' + k.naziv + ': ' + e.message); k.vis = false; return null; }) : null;
       if (!treba) { if (slike.has(k.id)) otpusti(k.id); continue; }
       if (!o) continue;
-      if (!o.sloj) o.sloj = new Sloj(o.url, k.w, k.h, H(k), .6);
+      if (!o.sloj) o.sloj = new Sloj(o.img, k.w, k.h, H(k), .6);
       o.sloj.setOpacity(mod === 'pored' && poredi === 'crta' && k.id === akt ? 1 : k.opa / 100);
       o.sloj.rez = k.samo ? granica(k) : null; o.sloj.izr = k.izrez ? R.prosiri(k.izrez, Math.max(k.w, k.h) * .005) : null; o.sloj.setH(H(k));
       if (k.vis && (!mod || k.id === akt)) { if (!map.hasLayer(o.sloj)) o.sloj.addTo(map); } else if (map.hasLayer(o.sloj)) map.removeLayer(o.sloj);

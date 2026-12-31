@@ -107,7 +107,7 @@ async def main():
         await ev("()=>{map.panBy([70,0],{animate:false})}")
         h = await g.locator('#rk-drzi').bounding_box(); await dodir('touchStart', [[h['x'] + 30, h['y'] + 20]]); await g.wait_for_timeout(120); assert await papir(110) < .1; await dodir('touchEnd', []); await g.wait_for_timeout(120); assert await papir(110) > .5
         await g.locator('[data-pn=prov]').click(); await g.wait_for_timeout(150); await mjere('#rk-traka'); assert await ev("map.getPane('refKarte').style.clipPath===''&&+_refOverlay.getElement().style.opacity<1"); await snimak('8-providno')
-        await g.locator('label:has(#rk-samo)').click(); await g.wait_for_timeout(200); assert await ev("_refOverlay.getElement().style.clipPath.split(',').length===6")
+        await g.locator('label:has(#rk-samo)').click(); await g.wait_for_timeout(200); assert await ev("_refOverlay._obris().length===6")
         await snimak('9-samo'); await g.locator('label:has(#rk-samo)').click(); await g.get_by_role('button', name='Zatvori rad na karti').click()
         # dok se snima: samo crta, traka snimanja ostaje
         await ev('recOn=true'); await ev("RefKarta.pored(RefKarta.karte()[0].id)"); await g.wait_for_timeout(200)
