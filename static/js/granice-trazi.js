@@ -117,7 +117,7 @@
     if (!all.length) { el.innerHTML = '<p class="gt-empty">Nema odjela za „' + esc(q) + '“.</p>'; return; }
     el.innerHTML = all.slice(0, MAX).map((c, n) => {
       const h = ha(c.l), sub = [label(c), Number.isFinite(h) ? h.toFixed(h < 10 ? 2 : 1).replace('.', ',') + ' ha' : '', c.k.name].filter(Boolean);
-      return '<button type="button" class="gt-row" data-n="' + n + '" onclick="GraniceTrazi.open(' + n + ')"><b>' + esc(c.l._kmlName || 'Poligon bez naziva') + '</b><small>' + esc(sub.join(' · ')) + '</small><span aria-hidden="true">›</span></button>';
+      return '<div class="gt-red" role="listitem"><button type="button" class="gt-row" data-n="' + n + '" onclick="GraniceTrazi.open(' + n + ')"><b>' + esc(c.l._kmlName || 'Poligon bez naziva') + '</b><small>' + esc(sub.join(' · ')) + '</small><span aria-hidden="true">›</span></button><button type="button" class="gt-vodi" onclick="GraniceTrazi.vodi(' + n + ')">Vodi me</button></div>';
     }).join('') + (all.length > MAX ? '<p class="gt-empty">Još ' + (all.length - MAX) + ' — suzi pretragu.</p>' : '');
     render._last = all;
   }
@@ -138,16 +138,25 @@
     try {
       highlight = L.geoJSON(c.l.toGeoJSON(), { interactive: false, style: { color: '#facc15', weight: 4, opacity: 1, fill: true, fillColor: '#facc15', fillOpacity: 0.12, dashArray: '' } }).addTo(map);
     } catch (e) { highlight = null; }
-    if (typeof closeLayerSheet === 'function') closeLayerSheet();
+    // U prozoru Karte rezultat ostaje: odjel se pokaže iznad prozora, a uz njega je Vodi me.
+    const uProzoru = !!root.KarteSekcija?.otvorena();
+    root.document?.querySelectorAll('.gt-red').forEach((e, i) => e.classList.toggle('izabran', i === n));
+    root.document?.getElementById('granice-trazi')?.blur();
     if (typeof switchTab === 'function' && typeof _activeTab !== 'undefined' && _activeTab !== 'karta') switchTab('karta');
     const b = c.l.getBounds?.();
     if (b && b.isValid()) {
-      map.fitBounds(b, { padding: [40, 40], maxZoom: 17, animate: false });
-      if (typeof _kmlOpenPopup === 'function') _kmlOpenPopup(c.l, b.getCenter());
+      map.fitBounds(b, { ...(uProzoru ? root.KarteSekcija.odmak() : { padding: [40, 40] }), maxZoom: 17, animate: false });
+      if (!uProzoru && typeof _kmlOpenPopup === 'function') _kmlOpenPopup(c.l, b.getCenter());
     }
     const mine = highlight;
     onClose = () => setTimeout(() => { if (highlight === mine) clear(); }, 0);
     map.on('popupclose', onClose);
+  }
+  function vodi(n) {
+    const c = (render._last || [])[n]; if (!c) return;
+    let g = c.l.getLatLngs(); while (Array.isArray(g[0])) g = g[0];
+    const t = VodiMe.unutra(g.map(p => [p.lat, p.lng])) || (p => ({ la: p.lat, lo: p.lng }))(c.l.getBounds().getCenter());
+    clear(); closeLayerSheet(); _vodiDo(t.la, t.lo, label(c) || c.l._kmlName || 'Odjel');
   }
   // Poligon na dodirnutom mjestu; najmanji pobjeđuje (odsjek/odjel ispred cijele GJ).
   function na(la, lo, samoGranice) {
@@ -161,5 +170,5 @@
     }
     return naj;
   }
-  root.GraniceTrazi = { search, odjel, odjelNa, na, podaci, render, open, clear, score, label };
+  root.GraniceTrazi = { search, odjel, odjelNa, na, podaci, render, open, vodi, clear, score, label };
 })(typeof window !== 'undefined' ? window : globalThis);

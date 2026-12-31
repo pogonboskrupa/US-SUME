@@ -64,11 +64,10 @@ t('popup lokacije: bez svijetlih inline boja, boje iz teme', () => {
   assert.ok(/html \.ab-pop \{background:var\(--field-card\)/.test(CSS));
   assert.ok(!/tbtn\.style\./.test(extractFn('_updGpsSwitch')));
 });
-t('Slojevi: podloge su prve, memorija ispod i skrivena dok se ne izračuna', () => {
-  const k = HTML.slice(HTML.indexOf('<div id="ls-pane-karte">'), HTML.indexOf('<!-- Tab: Instalirane karte -->'));
-  assert.ok(k.indexOf('id="ls-basemap-grid"') < k.indexOf('id="ls-cache-box"'));
-  assert.ok(/id="ls-cache-box" hidden/.test(k) && !/💾 …/.test(k) && !/<h3>Online podloge<\/h3>/.test(k));
-  assert.ok(/box\.hidden = false/.test(extractFn('_lsRenderCache')));
+t('Slojevi: memorija i brzina prikaza nisu u prozoru karata', () => {
+  const k = HTML.slice(HTML.indexOf('<div id="layer-sheet"'), HTML.indexOf('<div id="layer-import-modal"'));
+  assert.ok(k.indexOf('id="ls-off-traka"') < k.indexOf('id="ls-basemap-grid"'));
+  assert.ok(!/render-mode-sel|ls-cache-box|map-previews\//.test(k), 'bez crteža umjesto karte');
 });
 t('traka koordinata 2.9.9: jedan red, providna, zamućena (i u dnevnom prikazu)', () => {
   assert.ok(/html #nv-badge \{[^}]*flex-wrap:nowrap[^}]*background:rgba\(15,23,42,\.55\)[^}]*backdrop-filter:blur/.test(CSS));

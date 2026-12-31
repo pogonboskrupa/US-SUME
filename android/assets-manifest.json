@@ -27,6 +27,8 @@
     "static/js/field-design.js",
     "static/js/postavke.js",
     "static/css/postavke.css",
+    "static/js/karte-sekcija.js",
+    "static/css/karte-sekcija.css",
     "static/css/field-design.css",
     "static/css/desktop.css",
     "static/libs/leaflet.min.js",

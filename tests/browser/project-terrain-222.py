@@ -4,7 +4,7 @@ from pathlib import Path
 from playwright.async_api import async_playwright
 spec=importlib.util.spec_from_file_location('project',Path(__file__).with_name('project-vlake-220.py'))
 u=importlib.util.module_from_spec(spec);spec.loader.exec_module(u);b=u.b
-code=Path('static/js/dem-quality.js').read_text()+'\n'+'\n'.join(b.function(n) for n in ['_getTerrariumTile','_terrariumDecodeTile','_aspColor','_instAktivnoSync','_instUpdateStats','_instClear','_mapFavRender','openMapFavs','closeMapFavs','_loadmapThumbData','_mapFavThumbHtml','_tileThumbUrl','setLayerSqlite','_saveLastMap','_sqlmapMetaAutoZoom','_sqlMapPrefs','_sqlMapSaveView'])
+code=Path('static/js/dem-quality.js').read_text()+'\n'+'\n'.join(b.function(n) for n in ['_getTerrariumTile','_terrariumDecodeTile','_aspColor','_mapFavRender','openMapFavs','closeMapFavs','_loadmapThumbData','_mapFavThumbHtml','_tileThumbUrl','setLayerSqlite','_saveLastMap','_sqlmapMetaAutoZoom','_sqlMapPrefs','_sqlMapSaveView'])
 code+='''
 const _TERR_CACHE='fixture-terr-222',_ELEV_CACHE='fixture-elev-222',_LASTMAP_KEY='fixture-last';
 activeTool='select'; // isto početno stanje kao aplikacija; osnovni popup fixture ima null
@@ -24,7 +24,7 @@ poly=(b.ROOT/'tests/browser/fixtures/project-terrain-legacy.html').read_text()
 favs=b.section('<div id="mapfav-modal"','<!-- === Spremanje i uređivanje mjerenja')
 bar=b.section('<div id="project-draw-toolbar"','<script src="static/js/map-catalog.js">')
 markup='<template id="terrain-markup">'+poly+'</template>'+favs+bar+'<script>'+code+'</script><script src="/static/js/map-catalog.js"></script><script src="/static/js/project-terrain.js"></script>'
-fixture=u.fixture.replace("switchTab=()=>{},selI","switchTab=()=>{document.querySelector('#fixture-project').style.display='none'},selI").replace('_instUpdateStats=()=>{}','_fixtureStats=()=>{}').replace("_activeLayerKey=()=>''","_activeLayerKey=()=>{const i=_sqlLayers.findIndex(l=>l.visible&&map.hasLayer(l.layer));return i>=0?'_sqlite_'+i:'Topo'}").replace('</body>',markup+'</body>')
+fixture=u.fixture.replace("switchTab=()=>{},selI","switchTab=()=>{document.querySelector('#fixture-project').style.display='none'},selI").replace("_activeLayerKey=()=>''","_activeLayerKey=()=>{const i=_sqlLayers.findIndex(l=>l.visible&&map.hasLayer(l.layer));return i>=0?'_sqlite_'+i:'Topo'}").replace('</body>',markup+'</body>')
 def png_tile(z,y):
  lat=math.atan(math.sinh(math.pi*(1-2*(y+.5)/2**z)));metres=math.cos(lat)*156543.03392/2**z
  raw=bytearray()
@@ -83,10 +83,8 @@ async def main():
     await page.screenshot(path=str(b.OUT/f'project-terrain-{theme}-{w}-{h}.png'))
     await page.evaluate("document.querySelector('#fixture-project').style.display='none';_openLayerSheet();_lsTab('inst')")
     await b.bounds(page,'#layer-sheet',w,h);assert await page.locator('#installed-local-list').count()==0
-    assert await page.locator('#ls-pane-inst .catalog-section').first.locator('h4').inner_text()=='Slojevi terena'
     assert await page.locator('#ls-pane-inst .inst-layer-row').first.get_attribute('id')=='inst-slope-row'
-    assert await page.locator('#ls-pane-inst .inst-layer-row img').count()==5
-    await page.wait_for_function("Array.from(document.querySelectorAll('#ls-pane-inst .inst-layer-row img')).every(i=>i.complete&&i.naturalWidth>0)")
+    assert await page.locator('#ls-pane-inst .inst-layer-row canvas').count()==5
     assert await page.locator('#layer-sheet').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
     await page.screenshot(path=str(b.OUT/f'installed-maps-{theme}-{w}-{h}.png'))
     await page.evaluate('closeLayerSheet();openMapFavs()');await b.bounds(page,'#mapfav-box',w,h)

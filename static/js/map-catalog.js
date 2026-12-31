@@ -7,7 +7,7 @@
   function localPreview(name){
     let thumb='';try{thumb=localStorage.getItem('lm_thumb_'+name)||'';}catch(e){}
     const saved=/^data:image\/(png|jpeg|webp);base64,[a-z\d+/=]+$/i.test(thumb);
-    return '<span class="installed-preview"><img data-map-preview="'+esc(name)+'" loading="lazy" decoding="async" src="'+esc(saved?thumb:'static/img/map-previews/local.svg')+'" alt="'+esc(saved?'Pregled karte '+name:'Ilustracija lokalne karte')+'"><span class="installed-preview-tag">'+(saved?'Isječak karte':'Otvori za pregled')+'</span></span>';
+    return '<span class="installed-preview" data-slicica="'+(saved?'van':'nema')+'"><img data-map-preview="'+esc(name)+'" loading="lazy" decoding="async" src="'+esc(saved?thumb:'')+'"'+(saved?'':' hidden')+' alt="'+esc(saved?'Pregled karte '+name:'')+'"><canvas data-ime="'+esc(name)+'"></canvas><span class="installed-preview-tag">'+(saved?'Isječak karte':'Otvori za pregled')+'</span></span>';
   }
   function previews(rows){if(typeof _loadmapThumb==='function')for(const row of rows)if(row.sl)_loadmapThumb(row.name);}
   function localRows(){
@@ -16,21 +16,21 @@
     return [...rows.values()].sort((a,b)=>Number(b.active)-Number(a.active)||a.name.localeCompare(b.name,'bs',{numeric:true}));
   }
   const brojKarata=n=>n+' '+(n%10===1&&n%100!==11?'karta':n%10>1&&n%10<5&&(n%100<12||n%100>14)?'karte':'karata');
-  function renderInstalled(){
-    const red=document.getElementById('inst-off-n');
-    if(red){const sve=localRows(),on=sve.find(x=>x.active);red.textContent=sve.length?brojKarata(sve.length)+(on?' · prikazana '+on.name:' · nijedna nije prikazana'):'nema nijedne · dodaj MBTiles ili SQLite';}
-  }
   function renderOffline(){
     const el=document.getElementById('ls-sqlite-in-grid');if(!el)return;
     const rows=localRows(),count=document.getElementById('ls-offline-count');
-    if(count)count.textContent=brojKarata(rows.length)+' na uređaju';
-    el.innerHTML=rows.length?rows.map(row=>'<article class="offline-map-card'+(row.active?' is-active':'')+'">'+localPreview(row.name)+'<div class="catalog-copy"><span class="catalog-status">'+(row.active?'● Trenutno prikazana':row.error?'⚠ Nije otvorena':'Spremna bez interneta')+'</span><b>'+esc(row.name)+'</b><small>'+esc(row.sl?String(row.sl.fmt||'SQLite').toUpperCase()+' · sačuvana na uređaju':row.error?'Pokušaj ponovno otvaranje':'Sačuvana · otvara se na zahtjev')+'</small></div><button type="button" data-map-action="open" data-map-name="'+esc(row.name)+'" aria-label="'+esc('Prikaži kartu '+row.name)+'" aria-pressed="'+row.active+'">'+(row.active?'✓ Prikazana':row.error?'Pokušaj ponovo':'Prikaži kartu')+'</button></article>').join(''):'<div class="catalog-empty"><b>Još nema offline karata</b><p>Učitaj MBTiles / SQLite fajl ili skini kartu za svoje područje rada.</p></div>';
+    if(count)count.textContent=rows.length?brojKarata(rows.length)+' bez interneta':'';
+    el.innerHTML=rows.length?rows.map(row=>{
+      const pk=root.KarteSekcija&&!row.error?KarteSekcija.pokrivenost(row.name):null,n=esc(row.name);
+      return '<article class="offline-map-card'+(row.active?' is-active':'')+'"><button type="button" class="ks-otv" data-map-action="open" data-map-name="'+n+'" aria-label="'+esc((row.error?'Pokušaj ponovo: ':'Prikaži kartu ')+row.name)+'" aria-pressed="'+row.active+'">'+localPreview(row.name)+'<span class="catalog-copy"><b>'+n+'</b><span class="catalog-status"'+(pk&&pk.ok!==null?' data-pokriva="'+pk.ok+'"':'')+'>'+(row.error?'⚠ Nije otvorena · dodirni za novi pokušaj':esc(pk?pk.tekst:'Radi bez interneta'))+'</span></span></button><button type="button" class="ks-vise" data-karta-meni="'+n+'" aria-label="'+esc('Još za kartu '+row.name)+'">⋯</button></article>';
+    }).join(''):'<div class="catalog-empty"><b>Još nema offline karata</b><p>Učitaj MBTiles / SQLite fajl ili skini kartu za svoje područje rada.</p></div>';
+    root.KarteSekcija?.slicice();
     previews(rows);
   }
   async function openLocal(name){
     let i=local().findIndex(sl=>sl.name===name);
     if(i<0&&deferred().some(row=>row.name===name)){await sqlmapRetryOne(name);i=local().findIndex(sl=>sl.name===name);}
-    if(i<0){showToast('Lokalna karta nije dostupna. Učitaj fajl ponovo.');renderInstalled();return;}
+    if(i<0){showToast('Lokalna karta nije dostupna. Učitaj fajl ponovo.');renderOffline();return;}
     setLayerSqlite(i);
     if(typeof _loadmapThumb==='function')_loadmapThumb(name,true);
   }
@@ -106,11 +106,11 @@
     if(fav.type==='sqlite'){await openLocal(fav.sqliteId);if(typeof _mapFavPrimijeniOvl==='function')_mapFavPrimijeniOvl(fav.ovl||null);}else setLayer(fav.tlKey);
     closeMapFavs();
   }
-  root.MapCatalog={renderInstalled,renderOffline,renderFavorites,openLocal,localRows,favoriteState,identity,setRecent,offlineNajnovije};
+  root.MapCatalog={renderOffline,renderFavorites,openLocal,localRows,favoriteState,identity,setRecent,offlineNajnovije};
   document.addEventListener('click',e=>{
     const button=e.target.closest('[data-map-action],[data-fav-action],[data-brzo]');if(!button)return;
     if(button.dataset.brzo){if(!button.disabled)brzoAction(button);}
-    else if(button.dataset.mapAction==='open')openLocal(button.dataset.mapName);
+    else if(button.dataset.mapAction==='open'){if(root.KarteSekcija?.otvorena())KarteSekcija.otvoriLokalnu(button.dataset.mapName);else openLocal(button.dataset.mapName);}
     else if(button.dataset.favAction)favoriteAction(button.dataset.favAction,button.dataset.favKey);
   });
 })(window);

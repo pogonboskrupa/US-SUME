@@ -109,6 +109,7 @@
     izbor: (k, n, o) => '<div class="pst-r pst-iz">' + tekst(n, o) + '<div role="group" aria-label="' + n + '">' + Object.keys(IZBOR[k]).map(x => '<button type="button" data-k="' + k + '" data-v="' + x + '" aria-pressed="' + (v(k) === x) + '">' + IZBOR[k][x] + '</button>').join('') + '</div></div>',
     info: (id, n, o) => '<div class="pst-r" id="' + id + '">' + tekst(n, o) + '<em>…</em></div>',
   };
+  const brzina = () => (g.DendroRender && g.DendroRender.state.userMode) || 'auto';
   const sek = (n, ...r) => '<section><h3>' + n + '</h3><div class="pst-k">' + r.join('') + '</div></section>';
   function sadrzaj() {
     if (tab === 'rad') return sek('Snimanje i GPS',
@@ -129,6 +130,7 @@
     const koord = (() => { try { return _KOORD_SIS[_koordSis()]; } catch (e) { return ''; } })();
     return sek('Izgled', red.izbor('tema', 'Dnevni mod', v('tema') === 'auto' ? 'uključen od izlaska do zalaska sunca' : 'prebacuješ ga sam, u Meniju'),
       red.izbor('tekst', 'Veličina teksta', 'u tabovima, Meniju i Pošti'),
+      '<div class="pst-r pst-iz">' + tekst('Brzina prikaza', 'Lagani štedi bateriju i slabiji telefon') + '<div role="group" aria-label="Brzina prikaza">' + [['auto', 'Automatski'], ['lite', 'Lagani'], ['full', 'Puni']].map(x => '<button type="button" data-k="_brzina" data-v="' + x[0] + '" aria-pressed="' + (brzina() === x[0]) + '">' + x[1] + '</button>').join('') + '</div></div>',
       red.sw('rukavice', 'Rad u rukavicama', 'veća dugmad na karti i u donjoj traci', v('rukavice'))) +
       sek('Karta', red.ide('koord', 'Koordinatni sistem', '', koord), red.ide('ozr', 'Prikaz oznaka u razmjeri', 'do koje razmjere se vide slike, tačke i mjerenja'), red.ide('linije', 'Stil linija', 'tragovi i mjerenja'), red.ide('vlake', 'Stil i boja vlaka', 'boje, debljina, lager, strelice'),
         red.izbor('podloga', 'Podloga pri pokretanju', 'Zadnja = ona koju si zadnju gledao, i offline karta'));
@@ -172,6 +174,7 @@
     if (!b) return; const d = b.dataset;
     if (d.t) { tab = d.t; render(); return; }
     if (d.a) { radnja(d.a); return; }
+    if (d.k === '_brzina') { g.DendroRender?.setMode(d.v); render(); return; }
     if (d.k === '_suma') { zovi('_togForestMode'); render(); return; }
     if (d.k) postavi(d.k, 'v' in d ? d.v : !v(d.k));
   }

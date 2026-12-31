@@ -40,9 +40,9 @@ async def main():
   await page.screenshot(path=str(OUT/'granice-trazi.png'))
   await page.fill('#granice-trazi','nepostojeci');assert 'Nema odjela' in await page.locator('#granice-trazi-rez').inner_text()
   await page.fill('#granice-trazi','odjel 105');await page.locator('#granice-trazi-rez .gt-row').first.click()
-  await page.wait_for_selector('.kml-info-popup');assert await page.evaluate("document.getElementById('layer-sheet').style.display")=='none'
+  await page.wait_for_selector('.gt-red.izabran .gt-vodi');assert await page.evaluate("document.getElementById('layer-sheet').style.display")=='block'
   await page.screenshot(path=str(OUT/'granice-trazi-karta.png'))
-  await page.evaluate('map.closePopup()');await page.wait_for_timeout(50);await page.evaluate('openGraniceModal()')
+  await page.evaluate('map.closePopup()');await page.wait_for_timeout(50);await page.evaluate('openGraniceModal()');await page.click('#ks-lista>summary')
   await page.locator('.le-layer-card[data-layer="0"]').get_by_role('button',name='Uredi stil',exact=True).click()
   for theme in ['day','dark']:
    for w,h in [(320,568),(390,800),(800,480)]:

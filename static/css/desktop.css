@@ -141,3 +141,5 @@ html body #vsd-panel[data-tab=uredi]{bottom:auto;max-height:calc(100vh - var(--d
 /* EDITOR izgleda: lijevo uz +/−, da se vide navigacija, dok i dugmad na karti */
 #uie-bg .uie-sh,#uie-bg .uie-sh[data-nisko]{left:calc(var(--rail) + 60px);right:auto;top:10px;bottom:calc(var(--dno,30px) + 86px);width:400px;margin:0}
 #uie-bg .uie-oko[data-a=visina]{display:none}
+/* Karte na jednom mjestu: desno, uz dugmad karte; karta ostaje vidljiva i pomjera se */
+html body #layer-sheet{left:auto;right:84px;top:10px;bottom:auto;width:430px;max-width:430px;margin:0;max-height:calc(100vh - var(--dno) - 24px);border-radius:18px}

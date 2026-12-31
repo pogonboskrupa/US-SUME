@@ -4095,6 +4095,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 <link rel="stylesheet" href="static/css/terrain-workspace.css">
 <link rel="stylesheet" href="static/css/spd-profile.css">
 <link rel="stylesheet" href="static/css/postavke.css">
+<link rel="stylesheet" href="static/css/karte-sekcija.css">
 <link rel="stylesheet" href="static/css/desktop.css" media="(min-width:1000px) and (hover:hover) and (pointer:fine)">
 </head>
 <body>
@@ -5299,7 +5300,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         </div>
         <div id="map-layer-btns">
           <button id="tb-btn" onclick="_tbToggle()" title="Sakrij gornje trake i dugmad" aria-label="Sakrij gornje trake i dugmad" aria-pressed="false"><svg class="ic" viewBox="0 0 24 24"><polyline points="6 15 12 9 18 15"/></svg></button>
-          <button id="layer-switch-btn" onclick="_openLayerSheet()" title="Promijeni sloj karte" aria-label="Karte na jednom mjestu"><svg class="ic"><use href="#ic-podloga"/></svg></button>
+          <button id="layer-switch-btn" onclick="KarteSekcija.prebaci()" title="Promijeni sloj karte" aria-label="Karte na jednom mjestu"><svg class="ic"><use href="#ic-podloga"/></svg></button>
           <button id="map-fav-btn" onclick="openMapFavs()" title="Omiljene karte" aria-label="Omiljene karte"><svg class="ic"><use href="#ic-zvijezda"/></svg></button>
           <button id="oznake-btn" onclick="openOznakePanel()" title="Preglednik KML oznaka" aria-label="Preglednik KML oznaka"><svg class="ic"><use href="#ic-folder"/></svg></button>
           <span id="sync-status-dot" class="sync-dot sync-dot--off" title="Realtime sync" style="margin:6px 2px 0 4px;"></span>
@@ -5472,7 +5473,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v7.2.1';
+const APP_VER = 'v7.2.2';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -7590,141 +7591,70 @@ function _loadLocalVlake() {
 
 <!-- Layer switcher bottom sheet -->
 <div id="layer-sheet-bg" onclick="closeLayerSheet()"></div>
-<div id="layer-sheet">
-  <header class="catalog-head ls-head"><div><h2>Karte na jednom mjestu</h2><small id="ls-prikazano"><i></i><span>Podloge i slojevi</span></small></div><button type="button" onclick="closeLayerSheet()" aria-label="Zatvori karte">✕</button></header>
-  <!-- Sub-tab bar -->
+<div id="layer-sheet" role="dialog" aria-label="Karte na jednom mjestu">
+  <div class="ks-vrh">
+  <header class="ls-head"><h2 class="ks-nv">Karte na jednom mjestu</h2><div id="ls-prikazano" role="group" aria-label="Na karti sada"></div><button type="button" onclick="closeLayerSheet()" aria-label="Zatvori karte">✕</button></header>
   <div id="ls-tabs" role="tablist">
-    <button type="button" id="ls-tab-karte" role="tab" onclick="_lsTab('karte')"><svg class="ic"><use href="#ic-karta"/></svg> Karte</button>
-    <button type="button" id="ls-tab-offline" role="tab" onclick="_lsTab('offline')"><svg class="ic"><use href="#ic-arhiva"/></svg> Offline</button>
-    <button type="button" id="ls-tab-inst" role="tab" onclick="_lsTab('inst')"><svg class="ic"><use href="#ic-podloga"/></svg> Instalirane</button>
-    <button type="button" id="ls-tab-granice" role="tab" onclick="_lsTab('granice')"><svg class="ic"><use href="#ic-slojevi"/></svg> Granice</button>
+    <button type="button" id="ls-tab-karte" role="tab" onclick="_lsTab('karte')">Podloga</button>
+    <button type="button" id="ls-tab-offline" role="tab" onclick="_lsTab('offline')">Offline</button>
+    <button type="button" id="ls-tab-inst" role="tab" onclick="_lsTab('inst')">Teren</button>
+    <button type="button" id="ls-tab-granice" role="tab" onclick="_lsTab('granice')">Granice</button>
+  </div>
   </div>
 
   <div id="ls-pane-offline" style="display:none;">
-    <section class="catalog-hero offline-hero"><span>SAČUVANO NA UREĐAJU</span><h3>Offline karte</h3><p>Učitane i preuzete karte spremne za teren bez interneta.</p><b id="ls-offline-count"></b></section>
     <div id="ls-sqlite-in-grid" class="offline-map-list"></div>
-    <div class="offline-map-actions"><button type="button" onclick="closeLayerSheet();openLoadMapScreen()">＋ Učitaj ili skini kartu</button><button type="button" onclick="closeLayerSheet();openLoadMapScreen();_loadmapTab('maps')">Upravljaj kartama</button></div>
-    <p class="catalog-intro">Online podloge i njihov keš nalaze se u tabu Karte. Nagib i ekspozicija su u Instalirane.</p>
+    <div class="ks-dug"><button type="button" class="ks-gl" onclick="closeLayerSheet();openLoadMapScreen()">Skini ili učitaj kartu</button><button type="button" id="ls-podrucja" aria-pressed="false" onclick="KarteSekcija.prebaciPodrucja()">Dokle karte idu</button></div>
+    <p class="ks-nap" id="ls-offline-count"></p>
   </div>
-  <!-- Tab: Karte -->
+  <!-- Tab: Podloga. Sličice crta karte-sekcija.js iz pravih pločica za mjesto koje se gleda. -->
   <div id="ls-pane-karte">
-    <button type="button" id="ls-aktivna-off" class="ls-aktivna-off" hidden onclick="_lsTab('offline')"><span class="ls-ao-ico"><svg class="ic"><use href="#ic-arhiva"/></svg></span><span class="ls-ao-txt"><small>Prikazana offline karta</small><b id="ls-aktivna-off-ime"></b></span><span class="ls-ao-go">Offline ›</span></button>
-    <div class="ls-sec-t">Podloga <span>online, sa kešom</span></div>
+    <p class="ks-n">Sačuvane, rade bez interneta</p>
+    <div class="ks-mr" id="ls-off-traka"></div>
+    <p class="ks-n">Online</p>
     <div class="layer-grid" id="ls-basemap-grid">
-      <button class="layer-opt" id="lo-topo" onclick="setLayer('⛰ Topo')">
-        <span class="layer-ico"><svg class="ic"><use href="#ic-podloga"/></svg></span>Topo<span class="lopt-sub">OpenTopoMap</span>
-      </button>
-      <button class="layer-opt" id="lo-sat" onclick="setLayer('🛰 Satelit')">
-        <span class="layer-ico"><svg class="ic"><use href="#ic-satelit"/></svg></span>Satelit<span class="lopt-sub">ArcGIS</span>
-      </button>
-      <button class="layer-opt" id="lo-osm" onclick="setLayer('🗺 Karta')">
-        <span class="layer-ico"><svg class="ic"><use href="#ic-karta"/></svg></span>Karta<span class="lopt-sub">OpenStreetMap</span>
-      </button>
-      <button class="layer-opt" id="lo-google" onclick="setLayer('📡 Google')">
-        <span class="layer-ico"><svg class="ic"><use href="#ic-globus"/></svg></span>Google<span class="lopt-sub">Satelit HD</span>
-      </button>
-      <button class="layer-opt" id="lo-nagib" onclick="setLayer('_nagib')">
-        <span class="layer-ico"><svg class="ic"><use href="#ic-uglomjer"/></svg></span>Nagib<span class="lopt-sub">Topo + nagibi</span>
-      </button>
+      <button type="button" class="layer-opt" id="lo-topo" onclick="KarteSekcija.izaberi('⛰ Topo')"><span class="ks-sl" data-slicica="ceka"><canvas></canvas></span>Topo</button>
+      <button type="button" class="layer-opt" id="lo-sat" onclick="KarteSekcija.izaberi('🛰 Satelit')"><span class="ks-sl" data-slicica="ceka"><canvas></canvas></span>Satelit</button>
+      <button type="button" class="layer-opt" id="lo-google" onclick="KarteSekcija.izaberi('📡 Google')"><span class="ks-sl" data-slicica="ceka"><canvas></canvas></span>Google</button>
+      <button type="button" class="layer-opt" id="lo-osm" onclick="KarteSekcija.izaberi('🗺 Karta')"><span class="ks-sl" data-slicica="ceka"><canvas></canvas></span>Karta</button>
     </div>
-    <!-- Granice odjela — sakriven dok nema podataka -->
-    <div id="ls-granice-row" style="display:none;margin-top:10px;">
-      <div class="layer-grid" style="grid-template-columns:1fr;">
-        <button class="layer-opt" id="lo-granice" onclick="setLayer('_granice')">
-          <span class="layer-ico"><svg class="ic"><use href="#ic-slojevi"/></svg></span>Topo + Granice odjela
-        </button>
-      </div>
-    </div>
-
-    <p class="ls-online-note"><svg class="ic"><use href="#ic-arhiva"/></svg><span>Bez interneta online podloge prikazuju samo ranije pregledane dijelove — za cijelo područje koristi tab <b>Offline</b>.</span></p>
-    <div class="ls-sec-t">Na uređaju</div>
-    <!-- Zauzeće memorije online karata — ispod podloga, jer se rijetko gleda -->
-    <div id="ls-cache-box" hidden>
-      <div id="ls-cache-info"></div>
-    </div>
-    <!-- Prikaz za slabije telefone: lagani prikaz gasi blur pozadine i animacije, manji tile budžet -->
-    <div id="ls-render-mode">
-      <label for="render-mode-sel"><svg class="ic"><use href="#ic-brzo"/></svg><span><b>Brzina prikaza</b><small>Lagani štedi baterije i slabiji telefon</small></span></label>
-      <select id="render-mode-sel" onchange="DendroRender.setMode(this.value)">
-        <option value="auto">Automatski</option>
-        <option value="lite">Lagani</option>
-        <option value="full">Puni prikaz</option>
-      </select>
-    </div>
-    <!-- Učitaj offline kartu -->
-    <button type="button" class="ls-sql-dugme" onclick="closeLayerSheet();showSqlMapModal();">
-      <svg class="ic"><use href="#ic-folder"/></svg> Dodaj ili upravljaj offline kartama
-    </button>
-
-
+    <button type="button" id="ls-drzi" oncontextmenu="return false"><span>Drži da vidiš drugu</span></button>
   </div>
 
-  <!-- Tab: Instalirane karte -->
+  <!-- Tab: Teren -->
   <div id="ls-pane-inst" style="display:none;">
-    <!-- v5.0.1: stanje offline terena na vrhu (jedna akcija), slojevi kao prekidači bez dugmadi
-         za brisanje po redu (četiri sloja dijele ISTI DEM keš — četiri "obriši" su brisala isto),
-         memorija i brisanje u zasebnoj sekciji na dnu. -->
     <section class="inst-teren" id="inst-teren" data-stanje="provjera">
-      <span class="inst-teren-ico" aria-hidden="true"><svg class="ic"><use href="#ic-uvezi"/></svg></span>
-      <span class="inst-teren-txt"><b id="inst-teren-t">Teren za offline</b><small id="inst-teren-s">Provjeravam šta je sačuvano…</small></span>
-      <button type="button" class="inst-teren-btn" onclick="nvDemPreuzmiUi()">Preuzmi teren</button>
+      <span class="inst-teren-txt"><b id="inst-teren-t">Teren za offline</b><small id="inst-teren-s">Provjeravam…</small></span>
+      <button type="button" class="inst-teren-btn" onclick="nvDemPreuzmiUi()">Preuzmi</button>
     </section>
-    <button type="button" class="inst-off-red" onclick="_lsTab('offline')"><svg class="ic"><use href="#ic-arhiva"/></svg><span><b>Offline karte</b><small id="inst-off-n">MBTiles / SQLite na telefonu</small></span><i aria-hidden="true">›</i></button>
-    <section class="catalog-section"><header><h4>Slojevi terena</h4><span id="inst-aktivno">DEM / keš</span></header><div class="installed-grid"><article class="inst-layer-row" id="inst-slope-row"><label><span class="installed-preview"><img loading="lazy" decoding="async" src="static/img/map-previews/slope.svg" alt="Ilustracija nagiba terena"><span class="installed-preview-tag">&gt;30%</span></span><span class="installed-toggle"><input type="checkbox" id="inst-slope-cb" onchange="_instToggle('slope',this.checked)"><span class="catalog-copy"><b>Nagib terena</b><small>Boje po strmini</small><span class="catalog-status" id="inst-slope-stat">Provjeravam keš…</span></span></span></label></article><article class="inst-layer-row" id="inst-ekspo-row"><label><span class="installed-preview"><img loading="lazy" decoding="async" src="static/img/map-previews/ekspo.svg" alt="Ilustracija ekspozicije"><span class="installed-preview-tag">S · I · J · Z</span></span><span class="installed-toggle"><input type="checkbox" id="inst-ekspo-cb" onchange="_instToggle('ekspo',this.checked)"><span class="catalog-copy"><b>Ekspozicija</b><small>Strana padine</small><span class="catalog-status" id="inst-ekspo-stat">Provjeravam keš…</span></span></span></label></article><article class="inst-layer-row" id="inst-elev-row"><label><span class="installed-preview"><img loading="lazy" decoding="async" src="static/img/map-previews/elev.svg" alt="Ilustracija reljefa"><span class="installed-preview-tag">Reljef</span></span><span class="installed-toggle"><input type="checkbox" id="inst-elev-cb" onchange="_instToggle('elev',this.checked)"><span class="catalog-copy"><b>Sjenčenje reljefa</b><small>Oblik terena</small><span class="catalog-status" id="inst-elev-stat">Provjeravam keš…</span></span></span></label></article><article class="inst-layer-row" id="inst-nv-row"><label><span class="installed-preview"><img loading="lazy" decoding="async" src="static/img/map-previews/nv.svg" alt="Ilustracija nadmorskih visina"><span class="installed-preview-tag">Visine</span></span><span class="installed-toggle"><input type="checkbox" id="inst-nv-cb" onchange="_instToggle('nv',this.checked)"><span class="catalog-copy"><b>Nadmorske visine</b><small>Visinski pojasevi</small><span class="catalog-status" id="inst-nv-stat">Provjeravam keš…</span></span></span></label></article><article class="inst-layer-row" id="inst-kont-row"><label><span class="installed-preview"><img loading="lazy" decoding="async" src="static/img/map-previews/kont.svg" alt="Ilustracija izohipsa"><span class="installed-preview-tag">20 m</span></span><span class="installed-toggle"><input type="checkbox" id="inst-kont-cb" onchange="_instToggle('kont',this.checked)"><span class="catalog-copy"><b>Konture (izohipse)</b><small>Linije na 20 m</small><span class="catalog-status" id="inst-kont-stat">Provjeravam keš…</span></span></span></label></article></div></section>
-    <section class="catalog-section inst-mem"><header><h4>Memorija na telefonu</h4><span id="inst-mem-sum"></span></header>
-      <div class="inst-mem-row"><span><b>Teren (DEM)</b><small>Nagib, nadmorske visine, ekspozicija i konture · <span id="inst-mem-dem">…</span></small></span><button type="button" onclick="_instClear('slope')" aria-label="Obriši keš terena (DEM)"><svg class="ic"><use href="#ic-obrisi"/></svg></button></div>
-      <div class="inst-mem-row"><span><b>Sjenčenje reljefa</b><small>Hillshade · <span id="inst-mem-elev">…</span></small></span><button type="button" onclick="_instClear('elev')" aria-label="Obriši keš sjenčenja reljefa"><svg class="ic"><use href="#ic-obrisi"/></svg></button></div>
-      <button type="button" class="catalog-wide" onclick="closeLayerSheet();showCacheMgr()">Sve sačuvane podloge (Topo, satelit…)</button>
-      <p class="catalog-intro">Izvor visina: Mapzen / Copernicus EU-DEM.</p>
-    </section>
-  </div><!-- /ls-pane-inst -->
+    <article class="inst-layer-row" id="inst-slope-row"><label><span class="ks-sl" data-slicica="ceka"><canvas></canvas></span><span class="ks-t"><b>Nagib</b><small>boja po strmini</small></span><input type="checkbox" class="ks-sw" id="inst-slope-cb" onchange="_instToggle('slope',this.checked)"></label><div class="ks-dod"><div class="ks-kl" id="ks-kl-slope" role="group" aria-label="Koje strmine se boje"></div><label>Jačina<input type="range" min="10" max="100" step="5" data-jacina="slope" aria-label="Jačina: Nagib"></label></div></article>
+    <article class="inst-layer-row" id="inst-ekspo-row"><label><span class="ks-sl" data-slicica="ceka"><canvas></canvas></span><span class="ks-t"><b>Ekspozicija</b><small>strana svijeta</small></span><input type="checkbox" class="ks-sw" id="inst-ekspo-cb" onchange="_instToggle('ekspo',this.checked)"></label><div class="ks-dod"><div class="ks-kl" id="ks-kl-ekspo" role="group" aria-label="Koje strane se boje"></div><label>Jačina<input type="range" min="10" max="100" step="5" data-jacina="ekspo" aria-label="Jačina: Ekspozicija"></label></div></article>
+    <article class="inst-layer-row" id="inst-kont-row"><label><span class="ks-sl" data-slicica="ceka"><canvas></canvas></span><span class="ks-t"><b>Konture</b><small>izohipse na 20 m</small></span><input type="checkbox" class="ks-sw" id="inst-kont-cb" onchange="_instToggle('kont',this.checked)"></label><div class="ks-dod"><label>Jačina<input type="range" min="10" max="100" step="5" data-jacina="kont" aria-label="Jačina: Konture"></label></div></article>
+    <article class="inst-layer-row" id="inst-elev-row"><label><span class="ks-sl" data-slicica="ceka"><canvas></canvas></span><span class="ks-t"><b>Reljef</b><small>sjenčenje terena</small></span><input type="checkbox" class="ks-sw" id="inst-elev-cb" onchange="_instToggle('elev',this.checked)"></label><div class="ks-dod"><label>Jačina<input type="range" min="10" max="100" step="5" data-jacina="elev" aria-label="Jačina: Reljef"></label></div></article>
+    <article class="inst-layer-row" id="inst-nv-row"><label><span class="ks-sl" data-slicica="ceka"><canvas></canvas></span><span class="ks-t"><b>Nadmorske visine</b><small>pojasevi po 200 m</small></span><input type="checkbox" class="ks-sw" id="inst-nv-cb" onchange="_instToggle('nv',this.checked)"></label><div class="ks-dod"><label>Jačina<input type="range" min="10" max="100" step="5" data-jacina="nv" aria-label="Jačina: Nadmorske visine"></label></div></article>
+  </div>
 
   <!-- Tab: Granice -->
   <div id="ls-pane-granice" style="display:none;">
-    <header class="gp-head">
-      <div><h3>Granice i putevi</h3><small>Sve što je na telefonu radi bez interneta</small></div>
-      <button class="gp-btn" onclick="reloadGraniceSlojevi()" title="Ponovo učitaj slojeve" aria-label="Ponovo učitaj slojeve"><svg class="ic"><use href="#ic-osvjezi"/></svg></button>
-    </header>
-    <div id="granice-status" style="display:none;font-size:12px;font-weight:bold;padding:6px 10px;border-radius:6px;text-align:center;background:rgba(0,0,0,0.3);margin-bottom:8px;"></div>
-
     <!-- Pronađi odjel: pretražuje SAMO već učitane poligone (offline), vidi static/js/granice-trazi.js -->
     <section class="gp-card gp-find">
-      <label for="granice-trazi" class="gp-label">Pronađi odjel</label>
-      <input id="granice-trazi" type="search" inputmode="search" autocomplete="off" placeholder="Broj odjela, odsjek ili naziv…" oninput="GraniceTrazi.render()">
+      <input id="granice-trazi" type="search" inputmode="search" autocomplete="off" aria-label="Pronađi odjel" placeholder="Pronađi odjel: broj, odsjek ili naziv" oninput="GraniceTrazi.render()">
       <div id="granice-trazi-rez" role="list"></div>
     </section>
-
-    <section class="gp-card">
-      <h4 class="gp-label">Prikaz na karti</h4>
-      <label class="gp-row">
-        <input type="checkbox" id="putevi-toggle" checked onchange="GithubLayers.toggle('roads',this.checked)" style="accent-color:#f97316;">
-        <span class="gp-swatch" style="height:4px;background:#f97316;"></span>
-        <span class="gp-row-txt"><b>Šumski kamionski putevi</b><small id="github-roads-status"></small></span>
-      </label>
-      <label class="gp-row">
-        <input type="checkbox" id="granice-toggle" onchange="GithubLayers.toggle('boundaries',this.checked)" style="accent-color:#38bdf8;">
-        <span class="gp-swatch" style="height:0;border-top:2px dashed #38bdf8;"></span>
-        <span class="gp-row-txt"><b>Granice odjela</b><small id="github-boundaries-status"></small></span>
-      </label>
+    <section class="gp-card ks-pr">
+      <label class="gp-row"><span class="gp-swatch" style="height:0;border-top:3px dashed #38bdf8;"></span><span class="gp-row-txt"><b>Granice odjela</b><small id="github-boundaries-status"></small></span><input type="checkbox" class="ks-sw" id="granice-toggle" onchange="GithubLayers.toggle('boundaries',this.checked)"></label>
       <div class="gp-sub">
         <label class="boundary-only-option"><input type="checkbox" id="granice-only-polygon" onchange="GithubLayers.onlyPolygon(this.checked)"><span><b>Samo pri izboru odjela</b><small>Na karti se vide tek kad biraš odjel za Doznaku ili Izvještaj.</small></span></label>
-        <label class="gp-range"><span>Vidljivost obruba</span>
-          <input type="range" aria-label="Vidljivost obruba granica" id="ls-granice-opacity" min="0" max="1" step="0.05" value="1" style="accent-color:#38bdf8;" oninput="GithubLayers.opacity(this.value)">
-        </label>
+        <label class="gp-range"><span>Vidljivost</span><input type="range" aria-label="Vidljivost obruba granica" id="ls-granice-opacity" min="0" max="1" step="0.05" value="1" style="accent-color:#38bdf8;" oninput="GithubLayers.opacity(this.value)"></label>
       </div>
-      <!-- Nagib vlaka — boji vidljive vlake po strmini (v3.102.3). Snapshot na
-           klik, ne prati GPS uživo — vidi napomenu kod _vlNagibToggle. -->
-      <label class="gp-row">
-        <input type="checkbox" id="vl-nagib-toggle" onchange="_vlNagibToggle(this.checked)" style="accent-color:#f59e0b;">
-        <span class="gp-swatch" style="height:4px;background:linear-gradient(90deg,#22c55e,#facc15,#ef4444);"></span>
-        <span class="gp-row-txt"><b>Nagib vlaka</b><small>boja po strmini</small></span>
-      </label>
+      <label class="gp-row"><span class="gp-swatch" style="height:4px;background:#f97316;"></span><span class="gp-row-txt"><b>Kamionski putevi</b><small id="github-roads-status"></small></span><input type="checkbox" class="ks-sw" id="putevi-toggle" checked onchange="GithubLayers.toggle('roads',this.checked)"></label>
+      <label class="gp-row" id="ks-geojson" hidden><span class="gp-swatch" style="height:0;border-top:3px solid #22c55e;"></span><span class="gp-row-txt"><b>Odjeli iz GeoJSON fajla</b><small>tvoj uvezeni fajl</small></span><input type="checkbox" class="ks-sw" id="ks-geojson-cb" onchange="KarteSekcija.geojson(this.checked)"></label>
+      <!-- Nagib vlaka: snimak na klik, ne prati GPS uživo — vidi _vlNagibToggle -->
+      <label class="gp-row"><span class="gp-swatch" style="height:4px;background:linear-gradient(90deg,#22c55e,#facc15,#ef4444);"></span><span class="gp-row-txt"><b>Nagib vlaka</b><small>boja vlaka po strmini</small></span><input type="checkbox" class="ks-sw" id="vl-nagib-toggle" onchange="_vlNagibToggle(this.checked)"></label>
     </section>
-
-    <section class="kml-drive"><header><div><h3>Preuzmi granice i puteve</h3></div><button type="button" id="kml-github-refresh" onclick="KmlDownloads.refreshGithub()">↻ Osvježi</button></header><p>Preuzmi jednom, poslije radi bez interneta.</p><div id="kml-github-message" role="status" aria-live="polite"></div><div id="kml-github-list"></div></section>
-
-    <section class="gp-card">
-      <h4 class="gp-label">Dodaj svoj fajl</h4>
+    <details class="ks-det" id="ks-preuzmi"><summary>Preuzmi granice i puteve</summary><section class="kml-drive"><header><div><h3>Preuzmi granice i puteve</h3></div><button type="button" id="kml-github-refresh" onclick="KmlDownloads.refreshGithub()">↻ Osvježi</button></header><p>Preuzmi jednom, poslije radi bez interneta.</p><div id="kml-github-message" role="status" aria-live="polite"></div><div id="kml-github-list"></div></section></details>
+    <details class="ks-det" id="ks-lista"><summary>Boja, debljina i brisanje slojeva</summary><div id="granice-list"></div></details>
+    <details class="ks-det"><summary>Dodaj svoj fajl</summary><section class="gp-card">
       <div class="gp-own">
         <div id="kml-drop" role="button" tabindex="0"
              onclick="document.getElementById('kf').click()"
@@ -7743,11 +7673,7 @@ function _loadLocalVlake() {
       <input type="file" id="geojson-odjeli-input" accept=".geojson,.json" style="display:none" onchange="loadGeoJSONOdjeli(this.files[0]);this.value=''">
       <button type="button" class="gp-link" onclick="closeLayerSheet();openLayerImport()">Shapefile (SHP) ili više fajlova odjednom →</button>
       <div id="kl"></div>
-    </section>
-
-    <div id="granice-list">
-      <div style="color:#475569;font-size:12px;text-align:center;padding:20px;">Učitavam slojeve...</div>
-    </div>
+    </section></details>
   </div>
 </div>
 
@@ -7961,6 +7887,7 @@ function _loadLocalVlake() {
 <script src="static/js/vlaka-lager.js"></script>
 <script src="static/js/vlake-word.js"></script>
 <script src="static/js/map-catalog.js"></script>
+<script src="static/js/karte-sekcija.js"></script>
 <script src="static/js/project-terrain.js"></script>
 <script src="static/js/smjer-voznje.js"></script>
 <script src="static/js/department-report.js"></script>

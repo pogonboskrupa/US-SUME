@@ -487,9 +487,9 @@ function _localLayerPatchFeature(k,pmIndex,name,description,owner=sbUser?.id) {
     if(typeof map==='undefined')return;
     sync();
     for(const [type,id] of [['roads','putevi-toggle'],['boundaries','granice-toggle']]){
-      const all=layers(type),visible=all.filter(k=>k.vis!==false&&map.hasLayer(k.grp)),cb=document.getElementById(id);
+      const all=layers(type),visible=all.filter(k=>k.vis!==false&&(map.hasLayer(k.grp)||k._zoomSakriven)),cb=document.getElementById(id);
       if(cb){cb.disabled=!all.length||(type==='boundaries'&&all.every(k=>k.onlyPolygon));cb.checked=!!all.length&&visible.length===all.length;cb.indeterminate=visible.length>0&&visible.length<all.length;}
-      const status=document.getElementById('github-'+type+'-status');if(status)status.textContent=all.length?(type==='boundaries'&&all.every(k=>k.onlyPolygon)?'Vidi se samo pri izboru odjela':visible.length===all.length?'Prikazano na karti':visible.length?`${visible.length} od ${all.length} prikazano`:'Sakriveno'):'Nije na telefonu — preuzmi ispod';
+      const status=document.getElementById('github-'+type+'-status');if(status)status.textContent=all.length?(type==='boundaries'&&all.every(k=>k.onlyPolygon)?'Vidi se samo pri izboru odjela':visible.length&&visible.every(k=>k._zoomSakriven)?'Vidi se kad zumiraš bliže':visible.length===all.length?'Prikazano na karti':visible.length?`${visible.length} od ${all.length} prikazano`:'Sakriveno'):'Nije na telefonu — preuzmi ispod';
       // Preuzeti sloj zamjenjuje stari ugrađeni prikaz, bez dvostrukih linija.
       const old=type==='roads'?[typeof _puteviLayerBg!=='undefined'&&_puteviLayerBg,typeof _puteviLayerFg!=='undefined'&&_puteviLayerFg]:[typeof _geojsonLayer!=='undefined'&&_geojsonLayer];
       if(all.length)old.filter(Boolean).forEach(l=>{if(map.hasLayer(l))map.removeLayer(l);});

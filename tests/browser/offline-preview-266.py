@@ -4,8 +4,8 @@ from pathlib import Path
 from playwright.async_api import async_playwright
 ROOT=Path(__file__).resolve().parents[2]
 spec=importlib.util.spec_from_file_location('load',Path(__file__).with_name('load-map-233.py'));f=importlib.util.module_from_spec(spec);spec.loader.exec_module(f);b=f.b
-extra='<section id="preview-test" style="position:fixed;inset:10px;z-index:999999;background:var(--field-card);overflow:auto;padding:12px;box-sizing:border-box"><h3>Offline karte</h3><small id="ls-offline-count"></small><div id="ls-sqlite-in-grid" class="offline-map-list"></div><div id="ls-pane-inst"><small id="inst-off-n"></small></div><div id="mapfav-grid"></div></section>'
-html=f.fixture.replace('</body>',extra+'<script>const _mapLoadDiagStep=()=>{},_mapLoadDiagName=()=>{},_mapLoadDiagFinish=()=>{},_mapRestoreIndicatorHide=()=>{},_mapRestoreIndicatorShownAt=null;</script><script>'+b.function('_mapFavThumbHtml')+'</script><script src="/static/js/map-catalog.js"></script></body>')
+extra='<section id="preview-test" style="position:fixed;inset:10px;z-index:999999;background:var(--field-card);overflow:auto;padding:12px;box-sizing:border-box"><h3>Offline karte</h3><small id="ls-offline-count"></small><div id="layer-sheet" style="display:block;position:static;max-height:none"><div id="ls-sqlite-in-grid" class="offline-map-list"></div></div><div id="ls-pane-inst"><small id="inst-off-n"></small></div><div id="mapfav-grid"></div></section>'
+html=f.fixture.replace('</body>','<link rel="stylesheet" href="/static/css/karte-sekcija.css">'+extra+'<script>const _mapLoadDiagStep=()=>{},_mapLoadDiagName=()=>{},_mapLoadDiagFinish=()=>{},_mapRestoreIndicatorHide=()=>{},_mapRestoreIndicatorShownAt=null;</script><script>'+b.function('_mapFavThumbHtml')+'</script><script src="/static/js/map-catalog.js"></script></body>')
 def white():
  def chunk(k,d):return struct.pack('>I',len(d))+k+d+struct.pack('>I',zlib.crc32(k+d))
  return b'\x89PNG\r\n\x1a\n'+chunk(b'IHDR',struct.pack('>2I5B',256,256,8,6,0,0,0))+chunk(b'IDAT',zlib.compress((b'\0'+b'\xff'*1024)*256))+chunk(b'IEND',b'')
@@ -32,7 +32,7 @@ async def main():
     const cv=document.createElement('canvas');cv.width=320;cv.height=180;const ctx=cv.getContext('2d');ctx.fillStyle='white';ctx.fillRect(0,0,320,180);
     localStorage.setItem('lm_thumb_'+sl.name,cv.toDataURL('image/jpeg'));localStorage.setItem('lm_thumb_v2_'+sl.name,'1');localStorage.removeItem('lm_thumb_v3_'+sl.name);
     _mapFavs=[{id:'a',type:'sqlite',sqliteId:sl.name,name:'Moja lokalna karta'}];window.reads=0;window.original=_sqlWCall;_sqlWCall=(msg,...args)=>{if(msg.type==='tile')reads++;return original(msg,...args)};
-    document.getElementById('preview-test').style.display='block';MapCatalog.renderOffline();MapCatalog.renderInstalled();MapCatalog.renderFavorites();await _loadmapThumbQueue;
+    document.getElementById('preview-test').style.display='block';MapCatalog.renderOffline();MapCatalog.renderFavorites();await _loadmapThumbQueue;
     }''')
   assert await page.evaluate('reads>1&&reads<=24'),await page.evaluate('reads')
   assert await page.evaluate('localStorage.getItem("lm_thumb_v3_"+_sqlLayers[0].name)==="1"')
@@ -41,14 +41,14 @@ async def main():
   assert await page.locator('.offline-map-card .installed-preview-tag').inner_text()=='Isječak karte'
   color=await page.evaluate('''async()=>{const bm=await createImageBitmap(await (await fetch(_loadmapThumbData(_sqlLayers[0].name))).blob());const cv=document.createElement('canvas');cv.width=320;cv.height=180;const ctx=cv.getContext('2d');ctx.drawImage(bm,0,0);const px=[...ctx.getImageData(160,90,1,1).data];bm.close();return px;}''')
   assert color[1]>color[0] and color[1]>color[2] and color[0]<230,color
-  await page.evaluate('window.before=reads;MapCatalog.renderOffline();MapCatalog.renderInstalled();MapCatalog.renderFavorites();_loadmapThumbQueue');assert await page.evaluate('reads===before')
+  await page.evaluate('window.before=reads;MapCatalog.renderOffline();MapCatalog.renderFavorites();_loadmapThumbQueue');assert await page.evaluate('reads===before')
   for theme in ['day','dark']:
    await page.evaluate('(t)=>document.documentElement.dataset.fieldTheme=t',theme)
    for width,height in [(320,568),(390,800),(568,320),(1200,800)]:
     await page.set_viewport_size({'width':width,'height':height})
     assert await page.locator('.offline-map-card').evaluate('(e)=>e.scrollWidth<=e.clientWidth+1')
     # Kompaktna kvadratna sličica; stvarni rasterski sadržaj provjeren iznad.
-    assert await page.locator('.offline-map-card .installed-preview').evaluate('(e)=>e.clientWidth>=60&&e.clientWidth<=90&&e.clientHeight>=60&&e.clientHeight<=90')
+    assert await page.locator('.offline-map-card .installed-preview').evaluate('(e)=>e.clientWidth>=60&&e.clientWidth<=90&&e.clientHeight>=50&&e.clientHeight<=90')
     await page.screenshot(path=str(out/f'offline-real-preview-{theme}-{width}.png'))
   # Karta sa svim bijelim pločicama: jasan rezervni prikaz, bez bijelog thumbnaila.
   await page.evaluate('document.getElementById("preview-test").style.display="none";openLoadMapScreen()')

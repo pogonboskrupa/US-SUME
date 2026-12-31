@@ -1,0 +1,99 @@
+/* Karte na jednom mjestu (v7.2.2) */
+html #layer-sheet-bg{background:none;pointer-events:none}
+html #layer-sheet{left:0;right:0;bottom:0;width:100%;max-width:640px;margin:0 auto;max-height:min(58dvh,560px);padding:0 12px calc(14px + env(safe-area-inset-bottom,0px));border-radius:18px 18px 0 0;overscroll-behavior:contain;box-shadow:0 -6px 30px rgba(0,0,0,.45)}
+@media(max-height:620px){html #layer-sheet{max-height:76dvh}}
+body.ks-on #dem-legend{display:none!important}
+.ks-vrh{position:sticky;top:0;z-index:3;padding:9px 0 8px;margin:0 -12px;padding-left:12px;padding-right:12px;background:var(--field-card)}
+html #layer-sheet .ls-head{display:flex;align-items:center;gap:8px;margin:0 0 8px}
+html #layer-sheet .ls-head>button{width:42px;height:40px;flex:none;margin-left:auto;border-radius:12px;font-size:17px}
+html #layer-sheet h2.ks-nv{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+html #ls-prikazano{display:flex;flex:1;gap:6px;min-width:0;overflow-x:auto;scrollbar-width:none;font-size:13px}
+html #ls-prikazano::-webkit-scrollbar{display:none}
+html #ls-prikazano>*{display:inline-flex;align-items:center;gap:7px;flex:none;min-height:40px;max-width:190px;padding:0 12px;border:1px solid var(--field-border);border-radius:20px;background:var(--field-bg);color:var(--field-ink);font:700 13px system-ui;white-space:nowrap}
+html #ls-prikazano>.ks-osn{display:block;line-height:38px;overflow:hidden;text-overflow:ellipsis;background:#14532d;border-color:#166534;color:#fff}
+html #ls-prikazano>button{cursor:pointer}
+html #ls-prikazano>button i{display:inline;width:auto;height:auto;background:none;box-shadow:none;font-style:normal;color:#f87171}
+html[data-field-theme=day] #ls-prikazano>button i{color:#b91c1c}
+html #layer-sheet #ls-tabs{margin:0}
+html #layer-sheet #ls-tabs button{min-height:42px;font-size:13px!important}
+.ks-n{margin:8px 2px 7px;font:700 12.5px system-ui;color:var(--field-muted)}
+.ks-mr,html #ls-basemap-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px 7px}
+.ks-pl,html #ls-basemap-grid .layer-opt{display:flex;flex-direction:column;align-items:stretch;gap:0;min-width:0;min-height:0;padding:0;border:0;border-radius:12px;background:none!important;box-shadow:none;color:var(--field-ink);font:700 12.5px/1.25 system-ui;text-align:center;cursor:pointer}
+.ks-pl b{font:inherit;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;overflow-wrap:anywhere}
+html #ls-basemap-grid .layer-opt:last-child:nth-child(odd){grid-column:auto}
+html #ls-basemap-grid .layer-opt.active{box-shadow:none;transform:none}
+html #ls-basemap-grid .layer-opt.active::after{display:none}
+html #ls-basemap-grid .layer-opt .lopt-mb{position:static;margin:1px 0 0;padding:0;background:none;border:0;font:400 11px system-ui;color:var(--field-muted)}
+.ks-sl{position:relative;display:block;aspect-ratio:1.4;margin-bottom:5px;border:2px solid var(--field-border);border-radius:11px;overflow:hidden;background:var(--field-bg)}
+:is(.ks-pl,.layer-opt).active .ks-sl{border:3px solid #22c55e}
+.ks-sl>:is(canvas,img){position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+[data-slicica]:not([data-slicica=ima]) canvas{visibility:hidden}
+[data-slicica=nema]::after,[data-slicica=ceka]::after{content:"Ovdje nije sačuvano";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:3px;font:600 10.5px/1.2 system-ui;color:var(--field-muted);text-align:center}
+[data-slicica=ceka]::after{content:"…"}
+[data-slicica=van]::after{content:"drugo mjesto";position:absolute;left:0;right:0;bottom:0;padding:1px 0;background:rgba(7,20,34,.78);color:#fff;font:600 10px/1.4 system-ui;text-align:center}
+.ks-dodaj .ks-sl{display:grid;place-items:center;border-style:dashed;font-size:24px;color:#60a5fa}
+html[data-field-theme=day] .ks-dodaj .ks-sl{color:#1d4ed8}
+.ks-dug{display:flex;gap:8px;margin-top:11px}
+.ks-dug button,#ls-drzi{flex:1;min-width:0;min-height:44px;padding:0 6px;border:1px solid var(--field-border);border-radius:12px;background:var(--field-bg);color:var(--field-ink);font:700 13px/1.2 system-ui;cursor:pointer}
+.ks-dug .ks-gl{background:#166534;border-color:#166534;color:#fff}
+.ks-dug button[aria-pressed=true]{background:#1e40af;border-color:#1e40af;color:#fff}
+#ls-drzi{width:100%;margin-top:11px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+#ls-drzi[data-na]{background:#1e40af;border-color:#1e40af;color:#fff}
+.ks-nap{margin:9px 3px 0;font:12px/1.4 system-ui;color:var(--field-muted);text-align:center}
+.ks-pod{white-space:nowrap}.ks-pod b{display:inline-block;padding:2px 7px;border-radius:0 0 7px 0;color:#fff;font:700 12px system-ui}
+/* Offline: niski redovi */
+html #layer-sheet .offline-map-list{display:grid;grid-template-columns:1fr;gap:7px}
+html #layer-sheet .offline-map-card{display:grid;grid-template-columns:minmax(0,1fr) 44px;gap:0;padding:0;border-radius:13px;overflow:hidden}
+html #layer-sheet .offline-map-card>button.ks-otv{grid-column:1;display:grid;grid-template-columns:72px minmax(0,1fr);gap:11px;align-items:center;width:100%;min-height:64px;margin:0;padding:6px 4px 6px 7px;border:0;background:none;color:var(--field-ink);text-align:left;cursor:pointer}
+html #layer-sheet .offline-map-card .installed-preview{width:72px;height:52px;aspect-ratio:auto;border-radius:9px}
+html #layer-sheet .offline-map-card .installed-preview>:is(img,canvas){position:absolute;inset:0;width:100%;height:100%}
+html #layer-sheet .offline-map-card .catalog-copy{padding:0;min-width:0}
+html #layer-sheet .offline-map-card .catalog-copy b{display:block;font:700 14.5px/1.3 system-ui;overflow-wrap:anywhere}
+html #layer-sheet .offline-map-card .catalog-status{display:block;padding:0;margin-top:2px;background:none!important;font:500 12px/1.35 system-ui;letter-spacing:0;color:var(--field-muted)!important}
+html #layer-sheet .offline-map-card .catalog-status[data-pokriva=true]{color:#4ade80!important}
+html #layer-sheet .offline-map-card .catalog-status[data-pokriva=false]{color:#fbbf24!important}
+html[data-field-theme=day] #layer-sheet .offline-map-card .catalog-status[data-pokriva=true]{color:#166534!important}
+html[data-field-theme=day] #layer-sheet .offline-map-card .catalog-status[data-pokriva=false]{color:#92400e!important}
+html #layer-sheet .offline-map-card>button.ks-vise{grid-column:2;width:44px;min-height:44px;margin:0;padding:0;border:0;background:none;color:var(--field-muted);font:700 20px system-ui;cursor:pointer}
+/* Teren */
+html #layer-sheet .inst-teren{margin:0 0 7px;padding:8px 10px}
+html body #layer-sheet #ls-pane-inst .inst-layer-row{display:block;margin:0 0 7px;border:1px solid var(--field-border);border-radius:13px;background:var(--field-bg);overflow:hidden}
+html body #layer-sheet #ls-pane-inst .inst-layer-row.on{border-color:#22c55e}
+html body #layer-sheet #ls-pane-inst .inst-layer-row>label{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:11px;align-items:center;min-height:62px;padding:5px 11px 5px 7px;cursor:pointer}
+html body #layer-sheet #ls-pane-inst .ks-sl{margin:0;height:52px;aspect-ratio:auto;border-width:1px;border-radius:9px}
+#ls-pane-inst .ks-t b{display:block;font:700 14.5px/1.3 system-ui}
+#ls-pane-inst .ks-t small{display:block;font:12px/1.35 system-ui;color:var(--field-muted)}
+#ls-pane-inst .ks-sw,.gp-row .ks-sw{appearance:none;-webkit-appearance:none;position:relative;flex:none;width:46px;height:26px;margin:0;border:0;border-radius:20px;background:#475569;cursor:pointer}
+#ls-pane-inst .ks-sw::after,.gp-row .ks-sw::after{content:"";position:absolute;left:3px;top:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .15s}
+#ls-pane-inst .ks-sw:checked,.gp-row .ks-sw:checked{background:#16a34a}
+.gp-row .ks-sw:indeterminate{background:#a16207}
+#ls-pane-inst .ks-sw:checked::after,.gp-row .ks-sw:checked::after{left:23px}
+.ks-dod{display:none;padding:0 11px 9px}
+.on>.ks-dod{display:block}
+.ks-dod label{display:flex;align-items:center;gap:10px;min-height:40px;font:12.5px system-ui;color:var(--field-muted)}
+.ks-dod input[type=range]{flex:1;min-width:0;min-height:36px;accent-color:#d8b25c}
+.ks-kl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+#ks-kl-ekspo{grid-template-columns:repeat(4,minmax(0,1fr))}
+.ks-kl button{display:flex;align-items:center;justify-content:center;gap:5px;min-height:40px;padding:0 2px;border:1px solid var(--field-border);border-radius:9px;background:none;color:var(--field-ink);font:600 11.5px system-ui;cursor:pointer}
+.ks-kl button i{width:13px;height:13px;flex:none;border-radius:4px}
+.ks-kl button[aria-pressed=false]{color:var(--field-muted);border-style:dashed}
+.ks-kl button[aria-pressed=false] i{opacity:.3}
+/* Granice */
+html #ls-pane-granice .gp-find{margin:0 0 4px;padding:0;border:0}
+html #ls-pane-granice #granice-trazi{width:100%;min-height:46px;box-sizing:border-box}
+.gt-red{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px;margin-top:6px}
+.gt-red.izabran .gt-row{border-color:#eab308;box-shadow:0 0 0 1px #eab308 inset}
+.gt-vodi{min-height:48px;padding:0 13px;border:1px solid #1e40af;border-radius:10px;background:#1e40af;color:#fff;font:700 13px system-ui;cursor:pointer}
+html #ls-pane-granice .gp-row{grid-template-columns:30px minmax(0,1fr) auto;min-height:54px;margin:0;border-top:1px solid var(--field-border)}
+html #ls-pane-granice .gp-card.ks-pr{margin:4px 0 0;padding:0 11px;border-radius:13px}
+html #ls-pane-granice .ks-pr>.gp-row:first-child{border-top:0}
+html #ls-pane-granice .gp-sub{padding:0 0 8px 40px}
+.ks-det{margin-top:8px;border:1px solid var(--field-border);border-radius:13px;background:var(--field-bg)}
+.ks-det>summary{display:flex;align-items:center;min-height:48px;padding:0 13px;font:700 14px system-ui;color:var(--field-ink);cursor:pointer;list-style:none}
+.ks-det>summary::-webkit-details-marker{display:none}
+.ks-det>summary::after{content:"›";margin-left:auto;font-size:20px;color:var(--field-muted);transition:transform .15s}
+.ks-det[open]>summary::after{transform:rotate(90deg)}
+.ks-det>div,.ks-det>section{padding:0 11px 11px}
+html #ls-pane-granice .ks-det .kml-drive,html #ls-pane-granice .ks-det .gp-card{margin:0;border:0}
+#layer-sheet button:focus-visible,#layer-sheet summary:focus-visible{outline:3px solid #60a5fa;outline-offset:-2px}
+@media(max-width:340px){.ks-pl,html #ls-basemap-grid .layer-opt{font-size:11.5px}.ks-dug button{font-size:12px}}

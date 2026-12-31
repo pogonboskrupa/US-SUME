@@ -25,7 +25,7 @@
   return result.sort((a,b)=>(GithubLayers.role(b.k)==='boundaries')-(GithubLayers.role(a.k)==='boundaries'));
  }
  function remember(){if(client){owner=sbUser?.id;client.hide();return;}previous={boundary:_dozCreateBoundary,area:_dozCreateAreaHa};owner=sbUser?.id;_dozKmlSelSavedGj=_dozCreateGj;_dozKmlSelSavedOdjel=_dozCreateOdjel;}
- function download(){remember();pendingDownload=true;dozCloseCreateOdjel();closeLayerImport();_openLayerSheet();_lsTab('granice');}
+ function download(){remember();pendingDownload=true;dozCloseCreateOdjel();closeLayerImport();_openLayerSheet();_lsTab('granice');const p=document.getElementById('ks-preuzmi');if(p)p.open=true;}
  function afterDownload(){if(!pendingDownload)return;pendingDownload=false;if(sbUser?.id!==owner){client=null;return;}closeLayerSheet();if(client){const c=client;client=null;c.cancel();return;}_dozNewOdjelDrawGj=_dozKmlSelSavedGj;_dozNewOdjelDrawOdjel=_dozKmlSelSavedOdjel;dozShowCreateOdjel(true);}
  async function startCore(){
   if(_dozGpsOn||_dozDrawType!==null){showToast('Završi snimanje ili crtanje prije izbora granice');return;}

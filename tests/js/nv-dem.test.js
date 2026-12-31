@@ -242,7 +242,7 @@ t('paket "N.V. + Nagib + Konture" pokriva z12–z14 (DEM slojevi čitaju do maxN
 });
 
 t('dugme za preuzimanje postoji u Slojevima karte i u Upravljanju offline podacima', () => {
-  assert.ok(/onclick="nvDemPreuzmiUi\(\)"[^`]*Preuzmi teren za offline/.test(extractFn('_lsRenderCache')));
+  assert.ok(/onclick="nvDemPreuzmiUi\(\)"/.test(HTML.slice(HTML.indexOf('<div id="ls-pane-inst"'), HTML.indexOf('<!-- Tab: Granice -->'))));
   assert.ok(/nvDemPreuzmiUi\(\)/.test(extractFn('_cacheMgrRender')));
   const ui = extractFn('nvDemPreuzmiUi');
   assert.ok(/_escHtml\(o\.ime\)/.test(ui), 'ime karte/odjela ide u HTML akcije — mora biti escape-ovano');

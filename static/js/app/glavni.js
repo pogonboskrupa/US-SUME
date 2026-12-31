@@ -11926,7 +11926,7 @@ async function nvDemPreuzmiUi() {
     if(typeof ProjectTerrain!=='undefined')ProjectTerrain.invalidateDEM();
     try { Object.keys(_ovlState).forEach(k => { if (_ovlState[k] && _OVL[k]?.redraw) _OVL[k].redraw(); }); } catch (e) {}
     try { const c = map.getCenter(); debouncedUpdElev(c.lat, c.lng, 50); } catch (e) {}
-    if (typeof _lsRenderCache === 'function') _lsRenderCache();
+    globalThis.KarteSekcija?.tab?.(document.getElementById('layer-sheet')?.dataset.tab || 'karte');
     if (document.getElementById('cachemgr-modal')?.style.display === 'flex') _cacheMgrRender(true);
   } finally { _nvDemDlUToku = false; }
 }
@@ -14120,118 +14120,26 @@ function _activeLayerKey() {
 
 // ── Layer switcher sheet ─────────────────────────────────────────────────────
 function _lsRenderSqlite() {
-  if (typeof MapCatalog !== 'undefined') { MapCatalog.renderOffline(); return; }
-  const grid = document.getElementById('ls-sqlite-in-grid');
-  if (!grid) return;
-  // Karte sačuvane na uređaju koje se nisu učitale pri pokretanju. Bez ovoga je
-  // mreža bila POTPUNO PRAZNA — korisnik ima kartu na telefonu, a nema je gdje
-  // ni vidjeti ni aktivirati, niti ijedan trag da postoji.
-  const pale = (typeof _sqlRestoreFailed !== 'undefined' ? _sqlRestoreFailed : [])
-    .filter(f => !_sqlLayers.some(sl => sl.name === f.name));
-  const paleHtml = pale.map(f => `<div style="grid-column:1/-1;display:flex;align-items:center;gap:8px;
-      background:#2a1616;border:1px solid #7f1d1d;border-radius:8px;padding:8px 10px;">
-      <span style="flex:1;min-width:0;font-size:11px;color:#fca5a5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">
-        ${f.deferred ? '🗺' : '⚠'} ${_escHtml(f.name)} — ${f.deferred ? 'sačuvana na uređaju' : 'nije učitana'}</span>
-      <button onclick="event.stopPropagation();sqlmapRetryOne('${_jsAttr(f.name)}')"
-        style="flex-shrink:0;background:#1e3a5f;border:1px solid #2563eb;color:#93c5fd;border-radius:6px;
-        padding:5px 10px;font-size:11px;font-weight:600;cursor:pointer;">${f.deferred ? 'Otvori' : 'Pokušaj ponovo'}</button>
-    </div>`).join('');
-  if (!_sqlLayers.length) { grid.innerHTML = paleHtml; return; }
-  const active = _activeLayerKey();
-  grid.innerHTML = paleHtml + _sqlLayers.map((sl, i) => {
-    const short = sl.name.length > 13 ? sl.name.slice(0, 12) + '…' : sl.name;
-    return `<div style="position:relative;">
-      <button class="layer-opt" id="ls-sql-btn-${i}" style="width:100%;padding:10px 6px 12px;"
-        onclick="setLayerSqlite(${i})">
-        <span class="layer-ico"><svg class="ic"><use href="#ic-arhiva"/></svg></span>
-        <span style="font-size:10px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%;display:block;">${short}</span>
-      </button>
-      <button onclick="event.stopPropagation();sqlmapConfirmDelete(${i})"
-        style="position:absolute;top:4px;right:4px;background:rgba(15,23,42,0.85);border:1px solid #475569;color:#64748b;border-radius:4px;font-size:10px;line-height:1.5;padding:0 5px;cursor:pointer;"
-        title="Trajno izbriši kartu"><svg class="ic"><use href="#ic-zatvori"/></svg></button>
-    </div>`;
-  }).join('');
+  if (typeof MapCatalog !== 'undefined') MapCatalog.renderOffline();
 }
 
 function _openLayerSheet() {
-  // v1.5.0: #oznake-panel i #layer-sheet se nikad nisu zatvarali jedan drugog —
-  // ako je Oznake panel ostao otvoren (npr. korisnik ga otvorio pa se prebacio
-  // na Slojeve karte bez X-a), oba su se prikazivala ISTOVREMENO, jedno preko
-  // drugog (potvrđeno screenshot-om s terena). Zatvori ga prije otvaranja ovog.
+  // v1.5.0: #oznake-panel i #layer-sheet se ne smiju prikazivati istovremeno.
   if (typeof closeOznakePanel === 'function') closeOznakePanel();
-  try { const rm = document.getElementById('render-mode-sel'); if (rm) rm.value = window.DendroRender?.state?.userMode || 'auto'; } catch (e) {}
   document.getElementById('layer-sheet-bg').style.display = 'block';
   document.getElementById('layer-sheet').style.display   = 'block';
   if (typeof rndGraniceModal === 'function' && rndGraniceModal._prljav) rndGraniceModal();
   let lastTab='karte';try { lastTab=localStorage.getItem('tvlake_layer_sheet_tab')||lastTab; } catch(e) {}
   _lsTab(lastTab);
-  ['elev','slope','nv','ekspo','kont'].forEach(id => {
-    const cb = document.getElementById('inst-' + id + '-cb');
-    if (cb) cb.checked = !!_ovlState[id];
-  });
-  _instUpdateStats();
-  // Granice odjela dugme — prikaži samo ako ima učitanih granica
-  const grRow = document.getElementById('ls-granice-row');
-  if (grRow) grRow.style.display = (typeof _geojsonLayer !== 'undefined' && _geojsonLayer) ? 'block' : 'none';
-  // Renderuj SQLite karte u grid, pa postavi active klasu
   _lsRenderSqlite();
-  const active = _activeLayerKey();
-  document.querySelectorAll('.layer-opt').forEach(el => el.classList.remove('active'));
-  if (active && active.startsWith('_sqlite_')) {
-    const idx = parseInt(active.replace('_sqlite_', ''), 10);
-    const sqlBtn = document.getElementById('ls-sql-btn-' + idx);
-    if (sqlBtn) sqlBtn.classList.add('active');
-  } else {
-    const map2id = {'⛰ Topo':'lo-topo','🛰 Satelit':'lo-sat','🗺 Karta':'lo-osm','📡 Google':'lo-google','🌍 Sentinel':'lo-eox','_nagib':'lo-nagib','_granice':'lo-granice'};
-    const el = document.getElementById(map2id[active] || '');
-    if (el) el.classList.add('active');
-  }
-  _lsPrikazanoSync(active);
   _lsRenderGranice();
-  _lsRenderCache();
+  globalThis.KarteSekcija?.otvoreno();
 }
 
 // Zaglavlje kaže šta je SADA na karti. Kad je prikazana offline karta, nijedna online kartica
 // nije označena — bez ovoga korisnik ne vidi šta je uključeno; kartica vodi na tab Offline.
-function _lsPrikazanoSync(active) {
-  const sub = document.getElementById('ls-prikazano'), off = document.getElementById('ls-aktivna-off');
-  let tekst = '', offIme = '';
-  if (active && active.startsWith('_sqlite_')) {
-    const sl = typeof _sqlLayers !== 'undefined' ? _sqlLayers[parseInt(active.replace('_sqlite_', ''), 10)] : null;
-    offIme = sl ? sl.name : 'offline karta';
-    tekst = 'Prikazano: ' + offIme;
-  } else {
-    const el = document.querySelector('#layer-sheet .layer-opt.active');
-    if (el) {
-      const ime = [...el.childNodes].filter(n => n.nodeType === 3).map(n => n.textContent.trim()).join(' ').trim();
-      const izvor = el.querySelector('.lopt-sub')?.textContent.trim() || '';
-      tekst = 'Prikazano: ' + ime + (izvor ? ' · ' + izvor : '');
-    }
-  }
-  if (sub) { const sp = sub.querySelector('span'); if (sp) sp.textContent = tekst || 'Podloge i slojevi'; sub.classList.toggle('na', !!tekst); }
-  if (off) { off.hidden = !offIme; const b = document.getElementById('ls-aktivna-off-ime'); if (b) b.textContent = offIme; }
-}
 
 // Prikaz zauzeća memorije online karata (keširane pločice) + brisanje — u modalu karte
-async function _lsRenderCache() {
-  const el = document.getElementById('ls-cache-info');
-  // Bez Cache API-ja kutija ostaje skrivena — ranije je trajno pisalo "💾 …".
-  if (!el || !('caches' in window)) return;
-  let count = 0;
-  try { const c = await caches.open(TILE_CACHE_NAME); count = (await c.keys()).length; } catch(e) {}
-  let mbTxt = '';
-  if (navigator.storage && navigator.storage.estimate) {
-    try { const est = await navigator.storage.estimate(); mbTxt = ` · ≈ ${Math.round((est.usage || 0) / 1048576)} MB ukupno`; } catch(e) {}
-  }
-  const broj = typeof _stpBroj === 'function' ? _stpBroj(count) : String(count);
-  el.innerHTML = `
-    <div class="lsc-row"><span class="lsc-ico"><svg class="ic"><use href="#ic-sacuvaj"/></svg></span><span><b>Sačuvano za offline</b><small>${broj} pločica${mbTxt.replace(' ukupno', ' na uređaju')}</small></span>
-      <button type="button" onclick="showCacheMgr()">Upravljaj</button></div>
-    <button type="button" class="lsc-teren" onclick="nvDemPreuzmiUi()"><svg class="ic"><use href="#ic-uvezi"/></svg> Preuzmi teren za offline (N.V., nagib, konture)</button>`;
-  const box = document.getElementById('ls-cache-box');
-  if (box) box.hidden = false;
-  _lsFillCardBadges();
-}
 
 // ── Upravljanje offline podacima po karti (AlpineQuest stil) ──────────────────
 // Basemape dijele jedan keš (tvlake-tiles-v1) pa se razdvajaju po URL hostu;
@@ -14363,7 +14271,6 @@ async function _cacheMgrDelete(id) {
     showToast('⚠ Brisanje nije uspjelo: ' + (err.message || 'nepoznato'));
   }
   _cacheMgrRender(true);
-  _lsRenderCache();
 }
 
 async function _cacheMgrDeleteAll() {
@@ -14377,7 +14284,6 @@ async function _cacheMgrDeleteAll() {
     showToast('⚠ Brisanje nije uspjelo: ' + (err.message || 'nepoznato'));
   }
   _cacheMgrRender(true);
-  _lsRenderCache();
 }
 
 // Mali "≈MB" badge na basemap karticama u layer-sheetu (async, lagano — samo brojevi
@@ -14403,10 +14309,12 @@ async function _lsFillCardBadges() {
 }
 
 function closeLayerSheet() {
+  if (closeLayerSheet.ostani) return;   // izbor karte u samom prozoru ga ne zatvara (karte-sekcija.js)
   const bg = document.getElementById('layer-sheet-bg');
   const sh = document.getElementById('layer-sheet');
   if (bg) bg.style.display = 'none';
   if (sh) sh.style.display = 'none';
+  globalThis.KarteSekcija?.zatvoreno();
 }
 
 // Aktivira tile sloj — isključuje SQLite i opciono granice
@@ -25705,15 +25613,7 @@ async function saveGlobalKmlStyles() {
   rndGraniceModal();
 }
 
-function _graniceStatus(msg, type) {
-  const el = document.getElementById('granice-status');
-  if (!el) return;
-  el.textContent = msg;
-  el.style.color = type === 'ok' ? '#4ade80' : type === 'error' ? '#f87171' : '#fbbf24';
-  el.style.display = 'block';
-  clearTimeout(el._t);
-  el._t = setTimeout(() => { el.style.display = 'none'; }, 4000);
-}
+function _graniceStatus(msg) { showToast(msg); }
 
 // Save user personal overrides to localStorage
 function saveKmlStyles() {
@@ -26390,9 +26290,9 @@ function _lsTab(name) {
     btn.setAttribute('aria-selected',String(active));
     pane.style.display = active ? '' : 'none';
   });
-  if (name === 'inst') _instUpdateStats();
   if (name === 'offline') _lsRenderSqlite();
   if (name === 'granice' && typeof KmlDownloads !== 'undefined') KmlDownloads.refreshGithub();
+  globalThis.KarteSekcija?.tab(name);
 }
 
 function _instToggle(id, on) {
@@ -26403,7 +26303,6 @@ function _instToggle(id, on) {
   try { localStorage.setItem('tvlake_ovl_state', JSON.stringify(_ovlState)); } catch (e) {}
   if(id==='slope'&&!on){try{const last=JSON.parse(localStorage.getItem(_LASTMAP_KEY)||'null');if(last?.type==='tl'&&last.key==='_nagib')_saveLastMap('tl','⛰ Topo');}catch(e){}}
   _demLegendUpdate();
-  if (typeof _instAktivnoSync === 'function') _instAktivnoSync();
 }
 
 // Explorer ⛰: brda uključena/isključena
@@ -26451,78 +26350,11 @@ function _demLegendUpdate() {
   el.innerHTML = html;
 }
 
-async function _instClear(id) {
-  if (!('caches' in window)) return;
-  const cacheMap = {
-    elev:  _ELEV_CACHE,
-    slope: _TERR_CACHE,
-    nv:    _TERR_CACHE,
-    ekspo: _TERR_CACHE,
-    kont:  _TERR_CACHE
-  };
-  const cn = cacheMap[id];
-  if (!cn) return;
-  const msg=cn===_TERR_CACHE?'Obrisati zajednički DEM keš? Uklanjaju se offline podaci za nagib, nadmorske visine, ekspoziciju i konture.': 'Obrisati sačuvane pločice sjenčenja reljefa?';
-  if(!await _dlgConfirm(msg,{danger:true}))return;
-  await caches.delete(cn);
-  if (cn === _TERR_CACHE) {
-    if(typeof ProjectTerrain!=='undefined')ProjectTerrain.invalidateDEM();
-    if (_ovlState.slope) _OVL.slope.redraw();
-    if (_ovlState.nv)    _OVL.nv.redraw();
-    if (_ovlState.ekspo) _OVL.ekspo.redraw();
-    if (_ovlState.kont)  _OVL.kont.redraw();
-  } else if (_OVL[id] && _ovlState[id]) {
-    _OVL[id].redraw();
-  }
-  await _instUpdateStats();
-  showToast('Keš obrisan');
-}
 
 // Broj uključenih slojeva terena u zaglavlju sekcije (v5.0.1).
-function _instAktivnoSync() {
-  const el = document.getElementById('inst-aktivno');
-  if (!el || typeof _ovlState === 'undefined') return;
-  const n = ['slope', 'ekspo', 'elev', 'nv', 'kont'].filter(id => _ovlState[id]).length;
-  el.textContent = n ? n + ' ' + (n === 1 ? 'uključen' : 'uključena') : 'ništa uključeno';
-}
 // Stanje offline terena po sloju i ukupno (v5.0.1). Ranije je svaki red pisao "N pločica" — broj
 // bez značenja za korisnika, a četiri reda su pokazivala ISTI broj jer dijele DEM keš. Sad red kaže
 // da li sloj radi bez interneta, a brojke i brisanje su na jednom mjestu (Memorija).
-async function _instUpdateStats() {
-  if(typeof MapCatalog!=='undefined')MapCatalog.renderInstalled();
-  if (typeof _instAktivnoSync === 'function') _instAktivnoSync();
-  if (!('caches' in window)) return;
-  const info = {};
-  for (const cn of [_TERR_CACHE, _ELEV_CACHE]) {
-    try {
-      const c = await caches.open(cn), keys = await c.keys();
-      const bytes = typeof _cmgrSampleSize === 'function' ? await _cmgrSampleSize(c, keys, 12) : 0;
-      info[cn] = { n: keys.length, bytes };
-    } catch (e) { info[cn] = { n: -1, bytes: 0 }; }
-  }
-  const mb = b => typeof _cmgrFmtMb === 'function' ? _cmgrFmtMb(b) : Math.round(b / 1048576) + ' MB';
-  const opis = x => x.n < 0 ? 'nije dostupno' : x.n ? x.n.toLocaleString('bs') + ' pločica · ≈ ' + mb(x.bytes) : 'ništa sačuvano';
-  const dem = info[_TERR_CACHE], elev = info[_ELEV_CACHE];
-  [['slope', dem], ['ekspo', dem], ['nv', dem], ['kont', dem], ['elev', elev]].forEach(([id, x]) => {
-    const el = document.getElementById('inst-' + id + '-stat');
-    if (!el) return;
-    el.textContent = x.n > 0 ? '✓ Radi offline' : x.n < 0 ? '—' : 'Treba internet';
-    el.dataset.offline = x.n > 0 ? '1' : '0';
-  });
-  const setTxt = (id, t) => { const el = document.getElementById(id); if (el) el.textContent = t; };
-  setTxt('inst-mem-dem', opis(dem));
-  setTxt('inst-mem-elev', opis(elev));
-  setTxt('inst-mem-sum', '≈ ' + mb((dem.bytes || 0) + (elev.bytes || 0)));
-  const hero = document.getElementById('inst-teren');
-  if (hero) {
-    const ima = dem.n > 0;
-    hero.dataset.stanje = ima ? 'ok' : 'nema';
-    setTxt('inst-teren-t', ima ? 'Teren je sačuvan za offline' : 'Teren nije preuzet');
-    setTxt('inst-teren-s', ima ? opis(dem) + ' · dopuni ako ideš na novo područje' : 'Nagib, visine i konture rade samo uz internet dok ne preuzmeš teren za područje rada');
-    const b = hero.querySelector('.inst-teren-btn');
-    if (b) b.textContent = ima ? 'Dopuni teren' : 'Preuzmi teren';
-  }
-}
 
 // ── Granice Odjela — now lives in layer sheet ──────────────────────────────────
 function openGraniceModal() {
@@ -26536,11 +26368,6 @@ function _glKmlToggleEdit(i) {
   rndGraniceModal();
 }
 
-async function reloadGraniceSlojevi() {
-  closeLayerSheet();
-  await autoLoadAllKmlBuckets();
-  openGraniceModal();
-}
 
 // Collapsed folder groups (persist across re-renders, reset on modal open)
 const _glCollapsed = new Set();
@@ -26573,7 +26400,7 @@ function rndGraniceModal() {
   rndGraniceModal._prljav = false;
   const isAdmin = sbProfile?.is_admin === true;
   if (kmlLs.length === 0) {
-    el.innerHTML = '<p class="gp-prazno">Na telefonu još nema slojeva. Preuzmi granice iznad ili dodaj svoj fajl.</p>';
+    el.innerHTML = '<p class="gp-prazno">Na telefonu još nema slojeva. Preuzmi granice ili dodaj svoj fajl.</p>';
     return;
   }
 
@@ -34178,10 +34005,6 @@ function _sqlMapSaveView(name) {
   try {const c=map.getCenter(),prefs=_sqlMapPrefs();prefs[name]={...prefs[name],view:{la:c.lat,lo:c.lng,z:map.getZoom()}};localStorage.setItem('tvlake_sqlmap_prefs_v1',JSON.stringify(prefs));}catch(e){}
 }
 
-function showSqlMapModal() {
-  document.getElementById('sqlmap-modal').classList.add('show');
-  _sqlmapRenderLayers();
-}
 function closeSqlMapModal() {
   document.getElementById('sqlmap-modal').classList.remove('show');
 }
@@ -35827,6 +35650,7 @@ function _loadmapThumbData(name){
 function _loadmapThumbRefresh(name){
   const data=_loadmapThumbData(name);
   for(const img of document.querySelectorAll('img[data-map-preview]'))if(img.dataset.mapPreview===name){
+    if(img.closest('#layer-sheet')){img.hidden=!data;const d=img.closest('[data-slicica]');if(data&&d&&d.dataset.slicica==='nema')d.dataset.slicica='van';}
     img.src=data||'static/img/map-previews/local.svg';img.alt=data?'Isječak karte '+name:'Ilustracija lokalne karte';
     const tag=img.parentElement.querySelector('.lm-preview-caption,.installed-preview-tag');
     if(tag)tag.textContent=data?'Isječak karte':'Otvori za pregled';
@@ -36877,9 +36701,7 @@ function loadGeoJSONOdjeli(file) {
         }
       } catch(ex) {}
       _geojsonOdjeliUpdUI(data.features?.length || 0, added);
-      // Osvježi layer sheet — pojavi se "Topo + Granice" dugme
-      const grRow = document.getElementById('ls-granice-row');
-      if (grRow && _geojsonLayer) grRow.style.display = 'block';
+      globalThis.KarteSekcija?.sync();
       showToast('GeoJSON učitan: ' + added + ' novih odjela');
     } catch(ex) {
       showToast('❌ GeoJSON greška: ' + ex.message);
@@ -36965,8 +36787,7 @@ function geojsonOdjeliRestore() {
         _geojsonLayer = L.featureGroup(polys);
         if (_geojsonVisible) _geojsonLayer.addTo(map);
       }
-      const grRow = document.getElementById('ls-granice-row');
-      if (grRow && _geojsonLayer) grRow.style.display = 'block';
+      globalThis.KarteSekcija?.sync();
     } else {
       _applyGeoJSONOdjeli(data);
       _geojsonOdjeliUpdUI();

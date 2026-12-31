@@ -55,6 +55,6 @@ t('move handler karte je vremenski ograničen (ne svaki frame)',()=>{
 });
 t('Slojevi karte imaju izbor brzine prikaza',()=>{
   const html=fs.readFileSync(path.resolve(__dirname,'../../index.html'),'utf8');
-  assert(/id="render-mode-sel"[^>]*DendroRender\.setMode\(this\.value\)/.test(html));
+  assert(/DendroRender\?\.setMode\(d\.v\)/.test(fs.readFileSync('static/js/postavke.js','utf8')), 'brzina prikaza je u Postavkama');
 });
 console.log(n+' prošlo, 0 palo');
