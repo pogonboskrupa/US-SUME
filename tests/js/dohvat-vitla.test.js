@@ -23,4 +23,26 @@ r = D.racun(st, [], { R: 40 }); assert.deepEqual([r.u, r.van, r.imaVlaka], [0, 3
 // Nova vlaka: koliko hvata i koliko samo ona
 assert.deepEqual(D.hvata(st, [p(60, 0), p(60, 300)], [vlaka], 41), { u: 16, novih: 8 });
 assert.deepEqual([1, 2, 5, 11, 12, 21, 22, 112].map(D.stabala), ['1 stablo', '2 stabla', '5 stabala', '11 stabala', '12 stabala', '21 stablo', '22 stabla', '112 stabala']);
+// v7.2.4: sajla po terenu
+const ravno = () => 300, iza = [p(50, 250)];   // vlaka x=0, dohvat 60 m
+blizu(D.poTerenu([vlaka], la0, 60, ravno)(iza[0].la, iza[0].lo), 50, .1);
+const nagib = (la, lo) => .5 * (lo - 16) * kx; blizu(D.poTerenu([vlaka], la0, 60, nagib)(iza[0].la, iza[0].lo), 50 * Math.sqrt(1.25), .2);
+// Primjer korisnika: vrtača 40 m široka i 40 m duboka odmah uz vlaku. Stablo iza nje nije u dohvatu od 60 m, stablo sa strane jeste.
+const V = [{ la: p(22, 250).la, lo: p(22, 250).lo, w: 40, h: 40 }], h = D.saVrtacama(null, V), dno = p(22, 250), strana = p(50, 330);
+assert.ok(D.poTerenu([vlaka], la0, 60, h)(iza[0].la, iza[0].lo) > 61); blizu(h(dno.la, dno.lo), -40, .5);
+r = D.racun([iza[0], dno, strana, p(80, 250)], [vlaka], { R: 60, visina: h });
+assert.deepEqual([r.u, r.van, r.teren], [2, 2, 1]); assert.deepEqual(r.st.map(t => t.ter), [true, false, false, false]);
+assert.equal(D.racun([iza[0]], [vlaka], { R: 60 }).u, 1, 'bez kvačice sve je kao prije'); assert.equal(D.racun([iza[0]], [vlaka], { R: 60 }).teren, null);
+// Kraj vlake pored vrtače: sajla sa bočne tačke smije zaobići vrtaču
+const pored = p(30, 262), uska = D.saVrtacama(ravno, [{ la: p(20, 250).la, lo: p(20, 250).lo, w: 20, h: 40 }]);
+assert.ok(D.poTerenu([vlaka], la0, 60, uska)(pored.la, pored.lo) < 45);
+// Put se računa i po terenu; bez visina (NaN) vrijedi ravna udaljenost; Studio broji isto
+r = D.racun([p(100, 250)], [vlaka], { R: 60, putevi: [[p(130, 0), p(130, 500)]], uzPut: true, visina: ravno }); assert.equal(r.u, 1);
+assert.equal(D.racun([iza[0]], [vlaka], { R: 60, visina: () => NaN }).u, 1);
+assert.deepEqual(D.hvata([iza[0], strana], vlaka, [], 60, h), { u: 1, novih: 1 });
+// Mjesto do kojeg sajla ne stiže i put isječen na okolinu stabala
+const okv = [p(-80, 100).la, p(0, 400).la, p(-80, 0).lo, p(80, 0).lo], q = D.senka([vlaka], 60, okv, h); assert.ok(q.n >= 3 && q.n < q.w * q.h / 4, q.n);
+assert.equal(D.senka([vlaka], 60, okv, ravno).n, 0);
+const dug = [Array.from({ length: 101 }, (_, i) => p(i * 100 - 5000, 250))], ise = D.izrezi(dug, okv); assert.ok(ise.length === 1 && ise[0].length <= 5);
+{ const t0 = process.hrtime.bigint(), sume = Array.from({ length: 1600 }, (_, i) => p((i * 97) % 900, (i * 211) % 900)), val = (la, lo) => 300 + 8 * Math.sin(la * 9e3) + 8 * Math.cos(lo * 9e3); D.racun(sume, L, { R: 60, visina: val }); D.senka(L, 60, [p(0, 0).la, p(0, 900).la, p(0, 0).lo, p(900, 0).lo], val); console.log('račun + sjena ' + Math.round(Number(process.hrtime.bigint() - t0) / 1e6) + ' ms'); }
 console.log('OK dohvat vitla');

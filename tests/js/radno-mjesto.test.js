@@ -11,7 +11,7 @@ const env = spisak => new Function('_escHtml', '_rmSpisak', cst('_RADNA_MJESTA_Z
 
 t('zadani spisak: traženih 8 mjesta + Terenski radnik, isti kodovi kao migracija', () => {
   const { _RADNA_MJESTA_ZADANA: z } = env(null);
-  assert.deepEqual(z.map(x => x[1]), ['Upravnik šumarije', 'Pomoćnik upravnika', 'Tehnolog', 'Poslovođa iskorištavanja', 'Poslovođa uzgoja', 'Primač šume na panju', 'Otpremač', 'Radnik u primci', 'Terenski radnik']);
+  assert.deepEqual(z.map(x => x[1]), ['Upravnik šumarije', 'Pomoćnik upravnika', 'Tehnolog', 'Poslovođa iskorištavanja', 'Poslovođa uzgoja', 'Primač na šuma panju', 'Otpremač', 'Radnik u primci', 'Terenski radnik']);
   const m = fs.readFileSync(__dirname + '/../../supabase/migrations/20261124_radno_mjesto.sql', 'utf8');
   for (const [k, n] of z) assert(m.includes("('" + k + "','" + n + "',"), k);
 });
@@ -20,6 +20,7 @@ t('spisak sa servera: sklonjeno se ne nudi, ali ostaje izabrano onome ko ga ima'
   const e = env([{ kod: 'teren', naziv: 'Terenski radnik', aktivno: true }, { kod: 'rm_x', naziv: 'Lugar', aktivno: true }, { kod: 'stari', naziv: 'Stari', aktivno: false }]);
   assert.deepEqual(e._rmLista(), [['teren', 'Terenski radnik'], ['rm_x', 'Lugar']]);
   assert.equal(e._rmNaziv('stari'), 'Stari');
+  assert.equal(env([{ kod: 'primac', naziv: 'Primač šume na panju', aktivno: true }])._rmNaziv('primac'), 'Primač na šuma panju', 'raniji naziv sa servera');
   assert.equal(e._rmNaziv('nema'), 'Nepoznato radno mjesto');
   assert.equal(e._rmNaziv(''), '');
   assert(/value="stari" selected>Stari \(sklonjeno\)/.test(e._rmOpcije('stari')));

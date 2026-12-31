@@ -17,7 +17,7 @@ CREATE TABLE IF NOT EXISTS public.radna_mjesta(
 INSERT INTO public.radna_mjesta(kod,naziv,redoslijed) VALUES
  ('upravnik','Upravnik šumarije',10),('pomocnik','Pomoćnik upravnika',20),('tehnolog','Tehnolog',30),
  ('posl_isk','Poslovođa iskorištavanja',40),('posl_uzg','Poslovođa uzgoja',50),
- ('primac','Primač šume na panju',60),('otpremac','Otpremač',70),('radnik_primka','Radnik u primci',80),
+ ('primac','Primač na šuma panju',60),('otpremac','Otpremač',70),('radnik_primka','Radnik u primci',80),
  ('teren','Terenski radnik',90)
 ON CONFLICT (kod) DO NOTHING;
 ALTER TABLE public.radna_mjesta ENABLE ROW LEVEL SECURITY;

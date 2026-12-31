@@ -203,10 +203,17 @@ async def main():
                   const rgb=c=>c.match(/[\\d.]+/g).map(Number),l=c=>{const f=c.slice(0,3).map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*f[0]+.7152*f[1]+.0722*f[2]};
                   const pod=e=>{for(;e;e=e.parentElement){const c=rgb(getComputedStyle(e).backgroundColor);if(c.length<4||c[3]>.95)return c}return [0,0,0]};
                   const k=e=>{const a=l(rgb(getComputedStyle(e).color)),b=l(pod(e));return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)};
-                  let n=0;M.querySelectorAll('.mdrop-item,.mdrop-hdr,.mdrop-tema,#menu-user-btn,.mdrop-odjava').forEach(b=>{const r=b.getBoundingClientRect();if(!r.width)return;n++;const t=b.querySelector('.mdrop-lbl')||b;
+                  let n=0;M.querySelectorAll('.mdrop-item,.mdrop-hdr,.mdrop-tema,#menu-user-btn,.mdrop-odjava').forEach(b=>{const r=b.getBoundingClientRect();if(!r.width)return;n++;const t=b.querySelector('.mdrop-lbl,#menu-user-label')||b;
                     if(b.matches('.mdrop-item')&&r.height<44||r.left<B.left-1||r.right>B.right+1||b.scrollWidth>b.clientWidth+1||k(t)<4.5)o.push([b.id||b.textContent.trim().slice(0,22),Math.round(r.height),b.scrollWidth-b.clientWidth,+k(t).toFixed(1)])});
                   const s=M.querySelector('.mdrop-sek-karte'),i=s.querySelector('.mdrop-item:not(#menu-ucitaj-kartu)'),c=getComputedStyle(i);
                   return {o,n,az:getComputedStyle(document.getElementById('menu-azuriraj')).backgroundColor,ras:[getComputedStyle(s).gridTemplateColumns.split(' ').length,c.flexDirection,getComputedStyle(i.querySelector('.mdrop-ico')).borderRadius,c.backgroundColor==='rgba(0, 0, 0, 0)'].join()}})()""")
+                # v7.2.4: šabloni ne smiju biti u jednom tonu — pločica se mora odvojiti od podloge, a ikona od pločice
+                j = await page.evaluate("""(()=>{const rgb=c=>c.match(/[\\d.]+/g).map(Number),l=c=>{const f=c.slice(0,3).map(x=>{x/=255;return x<=.03928?x/12.92:((x+.055)/1.055)**2.4});return .2126*f[0]+.7152*f[1]+.0722*f[2]},
+                  od=(a,b)=>{a=l(rgb(a));b=l(rgb(b));return (Math.max(a,b)+.05)/(Math.min(a,b)+.05)},pod=e=>{for(;e;e=e.parentElement){const c=getComputedStyle(e).backgroundColor,q=rgb(c);if(q.length<4||q[3]>.95)return c}return 'rgb(0,0,0)'},M=document.getElementById('menu-dropdown'),o=[];
+                  for(const k of ['karte','teren','proj']){const i=[...M.querySelectorAll('.mdrop-sek-'+k+' .mdrop-item:not(#menu-ucitaj-kartu)')].find(x=>x.offsetWidth&&!x.querySelector('.dm-map-art')),c=i.querySelector('.mdrop-ico'),p=pod(i),s=pod(i.parentElement),r=parseFloat(getComputedStyle(i).borderTopWidth)?getComputedStyle(i).borderTopColor:p;
+                    o.push([Math.max(od(p,s),od(r,s),od(s,pod(M.querySelector('.mdrop-top')))),od(pod(c),p),od(getComputedStyle(c).color,pod(c))].map(x=>+x.toFixed(2)))}return o})()""")
+                assert all(x[1] >= 2.5 and x[2] >= 4.5 for x in j), (k, 'ikona, pločica i crtež moraju se razlikovati', j)
+                assert max(j[0][0], j[0][1] if r['ras'].endswith('true') else 0) >= 1.3, (k, 'pločica se stapa sa sekcijom', j)
                 assert not r['o'] and r['n'] > 25, (sirina, k, r['o'], r['n'])
                 assert r['az'] == 'rgb(224, 172, 43)', (k, r['az'])
                 rasporedi.add(r['ras'])

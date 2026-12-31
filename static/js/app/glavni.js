@@ -2727,13 +2727,14 @@ async function _admPripIzbor(uid, sel, ime) {
 const _RADNA_MJESTA_ZADANA = [
   ['upravnik', 'Upravnik šumarije'], ['pomocnik', 'Pomoćnik upravnika'], ['tehnolog', 'Tehnolog'],
   ['posl_isk', 'Poslovođa iskorištavanja'], ['posl_uzg', 'Poslovođa uzgoja'],
-  ['primac', 'Primač šume na panju'], ['otpremac', 'Otpremač'], ['radnik_primka', 'Radnik u primci'],
+  ['primac', 'Primač na šuma panju'], ['otpremac', 'Otpremač'], ['radnik_primka', 'Radnik u primci'],
   ['teren', 'Terenski radnik']
 ];
 const _RM_LISTA_KEY = 'tvlake_radna_mjesta_lista_v1';
 let _rmSpisak = (() => { try { const a = JSON.parse(localStorage.getItem(_RM_LISTA_KEY) || 'null'); return Array.isArray(a) && a.length ? a : null; } catch (e) { return null; } })();
 // [{kod, naziv, aktivno}] — sa servera (tabela radna_mjesta) ili zadano dok server ne odgovori.
-function _rmSvi() { return _rmSpisak || _RADNA_MJESTA_ZADANA.map(([kod, naziv]) => ({ kod, naziv, aktivno: true })); }
+// Spisak sa servera može još nositi raniji naziv (server se mijenja samo ručno), pa se ispravlja pri čitanju.
+function _rmSvi() { return _rmSpisak ? _rmSpisak.map(r => r.naziv === 'Primač šume na panju' ? { ...r, naziv: 'Primač na šuma panju' } : r) : _RADNA_MJESTA_ZADANA.map(([kod, naziv]) => ({ kod, naziv, aktivno: true })); }
 function _rmLista() { return _rmSvi().filter(r => r.aktivno !== false).map(r => [r.kod, r.naziv]); }
 function _rmNaziv(kod) { const r = kod && _rmSvi().find(x => x.kod === kod); return r ? r.naziv : (kod ? 'Nepoznato radno mjesto' : ''); }
 function _rmOpcije(izabrano) {

@@ -152,6 +152,15 @@ t('v7.2.0: stavke Menija — samo poznate, u obje teme, ne diraju izgled; pretra
   kljucevi.forEach(m => { const q = m[2] || m[3]; assert.strictEqual(klikovi.filter(k => k.includes(q)).length, 1, q); });
 });
 
+t('v7.2.4: šabloni Menija — slova čitka na pločici (i za stariji APK), nova polja prolaze provjeru', () => {
+  const l = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255).map(x => x <= .03928 ? x / 12.92 : ((x + .055) / 1.055) ** 2.4).reduce((s, x, i) => s + x * [.2126, .7152, .0722][i], 0);
+  const od = (a, b) => (Math.max(l(a), l(b)) + .05) / (Math.min(l(a), l(b)) + .05), dio = SRC.slice(SRC.indexOf('const MENI_SABLONI'), SRC.indexOf('const STAVKE'));
+  const sab = [...dio.matchAll(/mstil\('([^']+)'.*?btnBg: '(#\w+)'.*?slova: '(#\w+)'/g)]; assert.strictEqual(sab.length, 12);
+  sab.forEach(m => assert.ok(od(m[2], m[3]) >= 7, m[1]));
+  const { U } = okolina(), p = U.normalizuj({ meni: { okoSl: '}x{', ikonaSl: '#111111', bojePl: 1, zagTraka: 'da' } }).meni;
+  assert.deepStrictEqual([p.okoSl, p.ikonaSl, p.bojePl, p.zagTraka], ['', '#111111', true, true]);
+});
+
 t('objava samo za admina: oznaka bez broja, nikad "latest"', () => {
   const y = fs.readFileSync(path.join(ROOT, '.github/workflows/codex-webview.yml'), 'utf8');
   const kanal = fs.readFileSync(path.join(ROOT, 'android/objava-kanal.txt'), 'utf8').trim();
