@@ -27,7 +27,7 @@ async def main():
             await page.fill('#tacka-nm-input', 'Kamen <b>'); await page.locator('#tacka-btn-confirm').click()
             await page.wait_for_function('_tacke.length===1'); await page.wait_for_timeout(500)
             for natpis, y, x, prvi in (('MGI zona 5', 'Y', 'X', '559'), ('WGS 84', 'Š', 'D', '44.88'), ('MGI zona 6', 'Y', 'X', '635')):
-                await page.evaluate("()=>{toggleMenuDropdown()}"); await page.locator('#menu-postavke').click(); await page.locator('#post-bg [data-a=koord]').click()
+                await page.evaluate("()=>{toggleMenuDropdown()}"); await page.locator('#menu-postavke').click(); await page.locator('#post-bg [data-t=izgled]').first.click(); await page.locator('#post-bg [data-a=koord]').click()
                 await page.wait_for_timeout(350)
                 if SNIMI and prvi == '559': await page.screenshot(path=f'{SNIMI}/t657-{w}-izbor.png')
                 await page.locator('#dlg-sheet button', has_text=natpis).click(); await page.wait_for_timeout(500)
