@@ -19,7 +19,7 @@ sbProfile.sumarija='Test';kolegeMap.B.color='#38bdf8';
 '''
 names=['_lag2','_distToRoad','_duzDoSpoja','_distToMainRoad','_vlDoLagera','_projSveVlake','_removeVlakaMapLayers','sbLoadKolegeVlake','attachPolyClick','_distToSegPx','_vlMoja','_vlDodir','showKolegeVlakaInfo','showVlakaPopup','_vpPlocice','_vpNagibKasnije','closeVlakaPopup','_positionPopup','vpZoom','vpBuffer','_vpBufferLabel','buildBufPoly','_bufPotpis','_kesUpisi','geoJsonToLeaflet','drawBuffers','clearBuffers','_tragRegAddLayer','_tragCalcLen','_tragFmtLen','_buildFotoMarker','_createTacka']
 extra+='\n'.join(b.function(n) for n in names)
-extra+='\n'+b.section("map.on('click', e => {","map.on('dblclick'")
+extra+='\n'+b.section("map.on('click', e => {","map.on('mousemove', e =>")
 extra+='\n'+(b.ROOT/'static/js/map-visibility.js').read_text()
 extra+='''
 _locFotos.push({marker:_buildFotoMarker(44.902,16.002,'','',0,1,true)});

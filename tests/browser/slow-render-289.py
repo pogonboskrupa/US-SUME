@@ -38,12 +38,12 @@ async def main():
   profile=await page.evaluate("""()=>({
    dataset:document.documentElement.dataset.renderProfile,mode:DendroRender.state.mode,
    zoom:map.options.zoomAnimation,base:Object.values(TL).map(x=>x.options.keepBuffer),
-   overlays:Object.values(_OVL).map(x=>x.options.keepBuffer),cache:_SQL_TILE_BMP_MAX,
+   overlays:Object.values(_OVL).map(x=>x.options.keepBuffer),
    content:getComputedStyle(document.querySelector('.vrow')).contentVisibility
   })""")
   assert profile['dataset']=='lite' and profile['mode']=='lite',profile
   assert profile['zoom'] is False and max(profile['base'])==2 and max(profile['overlays'])==1,profile
-  assert profile['cache']==72 and profile['content']=='visible',profile
+  assert profile['content']=='visible',profile
   for tab in ['projekat','vlake','doznaka','karta']:
    await page.evaluate('(t)=>switchTab(t)',tab);await page.wait_for_timeout(120)
    assert await page.locator('#wrapper').is_visible()
@@ -53,16 +53,15 @@ async def main():
   assert await page.evaluate("getComputedStyle(document.querySelector('#menu-dropdown')).backdropFilter==='none'")
   await page.evaluate('closeMenuDropdown()')
   pressure=await page.evaluate("""async()=>{
-   for(let i=0;i<100;i++){const c=document.createElement('canvas');c.width=c.height=256;_sqlTileBmpCache.set('stress/'+i,c);}
    let released=0;const queued=()=>{};queued._odustani=()=>released++;_mainTileQueue.push(queued);_wTileStack.push(queued);
    DendroRender.pressure(15);await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)));
    const mapBox=document.getElementById('map').getBoundingClientRect(),bar=document.getElementById('tab-bar').getBoundingClientRect();
    // Vidljive pločice u redu NE smiju biti odbačene (ostale bi prazne do pomaka karte).
    const kept=_mainTileQueue.includes(queued)&&_wTileStack.includes(queued);
    for(const q of [_mainTileQueue,_wTileStack]){const i=q.indexOf(queued);if(i>=0)q.splice(i,1);}
-   return {cache:_sqlTileBmpCache.size,max:_SQL_TILE_BMP_MAX,main:_MAIN_TILE_MAX_INFLIGHT,worker:_W_TILE_MAX_INFLIGHT,released,kept,map:[mapBox.width,mapBox.height],bar:[bar.width,bar.height],opacity:getComputedStyle(document.getElementById('wrapper')).opacity};
+   return {main:_MAIN_TILE_MAX_INFLIGHT,worker:_W_TILE_MAX_INFLIGHT,released,kept,map:[mapBox.width,mapBox.height],bar:[bar.width,bar.height],opacity:getComputedStyle(document.getElementById('wrapper')).opacity};
   }""")
-  assert pressure['cache']==0 and pressure['max']==48 and pressure['main']<=3 and pressure['worker']<=2,pressure
+  assert pressure['main']<=3 and pressure['worker']<=2,pressure
   assert pressure['released']==0 and pressure['kept'] and min(pressure['map'])>300 and pressure['bar'][0]>300 and pressure['bar'][1]>40 and pressure['opacity']=='1',pressure
   await page.screenshot(path=str(out/'slow-phone-stable.png'),full_page=True)
   assert not errors,errors

@@ -137,7 +137,6 @@ async def main():
     ('point','addTacka()','#tacka-modal','_tackaCancelModal()'),
     ('text-label','openTextDialog(44.9,16)','#text-dialog','closeTextDialog()'),
     ('print','stampaOtvori()','#stampa-kontrole','stampaZatvori()'),
-    ('settings',"switchTab('postavke')",'#postavke-panel',"switchTab('karta')"),
     ('dialog',"_dlg({title:'Potvrdi',msg:'Obrisati oznaku?',mode:'confirm',danger:true})",'#dlg-sheet','_dlgDismiss()'),
     ('prompt',"_dlgPrompt('Broj vlake','T14',{vlakaKeyboard:true})",'#dlg-sheet','_dlgDismiss()')
    ]
@@ -183,7 +182,7 @@ async def main():
    await check('auth-registration',"document.getElementById('auth-screen').style.display='flex';authShowReg()",'#auth-screen',"authShowLogin();document.getElementById('auth-screen').style.display='none'")
    await check('auth-pending',"document.getElementById('auth-screen').style.display='flex';authShowPending()",'#auth-screen',"authShowLogin();document.getElementById('auth-screen').style.display='none'")
    # Preostali statički podprozori: samo otvaranje prikaza, bez save/delete/GPS poziva.
-   roots=['doz-type-picker','doz-draw-banner','doz-gps-modal','foto-fullscreen','auth-screen','profil-modal','sqlmap-modal','izv-modal','cachemgr-modal','tem-table-modal','manual-draw-panel','edit-panel','rec-banner','rec-bar','doz-save-modal','doz-qr-show-modal','doz-qr-scan-modal','del-modal-bg','mjtrg-panel','tacka-nav-panel','imv-modal','vlaka-popup','nagib-panel']
+   roots=['doz-type-picker','doz-draw-banner','doz-gps-modal','foto-fullscreen','auth-screen','profil-modal','izv-modal','cachemgr-modal','tem-table-modal','manual-draw-panel','edit-panel','rec-banner','rec-bar','doz-save-modal','doz-qr-show-modal','doz-qr-scan-modal','del-modal-bg','mjtrg-panel','tacka-nav-panel','imv-modal','vlaka-popup','nagib-panel']
    for id in roots:
     el=page.locator('#'+id);assert await el.count()==1,id;old=await el.get_attribute('style')
     oldHidden=await el.get_attribute('hidden');await el.evaluate("e=>{e.removeAttribute('hidden');e.style.display='flex';e.querySelectorAll('details').forEach(d=>d.open=true)}")

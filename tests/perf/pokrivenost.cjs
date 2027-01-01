@@ -6,8 +6,8 @@
 const fs = require('fs'), path = require('path'), acorn = require(process.env.ACORN || '/opt/node-tools/node_modules/acorn');
 const dir = process.argv[2], ok = new Set();
 const json = f => { try { return JSON.parse(fs.readFileSync(f)); } catch (e) { return null; } };
-for (const f of fs.readdirSync(path.join(dir, 'py'))) (json(path.join(dir, 'py', f)) || []).forEach(n => ok.add(n.split('.').pop()));
-for (const f of fs.readdirSync(path.join(dir, 'n'))) for (const r of json(path.join(dir, 'n', f))?.result || []) if (!r.url.startsWith('node:')) for (const x of r.functions) if (x.functionName && x.ranges[0].count) ok.add(x.functionName);
+for (const f of fs.readdirSync(path.join(dir, 'py'))) (json(path.join(dir, 'py', f)) || []).forEach(n => ok.add(n.split('.').pop().replace(/^(get|set) /, '')));
+for (const f of fs.readdirSync(path.join(dir, 'n'))) for (const r of json(path.join(dir, 'n', f))?.result || []) if (!r.url.startsWith('node:')) for (const x of r.functions) if (x.functionName && x.ranges[0].count) ok.add(x.functionName.replace(/^(get|set) /, ''));
 const files = [...fs.readdirSync('static/js/app').map(f => 'static/js/app/' + f), ...fs.readdirSync('static/js').filter(f => f.endsWith('.js')).map(f => 'static/js/' + f)].filter(f => f.endsWith('.js'));
 let uk = 0, izv = 0; const nema = [];
 for (const f of files) {

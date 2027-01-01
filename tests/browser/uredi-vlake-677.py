@@ -67,7 +67,7 @@ async def jedan(p, w, h, tema):
     # Dio: dva dodira, promašaj ga ne prekida, precrtavanje pored spoja
     await klik('Izaberi dio'); await dodir(0, 240); await dodir(30, 300) if not tel else None; await dodir(0, 320); await slika('dio')
     t = await page.inner_text('.vsd-uredi'); assert 'Izabran dio' in t, t
-    await klik('Precrtaj dio'); await dodir(-18, 262); await dodir(-18, 300); await slika('precrtaj'); assert await n() == n0
+    await klik('Precrtaj dio'); await dodir(-18, 262); await dodir(-18, 300); await dodir(30, 300); await ev("StudioU.preNazad()"); await slika('precrtaj'); assert await n() == n0
     await klik('Primijeni'); d1 = await duz(); assert await n() < n0 - 30 and await ev(SPOJ), (await n(), d1)
     assert await ev(f"{T1}.pts.some(p=>Math.abs((p.lo-16)*111195*Math.cos(44.9*Math.PI/180)+18)<2)")
     await page.locator('.vsd-undo').click(); assert await n() == n0

@@ -48,6 +48,7 @@ async def main():
             await page.get_by_role('button', name='Podijeli', exact=True).click(); assert await page.locator('#pk-kart .ok').is_disabled()
             for la in (44.8998, 44.9052):
                 q = await ev("la=>{const p=map.latLngToContainerPoint([la,16.003]),r=map.getContainer().getBoundingClientRect();return [p.x+r.left,p.y+r.top]}", la); await page.mouse.click(*q); await page.wait_for_timeout(80)
+            await ev("DoznakaKretanje.medjaNazad()"); assert await page.locator('#pk-kart .ok').is_disabled(), 'jedna tačka nije podjela'; await page.mouse.click(*q); await page.wait_for_timeout(80)
             await slika('podjela'); await page.locator('#pk-kart .ok').click(); await page.wait_for_function("DoznakaKretanje.stanje().d.par.medje.length===1&&" + KRAJ)
             st = await ev("DoznakaKretanje.stanje().d.r.prolazi.flat().map(x=>x.dij[0][0][0]+x.dij[0].at(-1)[0]>32.006?1:0)")
             assert len(set(st)) == 2 and sum(st[i] != st[i - 1] for i in range(1, len(st))) == 1, st

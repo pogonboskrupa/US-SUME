@@ -104,7 +104,7 @@ async function start(){
  finally{if(ticket===generation){busy=false;refresh();}}
 }
 function accept(){if(!proposal)return;try{assertSource(generation);}catch(e){invalidate();message(e.message);return;}const points=proposal.map(p=>({...p}));invalidate();_dozDrawPts=points;_dozDragLastPt=null;_dozRedrawPreview();$('doz-draw-count').textContent=points.length+' tačaka';message('Prijedlog prihvaćen. Možeš doraditi tačke; Završi vraća granicu u obrazac odjela.');refresh();}
-root.DoznakaBoundary={...api,start,accept,invalidate,refresh,isBusy:()=>busy};
+root.DoznakaBoundary={...api,start,accept,invalidate,refresh};
 function init(){if(!$('doz-boundary-tools'))return;refresh();window.addEventListener('online',refresh);window.addEventListener('offline',()=>{invalidate();message('Prepoznavanje traži internet. Ručno crtanje ostaje dostupno.');});map.on('layerremove',e=>{if(source===e.layer)invalidate();});}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',init,{once:true});else init();
 })(typeof window!=='undefined'?window:globalThis);

@@ -31,7 +31,7 @@ async def main():
    await page.evaluate('importClock=performance.now();void 0');start=time.monotonic();await page.locator('#loadmap-confirm').click()
    try:await page.wait_for_function("_sqlLayers.some(sl=>sl.name==='uvoz-1500')",timeout=20000)
    except Exception:
-    print('ImportCI zastoj: '+json.dumps(await page.evaluate("({status:document.getElementById('loadmap-status').textContent,sql:document.getElementById('sqlmap-status').textContent,layers:_sqlLayers.map(l=>l.name),callbacks:Object.keys(_sqlWCbs),jobs:_sqlImports.size})")),flush=True);print(errors,flush=True);raise
+    print('ImportCI zastoj: '+json.dumps(await page.evaluate("({status:document.getElementById('loadmap-status').textContent,sql:_sqlmapStatus.zadnje,layers:_sqlLayers.map(l=>l.name),callbacks:Object.keys(_sqlWCbs),jobs:_sqlImports.size})")),flush=True);print(errors,flush=True);raise
    layer_ms=round((time.monotonic()-start)*1000)
    await page.wait_for_function('importReturned',timeout=5000)
    await page.evaluate(CENTER);await page.wait_for_function(TILE,timeout=20000);tile_ms=round((time.monotonic()-start)*1000)

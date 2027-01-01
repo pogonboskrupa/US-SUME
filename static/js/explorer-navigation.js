@@ -352,7 +352,6 @@ function create(options){
    if(!target)return false;on=!!on;try{root.localStorage.setItem(preferenceKey,String(on));}catch(e){}
    if(!target)return;if(!on){inspect();return;}follow=true;lastCamera=null;lastView=0;paint();render();
   },
-  toggleFollow(){api.setExplorerEnabled(!follow);},
   onHeading:naSmjer,
   onFix(p){
    if(!target)return;

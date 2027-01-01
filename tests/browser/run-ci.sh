@@ -164,6 +164,8 @@ PARALELNO=(
   tests/browser/teren3d-mjerenje-738.py
   tests/browser/ekrani-podaci-738.py
   tests/browser/pokrivenost-738.py
+  tests/browser/pokrivenost-739.py
+  tests/browser/teren3d-ostalo-739.py
   tests/browser/dva-telefona-732.py
   tests/browser/nova-krak-729.py
   tests/browser/project-arrows-226.py

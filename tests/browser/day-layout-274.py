@@ -47,7 +47,6 @@ async def main():
     ('doznaka-new','dozShowCreateOdjel()','#doz-create-box','dozCloseCreateOdjel()'),
     ('location',"document.getElementById('ab-loc-popup').style.display='block'",'#ab-loc-popup',"document.getElementById('ab-loc-popup').style.display='none'"),
     ('point','addTacka()','#tacka-modal','_tackaCancelModal()'),
-    ('settings',"switchTab('postavke')",'#postavke-panel',"switchTab('karta')"),
     ('admin',"sbProfile.is_admin=true;adminLoadUsers=async()=>{};_adminUsers=[{id:sbUser.id,ime:'Adnan',prezime:'Mahmic',odobren:true,is_admin:true,sumarija:'TEST'},{id:'33333333-3333-4333-8333-333333333333',ime:'Novi',prezime:'Korisnik',odobren:false,sumarija:'TEST',created_at:new Date().toISOString(),probni_do:new Date(Date.now()+86400000).toISOString()}];switchTab('admin');_adminRenderUsers()",'#admin-panel',"switchTab('karta')")]:
     await page.evaluate(action);await page.wait_for_timeout(250)
     result=await page.evaluate(AUDIT,selector)

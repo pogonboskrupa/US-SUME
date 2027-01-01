@@ -91,7 +91,9 @@ async def main():
   # Crtanje puta: klik na granicu izvještaja ne smije otvarati izvještaj (prekid crtanja)
   await page.evaluate("DepartmentReport.drawRoad()")
   assert await page.evaluate("(()=>{const a=[...document.querySelectorAll('#map path')].filter(p=>p.getAttribute('stroke')==='#0fb5a6');return a.length>0&&a.every(p=>p.style.pointerEvents==='none')})()"),'Granica hvata klikove tokom crtanja puta'
-  await page.evaluate("DepartmentReport.cancelRoad(false)")
+  n=await page.evaluate("()=>{const c=map.getCenter(),k=d=>map.fire('click',{latlng:L.latLng(c.lat+d,c.lng)}),S=()=>DepartmentReport.snapshot().state.roads.length,a=S();k(0);DepartmentReport.finishRoad();const b=S();k(.001);k(.002);DepartmentReport.undoRoad();DepartmentReport.finishRoad();const r=DepartmentReport.snapshot().state.roads.at(-1);DepartmentReport.roadSrc('nema');return [b-a,S()-a,r.length]}")
+  assert n==[0,1,2],('put od jedne tačke se ne prima, poništi skida zadnju',n)
+  await page.evaluate("DepartmentReport.roadSrc('');DepartmentReport.cancelRoad(false)")
   await page.evaluate("DepartmentReport.snapshot().state.roads=[];DepartmentReport.clearRoads();switchTab('karta')")
   await page.evaluate("DepartmentReport.open()");await page.locator('#dr-tab-overview').click()
   stats=await page.evaluate('frameReport=false;DepartmentReport.snapshot().result.stats')

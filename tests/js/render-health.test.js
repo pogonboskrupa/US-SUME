@@ -3,9 +3,9 @@ const root=path.resolve(__dirname,'../..');
 const {detect}=require(path.join(root,'static/js/render-health.js'));
 
 let p=detect({deviceMemory:4,hardwareConcurrency:8},{});
-assert.equal(p.mode,'lite');assert.equal(p.tileBuffer,2);assert.equal(p.sqlCache,72);assert.equal(p.animations,false);
+assert.equal(p.mode,'lite');assert.equal(p.tileBuffer,2);assert.equal(p.animations,false);
 p=detect({deviceMemory:8,hardwareConcurrency:8},{});
-assert.equal(p.mode,'full');assert.equal(p.tileBuffer,4);assert.equal(p.sqlCache,160);assert.equal(p.animations,true);
+assert.equal(p.mode,'full');assert.equal(p.tileBuffer,4);assert.equal(p.animations,true);
 p=detect({deviceMemory:8,hardwareConcurrency:8},{memoryGb:3.8,lowRam:false});
 assert.equal(p.mode,'lite','APK stvarni RAM ima prednost nad zaokruženim browser signalom');
 p=detect({hardwareConcurrency:4},{memoryGb:8,lowRam:false});assert.equal(p.mode,'lite');

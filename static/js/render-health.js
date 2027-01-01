@@ -32,7 +32,6 @@
       cores,
       tileBuffer: lite ? 2 : 4,
       overlayBuffer: lite ? 1 : 2,
-      sqlCache: lite ? 72 : 160,
       mainTileConcurrency: lite ? 4 : 8,
       workerTileConcurrency: lite ? 3 : 5,
       animations: !lite,
@@ -54,7 +53,6 @@
     state.lite = true; state.mode = 'lite';
     state.tileBuffer = Math.min(state.tileBuffer, 2);
     state.overlayBuffer = 1;
-    state.sqlCache = Math.min(state.sqlCache, 72);
     state.mainTileConcurrency = Math.min(state.mainTileConcurrency, 4);
     state.workerTileConcurrency = Math.min(state.workerTileConcurrency, 3);
     state.animations = false;
@@ -62,7 +60,7 @@
   function fullProfile() {
     const f = detect({ deviceMemory: 8, hardwareConcurrency: 8 }, {});
     state.lite = false; state.mode = 'full';
-    state.tileBuffer = f.tileBuffer; state.overlayBuffer = f.overlayBuffer; state.sqlCache = f.sqlCache;
+    state.tileBuffer = f.tileBuffer; state.overlayBuffer = f.overlayBuffer;
     state.mainTileConcurrency = f.mainTileConcurrency; state.workerTileConcurrency = f.workerTileConcurrency;
     state.animations = true;
   }
@@ -90,7 +88,6 @@
     state.mode = 'lite';
     state.tileBuffer = Math.min(state.tileBuffer, 1);
     state.overlayBuffer = 1;
-    state.sqlCache = Math.min(state.sqlCache, 48);
     state.mainTileConcurrency = Math.min(state.mainTileConcurrency, 3);
     state.workerTileConcurrency = Math.min(state.workerTileConcurrency, 2);
     state.animations = false;

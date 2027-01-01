@@ -46,7 +46,7 @@ html #panel input:not([type=checkbox]):not([type=radio]):not([type=range]),html 
 
 /* Na suncu se mijenja samo UI, ne podloge, boje projekata ili geometrija. */
 html[data-field-theme=day] body,html[data-field-theme=day] #wrapper {background:var(--field-bg);color:var(--field-ink);}
-html[data-field-theme=day] #panel,html[data-field-theme=day] #proj-panel,html[data-field-theme=day] #doznaka-panel,html[data-field-theme=day] #teren-panel,html[data-field-theme=day] #tragovi-panel,html[data-field-theme=day] #admin-panel,html[data-field-theme=day] #postavke-panel,html[data-field-theme=day] #debug-panel {background:var(--field-bg)!important;color:var(--field-ink);border-color:var(--field-border);}
+html[data-field-theme=day] #panel,html[data-field-theme=day] #proj-panel,html[data-field-theme=day] #doznaka-panel,html[data-field-theme=day] #teren-panel,html[data-field-theme=day] #tragovi-panel,html[data-field-theme=day] #admin-panel,html[data-field-theme=day] #debug-panel {background:var(--field-bg)!important;color:var(--field-ink);border-color:var(--field-border);}
 html[data-field-theme=day] #tab-bar,html[data-field-theme=day] #action-bar,html[data-field-theme=day] #menu-dropdown,html[data-field-theme=day] .trn-head {background:#f8fafc!important;border-color:var(--field-border)!important;color:var(--field-ink);}
 html[data-field-theme=day] .tab-btn {color:#475569!important;}
 html[data-field-theme=day] .tab-btn.active {color:#14532d!important;}
@@ -748,11 +748,11 @@ html #dlg-actions-list .dlg-action-btn:has(small){display:flex;flex-direction:co
 html[data-field-theme=day] :is(.lbl,.clan-name,.acr-name,.std-avg-lbl,.name-desc) {color:#334155;}
 html[data-field-theme=day] :is(.eu,.vcard-elev,.vcard-elev .eu) {color:#14532d;}
 html[data-field-theme=day] :is(.vnag,.std-avg-val,.name-big) {color:#713f12;}
-html[data-field-theme=day] :is(#pd-info,.name-box,.std-avg,#ls-cache-box,#profil-box,#sqlmap-box,#mapmgr-box,#izv-box,#doz-create-box,#doz-save-box,#trag-reg-box,#tacka-modal,#stil-modal>div,#cachemgr-modal>div,#tem-table-modal>div) {background:#fff!important;color:#102033;border-color:#64748b!important;}
-html[data-field-theme=day] :is(#panel,#proj-panel,#doznaka-panel,#admin-panel,#postavke-panel,#teren-panel,#layer-sheet,#profil-box,#sqlmap-box,#mapmgr-box,#izv-box,#doz-create-box,#doz-save-box,#trag-reg-box,#tacka-modal,#stil-modal,#cachemgr-modal,#tem-table-modal,#dlg-sheet,#ab-loc-popup) :is(input:not([type=color]):not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea) {background:#fff!important;color:#102033!important;border-color:#64748b;}
-html[data-field-theme=day] :is(#panel,#proj-panel,#doznaka-panel,#admin-panel,#postavke-panel,#teren-panel,#layer-sheet,#profil-box,#sqlmap-box,#mapmgr-box,#izv-box,#doz-create-box,#doz-save-box,#trag-reg-box,#tacka-modal,#stil-modal,#cachemgr-modal,#tem-table-modal,#dlg-sheet,#ab-loc-popup) :is([style*="background:#0f172a"],[style*="background:rgba(15,23,42"],[style*="background:#1e293b"],[style*="background:#0f1f2e"]):not(button):not(svg):not(input[type=color]) {background:#f1f5f9!important;color:#102033!important;border-color:#64748b!important;}
-html[data-field-theme=day] :is(#panel,#proj-panel,#doznaka-panel,#admin-panel,#postavke-panel,#teren-panel,#layer-sheet,#profil-box,#sqlmap-box,#mapmgr-box,#izv-box,#doz-create-box,#doz-save-box,#trag-reg-box,#tacka-modal,#stil-modal,#cachemgr-modal,#tem-table-modal,#dlg-sheet,#ab-loc-popup) :is([style*="color:#e2e8f0"],[style*="color:#f1f5f9"],[style*="color:#cbd5e1"],[style*="color:#eee"]):not(button):not(svg) {color:#102033!important;}
-html[data-field-theme=day] :is(#panel,#proj-panel,#doznaka-panel,#admin-panel,#postavke-panel,#teren-panel,#layer-sheet,#profil-box,#sqlmap-box,#mapmgr-box,#izv-box,#doz-create-box,#doz-save-box,#trag-reg-box,#tacka-modal,#stil-modal,#cachemgr-modal,#tem-table-modal,#dlg-sheet,#ab-loc-popup) :is([style*="color:#64748b"],[style*="color:#94a3b8"],[style*="color:#475569"]) {color:#334155!important;}
+html[data-field-theme=day] :is(#pd-info,.name-box,.std-avg,#ls-cache-box,#profil-box,#mapmgr-box,#izv-box,#doz-create-box,#doz-save-box,#trag-reg-box,#tacka-modal,#stil-modal>div,#cachemgr-modal>div,#tem-table-modal>div) {background:#fff!important;color:#102033;border-color:#64748b!important;}
+html[data-field-theme=day] :is(#panel,#proj-panel,#doznaka-panel,#admin-panel,#teren-panel,#layer-sheet,#profil-box,#mapmgr-box,#izv-box,#doz-create-box,#doz-save-box,#trag-reg-box,#tacka-modal,#stil-modal,#cachemgr-modal,#tem-table-modal,#dlg-sheet,#ab-loc-popup) :is(input:not([type=color]):not([type=checkbox]):not([type=radio]):not([type=range]),select,textarea) {background:#fff!important;color:#102033!important;border-color:#64748b;}
+html[data-field-theme=day] :is(#panel,#proj-panel,#doznaka-panel,#admin-panel,#teren-panel,#layer-sheet,#profil-box,#mapmgr-box,#izv-box,#doz-create-box,#doz-save-box,#trag-reg-box,#tacka-modal,#stil-modal,#cachemgr-modal,#tem-table-modal,#dlg-sheet,#ab-loc-popup) :is([style*="background:#0f172a"],[style*="background:rgba(15,23,42"],[style*="background:#1e293b"],[style*="background:#0f1f2e"]):not(button):not(svg):not(input[type=color]) {background:#f1f5f9!important;color:#102033!important;border-color:#64748b!important;}
+html[data-field-theme=day] :is(#panel,#proj-panel,#doznaka-panel,#admin-panel,#teren-panel,#layer-sheet,#profil-box,#mapmgr-box,#izv-box,#doz-create-box,#doz-save-box,#trag-reg-box,#tacka-modal,#stil-modal,#cachemgr-modal,#tem-table-modal,#dlg-sheet,#ab-loc-popup) :is([style*="color:#e2e8f0"],[style*="color:#f1f5f9"],[style*="color:#cbd5e1"],[style*="color:#eee"]):not(button):not(svg) {color:#102033!important;}
+html[data-field-theme=day] :is(#panel,#proj-panel,#doznaka-panel,#admin-panel,#teren-panel,#layer-sheet,#profil-box,#mapmgr-box,#izv-box,#doz-create-box,#doz-save-box,#trag-reg-box,#tacka-modal,#stil-modal,#cachemgr-modal,#tem-table-modal,#dlg-sheet,#ab-loc-popup) :is([style*="color:#64748b"],[style*="color:#94a3b8"],[style*="color:#475569"]) {color:#334155!important;}
 html[data-field-theme=day] :is(#proj-panel,#panel,#layer-sheet) button[style*="background:#0f"] {background:#e2e8f0!important;color:#102033!important;border-color:#64748b!important;}
 html[data-field-theme=day] #proj-panel button[onclick="backToProjList()"] {color:#1e40af!important;}
 html[data-field-theme=day] :is(.btn.g,#pd-draw-vlaka-btn) {background:#166534!important;color:#fff!important;}
@@ -794,7 +794,7 @@ html[data-field-theme=day] #admin-panel :is(button[style*="background:#0f172a"],
 html[data-field-theme=day] :is(#offline-box,#offline-modal>div,#doz-qr-show-modal>div,#imv-modal,#text-dialog,#mjtrg-panel,#tem-table-modal>div,#tem-table-modal #ttm-toolbar) {
   background:#fff!important;color:#102033;border-color:#64748b!important;backdrop-filter:none;
 }
-html[data-field-theme=day] :is(#panel,#proj-panel,#doznaka-panel,#admin-panel,#postavke-panel,#debug-panel,#teren-panel,#tragovi-panel,#dlg-sheet,#text-dialog,#layer-sheet,#offline-modal,#profil-modal,#sqlmap-modal,#mapmgr-modal,#mapfav-modal,#izv-modal,#cachemgr-modal,#tem-modal,#tem-table-modal,#doz-create-modal,#doz-save-modal,#doz-qr-show-modal,#imv-modal,#trag-reg-modal,#mjtrg-panel,#vlaka-popup,#tacka-modal,#nagib-panel,#share-foto-box,#syncq-panel) {
+html[data-field-theme=day] :is(#panel,#proj-panel,#doznaka-panel,#admin-panel,#debug-panel,#teren-panel,#tragovi-panel,#dlg-sheet,#text-dialog,#layer-sheet,#offline-modal,#profil-modal,#mapmgr-modal,#mapfav-modal,#izv-modal,#cachemgr-modal,#tem-modal,#tem-table-modal,#doz-create-modal,#doz-save-modal,#doz-qr-show-modal,#imv-modal,#trag-reg-modal,#mjtrg-panel,#vlaka-popup,#tacka-modal,#nagib-panel,#share-foto-box,#syncq-panel) {
   color:var(--field-ink);
 }
 html[data-field-theme=day] :is(input:not([type=color]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=hidden]),select,textarea) {
@@ -806,7 +806,7 @@ html[data-field-theme=day] #dlg-ok.danger {background:#b91c1c!important;border-c
 html[data-field-theme=day] :is(.mdp-btn.point,.mdp-btn.edpmode.active) {background:#1e40af!important;color:#fff!important;}
 html[data-field-theme=day] .mdp-btn.edpmode.del.active {background:#b91c1c!important;color:#fff!important;}
 html[data-field-theme=day] :is(.mdp-ico,#edp-hint) {color:#334155!important;}
-html[data-field-theme=day] :is(.proj-gj-header,#sqlmap-box h3,#izv-title,#cachemgr-modal h3) {color:#1e40af!important;}
+html[data-field-theme=day] :is(.proj-gj-header,#izv-title,#cachemgr-modal h3) {color:#1e40af!important;}
 html[data-field-theme=day] :is(#izv-period-label,#ttm-name,.tv-title) {color:#102033;}
 html[data-field-theme=day] :is(.tv-toolbar-lbl,.tv-grp,.tv-grp>span,#tv-sum,#imv-hint,#msr-hint) {color:#334155;}
 html[data-field-theme=day] .doz-marking-chip {background:#f1f5f9;color:#102033!important;}
@@ -822,10 +822,10 @@ html[data-field-theme=day] #rec-banner :is(.rec-info,#rec-nm,#rec-stats,#rec-slo
 html[data-field-theme=day] #rec-banner [style*="color:#64748b"] {color:#334155!important;opacity:1!important;}
 html[data-field-theme=day] #vlaka-popup button[style*="background:#92400e"] {background:#fef3c7!important;color:#713f12!important;}
 /* Pozadine starih inline kartica normalizuju se prije boja njihovog teksta. */
-html[data-field-theme=day] :is(#debug-panel,#offline-modal,#doz-qr-show-modal,#tem-table-modal,#imv-modal,#izv-modal,#profil-modal,#sqlmap-modal,#cachemgr-modal,#mapmgr-modal,#tragovi-panel,#trag-reg-modal,#mjtrg-panel,#text-dialog) :is([style*="background:#0f172a" i],[style*="background:#1e293b" i],[style*="background:#080f1e" i],[style*="background:#16213e" i]) {
+html[data-field-theme=day] :is(#debug-panel,#offline-modal,#doz-qr-show-modal,#tem-table-modal,#imv-modal,#izv-modal,#profil-modal,#cachemgr-modal,#mapmgr-modal,#tragovi-panel,#trag-reg-modal,#mjtrg-panel,#text-dialog) :is([style*="background:#0f172a" i],[style*="background:#1e293b" i],[style*="background:#080f1e" i],[style*="background:#16213e" i]) {
   background:#f1f5f9!important;color:#102033!important;border-color:#64748b!important;
 }
-html[data-field-theme=day] :is(#panel,#proj-panel,#doznaka-panel,#admin-panel,#postavke-panel,#debug-panel,#teren-panel,#tragovi-panel,#offline-modal,#doz-qr-show-modal,#tem-table-modal,#imv-modal,#izv-modal,#profil-modal,#sqlmap-modal,#cachemgr-modal,#mapmgr-modal,#trag-reg-modal,#mjtrg-panel,#text-dialog,#rec-banner) :is([style*="color:#64748b" i],[style*="color:#94a3b8" i],[style*="color:#7f8ea3" i],[style*="color:#8492a6" i],[style*="color:#cbd5e1" i],[style*="color:#e2e8f0" i],[style*="color:#f1f5f9" i]) {
+html[data-field-theme=day] :is(#panel,#proj-panel,#doznaka-panel,#admin-panel,#debug-panel,#teren-panel,#tragovi-panel,#offline-modal,#doz-qr-show-modal,#tem-table-modal,#imv-modal,#izv-modal,#profil-modal,#cachemgr-modal,#mapmgr-modal,#trag-reg-modal,#mjtrg-panel,#text-dialog,#rec-banner) :is([style*="color:#64748b" i],[style*="color:#94a3b8" i],[style*="color:#7f8ea3" i],[style*="color:#8492a6" i],[style*="color:#cbd5e1" i],[style*="color:#e2e8f0" i],[style*="color:#f1f5f9" i]) {
   color:#334155!important;
 }
 html[data-field-theme=day] #debug-panel :is([style*="color:#f87171"],[style*="color:#fca5a5"]) {color:#991b1b!important;}
@@ -848,7 +848,7 @@ html[data-field-theme=day] #rec-banner #rec-time {color:#102033;}
 html[data-field-theme=day] :is(#msr-main-sub,#mjtrg-panel .msr-mode-check) {color:#334155;}
 /* Tematske vrijednosti i tabele: uzorak boje ostaje, tekst je zaseban. */
 html[data-field-theme=day] :is(.mapmgr-card,.tred-row,#doz-type-picker,.ttm-head,.ttm-foot,#ttm-cols-menu,.ttm-chip) {background:#f1f5f9!important;color:#102033;border-color:#64748b;}
-html[data-field-theme=day] :is(.mapmgr-card-nm,.mapmgr-card-meta,.mapmgr-card-meta .mm-on,#sqlmap-status,.sqlmap-layer,.sqlmap-layer span,.sqlmap-layer label,.tred-row label,.tred-row span,#ttm-sub,.ttm-foot .leg,.ttm-chip b) {color:#334155!important;}
+html[data-field-theme=day] :is(.mapmgr-card-nm,.mapmgr-card-meta,.mapmgr-card-meta .mm-on,.tred-row label,.tred-row span,#ttm-sub,.ttm-foot .leg,.ttm-chip b) {color:#334155!important;}
 html[data-field-theme=day] #mapmgr-box button[style*="color:#f87171"] {color:#991b1b!important;}
 html[data-field-theme=day] #tem-modal :is(.tem-pg-row em,.tem-op span) {color:#334155;}
 html[data-field-theme=day] .ttm-tbl {color:#102033;}
@@ -881,11 +881,7 @@ html[data-field-theme=day] #auth-screen :is(#auth-divlabel,.auth-field-hint,.aut
 html[data-field-theme=day] :is(.ttm-colsbtn b,.ttm-foot b,#ttm-cols-menu .ttm-col-item em) {color:#334155;}
 html[data-field-theme=day] .tred-row button.active {background:#166534;color:#fff;border-color:#166534;}
 html[data-field-theme=day] #auth-screen a[style*="color:#64748b"] {color:#d1e8d5!important;}
-html[data-field-theme=day] .sqlmap-layer-row {background:#f1f5f9;border-color:#64748b;}
-html[data-field-theme=day] :is(.sqlmap-layer-name,.sqlmap-layer-meta,.sqlmap-opacity-row,.sqlmap-opacity-row span) {color:#334155;}
 html[data-field-theme=day] #profil-box :is(h3 span,#profil-stats b) {color:#713f12!important;}
-html[data-field-theme=day] .sqlmap-layer-meta span {color:#334155;}
-html[data-field-theme=day] #sqlmap-box [style*="color:#4ade80"] {color:#14532d!important;}
 html[data-field-theme=day] #tem-modal .tem-ed-r .crt {color:#334155;}
 html[data-field-theme=day] #vlaka-popup :is(#vp-nm,.vp-row b) {color:#102033!important;}
 

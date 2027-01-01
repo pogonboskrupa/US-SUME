@@ -31,7 +31,7 @@ html body:not(#d):not(#e) #scale-menu{top:46px!important;left:50%;right:auto;mar
 
 /* Paneli: jedna širina, karta uvijek vidljiva desno */
 html body #main>:is(#panel,#proj-panel,#doznaka-panel,#tragovi-panel,#teren-panel){flex:0 0 var(--pw);width:var(--pw);max-width:55vw;box-sizing:border-box}
-html body #main>:is(#admin-panel,#debug-panel,#postavke-panel){flex:0 0 560px;width:560px;max-width:52vw;box-sizing:border-box}
+html body #main>:is(#admin-panel,#debug-panel){flex:0 0 560px;width:560px;max-width:52vw;box-sizing:border-box}
 
 /* Donji alati: centriran dok iznad karte */
 html body:not(#d):not(#e) #action-bar{left:var(--rail)!important;right:0!important;margin:0 auto!important;width:min(600px,calc(100vw - var(--rail) - 40px))!important;bottom:calc(var(--dno) + 12px)!important;border-radius:18px!important;box-sizing:border-box}
@@ -39,7 +39,7 @@ html body:not(#d):not(#e) #action-bar button{cursor:pointer}
 html body:not(#d):not(#e) #action-bar.solo-loc{width:min(420px,60vw)!important}
 html body.ab-on #rec-bar,html body #rec-bar{left:var(--rail);right:0;margin:0 auto;max-width:560px;border-radius:16px}
 html body.ab-on #rec-bar{bottom:calc(var(--ab-h,60px) + 22px)}
-html body :is(#rec-banner,#draw-banner){left:0;right:0;margin:0 auto;max-width:560px;bottom:calc(var(--ab-h,0px) + 24px)}
+html body #rec-banner{left:0;right:0;margin:0 auto;max-width:560px;bottom:calc(var(--ab-h,0px) + 24px)}
 body.ab-on #map .leaflet-bottom.leaflet-right .leaflet-control-scale{margin-bottom:14px}
 html #map .tem-leg,html #dem-legend{bottom:16px;max-height:calc(100% - 220px)}
 

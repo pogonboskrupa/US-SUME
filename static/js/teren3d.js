@@ -367,9 +367,8 @@
   const terPiksel = (z, la, lo) => { const n = 256 * 2 ** z, r = la * RAD; return [(lo + 180) / 360 * n - 0.5, (1 - Math.log(Math.tan(r) + 1 / Math.cos(r)) / Math.PI) / 2 * n - 0.5]; };
 
 
-  // Visine za mrežu: 1) vlastiti DEM (GeoTIFF) ako je učitan i pokriva tačku, 2) lokalni Copernicus 30 m (bilinearno),
-  // 3) Terrarium z14/z15 s BILINEARNIM uzorkovanjem (stari put je uzimao najbliži piksel ⇒ „terase”).
-  // izvor: 'auto' (z14) | 'visoka' (z15, ~4 m piksel gdje podaci postoje) | 'vlastiti'
+  // Visine za mrežu: Terrarium z14, ili z15 (~4 m piksel gdje podaci postoje), BILINEARNO (najbliži piksel je davao „terase”).
+  // izvor: 'auto' (z14) | 'visoka' (z15)
   let _terKes = new Map();
   async function terPlocica(z, tx, ty) {
     const k = z + '/' + tx + '/' + ty;
@@ -387,45 +386,10 @@
     }
     return null;
   }
-  let _vlastitiDem = null;
-  function vlastitiVisina(v, la, lo) {
-    let x = lo, y = la;
-    if (v.proj) { try { [x, y] = root.proj4('EPSG:4326', v.proj, [lo, la]); } catch (e) { return null; } }
-    const fx = (x - v.ox) / v.rx - 0.5, fy = (y - v.oy) / v.ry - 0.5;
-    if (fx < 0 || fy < 0 || fx + 1 >= v.W || fy + 1 >= v.H) return null;
-    const g = (px, py) => { const q = v.data[py * v.W + px]; return q === v.nodata || !Number.isFinite(q) ? NaN : q; };
-    const r = bilinearno(fx, fy, g); return Number.isFinite(r) ? r : null;
-  }
-  async function ucitajVlastitiDem(file) {
-    const D = root.USFDeadtrees; if (!D || !D.ucitajLib) throw new Error('GeoTIFF biblioteka nije dostupna');
-    const G = await D.ucitajLib();
-    const img = await (await G.fromArrayBuffer(await file.arrayBuffer())).getImage(0);
-    const [ox, oy] = img.getOrigin(), [rx, ry] = img.getResolution(), gk = img.getGeoKeys ? img.getGeoKeys() : {};
-    const epsg = gk.ProjectedCSTypeGeoKey || gk.GeographicTypeGeoKey || 4326;
-    let proj = null;
-    if (epsg !== 4326 && epsg !== 4258 && epsg !== 4269) {
-      if (epsg === 31275) proj = 'MGI-ZONE5'; else if (epsg === 31276) proj = 'MGI-ZONE6'; else proj = D.projDef ? D.projDef(epsg) : null;
-      if (!proj) throw new Error('koordinatni sistem EPSG:' + epsg + ' nije podržan (koristi WGS84, UTM ili MGI zonu 5/6)');
-      if (typeof root.proj4 !== 'function') throw new Error('proj4 nije dostupan');
-    }
-    const nd = img.getGDALNoData ? img.getGDALNoData() : null;
-    const data = (await img.readRasters({ samples: [0], interleave: false }))[0];
-    _vlastitiDem = { data, W: img.getWidth(), H: img.getHeight(), ox, oy, rx, ry, proj, nodata: nd == null ? -32768 : nd, ime: file.name };
-    return _vlastitiDem;
-  }
   async function ucitajVisine2(bb, d, napredak, izvor) {
-    const h = new Float32Array(d.nx * d.ny).fill(NaN), brojac = { vl: 0, loc: 0, ter: 0, uk: d.nx * d.ny };
-    const dem = root.USFDem && root.USFDem.ucitaj ? await root.USFDem.ucitaj().catch(() => null) : null;
+    const h = new Float32Array(d.nx * d.ny).fill(NaN), brojac = { ter: 0, uk: d.nx * d.ny };
     const koordinata = (x, y) => [bb.n - (bb.n - bb.s) * y / (d.ny - 1), bb.w + (bb.e - bb.w) * x / (d.nx - 1)];
-    const vl = izvor === 'vlastiti' ? _vlastitiDem : null;
-    // što pokriva lokalni/vlastiti DEM ne traži pločice
-    const trebaTer = [];
-    for (let y = 0; y < d.ny; y++) for (let x = 0; x < d.nx; x++) {
-      const [la, lo] = koordinata(x, y), i = y * d.nx + x; let v = null;
-      if (vl) { v = vlastitiVisina(vl, la, lo); if (v != null) brojac.vl++; }
-      if (v == null && dem) { v = root.USFDem.visina(dem, la, lo); if (v != null) brojac.loc++; }
-      if (v == null) trebaTer.push(i); else h[i] = v;
-    }
+    const trebaTer = Array.from(h, (_, i) => i);
     if (napredak) napredak(0.2);
     if (trebaTer.length) {
       // z15 samo ako je pločica manje od ~80; inače z14
@@ -1010,7 +974,7 @@
           <label class="t3-z">Atmosfera (magla) <b id="t3-mv"></b><input type="range" id="t3-mg" min="0" max="100" step="5"></label>
           <div class="t3-red"><label><input type="checkbox" id="t3-ao"> Ambijentalno zatamnjenje (jarci, doline)</label></div>
           <div class="t3-lab">Izvor visina (DEM)</div>
-          <div class="t3-red"><select id="t3-dem" aria-label="Izvor visina"><option value="auto">Automatski (Copernicus 30 m / Terrarium z14)</option><option value="visoka">Visoka rezolucija (Terrarium z15)</option></select><button id="t3-demf-b" hidden>📂</button><input type="file" id="t3-demf" accept=".tif,.tiff,image/tiff" hidden></div>
+          <div class="t3-red"><select id="t3-dem" aria-label="Izvor visina"><option value="auto">Automatski</option><option value="visoka">Visoka rezolucija</option></select></div>
           <div class="t3-sm" id="t3-demstat"></div>
           <div class="t3-red"><button id="t3-png">📤 Sačuvaj sliku</button><button id="t3-stp">🖨 Štampaj / PDF</button><span id="t3-visina" class="t3-sm"></span></div>
         </div>
@@ -1035,12 +999,11 @@
     el.querySelector('.t3-x').onclick = () => zatvori();
     const info = t => { const i = el.querySelector('#t3-info'); if (i) i.textContent = t; };
     let h, hSir, nag, demInfo = null; const nagInfo = {};
-    // visine: bilinearno (lokalni Copernicus → Terrarium z14/z15 → vlastiti GeoTIFF); bez tih globala (Node/test) stari put
+    // visine: bilinearno Terrarium; bez tih globala (Node/test) stari put
     const ucitajH = async () => {
-      const nov = root.USFDem || typeof root._getTerrariumTile === 'function';
-      const izv = S.demIzvor === 'vlastiti' && !_vlastitiDem ? 'auto' : S.demIzvor;
+      const nov = typeof root._getTerrariumTile === 'function';
       const prog = p => info('Učitavam visine… ' + Math.round(Math.min(1, p) * 100) + ' %');
-      if (nov) return await ucitajVisine2(bb, d, prog, izv);
+      if (nov) return await ucitajVisine2(bb, d, prog, S.demIzvor);
       return { h: await ucitajVisine(bb, d, prog), brojac: {} };
     };
     try { const r = await ucitajH(); hSir = r.h; demInfo = r.brojac; }
@@ -1116,7 +1079,7 @@
     const tkEl = el.querySelector('#t3-tkk');
     function tkZatvori() { tkEl.hidden = true; tkEl.innerHTML = ''; }
     async function tkKartica(t, kt) {
-      const dat = t.datum ? new Date(t.datum).toLocaleString('bs-BA') : '';
+      const dat = t.datum ? t3Datum(t.datum) : '';
       tkEl.innerHTML = `<div class="t3-pf-hdr"><b>${esc(kt.ik)} ${esc(t.naziv || kt.t)}</b><button class="t3-pf-x" aria-label="Zatvori">✕</button></div>
         <div class="t3-tk-m"><span style="--c:${esc(kt.boja)}">${esc(kt.t)}</span>${dat ? '<small>' + esc(dat) + '</small>' : ''}${t.al > 0 ? '<small>' + Math.round(t.al) + ' m n.v.</small>' : ''}</div>
         ${t.opis ? '<p class="t3-tk-o">' + esc(t.opis) + '</p>' : ''}<div class="t3-tk-f"></div>`;
@@ -1294,10 +1257,9 @@
       pr.gradi(h, d.nx, d.ny, d); primijeniBoje(); primijeniTeren(); racunajSjene(); crtajUskoro();
     }
     function demStatus() {
-      const b = demInfo || {}, dijelovi = [];
-      if (b.vl) dijelovi.push('vlastiti DEM ' + b.vl + ' tač.'); if (b.loc) dijelovi.push('Copernicus 30 m ' + b.loc); if (b.ter) dijelovi.push('Terrarium z' + (b.z || 14) + ' ' + b.ter);
-      el.querySelector('#t3-demstat').textContent = dijelovi.length ? 'Izvor: ' + dijelovi.join(' · ') + ' (od ' + (b.uk || '?') + ' tačaka mreže)' : '';
-      el.querySelector('#t3-dem').value = S.demIzvor === 'vlastiti' && !_vlastitiDem ? 'auto' : S.demIzvor;
+      const b = demInfo || {};
+      el.querySelector('#t3-demstat').textContent = b.ter ? 'Izvor: Terrarium z' + (b.z || 14) + ' ' + b.ter + ' (od ' + (b.uk || '?') + ' tačaka mreže)' : '';
+      el.querySelector('#t3-dem').value = S.demIzvor;
     }
     let reloadT = 0;
     async function ponovoVisine() {
@@ -1354,15 +1316,7 @@
     el.querySelector('#t3-ao').onchange = e => { S.ao = e.target.checked; sacuvaj(); racunajSjene(); };
     el.querySelector('#t3-suma').onchange = e => { S.suma = e.target.checked; sacuvaj(); primijeniTeren(); crtajUskoro(); };
     el.querySelector('#t3-tkcb').onchange = e => { S.tackeVid = e.target.checked; sacuvaj(); if (!S.tackeVid) tkZatvori(); crtajUskoro(); };
-    const demSel = el.querySelector('#t3-dem'), demFile = el.querySelector('#t3-demf');
-    demSel.onchange = () => { if (demSel.value === 'vlastiti' && !_vlastitiDem) { demFile.click(); demSel.value = S.demIzvor === 'vlastiti' ? 'auto' : S.demIzvor; return; } S.demIzvor = demSel.value; sacuvaj(); ponovoVisine(); };
-    el.querySelector('#t3-demf-b').onclick = () => demFile.click();
-    demFile.onchange = async () => {
-      const f = demFile.files && demFile.files[0]; demFile.value = ''; if (!f) return;
-      el.querySelector('#t3-demstat').textContent = 'Čitam ' + f.name + '…';
-      try { await ucitajVlastitiDem(f); S.demIzvor = 'vlastiti'; sacuvaj(); await ponovoVisine(); if (!demInfo || !demInfo.vl) el.querySelector('#t3-demstat').textContent = '⚠ ' + f.name + ' ne pokriva ovo područje'; }
-      catch (e) { el.querySelector('#t3-demstat').textContent = '⚠ ' + e.message; }
-    };
+    el.querySelector('#t3-dem').onchange = e => { S.demIzvor = e.target.value; sacuvaj(); ponovoVisine(); };
     el.querySelector('#t3-iso').onchange = e => { S.iso = e.target.value; sacuvaj(); primijeniTeren(); crtajUskoro(); };
     el.querySelector('#t3-png').onclick = () => {
       pr.crtaj();
@@ -1849,7 +1803,7 @@
   // Perspektiva nema jedinstveno mjerilo, pa list to izričito piše umjesto da lažno tvrdi razmjeru.
   const T3_LIST = { A4L: [297, 210, 'A4 ↔'], A4P: [210, 297, 'A4 ↕'], A3L: [420, 297, 'A3 ↔'], A3P: [297, 420, 'A3 ↕'] };
   const T3_PX_MM = 6;
-  const t3Datum = () => { const d = new Date(), z = n => String(n).padStart(2, '0'); return z(d.getDate()) + '.' + z(d.getMonth() + 1) + '.' + d.getFullYear() + '. ' + z(d.getHours()) + ':' + z(d.getMinutes()); };
+  const t3Datum = t => { const d = t ? new Date(t) : new Date(), z = n => String(n).padStart(2, '0'); return z(d.getDate()) + '.' + z(d.getMonth() + 1) + '.' + d.getFullYear() + '. ' + z(d.getHours()) + ':' + z(d.getMinutes()); };
   // Slaže cijeli list u canvas (px = 6 po mm). Čista funkcija nad 2D kontekstom, pa je testabilna.
   function t3SloziList(g, fmt, p) {
     const [wm, hm] = T3_LIST[fmt] || T3_LIST.A4L, k = T3_PX_MM, W = wm * k, H = hm * k, M = 8 * k;

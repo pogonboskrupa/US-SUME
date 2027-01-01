@@ -56,7 +56,7 @@ async def slucajevi(p):
     karta, ob = b64((FX / 'rmaps-mini.sqlitedb').read_bytes()), b64(baza(obicna))
     assert await e("async b=>{await sqlmapLoadFile(F('Karta.sqlitedb',b));return SP()}", karta) == {'mem': 'Karta', 'disk': 'Karta'}
     for v in (ob, b64(b'SQLite format 3\x00' + b'x' * 3000)):
-        r = await e("async b=>{const o=await sqlmapLoadFile(F('Karta.sqlitedb',b));return [o,await SP(),document.getElementById('sqlmap-status').textContent]}", v); assert r[0] is False and r[1] == {'mem': 'Karta', 'disk': 'Karta'} and 'ostala' in r[2], ('neispravan fajl je obrisao kartu', r)
+        r = await e("async b=>{const o=await sqlmapLoadFile(F('Karta.sqlitedb',b));return [o,await SP(),_sqlmapStatus.zadnje]}", v); assert r[0] is False and r[1] == {'mem': 'Karta', 'disk': 'Karta'} and 'ostala' in r[2], ('neispravan fajl je obrisao kartu', r)
     assert (await e("async b=>{let g='';try{await _sqlmapLoadDirect(F('Baza.sqlitedb',b),'Baza')}catch(x){g=x.message}return [g,(await SP()).mem]}", ob))[1] == 'Karta', 'obična baza prikazana kao prazna karta'
     r = await e("async b=>{const m=new _MiniSqliteMain(F('z.mbtiles',b)),i=await m.init();return [i.meta.minzoom,i.meta.maxzoom]}", b64(baza(bez_zuma))); assert r == [13, 15], ('zum iz pločica', r)
     PL = "async()=>{const d=await _wTileScheduleCall({type:'tile',name:'Karta',z:12,x:P[1]>>(P[0]-12),y:P[2]>>(P[0]-12)});return !!d?.data}"

@@ -65,4 +65,4 @@ async def main():
         assert not await ev("()=>__e.filter(x=>!/Failed to fetch/.test(x))"), await ev("()=>__e")
         await b.close()
     print('OK nepokrivene funkcije')
-asyncio.run(main())
+if __name__ == '__main__': asyncio.run(main())
