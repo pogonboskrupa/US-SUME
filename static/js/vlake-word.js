@@ -1,6 +1,6 @@
 // "Dužina traktorskih vlaka" kao Word fajl, po obrascu firme (static/doc/vlake-obrazac.docx).
 // Obrazac je zip bez kompresije, pa se čita i sastavlja bez biblioteke i bez interneta. U njemu su {{oznake}}:
-// BLOK = jedna transportna zona (zasebna strana), PRVI/RED = red tabele.
+// BLOK = jedan spisak (sve vlake ili jedna transportna zona, zasebna strana), PRVI/RED = red tabele.
 'use strict';
 (function (root) {
   const KLJUC = 'tvlake_transportne_zone_v1', RIM = ['I', 'II', 'III'], MIME = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
@@ -14,11 +14,13 @@
     if (a < 0 || b < a) throw new Error('obrazac nema dio ' + ime);
     return [t.slice(0, a), t.slice(a + n, b), t.slice(b + n + 1)];
   }
-  // zone: [{ zona:'I', redovi:[{nm, m}] }] → word/document.xml. Čista funkcija.
+  // zone: [{ zona:'I', redovi:[{nm, m}] }]; bez `zona` je jedan spisak bez naslova zone → word/document.xml. Čista funkcija.
   function dokument(t, zone) {
     const [prije, blok, poslije] = dio(t, 'BLOK');
     const strane = zone.map(z => {
-      const [a, prvi, ost] = dio(blok, 'PRVI'), [b, red, c] = dio(ost, 'RED'), uk = z.redovi.reduce((s, r) => s + r.m, 0);
+      let [a, prvi, ost] = dio(blok, 'PRVI');
+      if (!z.zona) { const o = a.indexOf('{{ZONA}}'), od = Math.max(a.lastIndexOf('<w:p>', o), a.lastIndexOf('<w:p ', o)); a = a.slice(0, od) + a.slice(a.indexOf('</w:p>', o) + 6); }
+      const [b, red, c] = dio(ost, 'RED'), uk = z.redovi.reduce((s, r) => s + r.m, 0);
       const redovi = z.redovi.map((r, i) => popuni(i ? red : prvi, { RB: i + 1, VLAKA: r.nm, M: r.m })).join('');
       return popuni(a, { ZONA: z.zona }) + redovi + b + popuni(c, { UKUPNO: uk, PROSJEK: Math.round(uk / z.redovi.length) });
     });
@@ -55,6 +57,9 @@
     return _vlakeStablo(sve).map(({ r, d }) => { const l = _vlDoLagera(r, sve); return { nm: r.nm || '?', d, svoj: l.svoj, uz: l.uz, m: Math.round(l.uk) }; });
   }
   const poZonama = () => RIM.map(z => ({ zona: z, redovi: st.red.filter(r => zona(r.nm) === z) })).filter(z => z.redovi.length);
+  // Zone su izbor: bez njih je sve jedan spisak. Projekat kojem su zone već određene ostaje na zonama.
+  const imaZone = () => st.zone._po ?? Object.keys(st.zone).length > 0;
+  const spiskovi = () => imaZone() ? poZonama() : [{ redovi: st.red }];
 
   // ── Prozor ─────────────────────────────────────────────────────────────────
   function otvori(pid) {
@@ -65,6 +70,7 @@
     const e = document.createElement('div'); e.id = 'vw-bg'; e.className = 'vw-bg';
     e.innerHTML = `<div class="vw" role="dialog" aria-modal="true" aria-label="Dužina vlaka, Word"><div class="vw-h"><div><b>Dužina traktorskih vlaka</b><small>Word fajl po obrascu projekta</small></div><button type="button" class="vw-x" onclick="VlakeWord.zatvori()" aria-label="Zatvori">✕</button></div>
       <div class="vw-p"><label>Odjel<input id="vw-odjel" maxlength="30" value="${_escHtml(st.odjel)}"></label><label>Gosp. jedinica<input id="vw-gj" maxlength="60" value="${_escHtml(st.gj)}"></label></div>
+      <div class="vw-n" role="group" aria-label="Kako se računa"><button type="button" data-n="0" onclick="VlakeWord.nacin(false)">Bez zona<small>sve vlake zajedno</small></button><button type="button" data-n="1" onclick="VlakeWord.nacin(true)">Transportne zone<small>odvojen spisak za svaku</small></button></div>
       <div class="vw-l" id="vw-l"></div><div class="vw-u" id="vw-u"></div>
       <div class="vw-b">${root.AndroidShare?.shareFile ? '<button type="button" class="vw-s" onclick="VlakeWord.izvezi(true)">Pošalji</button>' : ''}<button type="button" class="vw-g" onclick="VlakeWord.izvezi(false)">Sačuvaj Word</button></div></div>`;
     e.addEventListener('click', x => { if (x.target === e) zatvori(); });
@@ -73,14 +79,19 @@
   }
   function zatvori(samo) { $('vw-bg')?.remove(); if (!samo) st = null; }
   function crtaj() {
-    const l = $('vw-l'), sk = l.scrollTop;
-    l.innerHTML = st.red.map((r, i) => `<div class="vw-r${r.d ? ' k' : ''}" style="--d:${Math.min(r.d, 3)}"><b>${_escHtml(r.nm)}</b><span>${r.uz ? Math.round(r.svoj) + ' + ' + Math.round(r.uz) : ''}</span><strong>${r.m} m</strong><select aria-label="Transportna zona za ${_escHtml(r.nm)}" onchange="VlakeWord.zona(${i},this.value)">${RIM.map(z => `<option${zona(r.nm) === z ? ' selected' : ''}>${z}</option>`).join('')}</select></div>`).join('');
+    const l = $('vw-l'), sk = l.scrollTop, po = imaZone();
+    l.classList.toggle('po-zonama', po); document.querySelectorAll('.vw-n button').forEach(b => b.setAttribute('aria-pressed', String((b.dataset.n === '1') === po)));
+    l.innerHTML = st.red.map((r, i) => `<div class="vw-r${r.d ? ' k' : ''}" style="--d:${Math.min(r.d, 3)}"><b>${_escHtml(r.nm)}</b><span>${r.uz ? Math.round(r.svoj) + ' + ' + Math.round(r.uz) : ''}</span><strong>${r.m} m</strong>${po ? `<span class="vw-z" role="group" aria-label="Transportna zona za ${_escHtml(r.nm)}">${RIM.map(z => `<button type="button" aria-pressed="${zona(r.nm) === z}" onclick="VlakeWord.zona(${i},'${z}')">${z}</button>`).join('')}</span>` : ''}</div>`).join('');
     l.scrollTop = sk;
-    $('vw-u').innerHTML = poZonama().map(z => { const u = z.redovi.reduce((s, r) => s + r.m, 0); return `<div><b>Zona ${z.zona}</b> ${z.redovi.length} ${z.redovi.length === 1 ? 'red' : 'redova'} · ukupno ${u} m · prosjek ${Math.round(u / z.redovi.length)} m</div>`; }).join('');
+    $('vw-u').innerHTML = spiskovi().map(z => { const u = z.redovi.reduce((s, r) => s + r.m, 0); return `<div><b>${z.zona ? 'Zona ' + z.zona : 'Ukupno'}</b> ${u} m · vlaka i krakova ${z.redovi.length} · STDP ${Math.round(u / z.redovi.length)} m</div>`; }).join('');
   }
   function postaviZonu(i, z) {
     const nm = st.red[i].nm; st.zone[nm] = z;
     if (!st.red[i].d) for (const k of Object.keys(st.zone)) if (k.startsWith(nm + '.') && st.zone[k] === z) delete st.zone[k];
+    zapamti();
+  }
+  function nacin(po) { st.zone._po = !!po; zapamti(); }
+  function zapamti() {
     try { const o = citaj(); o[st.pid] = st.zone; localStorage.setItem(KLJUC, JSON.stringify(o)); } catch (e) {}
     crtaj();
   }
@@ -89,11 +100,11 @@
     if (!odjel) { $('vw-odjel').focus(); showToast('Upiši odjel, stoji u zaglavlju'); return; }
     const ime = 'Duzina_vlaka_' + odjel.replace(/[^\p{L}\p{N}-]+/gu, '_') + '.docx';
     try {
-      const u = await napravi({ odjel, gj, zone: poZonama() });
+      const u = await napravi({ odjel, gj, zone: spiskovi() });
       if (posalji) { root.AndroidShare.shareFile(ime, 'data:' + MIME + ';base64,' + _bajtiUBase64(u), 'Dužina vlaka, odjel ' + odjel, ''); return; }
       const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([u], { type: MIME })); a.download = ime; document.body.appendChild(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(a.href), 8000);
     } catch (e) { showToast('⚠ Word fajl nije napravljen: ' + (e?.message || e)); }
   }
-  root.VlakeWord = { otvori, zatvori, zona: postaviZonu, izvezi, napravi, dokument, raspakuj };
+  root.VlakeWord = { otvori, zatvori, zona: postaviZonu, nacin, izvezi, napravi, dokument, raspakuj };
 })(window);

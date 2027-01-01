@@ -78,6 +78,7 @@ ocekivane(ime, otisak, migracija) as (values
   ('postavi_svoje_radno_mjesto','25a3fbb0e7f4d1b89c0e69f1549a323c','20261124_radno_mjesto'),
   ('postavi_svoju_pripadnost','017718f9b7cc2949fe66203bd5d7d6e8','20261123_pripadnost_sumarija'),
   ('potvrdi_preuzimanje_sifrom','f18f5dcbc75a9d7b4752d9217909bc79','20261108_sifra_vise_preuzimanja'),
+  ('predaj_projekat','23891ad99a412363748955cf9e3f3a99','20270101_predaj_projekat'),
   ('preuzmi_podatke_sifrom','5ef959a327040803e04561ef48f151ae','20261108_sifra_vise_preuzimanja'),
   ('promijeni_svoje_ime','64ee78a2a469a1cb8e173859f1fa09bd','20261110_promjena_imena'),
   ('redeem_share_code','0103414cc0793227f64c32f77be4d23a','20260727_pristup_odobrenje'),

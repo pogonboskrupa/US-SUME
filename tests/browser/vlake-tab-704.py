@@ -106,7 +106,7 @@ async def main():
             assert await ev("vlake.filter(v=>v.projektId==='P').length") == 2
             # brisanje više vlaka traži upis broja; pogrešan broj ne briše
             await loc('#vlt-odaberi').click(); await red('T2').click(); await red('T3').click()
-            await ev("()=>{window._ob=[];sbDeleteVlaka=v=>_ob.push(v.nm);_dlgPrompt=async()=>'5'}"); await loc('#vlt-radnje button', has_text='Obriši').click(); await page.wait_for_timeout(100)
+            await ev("()=>{window._ob=[];_sbDeleteVise=l=>l.forEach(v=>_ob.push(v.nm));_dlgPrompt=async()=>'5'}"); await loc('#vlt-radnje button', has_text='Obriši').click(); await page.wait_for_timeout(100)
             assert await ev('_ob.length') == 0
             await ev("()=>{_dlgPrompt=async()=>'2'}"); await loc('#vlt-radnje button', has_text='Obriši').click(); await page.wait_for_function('_ob.length===2')
             assert await ev("vlake.filter(v=>v.projektId==='P').length") == 0 and await ev("vlake.length") == 2

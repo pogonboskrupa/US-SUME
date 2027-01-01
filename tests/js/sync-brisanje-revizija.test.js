@@ -98,7 +98,7 @@ function brisanjeEnv(v) {
   const env = { sbUser: { id: 'u' }, _OL, _updSyncBadge() {}, _redUkloni: null };
   const redUkloni = new Function('_OL', '_updSyncBadge', fn('_redUkloni') + '\nreturn _redUkloni;')(_OL, () => {});
   env._redUkloni = redUkloni;
-  return new Function(...Object.keys(env), fn('sbDeleteVlaka') + '\nreturn sbDeleteVlaka;')(...Object.values(env));
+  return new Function(...Object.keys(env), fn('sbDeleteVlaka') + '\n' + fn('_sbDeleteVise') + '\nreturn sbDeleteVlaka;')(...Object.values(env));
 }
 t('vlaka bez ID-ja čiji upis nije ni krenuo: brisanje samo otkaže red', () => {
   _OL.enqueue({ type: 'upsert_vlaka', payload: { nm: 'T1', korisnik_id: 'u', projekt_id: 'P' } });

@@ -372,7 +372,7 @@ function create(options){
   tilt(){const T=tilts(),i=T.findIndex(v=>v>=view.pitchDeg-.5),n=T[(i+1)%T.length];view.setPitch(n);try{root.localStorage.setItem(tiltKey,String(n));}catch(e){}lastView=0;lastCamera=null;schedule();},
   get yaw(){return yaw;},get tiltDeg(){return view.pitchDeg;},
   zoom(d){map.setZoom(Math.max(14,Math.min(20,map.getZoom()+d)),{animate:false});lastView=0;render();},
-  overview(){if(target.free){inspect();return;}inspect();const p=options.getPosition();if(p&&finite(p.la)&&finite(p.lo))map.fitBounds(root.L.latLngBounds([[p.la,p.lo],[target.la,target.lo]]),{padding:[40,80],maxZoom:17});else map.setView([target.la,target.lo],17);},
+  overview(){if(!target)return;if(target.free){inspect();return;}inspect();const p=options.getPosition();if(p&&finite(p.la)&&finite(p.lo))map.fitBounds(root.L.latLngBounds([[p.la,p.lo],[target.la,target.lo]]),{padding:[40,80],maxZoom:17});else map.setView([target.la,target.lo],17);},
   // Brda uključena/isključena ili drugo uvećanje
   promijeni(){if(!target)return;view.zamijeni();lastCamera=null;lastView=0;schedule();},
   uvecanje(){brda?.refresh();},

@@ -16,13 +16,14 @@ function setup() {
     vlake: Array.from({ length: 40 }, (_, i) => ({ nm: 'T' + i, br: i, kr: 0, color: 'green',
       projektId: 'p', pts: [{ la: 44, lo: 16, al: 400 }] })),
     console, setTimeout: f => { timers.push(f); },
-    sbFlushVlaka: async i => calls.push(i) };
+    sbFlushVlaka: async i => { if (!env.vlake[i]._deleted) calls.push(i); }, _sbFlushVlakaImpl: {} };
   vm.createContext(env);
-  vm.runInContext(['_jsonKanon', '_vlakaIstiSadrzaj', '_vlakaSyncPayload', '_retryOrphanVlake'].map(fn).join('\n'), env);
+  vm.runInContext(['_jsonKanon', '_vlakaIstiSadrzaj', '_vlakaSyncPayload', '_flushVise', '_retryOrphanVlake'].map(fn).join('\n'), env);
   const queue = env.vlake.map(v => ({ type: 'upsert_vlaka', _uid: 'u', _blocked: true,
     payload: JSON.parse(JSON.stringify(env._vlakaSyncPayload(v))) }));
   let reads = 0;
-  env._OL = { loadQueue: () => { reads++; return queue; } };
+  env._OL = { loadQueue: () => { reads++; return queue; }, grupa: f => { f(); return true; } };
+  env._processOfflineQueue = async () => {};
   async function drain() { while (timers.length) { timers.shift()(); await new Promise(r => setImmediate(r)); } }
   return { env, queue, calls, timers, drain, reads: () => reads };
 }

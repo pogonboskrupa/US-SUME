@@ -57,7 +57,7 @@ function setup(uid = 'member') {
   vm.runInContext(fs.readFileSync('static/js/offline-layer.js','utf8'),e);
   e.ol=vm.runInContext('_OL',e);
   vm.runInContext([
-    '_jsonKanon','_vlakaIstiSadrzaj','_vlakaSyncPayload','_sbFlushVlakaImpl','sbFlushVlaka','_flushAllPendingVlake','_retryOrphanVlake',
+    '_jsonKanon','_vlakaIstiSadrzaj','_vlakaSyncPayload','_sbFlushVlakaImpl','sbFlushVlaka','_flushAllPendingVlake','_retryOrphanVlake','_flushVise',
     '_vlakaIstaTrasa','_vlakaMjestoNaServeru','_syncVlakaOperation','_serverSlanjeDozvoljeno','serverPosalji',
     '_serverPrimljenoKljuc','_serverPrimljenoUcitaj','_serverPrimljenoZapamti','_serverPrimljenoRender',
     '_kvcSave','_kvcLoad','_projVlakePreuzmi','_kvcUskladi','_vlakePreuzmiStranice','_vlakePreuzmiRazliku','_serverNovoTxt','_removeVlakaMapLayers','sbLoadKolegeVlake','serverPreuzmiDijeljeno'

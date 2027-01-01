@@ -51,15 +51,23 @@ async def main():
             z, tab, sve, zag = citaj(await preuzmi()); m = [r[n][2] for n in ('T1', 'T1.1', 'T1.1.1', 'T1.2', 'T2', 'T10')]
             assert len(tab) == 1 and tab[0][0][:2] == ['R/B', 'BROJ VLAKE'] and [x[1:] for x in tab[0][1:-1]] == [[n, str(v)] for n, v in zip(('T1', 'T1.1', 'T1.1.1', 'T1.2', 'T2', 'T10'), m)], tab
             assert [x[0] for x in tab[0][1:-1]] == ['1.', '2.', '3.', '4.', '5.', '6.'] and tab[0][-1] == ['UKUPNO', str(sum(m))], tab
-            assert 'TRANSPORTNA ZONA I' in sve and f'iznosi:  {int(sum(m) / 6 + .5)}  metara' in sve and '{{' not in sve + zag and '23/2' in zag and 'Vojskova & "Una"' in zag, (sve, zag)
+            assert 'ZONA' not in sve and 'TRAKTORSKIH VLAKA' in sve and f'(STDP) iznosi:  {int(sum(m) / 6 + .5)}  metara' in sve and '{{' not in sve + zag and '23/2' in zag and 'Vojskova & "Una"' in zag, (sve, zag)
             if SNIMI: Path(f'{SNIMI}/w-jedna.docx').write_bytes(z.fp.getvalue())
-            await page.get_by_label('Transportna zona za T1', exact=True).select_option('II'); assert await page.get_by_label('Transportna zona za T1.1.1').input_value() == 'II'
-            await page.get_by_label('Transportna zona za T1.2').select_option('I')
+            assert await page.locator('.vw-z').count() == 0 and f'STDP {int(sum(m) / 6 + .5)} m' in await page.locator('#vw-u').inner_text()
+            await page.get_by_role('button', name='Transportne zone').click()
+            uz = lambda nm, z: page.get_by_role('group', name='Transportna zona za ' + nm, exact=True).get_by_role('button', name=z, exact=True)
+            await uz('T1', 'II').click(); assert await uz('T1.1.1', 'II').get_attribute('aria-pressed') == 'true'
+            await uz('T1.2', 'I').click()
+            o = await ev("()=>{const e=document.querySelector('.vw');return [e.scrollWidth<=e.clientWidth,[...e.querySelectorAll('.vw-r')].every(x=>x.scrollWidth<=x.clientWidth+1)]}"); assert o == [True, True], o
+            if SNIMI: await page.screenshot(path=f'{SNIMI}/w-zone-{w}.png')
             z, tab, sve, _ = citaj(await preuzmi())
             assert [[x[1] for x in q[1:-1]] for q in tab] == [['T1.2', 'T2', 'T10'], ['T1', 'T1.1', 'T1.1.1']] and 'ZONA II' in sve, tab
+            zI, zII = [r[n][2] for n in ('T1.2', 'T2', 'T10')], [r[n][2] for n in ('T1', 'T1.1', 'T1.1.1')]   # svaka zona svoj zbir i STDP
+            assert [q[-1][1] for q in tab] == [str(sum(zI)), str(sum(zII))] and re.findall(r'\(STDP\) iznosi:  (\d+)', sve) == [str(int(sum(x) / 3 + .5)) for x in (zI, zII)], (tab, sve)
+            await page.get_by_role('button', name='Bez zona').click(); _, tab, sve, _ = citaj(await preuzmi()); assert len(tab) == 1 and 'ZONA' not in sve; await page.get_by_role('button', name='Transportne zone').click()
             if SNIMI: Path(f'{SNIMI}/w-dvije.docx').write_bytes(z.fp.getvalue())
             # Izbor zona se pamti; 60 redova prelazi na drugu stranu sa zaglavljem tabele
-            await page.get_by_label('Zatvori', exact=True).last.click(); await page.locator('#pd-word-btn').click(); assert await page.get_by_label('Transportna zona za T1', exact=True).input_value() == 'II'
+            await page.get_by_label('Zatvori', exact=True).last.click(); await page.locator('#pd-word-btn').click(); assert await uz('T1', 'II').get_attribute('aria-pressed') == 'true'
             await page.keyboard.press('Escape')
             u = await ev("async()=>{const u=await VlakeWord.napravi({odjel:'1',gj:'X',zone:[{zona:'I',redovi:Array.from({length:60},(_,i)=>({nm:'T'+(i+1),m:100+i}))}]});return Array.from(u)}"); z, tab, _, _ = citaj(bytes(u)); assert len(tab[0]) == 62 and b'tblHeader' in z.read('word/document.xml')
             if SNIMI: Path(f'{SNIMI}/w-60.docx').write_bytes(bytes(u))

@@ -35,6 +35,8 @@ async def main():
   await page.evaluate('dozToggleGPS();started')
   await page.evaluate("async()=>{await gpsFix({timestamp:Date.now(),coords:{latitude:44.9,longitude:16,accuracy:5,altitude:480,speed:1}});await _dozProcessGpsPoint._tail;await gpsFix({timestamp:Date.now()+15000,coords:{latitude:44.9002,longitude:16,accuracy:5,altitude:482,speed:1}});await _dozProcessGpsPoint._tail;}")
   assert await page.evaluate('FieldStore.count(sbUser.id)')==2
+  # „Nazad" usred snimanja pita; ovdje korisnik potvrđuje kraj (v7.3.5).
+  await page.evaluate("()=>{_dlgConfirm=async()=>true}")
   assert await page.evaluate("async()=>{window.realFinish=FieldStore.finish;FieldStore.finish=async()=>{throw Error('quota')};const r=await dozBackToList();return r===false&&_dozSelId==='A'&&_dozGpsOn&&document.getElementById('doz-panel-detail').style.display==='flex';}")
   assert await page.locator('#doz-gps-modal').is_visible()
   await page.evaluate("dozPauseGPS();dozSelectOdjel('B')")

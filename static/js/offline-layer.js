@@ -103,9 +103,23 @@ const _OL = {
     catch { return null; }
   },
 
+  // Više stavki jednim zapisom. Red zna imati nekoliko MB, pa je čitanje i zapisivanje cijelog za svaku
+  // stavku posebno držalo spor telefon sekundama. `fn` mora biti sinhrona. Vraća false kad zapis ne uspije.
+  _grupa: null,
+  grupa(fn) {
+    const g = this._grupa = { q: null };
+    try { fn(); } finally { this._grupa = null; }
+    if (!g.q) return true;
+    try { _lsUpisi(this.QUEUE, JSON.stringify(g.q)); }
+    catch (e) { showToast('⚠ Offline operacija nije sačuvana — provjeri memoriju i izvezi podatke'); return false; }
+    if (typeof _updSyncBadge === 'function') _updSyncBadge(g.q);
+    return true;
+  },
+
   enqueue(op) {
     try {
-      const q = this.loadQueue(true);
+      const g = this._grupa, q = g?.q || this.loadQueue(true);
+      if (g) g.q = q;
       // Deduplicate upsert_vlaka by nm — čuvaj samo zadnju verziju.
       // VAŽNO: uključi projekt_id i id — isto ime (T1) može legitimno postojati u
       // više projekata, pa dedup samo po nm+korisnik briše tuđu pending izmjenu.
@@ -198,6 +212,7 @@ const _OL = {
       if ((op.type === 'upsert_vlaka' || op.type === 'uredi_vlaku') && op._verPoslana === undefined) op._verPoslana = false;
       q.push({ ...op, ts: Date.now(), _qid: qid, _uid: uid });
       if (q.length === 501) showToast('⚠ Više od 500 izmjena čeka slanje — sve su zadržane');
+      if (g) return qid;   // zapisuje se jednom, na kraju grupe
       _lsUpisi(this.QUEUE, JSON.stringify(q));
       if (typeof _updSyncBadge === 'function') _updSyncBadge(q);   // red je već u ruci — ne parsiraj ga opet
       return qid;

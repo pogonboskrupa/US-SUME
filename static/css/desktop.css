@@ -118,7 +118,7 @@ body:is(.tb-karta) #dsk-vuci{display:none}
 #dsk-cmd-q{height:54px;padding:0 18px;border:0;border-bottom:1px solid var(--b);outline:0;background:none;color:inherit;font:17px system-ui}#dsk-cmd-l{overflow:auto;padding:6px 8px 10px}#dsk-cmd-l p{padding:16px 10px;color:var(--m)}
 .dc-g{padding:9px 10px 4px;font-size:12px;font-weight:700;color:var(--m)}#dsk-cmd-l button{display:flex;align-items:center;gap:12px;width:100%;min-height:36px;padding:6px 10px;border:0;border-radius:8px;background:none;text-align:left}#dsk-cmd-l b{flex:1;font-weight:600}#dsk-cmd-l small{color:var(--m);font-size:12.5px;max-width:50%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #dsk-cmd-l button[aria-selected=true]{background:#134e4a;color:#fff}#dsk-cmd-l button[aria-selected=true] small{color:#d5f5ef}#dsk-cmd-l button:hover{background:var(--field-bg,#0b1424)}#dsk-cmd-l button[aria-selected=true]:hover{background:#134e4a}
-#dsk-pom>div{width:440px;padding:18px 22px}#dsk-pom b{font-size:17px}#dsk-pom dl{display:grid;grid-template-columns:auto 1fr;gap:9px 18px;margin:12px 0 0;align-items:center}#dsk-pom dd{margin:0;color:var(--m)}#dsk-pom dt{white-space:nowrap}
+#dsk-pom .dsk-x{position:absolute;top:12px;right:12px;width:34px;height:34px;border:1px solid rgba(248,113,113,.5);border-radius:10px;background:rgba(248,113,113,.12)}#dsk-pom>div{position:relative;width:440px;padding:18px 22px}#dsk-pom b{font-size:17px}#dsk-pom dl{display:grid;grid-template-columns:auto 1fr;gap:9px 18px;margin:12px 0 0;align-items:center}#dsk-pom dd{margin:0;color:var(--m)}#dsk-pom dt{white-space:nowrap}
 @media print{#dsk{display:none!important}}
 /* Nišan u centru je za dodir; u Studiju se tačka bira mišem */
 body:has(#vsd-panel) #map-center-dot{visibility:hidden!important}

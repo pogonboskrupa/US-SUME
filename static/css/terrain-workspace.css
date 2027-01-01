@@ -208,3 +208,5 @@ html[data-field-theme=day] #teren-panel .trn-seg button.on span{color:#fff!impor
 html[data-field-theme=day] #teren-panel :is([data-v=vlake]) .trn-str{--v:#c2410c}html[data-field-theme=day] #teren-panel [data-v=lageri] .trn-str{--v:#a16207}html[data-field-theme=day] #teren-panel [data-v=tacke] .trn-str{--v:#7e22ce}html[data-field-theme=day] #teren-panel [data-v=slike] .trn-str{--v:#1d4ed8}html[data-field-theme=day] #teren-panel [data-v=granica] .trn-str{--v:#b91c1c}
 html[data-field-theme=day] #teren-panel .trn-z-ik{color:#7e22ce}html[data-field-theme=day] #teren-panel [data-v=trag] .trn-z-ik{color:#c2410c}html[data-field-theme=day] #teren-panel [data-v=msr] .trn-z-ik{color:#0f766e}html[data-field-theme=day] #teren-panel [data-v=foto] .trn-z-ik{color:#1d4ed8}
 html[data-field-theme=day] #teren-panel .trn-sp i{color:#15803d}html[data-field-theme=day] #teren-panel .trn-sp[data-ok="0"] i{color:#92400e}
+@media(max-width:379px){#teren-panel .trn-seg button{font-size:11.5px;letter-spacing:-.3px}}
+@media(max-width:345px){#teren-panel .trn-seg button{font-size:10.5px}}

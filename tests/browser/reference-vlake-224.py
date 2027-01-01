@@ -10,7 +10,7 @@ map.createPane('vlakeLines');
 const LOCAL_VLAKE_KEY='fixture-ref-vlake',graniceOdjeli=[],openRefKartaPanel=()=>{},closeRefKartaPanel=()=>{};let _refDetectedLines=[];
 let saveCalls=[],confirmWait=null;const _dlgConfirm=async()=>true,_dlgPrompt=async()=> 'T7';
 const _vlakeRenderer=L.canvas({pane:'vlakeLines'}),_oslobodiPaneRenderer=()=>{};
-const updateVlakaLabel=()=>{},sbFlushVlaka=i=>saveCalls.push(vlake[i].nm),rndList=()=>{},updBan=()=>{},updOvl=()=>{},updProjStats=()=>{},_updVlakeMapVisibility=()=>{};
+const updateVlakaLabel=()=>{},sbFlushVlaka=i=>saveCalls.push(vlake[i].nm),_flushVise=ix=>ix.forEach(sbFlushVlaka),rndList=()=>{},updBan=()=>{},updOvl=()=>{},updProjStats=()=>{},_updVlakeMapVisibility=()=>{};
 let _puteviLayerFg=null;
 const words=[{text:'T12',x0:180,y0:100,x1:240,y1:132,line:'1'},{text:'T3',x0:550,y0:310,x1:598,y1:340,line:'2'},{text:'ODJEL',x0:90,y0:50,x1:190,y1:75,line:'3'},{text:'105',x0:200,y0:50,x1:248,y1:75,line:'3'}];
 let holdOCR=false,ocrId=null;

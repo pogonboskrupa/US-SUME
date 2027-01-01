@@ -202,8 +202,7 @@ t('doznaka: zona, brisanje zone i status idu u red van ručnog slanja', () => {
 });
 
 t('preimenovanje vlake ne piše direktno van ručnog slanja', () => {
-  const src = extractFn('renameVlaka');
-  assert.ok(/v\.sbId && sbUser && _serverSlanjeDozvoljeno\(\)/.test(src));
+  assert.ok(!/sb\.from\(/.test(extractFn('_vlPreimenujVise') + extractFn('renameVlaka')), 'novo ime na server nosi samo upis iz reda');
 });
 
 // ── Brisanje neposlanog ne smije vaskrsnuti na serveru ─────────────────
@@ -214,7 +213,7 @@ t('KLJUČNO: obrisana vlaka koja nikad nije poslana NE ode na server', async () 
   const k = kapija();
   _OL.enqueue({ type: 'upsert_vlaka', payload: { nm: 'T1', korisnik_id: 'u1', projekt_id: 'P', pts: [1] } });
   _OL.enqueue({ type: 'upsert_vlaka', payload: { nm: 'T2', korisnik_id: 'u1', projekt_id: 'P', pts: [1] } });
-  const f = new Function('sb', 'sbUser', '_OL', '_serverURed', '_redUkloni', extractFn('sbDeleteVlaka') + '\nreturn sbDeleteVlaka;')(
+  const f = new Function('sb', 'sbUser', '_OL', '_serverURed', '_redUkloni', extractFn('sbDeleteVlaka') + '\n' + extractFn('_sbDeleteVise') + '\nreturn sbDeleteVlaka;')(
     lazniSb().sb, { id: 'u1' }, _OL, k._serverURed, k._redUkloni);
   await f({ nm: 'T1', projektId: 'P', sbId: null });
   const q = _OL.loadQueue();
@@ -225,7 +224,7 @@ t('obrisana vlaka koja JESTE na serveru: brisanje u red, njena neposlana izmjena
   _store.clear();
   const k = kapija(); const { sb, log } = lazniSb();
   _OL.enqueue({ type: 'upsert_vlaka', payload: { id: 's9', nm: 'T1', korisnik_id: 'u1', projekt_id: 'P', pts: [1] } });
-  const f = new Function('sb', 'sbUser', '_OL', '_serverURed', '_redUkloni', extractFn('sbDeleteVlaka') + '\nreturn sbDeleteVlaka;')(
+  const f = new Function('sb', 'sbUser', '_OL', '_serverURed', '_redUkloni', extractFn('sbDeleteVlaka') + '\n' + extractFn('_sbDeleteVise') + '\nreturn sbDeleteVlaka;')(
     sb, { id: 'u1' }, _OL, k._serverURed, k._redUkloni);
   await f({ nm: 'T1', projektId: 'P', sbId: 's9' });
   assert.strictEqual(log.length, 0);

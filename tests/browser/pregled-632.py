@@ -20,7 +20,7 @@ async def main():
         # Bez učitanog spiska projekata lista ne nudi brisanje vlaka koje pripadaju projektima.
         await ev("()=>{window.__p=_projekti;_projekti=[];_aktivniProjektId=null;switchTab('vlake');rndList()}")
         assert 'sačuvane na telefonu' in await page.locator('#nv').inner_text() and await page.locator('#nv button').count() == 0
-        await ev("()=>{vlake[2].projektId=null;window.__del=[];sbDeleteVlaka=async v=>{__del.push(v.nm)};rndList()}")
+        await ev("()=>{vlake[2].projektId=null;window.__del=[];_sbDeleteVise=async l=>{l.forEach(v=>__del.push(v.nm))};rndList()}")
         await page.locator('#nv button').click(); await page.locator('#dlg-ok').click()
         await page.wait_for_function("vlake.length===2")
         assert await ev("__del.join()+'|'+vlake.map(v=>v.nm).join()") == 'T9|T1,T2 <"&>'

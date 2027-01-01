@@ -136,7 +136,7 @@ const VlakeTab = (() => {
     }
     h += '<div class="vcard-actions">' + (ro ? dugme('', `showVlakaOnMap(${i})`, 'Karta') + dugme('', `showElevProfile(${i})`, 'Profil') + dugme('', `VlakeTab.posaljiJednu(${i})`, 'Pošalji')
       : dugme('gl', `selI(${i});switchTab('karta');setTimeout(togRec,30)`, 'Nastavi', 'ic-pocni') + dugme('', `VlakeTab.krak(${i})`, '+ Krak') + dugme('', `showVlakaOnMap(${i})`, 'Karta')
-        + dugme('', `selI(${i});togEdit()`, 'Uredi') + dugme('', `_lagerUredi(${i})`, 'Lager') + dugme('', `VlakeTab.vise(${i})`, 'Više')) + '</div>';
+        + dugme('', `_vlUredi(${i})`, 'Uredi') + dugme('', `_lagerUredi(${i})`, 'Lager') + dugme('', `VlakeTab.vise(${i})`, 'Više')) + '</div>';
     if (grana) h += `<button type="button" class="vkr-tog" onclick="event.stopPropagation();_vlKrakToggle(${i})">${grana.skupljen ? 'Prikaži' : 'Sakrij'} ${grana.nKrak} ${_vlKrakRijec(grana.nKrak)}</button>`;
     return h;
   }
@@ -212,7 +212,9 @@ const VlakeTab = (() => {
     if (String(unos).trim() !== String(l.length)) { showToast('Broj se ne slaže, ništa nije obrisano'); return; }
     if (sbUser?.id !== uid || recOn) return;
     odabir = null; let n = 0;
-    for (const v of l) { const i = vlake.indexOf(v); if (i >= 0 && v.projektId === _aktivniProjektId) { _vlakaObrisi(i); n++; } }
+    const ove = l.filter(v => vlake.includes(v) && v.projektId === _aktivniProjektId);
+    n = ove.length;
+    if (n) { _sbDeleteVise(ove); for (const v of ove) _vlakaObrisi(vlake.indexOf(v), true); stopRec(); _saveLocalVlake(); rndList(); }
     showToast('Obrisano vlaka i krakova: ' + n);
   }
 
@@ -226,7 +228,7 @@ const VlakeTab = (() => {
   }
   function izvoz() {
     const pid = _aktivniProjektId, l = sve().filter(v => v.pts.length > 1), uv = isReadOnly() ? [] : [['Uvezi vlake (KML ili drugi projekat)', () => impVlakaOpen(pid)]];
-    izaberi('Izvoz i uvoz', l.length ? [['Dužina vlaka po zonama (Word)', () => VlakeWord.otvori(pid)], ['Izvještaj sa spiskom vlaka (PDF)', () => exportProjektPDF()],
+    izaberi('Izvoz i uvoz', l.length ? [['Dužina vlaka (Word)', () => VlakeWord.otvori(pid)], ['Izvještaj sa spiskom vlaka (PDF)', () => exportProjektPDF()],
       ['Tabela za Excel', () => _izvFajl('Vlake_' + (_kmlOdjel() || 'odjel').replace(/[^\w-]+/g, '_') + '.csv', 'text/csv', csv(), 'Vlake')], ['KML svih vlaka', () => kmlFajl(l)], ['Štampa karte', () => showPrintModal()], ...uv] : uv);
   }
   return { kolege, kratko, nacrtana, danasM, fali, ceka, zaglavlje, pokrivenost: () => pok?.r || null, granice, naKarti, skloni: ukloniSloj, dodir, karta: k => { const v = kolege().find(x => x._kol === k); if (v) kartaKolege(v); }, detalji, krak, vise,
