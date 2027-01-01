@@ -4507,6 +4507,8 @@ async function sbLoadProjekti() {
     localStorage.removeItem('tvlake_akt_proj');
   }
 
+  if (pouzdano) globalThis._vlBezPristupaJavi?.();
+
   // Apply active project fields for rest of app
   const akt = _aktivniProjektId ? _projekti.find(p => p.id === _aktivniProjektId) : null;
   if (akt) _applyProjektFields(akt);
@@ -6928,6 +6930,20 @@ function _impOk() {
 const _impOdjelK = p => [p?.odjel, p?.gj].map(x => String(x || '').trim().toLowerCase().replace(/^odjel\s+/, '')).join('|');
 // Moji projekti istog odjela (napravljeni dvaput ili triput), osim zadanog.
 function _impIstiOdjel(id) { const p = _projekti.find(x => x.id === id), k = _impOdjelK(p); return p && String(p.odjel || '').trim() ? _projekti.filter(x => x.id !== id && x.korisnik_id === sbUser?.id && _impOdjelK(x) === k) : []; }
+// Projekat obrisan ili korisnik uklonjen iz njega: vlake su ostale na telefonu, a nijedan spisak ih ne pokazuje.
+function _vlBezPristupa() {
+  const m = new Map();
+  if (isReadOnly() || !_projekti.length) return m;
+  for (const v of vlake) if (!v._tudja && !v._deleted && v.projektId && v.pts?.length > 1 && !_projekti.some(p => p.id === v.projektId)) m.set(v.projektId, (m.get(v.projektId) || 0) + 1);
+  return m;
+}
+function _vlBezPristupaJavi() {
+  const m = _vlBezPristupa(), vid = _vlBezPristupaJavi.v = _vlBezPristupaJavi.v || new Set(), novi = [...m].filter(([id]) => !vid.has(id));
+  if (!novi.length) return;
+  novi.forEach(([id]) => vid.add(id));
+  showToast('⚠ ' + novi.reduce((s, x) => s + x[1], 0) + ' tvojih vlaka je u projektu kojeg više nema ili nisi član. Sačuvane su: otvori drugi projekat → Uvezi vlake → Iz drugog projekta.');
+}
+const _impProj = id => _projekti.find(p => p.id === id) || (_vlBezPristupa().has(id) ? { id, odjel: 'Projekat kojeg više nema', gj: '', korisnik_id: sbUser?.id, _nema: true } : null);
 function _impSpojiOdjel(id) { impVlakaOpen(id); if (_impTarget) _impProjekti(); }
 function _impProjekti() { _impKorak('proj'); document.getElementById('imv-trazi').value = ''; _impProjektiRender(); }
 function _impProjektiRender() {
@@ -6936,21 +6952,21 @@ function _impProjektiRender() {
   const ima = {}, dodaj = (pid, k) => (ima[pid] = ima[pid] || new Set()).add(k);
   vlake.forEach(v => { if (v.projektId && !v._deleted && v.pts?.length > 1) dodaj(v.projektId, sbUser?.id + '::' + v.nm); });
   try { const k = JSON.parse(localStorage.getItem(_KVC_KEY) || '{}'); for (const pid in k) Object.keys(k[pid]).forEach(x => dodaj(pid, x)); } catch (e) {}
-  const svi = _projekti.filter(p => p.id !== _impTarget?.id);
+  const svi = [..._vlBezPristupa().keys()].map(_impProj).concat(_projekti).filter(p => p.id !== _impTarget?.id);
   document.getElementById('imv-trazi').hidden = svi.length < 6;
   const lista = svi.filter(p => !q || [p.odjel, p.gj].join(' ').toLowerCase().includes(q))
-    .sort((a, b) => (_impOdjelK(b) === _impOdjelK(cilj)) - (_impOdjelK(a) === _impOdjelK(cilj)) || (b.gj === cilj?.gj) - (a.gj === cilj?.gj) || String(a.gj || '').localeCompare(String(b.gj || ''), 'bs') || String(a.odjel || '').localeCompare(String(b.odjel || ''), 'bs', { numeric: true }));
+    .sort((a, b) => !!b._nema - !!a._nema || (_impOdjelK(b) === _impOdjelK(cilj)) - (_impOdjelK(a) === _impOdjelK(cilj)) || (b.gj === cilj?.gj) - (a.gj === cilj?.gj) || String(a.gj || '').localeCompare(String(b.gj || ''), 'bs') || String(a.odjel || '').localeCompare(String(b.odjel || ''), 'bs', { numeric: true }));
   document.getElementById('imv-projekti').innerHTML = lista.map(p => {
     const n = ima[p.id]?.size || 0, odj = String(p.odjel || '—');
-    return `<button type="button" class="imv-izb" data-project="${_escHtml(p.id)}" onclick="_impIzProjekta(this.dataset.project)"><span><b>${_escHtml(/^odjel/i.test(odj) ? odj : 'Odjel ' + odj)}</b><small>${_escHtml(p.gj || 'bez GJ')}${p.datum && _projekti.some(x => x !== p && _impOdjelK(x) === _impOdjelK(p)) ? ' · od ' + fmtDateShort(p.datum) : ''}${n ? ' · vlaka i krakova: ' + n : ''}</small></span><i>›</i></button>`;
+    return `<button type="button" class="imv-izb" data-project="${_escHtml(p.id)}" onclick="_impIzProjekta(this.dataset.project)"><span><b>${_escHtml(p._nema || /^odjel/i.test(odj) ? odj : 'Odjel ' + odj)}</b><small>${_escHtml(p.gj || 'bez GJ')}${p.datum && _projekti.some(x => x !== p && _impOdjelK(x) === _impOdjelK(p)) ? ' · od ' + fmtDateShort(p.datum) : ''}${n ? ' · vlaka i krakova: ' + n : ''}</small></span><i>›</i></button>`;
   }).join('') || `<div class="imv-prazno">${svi.length ? 'Nema projekta za tu riječ.' : 'Nema drugog projekta na ovom nalogu.'}</div>`;
 }
 async function _impIzProjekta(id) {
-  const target = _impTarget, p = _projekti.find(x => x.id === id);
+  const target = _impTarget, p = _impProj(id);
   if (!target || !p || target.uid !== sbUser?.id) return;
   _impKorak('vlake');
   const gen = _impGeneration, stanje = document.getElementById('imv-stanje'), odj = String(p.odjel || '—');
-  document.getElementById('imv-izvor').textContent = (/^odjel/i.test(odj) ? odj : 'Odjel ' + odj) + (p.datum && _impIstiOdjel(target.id).includes(p) ? ' (' + fmtDateShort(p.datum) + ')' : '') + ' → ' + (_projekti.find(x => x.id === target.id)?.odjel || 'ovaj projekat');
+  document.getElementById('imv-izvor').textContent = (p._nema || /^odjel/i.test(odj) ? odj : 'Odjel ' + odj) + (p.datum && _impIstiOdjel(target.id).includes(p) ? ' (' + fmtDateShort(p.datum) + ')' : '') + ' → ' + (_projekti.find(x => x.id === target.id)?.odjel || 'ovaj projekat');
   stanje.textContent = 'Učitavam vlake…';
   let svjeze = null;
   if (_netKvalitet() !== 'nema') {
@@ -6965,7 +6981,7 @@ async function _impIzProjekta(id) {
   const redovi = svjeze ? [...(moje.length ? moje : svjeze.filter(r => !uid(r))), ...svjeze.filter(uid)] : local;
   _impRedovi = redovi.filter(r => r.pts?.length > 1); _impIzvor = id;
   const imaMojih = _impRedovi.some(r => r._v);
-  _impNacin = imaMojih && p.korisnik_id === target.uid && _impOdjelK(p) === _impOdjelK(_projekti.find(x => x.id === target.id)) ? 'premjesti' : 'kopija';
+  _impNacin = imaMojih && p.korisnik_id === target.uid && (p._nema || _impOdjelK(p) === _impOdjelK(_projekti.find(x => x.id === target.id))) ? 'premjesti' : 'kopija';
   document.getElementById('imv-nacin').hidden = !imaMojih;
   _impSlozi();
   stanje.textContent = !_impTracks.length ? (svjeze ? 'U ovom projektu nema vlaka.' : 'Vlake ovog projekta nisu na telefonu — otvori ovo kad bude signala.')
@@ -6998,7 +7014,14 @@ function _impAktiviraj(projId) {
 }
 async function _impPremjesti(lista, izvor, cilj) {
   let n = 0;
+  const nema = !_projekti.some(p => p.id === izvor);
   for (const t of lista) { const i = vlake.indexOf(t.v); if (i < 0 || !await renameVlaka(i, t.nm, cilj)) break; n++; }
+  // Sa projektom su na serveru obrisane i vlake: bez ovoga bi upis stao kao „na serveru je više nema”.
+  if (nema && n) try {
+    const ids = new Set(lista.map(t => t.v.sbId).filter(Boolean)), q = _OL.loadQueue(true);
+    q.forEach(o => { if (o.type === 'upsert_vlaka' && ids.has(o.payload?.id)) o._mojom = true; });
+    localStorage.setItem(_OL.QUEUE, JSON.stringify(q));
+  } catch (e) {}
   impVlakaClose();
   if (n) _impAktiviraj(cilj);
   rndList(); updBan(); updProjStats(); _updVlakeMapVisibility(); rndProjektiList();
@@ -7742,8 +7765,7 @@ async function sbLoadVlake(osvjeziSamo, vecLokalne) {
     try {
       const data = await _vlakePreuzmiStranice(() => sb.from('vlake')
         .select('*')
-        .eq('korisnik_id', sbUser.id)
-        .eq('sumarija', sbProfile.sumarija || ''), sbUser.id);
+        .eq('korisnik_id', sbUser.id), sbUser.id);   // i one iz ranije šumarije, ako je korisnik premješten
       serverRows = data; _OL.save(_OL.VLAKE, data);
     } catch(e) { if (osvjeziSamo) return; }
     if (!serverRows && !osvjeziSamo) serverRows = _OL.load(_OL.VLAKE);
@@ -17018,6 +17040,7 @@ function stopRec() {
   if (typeof _dozTreePts !== 'undefined' && _dozTreePts.length && _dozSelId) dozTreesAnalyze();
   _updRecStatusBar();
   _updFabVisibility();
+  globalThis.StareVlake?.odmah();
 }
 
 function toggleRecPause(bezProvjere) {
@@ -18459,6 +18482,7 @@ function onP(p) {
   _vlHodDodaj(la, lo, ac, filtAl ?? al ?? 0, gpsSpeed, p.timestamp || Date.now());
   _vlakaProcessGpsPoint(la, lo, ac, filtAl ?? al ?? 0, gpsSpeed);
   _updRecPreview(la, lo);
+  globalThis.StareVlake?.poz();
 }
 
 // Prihvat jedne GPS tačke u aktivnu vlaku — dijeljeno između uživo onP()
@@ -22499,6 +22523,7 @@ function rndList() {
   // nepostojećeg elementa bi tu oborilo cijelo pokretanje (dokumentovana zamka
   // v3.102.2: "Pokretanje dira DOM koji JOŠ NE POSTOJI").
   globalThis.Dohvat?.osvjezi();   // vlaka dodana, obrisana ili stigla sa servera
+  globalThis.StareVlake?.osvjezi();
   if (!el) return;
   el.innerHTML='';
   const pendingOnly = typeof _tabListPrepare === 'function' && _tabListPrepare();

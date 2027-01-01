@@ -5,7 +5,7 @@ from playwright.async_api import async_playwright
 UIE = runpy.run_path(str(Path(__file__).with_name('ui-editor.py')), run_name='uie')
 SNIMI = os.environ.get('SNIMI')
 # T1 (danas snimljena), T1.1 krak, T2 bez lagera i slab GPS, T3 nacrtana; Emir: T4 sa lagerom i krak T1.2 na mojoj T1
-SEED = """()=>{const me=sbUser.id,sad=Math.floor(Date.now()/1000);_projekti=[{id:'P',odjel:'105',gj:'Risovac Krupa',povrsina:40,datum:'2026-10-02',korisnik_id:me,sumarija:'Krupa',clanovi:[{korisnik_id:me}]},{id:'Q',odjel:'98',gj:'Risovac Krupa',datum:'2026-10-02',korisnik_id:me,sumarija:'Krupa',clanovi:[]}];_aktivniProjektId='P';_OL.save(_OL.PROJEKTI,_projekti);
+SEED = """()=>{const me=sbUser.id,sad=Math.floor(Math.max(Date.now(),new Date().setHours(2,0,0,0))/1000);/* iza ponoći je „prije 10 minuta” jučer */_projekti=[{id:'P',odjel:'105',gj:'Risovac Krupa',povrsina:40,datum:'2026-10-02',korisnik_id:me,sumarija:'Krupa',clanovi:[{korisnik_id:me}]},{id:'Q',odjel:'98',gj:'Risovac Krupa',datum:'2026-10-02',korisnik_id:me,sumarija:'Krupa',clanovi:[]}];_aktivniProjektId='P';_OL.save(_OL.PROJEKTI,_projekti);
 const mk=(nm,br,kr,n,x,y,g,ac,lager,strana,t)=>({id:'id-'+nm,nm,br,kr,lager,strana,projekt_id:'P',korisnik_id:me,rev:1,pts:Array.from({length:n},(_,i)=>({la:44.9+y+i*.00008,lo:16+x,al:ac?420+i*9*g/100:0,...(ac?{ac}:{}),...(t?{t:t+i}:{})}))});
 _applyVlakeRows([mk('T1',1,0,62,0,0,8,5,'L1','',sad-600),mk('T1.1',1,1,24,.002,.0016,34,6,'','L',sad-90*3600),mk('T2',2,0,48,.005,0,9,17,'','',sad-90*3600),mk('T3',3,0,71,.008,.001,31,0,'L3')]);
 const P=(n,x,y,g)=>Array.from({length:n},(_,i)=>({la:44.9+y+i*.00008,lo:16+x,al:420+i*9*g/100,ac:5,t:sad-90*3600+i}));

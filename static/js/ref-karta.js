@@ -27,6 +27,7 @@ globalThis.RefKarta = (() => {
     });
   }
   async function spremi(k, blob) {
+    globalThis.StareVlake?.osvjezi();
     try { await tx(true, (a, b) => { const c = JSON.parse(JSON.stringify(k)); delete c._H; a.put(c); if (blob) b.put(blob, k.id); }); return true; }
     catch (e) { showToast('⚠ Karta nije sačuvana na telefonu (' + (e?.name === 'QuotaExceededError' ? 'nema mjesta' : e?.message || 'greška') + ')'); return false; }
   }
@@ -122,6 +123,14 @@ globalThis.RefKarta = (() => {
   const H = k => (k.id === zivo.id && zivo.H) || (k._H ||= racun(k).H);
   const zivo = { id: null, H: null };   // dok se tačka vuče
   const cijela = k => [[0, 0], [k.w, 0], [k.w, k.h], [0, k.h]];
+  const naKartu = (k, px) => { const h = H(k); return px.map(p => { const q = R.primijeni(h, p[0], p[1]); return R.izSvijeta(q[0], q[1]); }); };
+  // Papir odjela aktivnog projekta: prvo onaj sa precrtanim vlakama, pa namješten
+  function zaProjekat() {
+    const a = projekti(null).akt; if (!a) return null; const l = karte.filter(k => k.odjel && istiOdjel(k, a));
+    return l.find(k => k.crtano?.length && namjesten(k)) || l.find(namjesten) || l[0] || null;
+  }
+  // Precrtane stare vlake iz tuđeg fajla: samo nazivi i brojevi
+  const crtanoIz = (t, f) => Array.isArray(t) ? t.slice(0, 200).map(c => ({ nm: ReferenceVlake.nazivRuke(c?.nm), px: Array.isArray(c?.px) ? c.px.filter(p => Array.isArray(p) && broj(p[0]) && broj(p[1])).slice(0, 2000).map(p => [p[0] * f, p[1] * f]) : [] })).filter(c => c.nm && c.px.length > 1) : [];
   // Koliko se papira vidi oko ocrtanog odjela, u metrima (-1 = cijeli). Vlake izlaze iz odjela do kamionskog puta.
   const OKO = 200, okoOd = v => [0, 100, 200, 300, 500, -1].includes(v) ? v : OKO, okoZa = k => k.sirok ? 0 : okoOd(k.oko);
   const sirina = k => k.tacke[0]?.lat ?? R.izSvijeta(k.baza.X, k.baza.Y)[0];
@@ -304,7 +313,7 @@ globalThis.RefKarta = (() => {
   async function obrisi(k) {
     if (!await _dlgConfirm('Obrisati kartu „' + k.naziv + '” sa telefona? Slika i poravnanje se ne mogu vratiti.' + (k.crtano?.length ? ' Brišu se i precrtane vlake koje nisu dodane u projekat (' + k.crtano.length + ').' : ''), { danger: true, okLabel: 'Obriši' })) return;
     try { await tx(true, (a, b) => { a.delete(k.id); b.delete(k.id); }); } catch (e) { showToast('⚠ Brisanje nije uspjelo'); return; }
-    karte = karte.filter(x => x !== k); otpusti(k.id); if (akt === k.id) { akt = null; ReferenceVlake.invalidate(true); } globali();
+    karte = karte.filter(x => x !== k); globalThis.StareVlake?.osvjezi(); otpusti(k.id); if (akt === k.id) { akt = null; ReferenceVlake.invalidate(true); } globali();
   }
 
   /* ── Slanje i prijem ── */
@@ -312,7 +321,7 @@ globalThis.RefKarta = (() => {
     const b = await slikaBlob(k.id).catch(() => null) || (slike.get(k.id) && await (await fetch(slike.get(k.id).url)).blob()); if (!b) { showToast('Slika nije na telefonu'); return; }
     const bmp = await dekodiraj(b); let url = '';
     for (const [px, q] of [[MAX_PX, .8], [2400, .74], [2000, .7], [1600, .66], [1200, .6]]) { const p = await platno(bmp, px, q); url = await _blobUData(p.blob); if (url.length < 2.5e6) break; }
-    const c = okvir(k).getCenter(), n = { v: 1, naziv: k.naziv, odjel: k.odjel, gj: k.gj, w: k.w, h: k.h, tacke: k.tacke, baza: k.baza, izrez: k.izrez || undefined, oko: k.oko, sirok: k.sirok || undefined, rucno: namjesten(k) && k.tacke.length < 2 || undefined };
+    const c = okvir(k).getCenter(), n = { v: 1, naziv: k.naziv, odjel: k.odjel, gj: k.gj, w: k.w, h: k.h, tacke: k.tacke, baza: k.baza, izrez: k.izrez || undefined, oko: k.oko, sirok: k.sirok || undefined, crtano: k.crtano?.length ? k.crtano.map(c => ({ nm: c.nm, px: c.px })) : undefined, rucno: namjesten(k) && k.tacke.length < 2 || undefined };
     await podaciPosalji('kml', 'Karta papir · ' + k.naziv, `<?xml version="1.0" encoding="UTF-8"?>\n<kml xmlns="http://www.opengis.net/kml/2.2"><Document><name>${_escXml(k.naziv)}</name><ExtendedData><Data name="dendro_refkarta"><value>${_escXml(JSON.stringify(n))}</value></Data></ExtendedData><Placemark><name>${_escXml(k.naziv)}</name><description><![CDATA[<img src="${url}" width="320"/>]]></description><Point><coordinates>${c.lng},${c.lat},0</coordinates></Point></Placemark></Document></kml>`);
   }
   const je = x => /^Karta papir · /.test(String(x?.naziv || ''));
@@ -328,7 +337,7 @@ globalThis.RefKarta = (() => {
     if (!k) {
       const blob = await (await fetch(s[1])).blob(), bmp = await dekodiraj(blob), f = bmp.width / o.w;
       const tacke = o.tacke.filter(t => ['imgX', 'imgY', 'lat', 'lng'].every(a => broj(t?.[a]))).slice(0, 60).map(t => ({ imgX: t.imgX * f, imgY: t.imgY * f, lat: t.lat, lng: t.lng }));
-      k = await dodaj({ naziv: String(o.naziv || 'Karta').slice(0, 80), odjel: String(o.odjel || ''), gj: String(o.gj || ''), od: String(od || 'kolega'), w: bmp.width, h: bmp.height, tacke, baza: { X: o.baza.X, Y: o.baza.Y, k: o.baza.k / f, b: broj(o.baza.b) ? o.baza.b / f : 0 }, izrez: izrezIz(o.izrez, f, bmp.width, bmp.height), oko: okoOd(o.oko), sirok: o.sirok === true, rucno: o.rucno === true, potpis }, blob, bmp);
+      k = await dodaj({ naziv: String(o.naziv || 'Karta').slice(0, 80), odjel: String(o.odjel || ''), gj: String(o.gj || ''), od: String(od || 'kolega'), w: bmp.width, h: bmp.height, tacke, baza: { X: o.baza.X, Y: o.baza.Y, k: o.baza.k / f, b: broj(o.baza.b) ? o.baza.b / f : 0 }, izrez: izrezIz(o.izrez, f, bmp.width, bmp.height), oko: okoOd(o.oko), sirok: o.sirok === true, crtano: crtanoIz(o.crtano, f), rucno: o.rucno === true, potpis }, blob, bmp);
     }
     if (typeof _primljeniZatvori === 'function') _primljeniZatvori(); switchTab('karta'); k.vis = true; spremi(k); await izaberi(k.id); ReferenceVlake.showQuick(); pokazi(k); showToast('✓ ' + k.naziv + ' je u Meni → Referentna karta'); return true;
   }
@@ -347,13 +356,13 @@ globalThis.RefKarta = (() => {
       // Karta sačuvana starijom verzijom bez tačaka ima samo okvir: njegovi uglovi su njeno poravnanje.
       if (tacke.length < 2 && b) { const [[s, w], [n, e]] = b; tacke.splice(0, 9, { imgX: 0, imgY: 0, lat: n, lng: w }, { imgX: p.w, imgY: 0, lat: n, lng: e }, { imgX: 0, imgY: p.h, lat: s, lng: w }); }
       const c0 = r.control_points?.[0] || {}, iz = /^Odjel (.+?)(?: · (.+))?$/.exec(String(r.name)) || [];   // starije verzije nisu slale odjel, samo naziv
-      const k = await dodaj({ naziv: String(r.name).slice(0, 80), odjel: String(c0.odjel ?? iz[1] ?? ''), gj: String(c0.gj ?? iz[2] ?? ''), od: r.user_id === kor() ? '' : 'server', srvId: r.id, w: p.w, h: p.h, tacke, izrez: izrezIz(r.control_points?.[0]?.izrez, f, p.w, p.h), oko: okoOd(r.control_points?.[0]?.oko), sirok: r.control_points?.[0]?.sirok === true }, p.blob, bmp); await izaberi(k.id); ReferenceVlake.showQuick(); pokazi(k); showToast('✓ Karta je na telefonu');
+      const k = await dodaj({ naziv: String(r.name).slice(0, 80), odjel: String(c0.odjel ?? iz[1] ?? ''), gj: String(c0.gj ?? iz[2] ?? ''), od: r.user_id === kor() ? '' : 'server', srvId: r.id, w: p.w, h: p.h, tacke, izrez: izrezIz(r.control_points?.[0]?.izrez, f, p.w, p.h), oko: okoOd(r.control_points?.[0]?.oko), sirok: r.control_points?.[0]?.sirok === true, crtano: crtanoIz(r.control_points?.[0]?.crtano, f) }, p.blob, bmp); await izaberi(k.id); ReferenceVlake.showQuick(); pokazi(k); showToast('✓ Karta je na telefonu');
     } catch (e) { showToast('⚠ ' + (_isNetworkErr(e) ? 'Nema veze sa serverom' : e.message)); } finally { radi = false; lista(); }
   }
   async function naServer(k) {
     if (!sbUser) { showToast('Prijavi se'); return; } if (!namjesten(k)) { showToast('Prvo poravnaj kartu'); return; }
     try {
-      showToast('⏳ Šaljem na server…'); const h = H(k), t = k.tacke.length > 1 ? k.tacke.map(t => ({ ...t })) : cijela(k).slice(0, 3).map(p => { const q = R.primijeni(h, p[0], p[1]), l = R.izSvijeta(q[0], q[1]); return { imgX: p[0], imgY: p[1], lat: l[0], lng: l[1] }; }); Object.assign(t[0], { odjel: k.odjel, gj: k.gj }); if (k.izrez) Object.assign(t[0], { izrez: k.izrez, oko: okoOd(k.oko), sirok: !!k.sirok });
+      showToast('⏳ Šaljem na server…'); const h = H(k), t = k.tacke.length > 1 ? k.tacke.map(t => ({ ...t })) : cijela(k).slice(0, 3).map(p => { const q = R.primijeni(h, p[0], p[1]), l = R.izSvijeta(q[0], q[1]); return { imgX: p[0], imgY: p[1], lat: l[0], lng: l[1] }; }); Object.assign(t[0], { odjel: k.odjel, gj: k.gj, ...(k.crtano?.length ? { crtano: k.crtano.map(c => ({ nm: c.nm, px: c.px })) } : {}) }); if (k.izrez) Object.assign(t[0], { izrez: k.izrez, oko: okoOd(k.oko), sirok: !!k.sirok });
       const b = await slikaBlob(k.id), put = sbUser.id + '/' + Date.now() + '.jpg', g = okvir(k, true);
       const u = await sb.storage.from('ref-karte').upload(put, b, { contentType: 'image/jpeg', upsert: false }); if (u.error) throw u.error;
       const { data, error } = await sb.from('ref_karte').insert({ user_id: sbUser.id, name: k.naziv, storage_path: put, bounds: [[g.getSouth(), g.getWest()], [g.getNorth(), g.getEast()]], opacity: k.opa / 100, control_points: t }).select('id').single(); if (error) throw error;
@@ -373,12 +382,12 @@ globalThis.RefKarta = (() => {
   }
   async function pocni(m, id) {
     const k = nadji(id); if (!k) return null; kraj(true); switchTab('karta'); closeRefKartaPanel();
-    k.vis = true; mod = m; ReferenceVlake.showQuick(); await izaberi(id); if (mod !== m) return null;
+    k.vis = true; mod = m; globalThis.StareVlake?.odmah(); ReferenceVlake.showQuick(); await izaberi(id); if (mod !== m) return null;
     const t = $('rk-traka'); t.dataset.m = m; t.hidden = false; document.body.classList.add('rk-rad'); $('rk-tr-nv').textContent = k.naziv; return k;
   }
   function kraj(tiho) {
     if (!mod) return; const k = nadji(akt); koloKraj();
-    const vl = mod === 'vlake' || mod === 'prst'; if (gesta) otkaziGestu(); mod = null; ReferenceVlake.sakrij(vl); prsti.clear(); crta(false); granicaCrtaj(false); oznake(false); document.body.classList.remove('rk-rad', 'rk-vuce'); $('rk-traka').hidden = true;
+    const vl = mod === 'vlake' || mod === 'prst'; if (gesta) otkaziGestu(); mod = null; ReferenceVlake.sakrij(vl); if (vl) globalThis.StareVlake?.odmah(); prsti.clear(); crta(false); granicaCrtaj(false); oznake(false); document.body.classList.remove('rk-rad', 'rk-vuce'); $('rk-traka').hidden = true;
     mapaRadi(true); map.doubleClickZoom.enable(); if (map.getPane('refKarte')) map.getPane('refKarte').style.visibility = ''; $('rk-crtez').replaceChildren();
     uskladi(); if (k) spremi(k); if (!tiho) openRefKartaPanel();
   }
@@ -585,5 +594,5 @@ globalThis.RefKarta = (() => {
   // Piksel slike ↔ karta za prepoznavanje vlaka
   const uPiksel = ll => { const k = nadji(akt), i = k && R.inverz(H(k)); if (!i) return null; const q = R.primijeni(i, ...R.uSvijet(ll.lat, ll.lng)); return { imgX: q[0], imgY: q[1] }; };
   const izPiksela = (x, y) => { const q = R.primijeni(H(nadji(akt)), x, y); return R.izSvijeta(q[0], q[1]); };
-  return { projekti: k => projekti(k || nadji(akt)), nazivProj, zapisi: k => spremi(k), maska, zaPrecrtavanje, spremi: zaCrtanje, skloni, lupa: (p, trag) => lupa(p && [p.x, p.y], p && uSv(p), false, trag), ucitaj, otvori, lista, vidi, idi, opa, vise, poravnaj, pored, poredNacin, samo, vlake, prstom, vrati, obrisiTacku, alat: izaberiAlat, ocrtaj: () => ocrtaj(), kraj, serverUcitaj, preuzmi, srvObrisi, je, izKml, granica, uPiksel, izPiksela, pokreni: vrati0, dodaj, izaberi, karte: () => karte, racun: () => racun(nadji(akt)), aktivna: () => nadji(akt), mod: () => mod };
+  return { zaProjekat, naKartu, stoji: namjesten, projekti: k => projekti(k || nadji(akt)), nazivProj, zapisi: k => spremi(k), maska, zaPrecrtavanje, spremi: zaCrtanje, skloni, lupa: (p, trag) => lupa(p && [p.x, p.y], p && uSv(p), false, trag), ucitaj, otvori, lista, vidi, idi, opa, vise, poravnaj, pored, poredNacin, samo, vlake, prstom, vrati, obrisiTacku, alat: izaberiAlat, ocrtaj: () => ocrtaj(), kraj, serverUcitaj, preuzmi, srvObrisi, je, izKml, granica, uPiksel, izPiksela, pokreni: vrati0, dodaj, izaberi, karte: () => karte, racun: () => racun(nadji(akt)), aktivna: () => nadji(akt), mod: () => mod };
 })();

@@ -4088,6 +4088,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
 <link rel="stylesheet" href="static/css/doznaka-plan.css">
 <link rel="stylesheet" href="static/css/doznaka-kretanje.css">
 <link rel="stylesheet" href="static/css/dohvat-vitla.css">
+<link rel="stylesheet" href="static/css/stare-vlake.css">
 <link rel="stylesheet" href="static/css/navigation-design.css">
 <link rel="stylesheet" href="static/css/server-panel.css">
 <link rel="stylesheet" href="static/css/map-library.css">
@@ -4519,6 +4520,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
           <span style="font-size:11px;color:#94a3b8;">Mrtva zona (preklapanje) — uvijek crvena</span>
         </div>
       </details>
+      <div id="stv-vlake"></div>
       <div id="dv-vlake"></div>
       <div id="vlt-dno"></div>
 
@@ -4597,6 +4599,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         <button type="button" class="btn b" id="pd-aktiviraj-btn" onclick="aktivirajProjekt()" hidden>Aktiviraj projekat</button>
         <nav class="workflow-nav proj-akcije" id="proj-akcije" aria-label="Radnje aktivnog projekta"><button type="button" class="pa-glavna" id="pr-snimi" onclick="_projQuickRec()"><svg class="ic"><use href="#ic-pocni"/></svg> <span>Snimi vlaku</span></button></nav>
         <div class="pr-studio"><button type="button" id="pd-studio-btn" onclick="vlakeStudioOpen()" title="Crtanje svih vlaka i krakova odjela"><svg class="ic" aria-hidden="true"><use href="#ic-crtaj"/></svg><span>Nacrtaj vlake – desktop</span></button><button type="button" id="pd-uredi-vlake-btn" onclick="vlakeStudioUredi()" title="Ispravi snimljene i nacrtane vlake"><svg class="ic" aria-hidden="true"><use href="#ic-alat"/></svg><span>Uredi</span></button></div>
+        <div id="stv-proj"></div>
         <div class="pr-fali" id="proj-fali" hidden></div>
         <div id="pd-dist-warn" style="display:none;"></div>
         <div class="pr-tabovi" id="proj-tabovi" role="tablist" aria-label="Dijelovi projekta" onkeydown="_projTabTipka(event)"><button type="button" role="tab" id="pr-tab-vlake" data-t="vlake" aria-controls="project-routes" onclick="_projTab('vlake')">Vlake</button><button type="button" role="tab" id="pr-tab-tim" data-t="tim" aria-controls="proj-tim" onclick="_projTab('tim')">Tim</button><button type="button" role="tab" id="pr-tab-dnevnik" data-t="dnevnik" aria-controls="project-log" onclick="_projTab('dnevnik')">Po danima</button><button type="button" role="tab" id="pr-tab-vise" data-t="vise" aria-controls="proj-vise" onclick="_projTab('vise')">Više</button></div>
@@ -5475,7 +5478,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v7.3.1';
+const APP_VER = 'v7.3.2';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -6231,7 +6234,8 @@ function _loadLocalVlake() {
 <li data-n="3."><b>Poravnaj</b>: pod <b>Veličina</b> jedan prst pomjera papir, a dva ga uvećavaju i okreću. Za tačnost pređi na <b>Tačke</b> i povuci ugao odjela sa papira na isti ugao na karti. Lupa pokazuje tačno mjesto, a dva prsta pomjeraju kartu. Pet tačaka po cijelom papiru daje i procjenu greške u metrima.</li>
 <li data-n="4."><b>Uporedi</b>: povlači crtu, lijevo je papir, desno karta.</li>
 <li data-n="5."><b>Vlake</b>: precrtaj ih prstom, ili uz internet pronađi linije uz oznaku <b>T + broj</b>. Pregledaj svaku prije dodavanja u projekat.</li>
-<li data-n="6.">Preko <b>⋯</b> poravnatu kartu pošalješ kolegi kroz Poštu.</li>
+<li data-n="6."><b>Stare vlake</b>: precrtane linije ostaju na karti kao podloga, i bez papira. Dok snimaš novu, iznad karte piše koliko si daleko od najbliže stare i na kojoj strani. Prekidač je u tabu Vlake.</li>
+<li data-n="7.">Preko <b>⋯</b> poravnatu kartu pošalješ kolegi kroz Poštu, zajedno sa precrtanim vlakama.</li>
 </ol>
 </div></section>
 <h3 class="help-grp" data-uloge="projektant vodeci">Doznaka</h3>
@@ -7862,6 +7866,7 @@ function _loadLocalVlake() {
 <script src="static/js/plan-kretanja.js"></script>
 <script src="static/js/doznaka-kretanje.js"></script>
 <script src="static/js/dohvat-vitla.js"></script>
+<script src="static/js/stare-vlake.js"></script>
 <script src="static/js/stampa-slika.js"></script>
 <script src="static/js/debug-provjere.js"></script>
 <script src="static/js/debug-snimak.js"></script>

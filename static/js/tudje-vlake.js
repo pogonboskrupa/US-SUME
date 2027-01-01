@@ -79,16 +79,19 @@
     const id = op.payload.id, ko = op.payload.autor || 'Kolega';
     const red = () => sb.from('vlake').select('id,rev,updated_at,' + POLJA.join(',')).eq('id', id).maybeSingle();
     const upis = rev => sb.rpc('uredi_vlaku_projekta', { p_id: id, p_rev: rev, p });
+    // Autor ju je u međuvremenu obrisao: ispravka nema šta da mijenja, a server to javlja kao da nemam pravo.
+    const nestala = () => { showToast(ko + ' je obrisao/la vlaku ' + p.nm + '. Tvoja ispravka zato nije poslana.'); return null; };
     let r = op.knownRev == null ? { data: { konflikt: true } } : await upis(op.knownRev);
     if (!r.error && r.data?.konflikt) {
       const s = await red(); if (s.error) return s.error;
-      if (!s.data) return { code: 'TARGET_NOT_FOUND', message: 'Vlaka ' + p.nm + ' više nije na serveru' };
+      if (!s.data) return nestala();
       // Izgubljen odgovor: na serveru je već ova ili moja ranija verzija.
       const ista = x => { const y = {}; POLJA.forEach(k => { if (k in x) y[k] = x[k]; }); return _vlakaIstiSadrzaj(y, s.data); };
       if (ista(p)) r = { data: s.data };
       else if ((op._prevPayloads || []).some(ista)) r = await upis(s.data.rev);
       else return { code: 'LOCAL_CONFLICT', message: ko + ' ima noviju verziju vlake ' + p.nm + ' na serveru. Odbaci ovu ispravku pa je uredi ponovo.' };
     }
+    if (r.error?.code === '42501' && !/Nemaš pristup/.test(r.error.message || '')) { const s = await red(); if (!s.error && !s.data) return nestala(); }
     if (r.error) return r.error.code === 'PGRST202' ? { code: 'PGRST202', message: 'Na serveru još nije uključeno ispravljanje vlaka kolega (20261228_uredi_vlaku_projekta.sql)' } : r.error;
     if (!r.data || r.data.rev == null || r.data.konflikt) return { code: 'NO_CONFIRMATION', message: 'Server nije potvrdio ispravku vlake' };
     if (sbUser?.id === op._uid || !op._uid) potvrdjeno(op, p, r.data);

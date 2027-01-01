@@ -98,6 +98,7 @@ const _OL = {
           if (prije.length) op._prevPayloads = prije;
           op._verPoslana = false;
           if (old._pokusano) op._pokusano = true;
+          if (old._mojom) op._mojom = true;   // korisnik je već odlučio da vrijedi njegova; nova izmjena to ne poništava
           if (old._ranijeNm) op._ranijeNm = old._ranijeNm;
           if (old._ranijeMj) op._ranijeMj = old._ranijeMj;
           q.splice(idx, 1);

@@ -153,6 +153,8 @@ PARALELNO=(
   tests/browser/ref-sire-729.py
   tests/browser/ref-projekat-730.py
   tests/browser/dan-offline-731.py
+  tests/browser/stare-vlake-732.py
+  tests/browser/dva-telefona-732.py
   tests/browser/nova-krak-729.py
   tests/browser/project-arrows-226.py
   tests/browser/doznaka-restore-227.py

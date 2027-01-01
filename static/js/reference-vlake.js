@@ -47,7 +47,7 @@ function prstRedovi(){return crtano().map(c=>({nm:c.nm,c,latlngs:c.px.map(p=>pix
 const uAlatu=()=>['vlake','prst'].includes(RefKarta.mod());
 // Van alata se linije ne crtaju: na karti bi izgledale kao vlake koje u projektu ne postoje.
 function sakrij(javi){clearTimeout(dopuna);if(_refImpGroup){map.removeLayer(_refImpGroup);_refImpGroup=null;}
- const n=rows.filter(r=>r.prst||r.selected).map(r=>r.nm);if(javi&&n.length)say((n.length===1?n[0]+' nije dodana':n.length+' vlaka s papira nisu dodane')+' u projekat. '+(rows.some(r=>r.prst)?'Precrtane čekaju':'Čekaju')+' u Referentna karta → Vlake.');}
+ const n=rows.filter(r=>r.prst||r.selected).map(r=>r.nm);if(javi&&n.length)say((n.length===1?n[0]+' nije dodana':n.length+' vlaka s papira nisu dodane')+' u projekat. '+(rows.some(r=>r.prst)?'Na karti '+(n.length===1?'ostaje kao stara vlaka.':'ostaju kao stare vlake.'):'Čekaju u Referentna karta → Vlake.'));}
 function pixelToLL(x,y){return RefKarta.izPiksela(x,y);}
 function existingNames(){if(typeof _projektVlakeRows==='function')return new Set(_projektVlakeRows().map(r=>r.nm));return new Set(vlake.filter(v=>v.projektId===_aktivniProjektId).map(v=>v.nm));}
 function stopMark(){if(marking){map.off('click',marking);marking=null;map.getContainer().style.cursor='';}map.getContainer().classList.remove('reference-marking');if($('refkarta-label-cancel'))$('refkarta-label-cancel').hidden=true;}
@@ -88,8 +88,8 @@ function render(){
  const box=$('refkarta-results');if(!box)return;const names=existingNames();for(const r of rows){r.conflict=names.has(r.nm);if(r.conflict)r.selected=false;}
  let ceka=false;
  box.innerHTML=rows.map((r,i)=>{const m=mjere(r);if(!m.n)ceka=true;
-  const opis=r.conflict?'Već postoji u projektu, neće biti prepisana':r.ambiguous?'nejasno: broj je uz više linija ili je linija uz više brojeva':m.n?'nagib '+Math.round(m.n.avg)+' %, najveći '+m.n.max+' %':r.prst?'precrtana prstom':r.manual?'ručno označen broj':'';
-  return '<div class="ref-result'+(r.selected?' on':'')+'"><label><input type="checkbox" data-ref-row="'+i+'" '+(r.selected?'checked ':'')+(r.conflict?'disabled':'')+'><span><b>'+r.nm+(m.t?' · '+m.t:'')+'</b><small'+(r.ambiguous&&!r.conflict?' class="z"':'')+'>'+opis+'</small></span></label><button type="button" data-ref-view="'+i+'">Na karti</button></div>';}).join('');
+  const opis=r.conflict?(r.prst?'Taj broj je već u projektu. Ostaje kao stara vlaka.':'Već postoji u projektu, neće biti prepisana'):r.ambiguous?'nejasno: broj je uz više linija ili je linija uz više brojeva':m.n?'nagib '+Math.round(m.n.avg)+' %, najveći '+m.n.max+' %':r.prst?'precrtana prstom':r.manual?'ručno označen broj':'';
+  return '<div class="ref-result'+(r.selected?' on':'')+'"><label><input type="checkbox" data-ref-row="'+i+'" '+(r.selected?'checked ':'')+(r.conflict?'disabled':'')+'><span><b>'+r.nm+(m.t?' · '+m.t:'')+'</b><small'+(r.ambiguous&&!r.conflict?' class="z"':'')+'>'+opis+'</small></span></label>'+(r.conflict&&r.prst?'<button type="button" data-ref-broj="'+i+'">Drugi broj</button>':'<button type="button" data-ref-view="'+i+'">Na karti</button>')+'</div>';}).join('');
  _refDetectedLines=rows.filter(r=>r.selected&&!r.conflict);if($('rk-n'))$('rk-n').textContent=rows.length?rows.length+(rows.length===1?' nađena':rows.length%10>1&&rows.length%10<5&&(rows.length%100<11||rows.length%100>19)?' nađene':' nađenih'):'';
  const b=$('refkarta-import-btn');b.disabled=!_refDetectedLines.length||importing;b.textContent=_refDetectedLines.length===1?'Dodaj '+_refDetectedLines[0].nm+' u projekat':_refDetectedLines.length?'Dodaj '+_refDetectedLines.length+' u projekat':'Dodaj u projekat';
  if(_refImpGroup)map.removeLayer(_refImpGroup);_refImpGroup=null;if(!uAlatu())return;_refImpGroup=L.layerGroup();detPane();
@@ -98,8 +98,15 @@ function render(){
 }
 function detPane(){if(!map.getPane('refDetected'))map.createPane('refDetected');Object.assign(map.getPane('refDetected').style,{zIndex:'625',pointerEvents:'none'});}
 function slobodanBroj(){const n=new Set([...existingNames(),...rows.map(r=>r.nm)]);let i=1;while([...n].some(x=>x==='T'+i||String(x).startsWith('T'+i+'.')))i++;return i;}
-function dodajLiniju(nm,latlngs){if(existingNames().has(nm)||rows.some(r=>r.nm===nm))return false;const px=latlngs.map(p=>{const q=_refLatLngToImgPx(L.latLng(p));return [Math.round(q.imgX*10)/10,Math.round(q.imgY*10)/10];});crtano().push({nm,px});zapisi();rows.push(prstRedovi().at(-1));render.p=0;render();return true;}
+// Broj sa papira smije biti isti kao kod nove vlake u projektu: stara je podloga, a u projekat ide pod drugim brojem.
+function dodajLiniju(nm,latlngs){if(rows.some(r=>r.nm===nm))return false;const px=latlngs.map(p=>{const q=_refLatLngToImgPx(L.latLng(p));return [Math.round(q.imgX*10)/10,Math.round(q.imgY*10)/10];});crtano().push({nm,px});zapisi();rows.push(prstRedovi().at(-1));render.p=0;render();return true;}
 function ukloniZadnju(){const i=rows.findLastIndex?rows.findLastIndex(r=>r.prst):rows.map(r=>!!r.prst).lastIndexOf(true);if(i<0)return;say(rows[i].nm+' uklonjena');const c=crtano(),j=c.indexOf(rows[i].c);if(j>=0){c.splice(j,1);zapisi();}rows.splice(i,1);render();}
+// Stara vlaka u projekat pod slobodnim brojem
+async function drugiBroj(id){
+ const r=rows[Number(id)];if(!r?.c)return;const nm=await _dlgPrompt('Pod kojim brojem ide '+r.nm+' u projekat?','T'+slobodanBroj(),{title:'Drugi broj',vlakaKeyboard:true});if(nm===null)return;
+ const n=nazivRuke(nm);if(!n){say('Upiši broj, npr. 5 ili 5.1 za krak');return;}if(existingNames().has(n)||rows.some(x=>x!==r&&x.nm===n)){say(n+' već postoji');return;}
+ r.c.nm=n;delete r.c.ne;zapisi();invalidate();osvjezi();
+}
 function osvjezi(){if(!rows.length)invalidate();if(rows.length){render.p=0;render();}}
 async function addLabel(){
  if(!_refImg||!_refBounds){say('Prvo učitaj i poravnaj referentnu kartu.');return;}
@@ -169,5 +176,5 @@ async function importSelected(){
 function view(id){const r=rows[Number(id)];if(!r)return;if(typeof switchTab==='function')switchTab('karta');map.fitBounds(L.latLngBounds(r.latlngs),{padding:[30,40],maxZoom:19});}
 root.ReferenceVlake={nameOf,nazivRuke,sakrij,premosti,labelsFromWords,distanceToPath,linkPaths,pixelToLL,detect,readWords,ocrReply,addLabel,stopMark,isMarking:()=>!!marking,invalidate,refreshQuick,toggleQuick,showQuick,quickMala,closeQuick,importSelected,selectRow,view,osvjezi,slobodanBroj,dodajLiniju,ukloniZadnju};
 if(typeof module!=='undefined'&&module.exports)module.exports=root.ReferenceVlake;
-if(typeof document!=='undefined'){document.addEventListener('change',e=>{if(e.target.dataset?.refRow!==undefined)selectRow(e.target.dataset.refRow,e.target.checked);});document.addEventListener('click',e=>{const b=e.target.closest('[data-ref-view]');if(b)view(b.dataset.refView);});document.addEventListener('keydown',e=>{if(e.key==='Escape')stopMark();});}
+if(typeof document!=='undefined'){document.addEventListener('change',e=>{if(e.target.dataset?.refRow!==undefined)selectRow(e.target.dataset.refRow,e.target.checked);});document.addEventListener('click',e=>{const b=e.target.closest('[data-ref-view]');if(b)view(b.dataset.refView);const d=e.target.closest('[data-ref-broj]');if(d)drugiBroj(d.dataset.refBroj);});document.addEventListener('keydown',e=>{if(e.key==='Escape')stopMark();});}
 })(typeof window!=='undefined'?window:globalThis);
