@@ -59,13 +59,14 @@ public class GpsService extends Service {
     // za par minuta. Servis u prvom planu ga čuva sat vremena, bez GPS-a i bez wake lock-a (osim kad
     // stranica traži da radi: dijeljenje kretanja).
     static final long CUVAJ_MS = 60 * 60 * 1000L;
-    private boolean snima = false;
+    private boolean snima = false, uPrvomPlanu = false;
     private final android.os.Handler tajmer = new android.os.Handler(android.os.Looper.getMainLooper());
     private final Runnable krajCuvanja = () -> { if (!snima) zavrsi(); };
 
     private void zavrsi() {
         tajmer.removeCallbacks(krajCuvanja);
         releaseWakeLock();
+        uPrvomPlanu = false;
         stopForeground(true);
         stopSelf();
     }
@@ -116,11 +117,18 @@ public class GpsService extends Service {
 
         if ("stop".equals(action)) {
             snima = false;
-            sendBroadcastToWeb("stop");
+            if (!intent.getBooleanExtra("bezJavljanja", false)) sendBroadcastToWeb("stop");
             releaseWakeLock();
             stopNativeLocationUpdates();
             stopForeground(true);
             stopSelf();
+            return START_NOT_STICKY;
+        }
+
+        // Zakašnjela izmjena obavijesti poslije kraja snimanja napravila bi prazan servis koji sistem
+        // kasnije sam ponovo pokrene kao snimanje (START_STICKY, intent == null).
+        if (!snima && ("pause".equals(action) || "update".equals(action))) {
+            if (!uPrvomPlanu) stopSelf();
             return START_NOT_STICKY;
         }
 
@@ -209,12 +217,16 @@ public class GpsService extends Service {
     }
 
     private void appendToBuffer(Location location) {
+        // t = vrijeme sa satelita, s = isti trenutak po satu telefona. Sat namješten rukom zna
+        // kasniti minutama, a početak i pauza snimanja se mjere satom telefona.
+        long starost = (android.os.SystemClock.elapsedRealtimeNanos() - location.getElapsedRealtimeNanos()) / 1_000_000L;
+        long s = System.currentTimeMillis() - (starost >= 0 && starost < 600_000L ? starost : 0L);
         String line = String.format(Locale.US,
-            "{\"la\":%.7f,\"lo\":%.7f,\"ac\":%.2f,\"al\":%.2f,\"sp\":%.2f,\"t\":%d}",
+            "{\"la\":%.7f,\"lo\":%.7f,\"ac\":%.2f,\"al\":%.2f,\"sp\":%.2f,\"t\":%d,\"s\":%d}",
             location.getLatitude(), location.getLongitude(),
             location.hasAccuracy() ? location.getAccuracy() : 999.0,
             location.hasAltitude() ? location.getAltitude() : 0.0,
-            location.hasSpeed() ? location.getSpeed() : 0.0, location.getTime());
+            location.hasSpeed() ? location.getSpeed() : 0.0, location.getTime(), s);
         try { new NativeGpsBuffer(getFilesDir()).append(line); }
         catch (IOException e) { android.util.Log.e("US-SUME", "GPS storage write failed"); }
     }
@@ -234,7 +246,7 @@ public class GpsService extends Service {
     }
 
     private boolean naprijed(String title, String body) {
-        try { showForegroundNotification(title, body); return true; }
+        try { showForegroundNotification(title, body); uPrvomPlanu = true; return true; }
         catch (RuntimeException e) {
             android.util.Log.e("US-SUME", "Foreground GPS servis odbijen: " + e);
             return false;

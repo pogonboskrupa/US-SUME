@@ -125,7 +125,7 @@ t('korisnički tekst (naslov, vlastite stavke legende) ide kroz _escHtml', () =>
 
 t('APK: štampa ide kroz native AndroidPrint (window.print je u WebView-u no-op)', () => {
   assert.ok(/class PrintBridge/.test(JAVA) && /createPrintDocumentAdapter/.test(JAVA) && /PrintManager/.test(JAVA));
-  assert.ok(/addJavascriptInterface\(new PrintBridge\(\), "AndroidPrint"\)/.test(JAVA));
+  assert.ok(/addJavascriptInterface\(new Mostovi\.Print\(\), "AndroidPrint"\)/.test(JAVA));
   const st = extractFn('stampaStampaj');
   const iNat = st.indexOf('AndroidPrint.print('), iWeb = st.indexOf('window.print()');
   assert.ok(iNat > 0 && iWeb > iNat, 'native most mora imati prednost nad window.print');

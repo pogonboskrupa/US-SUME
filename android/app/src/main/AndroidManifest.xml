@@ -35,10 +35,12 @@
 
         <meta-data android:name="com.google.mlkit.vision.DEPENDENCIES" android:value="ocr" />
 
+        <!-- configChanges: bez uiMode/fontScale/density/locale Android pri automatskom tamnom modu u sumrak
+             ili promjeni veličine slova ponovo napravi prozor, a nacrtano i otvoreno nestane. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:configChanges="orientation|screenSize|keyboardHidden|keyboard|screenLayout|smallestScreenSize"
+            android:configChanges="orientation|screenSize|keyboardHidden|keyboard|screenLayout|smallestScreenSize|uiMode|fontScale|density|locale|layoutDirection|navigation|touchscreen|mcc|mnc|colorMode"
             android:screenOrientation="portrait"
             android:windowSoftInputMode="adjustResize">
 

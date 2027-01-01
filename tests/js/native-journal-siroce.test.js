@@ -46,7 +46,7 @@ t('ostaci Požara: samo u APK-u, samo prefiks tvlake_pozari_', () => {
   const web = mkLS(o); assert.equal(env(web, { AndroidGps: undefined })._ostaciUklonjenihFunkcija(), 0); assert.equal(Object.keys(web.st).length, 4);
 });
 t('_crashCheck zove odbacivanje na putu bez snimaka; korak ostaci je u startupu', () => {
-  assert(/if \(!snapV && !snapT && !snapD\) \{ _nativeJournalSiroce\(\); return; \}/.test(src));
+  assert(/if \(!snapV && !snapT && !snapD\) \{ _nativeJournalSiroce\(\); globalThis\._gpsServisUgasi\?\.\(\); return; \}/.test(src));
   assert(/korak\('ostaci',\s*\(\) => \{ _ostaciUklonjenihFunkcija\(\); \}\);/.test(src));
 });
 console.log('✔ ' + ok + ' testova');

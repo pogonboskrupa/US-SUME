@@ -2176,6 +2176,7 @@ function _startupRestore() {
     korak('refRepo',   () => { if (typeof RefKarta !== 'undefined') RefKarta.pokreni(); });
     korak('tacke',     () => _restoreTacke());
     korak('fotos',     () => _restoreFotos());
+    korak('fotoZaostala', () => _fotoZaostala());
     korak('localKml',  () => _localKmlRestore());
     korak('departmentReport', () => window.DepartmentReport?.restore());
     korak('kmlcInit',  async () => { await _kmlcInit(); if(alive())await _serverKmlRestore(); });   // lista IDB ključeva za offline bedž
@@ -9411,6 +9412,7 @@ function startLocPhoto() {
   _fotoSnapPos = { la: lastP.la, lo: lastP.lo, ac: lastP.ac, odjel:project?.odjel||'', gj:project?.gj||'' };
   inp.value = '';
   if (_gpsStaroTxt()) showToast('⚠ Pozicija slike je stara ' + _gpsStaroTxt() + ' — GPS nema signal');
+  globalThis._fotoCekaSnimi?.();
   inp.click();
 }
 
@@ -9422,6 +9424,7 @@ async function _fotoBezGps() {
     const c = map.getCenter(), project = (_projekti || []).find(p => p.id === _aktivniProjektId), inp = document.getElementById('loc-photo-cam');
     if (!inp || inp.disabled) return;
     _fotoSnapPos = { la: c.lat, lo: c.lng, rucno: true, odjel: project?.odjel || '', gj: project?.gj || '' };
+    globalThis._fotoCekaSnimi?.();
     inp.value = ''; inp.click();
     return;
   }
@@ -9452,13 +9455,30 @@ function _tragFoto() {
   inp.value = '';
   _tragFotoCeka = true;
   if (_gpsStaroTxt()) showToast('⚠ Pozicija slike je stara ' + _gpsStaroTxt() + ' — GPS nema signal');
+  globalThis._fotoCekaSnimi?.();
   inp.click();
 }
 
-async function onLocPhotoSelected(input) {
+// Telefon sa malo memorije zna ugasiti aplikaciju dok je kamera otvorena. Mjesto slikanja se zato
+// zapamti prije, a sliku poslije ponovnog pokretanja preda telefon (AndroidDevice.zaostalaSlika).
+function _fotoCekaSnimi() { try { localStorage.setItem('tvlake_foto_ceka', JSON.stringify({ pos: _fotoSnapPos, t: Date.now() })); } catch (e) {} }
+async function _fotoZaostala() {
+  let b = '', c = null;
+  try { b = globalThis.AndroidDevice?.zaostalaSlika?.() || ''; } catch (e) {}
+  try { c = JSON.parse(localStorage.getItem('tvlake_foto_ceka') || 'null'); localStorage.removeItem('tvlake_foto_ceka'); } catch (e) {}
+  if (!b || !c?.pos || Date.now() - c.t > 3600000) return;
+  const bin = atob(b), u = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) u[i] = bin.charCodeAt(i);
+  _fotoSnapPos = c.pos;
+  const n = _locFotos.length;
+  await onLocPhotoSelected({ files: [new File([u], 'slika.jpg', { type: 'image/jpeg' })], value: '' }, true);
+  if (_locFotos.length > n) showToast('📷 Slika je sačuvana — telefon je bio ugasio aplikaciju dok si slikao');
+}
+async function onLocPhotoSelected(input, tiho) {
   const file = input.files[0];
   if (!file) return;
   input.value = '';
+  try { localStorage.removeItem('tvlake_foto_ceka'); } catch (e) {}
   const pos = _fotoSnapPos || lastP;
   if (!pos) { showToast('⚠ Nema GPS pozicije — foto nije sačuvan'); return; }
   const {la, lo} = pos;
@@ -9493,6 +9513,7 @@ async function onLocPhotoSelected(input) {
       _fotoOpisPitaj(ts);
       return;
     }
+    if (tiho) return;
     map.panTo([la, lo]);
     showToast('📷 Foto dodano na mapu');   // v1.9.6: ostaje na telefonu; kolegama ide samo kroz "Podijeli"
     _fotoOpisPitaj(ts);
@@ -12432,7 +12453,7 @@ function _vlakaZaOporavak(snap) {
 // vlake noviji od snimka: te fiksove bafer ima ponovo, pa se dopuna nastavlja
 // tek iza tačke najbliže njegovom kraju — inače bi isti komad trase ušao dvaput.
 function _vlakaOporavakKandidati(bufPts, snapTs, pauzeWin, lokalniRep) {
-  let kand = bufPts.filter(p => p.t > snapTs && !_uPauziIntervalu(pauzeWin || [], p.t) && !(p.ac > 50));
+  let kand = bufPts.filter(p => (p.s ?? p.t) > snapTs && !_uPauziIntervalu(pauzeWin || [], p.s ?? p.t) && !(p.ac > 50));
   if (lokalniRep && lokalniRep.length && kand.length) {
     const kraj = lokalniRep[lokalniRep.length - 1];
     // Prva tačka unutar 10 m (kasniji povratak na isto mjesto ne smije odsjeći
@@ -12505,6 +12526,12 @@ function _recoverVlakaSnapshot(snap) {
   return vlake.length - 1;
 }
 
+// Poslije ugašenog procesa telefon sam ponovo podigne GPS servis, a stranica više ne snima. Ako korisnik
+// snimanje odbaci (ili ga nema šta vratiti), servis bi satima trošio bateriju uz obavijest „snima”.
+function _gpsServisUgasi() {
+  if (_anyRecOn() || typeof AndroidGps === 'undefined') return;
+  try { AndroidGps.stopRecording(); } catch (e) {}
+}
 async function _crashCheck() {
   // Zakašnjela startup provjera ne smije vraćati snimak preko živog snimanja.
   if ((typeof recOn!=='undefined' && recOn) || (typeof _tragOn!=='undefined' && _tragOn) ||
@@ -12522,7 +12549,7 @@ async function _crashCheck() {
     showToast('⚠ GPS dnevnik doznake nije pročitan; sačuvani podaci nisu obrisani');return null;
   }) : null) ||
     (() => { try { const r = localStorage.getItem(_DOZ_LIVE_KEY); return r ? JSON.parse(r) : null; } catch { return null; } })();
-  if (!snapV && !snapT && !snapD) { _nativeJournalSiroce(); return; }
+  if (!snapV && !snapT && !snapD) { _nativeJournalSiroce(); globalThis._gpsServisUgasi?.(); return; }
 
   // Snimci SA STARTA bez ijedne tačke (v3.0.1 piše snimak odmah pri startu): dijalog za njih nema
   // smisla, a ako je izlaz iz njega ikad izostao, vraćao se pri svakom pokretanju. Ako ni native
@@ -12535,6 +12562,7 @@ async function _crashCheck() {
       try { if (typeof FieldStore !== 'undefined' && snapD?.id) await FieldStore.finish(snapD.id, sbUser?.id); } catch (e) {}
       _crashClearVlaka(); _crashClearTrag(); try { localStorage.removeItem(_DOZ_LIVE_KEY); } catch (e) {}
       try { _nativeBufPotvrdi(); } catch (e) {}
+      globalThis._gpsServisUgasi?.();
       return;
     }
   }
@@ -12574,7 +12602,7 @@ async function _crashCheck() {
 
   if (!ok) {
     if (typeof FieldStore !== 'undefined' && snapD?.id) await FieldStore.finish(snapD.id,sbUser?.id);
-    _crashClearVlaka(); _crashClearTrag(); try { localStorage.removeItem(_DOZ_LIVE_KEY); } catch {} _nativeBufPotvrdi(); return;
+    _crashClearVlaka(); _crashClearTrag(); try { localStorage.removeItem(_DOZ_LIVE_KEY); } catch {} _nativeBufPotvrdi(); globalThis._gpsServisUgasi?.(); return;
   }
 
   // Journal se smije obrisati tek kad je SVAKA grana oporavka svoje tačke
@@ -12617,7 +12645,7 @@ async function _crashCheck() {
       if (!_saveLocalVlake()) throw new Error('Lokalni upis nije uspio; snimak ostaje za oporavak');
       _crashClearVlaka();
       sbFlushVlaka(newI).catch(() => {});
-      const zadnjeT = kand.length ? kand[kand.length - 1].t : (snapV.ts || 0);
+      const zadnjeT = kand.length ? (kand[kand.length - 1].s ?? kand[kand.length - 1].t) : (snapV.ts || 0);
       const nastavljeno = Date.now() - zadnjeT < _VL_NASTAVI_MS && _vlakaNastaviOporavak(newI, pauze.vlaka, kand.length ? _vlakaDopuniOporavak.van : snapV.van);
       showToast(`✅ Oporavljena vlaka ${vlake[newI].nm}: ${fmtL(calcL(vlake[newI].pts))}`
         + (dodato ? ` (${dodato} tač. iz pozadinskog snimanja)` : '')
@@ -12663,7 +12691,7 @@ async function _crashCheck() {
         // bypassPauzu: auto-pauza okinuta usred dopune ne smije odbaciti ostatak
         // pozadinskog snimanja (hladan start nema zabilježenih pauza).
         // Otvorena auto-pauza ne važi: korisnik je možda krenuo dalje poslije stajanja.
-        if (p.t > _tragLastT && !_uPauziIntervalu((pauze.trag || []).filter(w => !(w.auto && w.end == null)), p.t)) _addTragPoint(p.la, p.lo, p.ac, p.al, p.sp, p.t, true);
+        if (p.t > _tragLastT && !_uPauziIntervalu((pauze.trag || []).filter(w => !(w.auto && w.end == null)), p.s ?? p.t)) _addTragPoint(p.la, p.lo, p.ac, p.al, p.sp, p.t, true);
         if ((++_n & 127) === 0) await new Promise(r => setTimeout(r, 0));   // predah za ekran
       }
       const dodatoT = _tragPts.length - prijeDopune;
@@ -12733,7 +12761,7 @@ async function _crashCheck() {
       try {
         for (const p of bufPts) {
           if (p.t <= (snapD.ts || 0)) continue;
-          if (_uPauziIntervalu(pauze.doznaka, p.t)) continue;
+          if (_uPauziIntervalu(pauze.doznaka, p.s ?? p.t)) continue;
           if (p.ac > 20) continue; // isti prag kao _dozProcessGpsPoint
           await _dozProcessGpsPoint(p.la, p.lo, p.al, p.ac, p.sp, p.t, true);
         }
@@ -12767,6 +12795,7 @@ async function _crashCheck() {
   // pokupi neki kasniji _drainNativeGpsBuffer — koji se na webapp-u (nema
   // AndroidGps) ili poslije odmah zaustavljenog snimanja nikad ne desi.
   if (_svePersistirano) _nativeBufPotvrdi();
+  globalThis._gpsServisUgasi?.();   // vraćeno, ali se ne nastavlja (prekid star više od 2 h)
   } finally { _crashCheck._busy = false; }
 }
 let _mapFullScreen = false; // true kad je panel skriven i mapa zauzima cijeli ekran
@@ -22187,25 +22216,28 @@ async function _drainNativeGpsBuffer() {
       if (sessionKey() !== session) throw new Error('Sesija snimanja promijenjena tokom dopune');
     }
     processed++;
+    // Početak i pauza su mjereni satom telefona, a p.t je vrijeme sa satelita: uz sat namješten rukom
+    // razlika su minute, pa bi se odbacio početak snimanja ili ušla šetnja tokom pauze.
+    const ps = p.s ?? p.t;
     // GpsService (native) ne zna za pauzu — provjerava se ISTORIJSKI tajmstamp
     // tačke naspram zabilježenih intervala pauze za dati tip, ne trenutno
     // (ne)pauzirano stanje. Van intervala = bypassPauzu=true (uključi je iako
     // je snimanje TRENUTNO možda pauzirano); unutar intervala = tačka je
     // legitimno viđena/obrađena (napreduje _nativeReplayLast), ali se NE ubacuje.
-    if (_tragOn && p.t > Math.max(_tragLastT, _onPLastFixTs, _nativeSessionSince.trag, _nativeReplayLast.trag)) {
-      if ((_tragPaused && _addTragPoint.auto) || !_uPauziIntervalu(_tragPauseWin, p.t)) _addTragPoint(p.la, p.lo, p.ac, p.al, p.sp, p.t, true);
+    if (_tragOn && ps > _nativeSessionSince.trag && p.t > Math.max(_tragLastT, _onPLastFixTs, _nativeReplayLast.trag)) {
+      if ((_tragPaused && _addTragPoint.auto) || !_uPauziIntervalu(_tragPauseWin, ps)) _addTragPoint(p.la, p.lo, p.ac, p.al, p.sp, p.t, true);
       _nativeReplayLast.trag = p.t;
     }
-    if (recOn && p.t > Math.max(_onPLastFixTs, _nativeSessionSince.vlaka, _nativeReplayLast.vlaka)) {
-      if (!_uPauziIntervalu(_recPauseWin, p.t)) {
+    if (recOn && ps > _nativeSessionSince.vlaka && p.t > Math.max(_onPLastFixTs, _nativeReplayLast.vlaka)) {
+      if (!_uPauziIntervalu(_recPauseWin, ps)) {
         const prijeI = actI;
         _vlakaProcessGpsPoint(p.la, p.lo, p.ac, _filteredAlt(p.al) ?? p.al ?? 0, p.sp, p.t, true);
         if (actI !== prijeI) session = sessionKey();   // sama tačka je započela krak — ista sesija
       } else if (recPaused) _vlHodDodaj(p.la, p.lo, p.ac, p.al ?? 0, p.sp, p.t);
       _nativeReplayLast.vlaka = p.t;
     }
-    if (_dozGpsOn && p.t > Math.max(_dozLastLiveFixTs, _nativeSessionSince.doznaka, _nativeReplayLast.doznaka)) {
-      if (!_uPauziIntervalu(_dozPauseWin, p.t)) await _dozProcessGpsPoint(p.la, p.lo, p.al, p.ac, p.sp, p.t, true);
+    if (_dozGpsOn && ps > _nativeSessionSince.doznaka && p.t > Math.max(_dozLastLiveFixTs, _nativeReplayLast.doznaka)) {
+      if (!_uPauziIntervalu(_dozPauseWin, ps)) await _dozProcessGpsPoint(p.la, p.lo, p.al, p.ac, p.sp, p.t, true);
       _nativeReplayLast.doznaka = p.t;
     }
   }
@@ -22219,8 +22251,8 @@ async function _drainNativeGpsBuffer() {
   _pauziOcistiZatvorene(_recPauseWin);
   _pauziOcistiZatvorene(_dozPauseWin);
   const z = pts[pts.length - 1];
-  if (gpsOn && z.t > _onPLastFixTs && Date.now() - z.t < 15000 && z.ac <= 50) {
-    lastP = { la: z.la, lo: z.lo, al: z.al ?? 0, ac: z.ac }; _lastGpsFixTime = z.t;
+  if (gpsOn && z.t > _onPLastFixTs && Date.now() - (z.s ?? z.t) < 15000 && z.ac <= 50) {
+    lastP = { la: z.la, lo: z.lo, al: z.al ?? 0, ac: z.ac }; _lastGpsFixTime = z.s ?? z.t;
     if (posMk) posMk.setLatLng([z.la, z.lo]);
     if (posCr) posCr.setLatLng([z.la, z.lo]).setRadius(z.ac);
     _updLocBtn();

@@ -26,7 +26,6 @@ import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.DownloadListener;
 import android.webkit.GeolocationPermissions;
-import android.webkit.JavascriptInterface;
 import android.webkit.ValueCallback;
 import android.webkit.WebChromeClient;
 import android.webkit.WebResourceRequest;
@@ -90,9 +89,15 @@ public class MainActivity extends Activity {
     private WebViewAssetLoader assetLoader;
     private static OfflineMaps offlineMaps;
     private static MapDownloadCatalog mapDownloads;
-    private KmlDownloads kmlDownloads;
+    private static KmlDownloads kmlDownloads;
+    // Stranica ih zove kroz Mostovi — vidi tamo zašto ne direktno.
+    final DownloadBridge download = new DownloadBridge();
+    final GpsBridge gps = new GpsBridge();
+    final ShareBridge share = new ShareBridge();
+    final UpdateBridge update = new UpdateBridge();
+    final DeviceBridge device = new DeviceBridge();
+    final PrintBridge print = new PrintBridge();
     private volatile boolean mapFilePicker;
-    private BroadcastReceiver recActionReceiver;
 
     private static final int REQ_FILE = 1;
     private static final int REQ_PERMS = 2;
@@ -102,6 +107,7 @@ public class MainActivity extends Activity {
     private static final int REQ_CAPTURE_PERM = 6;
     private android.webkit.PermissionRequest pendingCameraRequest;
     private Uri pendingCaptureUri;
+    private static volatile File zaostala;
     private File pendingCaptureFile;
     // Postavlja se preko GpsBridge dok GPS snimanje (vlaka/trag/pojas) traje.
     // WebView.onPause() je dokumentovano da "best-effort pauzira geolocation" —
@@ -138,6 +144,7 @@ public class MainActivity extends Activity {
     @SuppressLint("SetJavaScriptEnabled")
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        Mostovi.prozor = this;
 
         getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
 
@@ -176,20 +183,17 @@ public class MainActivity extends Activity {
         if("ba.spd.uss.vlake.OPEN_MAP_DOWNLOADS".equals(getIntent().getAction()))MapDownloadService.openRequested=true;
         hideSystemUI();
         requestPermissions();
-        // Uvijek rebinduj listenere/JS mostove na OVU (trenutnu) Activity instancu —
-        // i kod ponovnog korištenja WebView-a, jer DownloadBridge/GpsBridge/ShareBridge/
-        // WebViewClient/WebChromeClient su non-static inner klase koje interno drže
-        // referencu na staru (uništenu) Activity instancu ako se ne obnove.
+        // WebViewClient/WebChromeClient drže referencu na prozor pa se uvijek vežu na novi.
+        if (savedInstanceState != null && savedInstanceState.getString("slika") != null)
+            pendingCaptureFile = new File(savedInstanceState.getString("slika"));
         setupWebView();
         registerRecActionReceiver();
         ocistiPodijeljeno();
 
         if (!reusedWebView) {
-            if (savedInstanceState != null) {
-                webView.restoreState(savedInstanceState);
-            } else {
-                webView.loadUrl(APP_URL);
-            }
+            // Ne restoreState: aplikacija sama vraća svoje stanje, a stanje koje WebView ne prepozna
+            // (npr. poslije ažuriranja WebView-a) ostavi prazan bijeli ekran.
+            webView.loadUrl(APP_URL);
         }
     }
 
@@ -231,24 +235,26 @@ public class MainActivity extends Activity {
         if (offlineMaps == null) offlineMaps = new OfflineMaps(this);
         if (mapDownloads == null) try { mapDownloads = MapDownloadCatalog.shared(this, offlineMaps); }
         catch (Exception e) { android.util.Log.w("MapCatalog", "Katalog karata nije dostupan"); }
-        kmlDownloads = new KmlDownloads(this);
+        if (kmlDownloads == null) kmlDownloads = new KmlDownloads(getApplicationContext());
         assetLoader = new WebViewAssetLoader.Builder()
                 .addPathHandler("/assets/", new WebViewAssetLoader.AssetsPathHandler(this))
                 .addPathHandler("/offline-maps/", offlineMaps)
                 .addPathHandler("/drive-kml/", kmlDownloads)
                 .build();
 
-        webView.addJavascriptInterface(new DownloadBridge(), "AndroidDownload");
-        webView.addJavascriptInterface(new GpsBridge(), "AndroidGps");
-        webView.addJavascriptInterface(new ShareBridge(), "AndroidShare");
-        webView.addJavascriptInterface(new AppNotifBridge(this), "AndroidNotif");
-        webView.addJavascriptInterface(new UpdateBridge(), "AndroidUpdate");
-        webView.addJavascriptInterface(new DeviceBridge(), "AndroidDevice");
-        webView.addJavascriptInterface(new PrintBridge(), "AndroidPrint");
-        webView.addJavascriptInterface(new ReferenceOcrBridge(webView), "AndroidReferenceOcr");
-        webView.addJavascriptInterface(offlineMaps.new Bridge(webView, () -> mapFilePicker = true), "AndroidOfflineMaps");
-        if (mapDownloads != null) webView.addJavascriptInterface(mapDownloads.new Bridge(webView), "AndroidMapDownloads");
-        webView.addJavascriptInterface(kmlDownloads.new Bridge(webView), "AndroidKmlDownloads");
+        if (!reusedWebView) {
+            webView.addJavascriptInterface(new Mostovi.Download(), "AndroidDownload");
+            webView.addJavascriptInterface(new Mostovi.Gps(), "AndroidGps");
+            webView.addJavascriptInterface(new Mostovi.Share(), "AndroidShare");
+            webView.addJavascriptInterface(new AppNotifBridge(getApplicationContext()), "AndroidNotif");
+            webView.addJavascriptInterface(new Mostovi.Update(), "AndroidUpdate");
+            webView.addJavascriptInterface(new Mostovi.Device(), "AndroidDevice");
+            webView.addJavascriptInterface(new Mostovi.Print(), "AndroidPrint");
+            webView.addJavascriptInterface(new ReferenceOcrBridge(webView), "AndroidReferenceOcr");
+            webView.addJavascriptInterface(offlineMaps.new Bridge(webView, () -> Mostovi.prozor.mapFilePicker = true), "AndroidOfflineMaps");
+            if (mapDownloads != null) webView.addJavascriptInterface(mapDownloads.new Bridge(webView), "AndroidMapDownloads");
+            webView.addJavascriptInterface(kmlDownloads.new Bridge(webView), "AndroidKmlDownloads");
+        }
 
         webView.setWebViewClient(new WebViewClient() {
             @Override
@@ -421,9 +427,38 @@ public class MainActivity extends Activity {
         webView.setOverScrollMode(View.OVER_SCROLL_NEVER);
     }
 
+    // Naziv dolazi iz naziva traga/odjela ("Odjel 12/a"): kosa crta bi bila podfolder kojeg nema.
+    static String imeFajla(String ime) {
+        String n = ime == null ? "" : ime.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", "-").trim();
+        if (n.length() > 120) {
+            int t = n.lastIndexOf('.');
+            String nastavak = t > 0 && n.length() - t <= 10 ? n.substring(t) : "";
+            n = n.substring(0, 120 - nastavak.length()) + nastavak;
+        }
+        return n.isEmpty() || n.equals(".") || n.equals("..") ? "fajl" : n;
+    }
+
+    // Bez prave vrste Viber/WhatsApp sliku pošalje kao dokument ili se uopšte ne ponude.
+    static String vrstaFajla(String ime) {
+        String n = ime.toLowerCase(java.util.Locale.ROOT);
+        if (n.endsWith(".kml")) return "application/vnd.google-earth.kml+xml";
+        if (n.endsWith(".kmz")) return "application/vnd.google-earth.kmz";
+        if (n.endsWith(".gpx")) return "application/gpx+xml";
+        if (n.endsWith(".geojson")) return "application/geo+json";
+        if (n.endsWith(".json")) return "application/json";
+        if (n.endsWith(".csv")) return "text/csv";
+        if (n.endsWith(".docx")) return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
+        if (n.endsWith(".txt")) return "text/plain";
+        if (n.endsWith(".jpg") || n.endsWith(".jpeg")) return "image/jpeg";
+        if (n.endsWith(".png")) return "image/png";
+        if (n.endsWith(".pdf")) return "application/pdf";
+        if (n.endsWith(".html")) return "text/html";
+        return "application/octet-stream";
+    }
+
     class DownloadBridge {
-        @JavascriptInterface
-        public void save(String filename, String dataUrl) {
+        public void save(String naziv, String dataUrl) {
+            final String filename = imeFajla(naziv);
             try {
                 String base64 = dataUrl.substring(dataUrl.indexOf(",") + 1);
                 byte[] data = Base64.decode(base64, Base64.DEFAULT);
@@ -432,7 +467,7 @@ public class MainActivity extends Activity {
                     ContentValues values = new ContentValues();
                     values.put(MediaStore.Downloads.DISPLAY_NAME, filename);
                     values.put(MediaStore.Downloads.MIME_TYPE,
-                            guessMime(filename));
+                            vrstaFajla(filename));
                     values.put(MediaStore.Downloads.RELATIVE_PATH,
                             Environment.DIRECTORY_DOWNLOADS);
                     Uri uri = getContentResolver().insert(
@@ -460,18 +495,6 @@ public class MainActivity extends Activity {
                         Toast.LENGTH_SHORT).show());
             }
         }
-
-        private String guessMime(String filename) {
-            if (filename.endsWith(".kml")) return "application/vnd.google-earth.kml+xml";
-            if (filename.endsWith(".kmz")) return "application/vnd.google-earth.kmz";
-            if (filename.endsWith(".gpx")) return "application/gpx+xml";
-            if (filename.endsWith(".geojson")) return "application/geo+json";
-            if (filename.endsWith(".json")) return "application/json";
-            if (filename.endsWith(".csv")) return "text/csv";
-            if (filename.endsWith(".docx")) return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-            if (filename.endsWith(".txt")) return "text/plain";
-            return "application/octet-stream";
-        }
     }
 
     // ── Auto-update: preuzmi i instaliraj najnoviji APK direktno iz app-a ──
@@ -493,6 +516,10 @@ public class MainActivity extends Activity {
         OtkazanoException() { super("otkazano"); }
     }
 
+    private static final java.util.concurrent.atomic.AtomicBoolean azuriranjeRadi =
+            new java.util.concurrent.atomic.AtomicBoolean(false);
+    private static volatile boolean otkazano = false;
+
     class UpdateBridge {
         private static final String RELEASES_URL =
                 "https://api.github.com/repos/pogonboskrupa/US-SUME/releases?per_page=20";
@@ -511,13 +538,10 @@ public class MainActivity extends Activity {
         // sljedeći pokušaj NASTAVLJA od već preuzetog bajta (HTTP Range), ne od nule.
         private static final int MAX_POKUSAJA = 6;
         private static final long NAPREDAK_MS = 300;
-        private final java.util.concurrent.atomic.AtomicBoolean radi =
-                new java.util.concurrent.atomic.AtomicBoolean(false);
-        private volatile boolean otkazano = false;
+        private final java.util.concurrent.atomic.AtomicBoolean radi = azuriranjeRadi;
         private volatile boolean preuzimanjePocelo = false;
         private long zadnjiNapredak = 0;
 
-        @JavascriptInterface
         public void checkAndInstall() {
             if (!radi.compareAndSet(false, true)) return;
             otkazano = false;
@@ -542,7 +566,6 @@ public class MainActivity extends Activity {
             }, "DendroMap-update").start();
         }
 
-        @JavascriptInterface
         public void cancel() { otkazano = true; }
 
         private void tok() throws IOException, org.json.JSONException {
@@ -1125,8 +1148,8 @@ public class MainActivity extends Activity {
     }
 
     class ShareBridge {
-        @JavascriptInterface
-        public void shareFile(String filename, String dataUrl, String title, String text) {
+        public void shareFile(String naziv, String dataUrl, String title, String text) {
+            final String filename = imeFajla(naziv);
             try {
                 String base64 = dataUrl.substring(dataUrl.indexOf(",") + 1);
                 byte[] data = Base64.decode(base64, Base64.DEFAULT);
@@ -1138,7 +1161,7 @@ public class MainActivity extends Activity {
 
                 Uri uri = FileProvider.getUriForFile(MainActivity.this,
                         getPackageName() + ".fileprovider", file);
-                String mime = guessMime(filename);
+                String mime = vrstaFajla(filename);
 
                 Intent sendIntent = new Intent(Intent.ACTION_SEND);
                 sendIntent.setType(mime);
@@ -1160,7 +1183,6 @@ public class MainActivity extends Activity {
 
         // Običan tekst (link, šifra) kroz sistemski chooser — navigator.share()
         // u WebView-u ne radi, pa bi korisnik ostao samo sa kopiranjem.
-        @JavascriptInterface
         public void shareText(String title, String text) {
             try {
                 Intent sendIntent = new Intent(Intent.ACTION_SEND);
@@ -1175,17 +1197,6 @@ public class MainActivity extends Activity {
                         Toast.LENGTH_SHORT).show());
             }
         }
-
-        private String guessMime(String filename) {
-            if (filename.endsWith(".kml")) return "application/vnd.google-earth.kml+xml";
-            if (filename.endsWith(".kmz")) return "application/vnd.google-earth.kmz";
-            if (filename.endsWith(".gpx")) return "application/gpx+xml";
-            if (filename.endsWith(".geojson")) return "application/geo+json";
-            if (filename.endsWith(".json")) return "application/json";
-            if (filename.endsWith(".csv")) return "text/csv";
-            if (filename.endsWith(".docx")) return "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-            return "application/octet-stream";
-        }
     }
 
     // Android WebView NE implementira window.print() — poziv je tiha no-op
@@ -1195,7 +1206,6 @@ public class MainActivity extends Activity {
     // PDF". Format i orijentacija se predlažu iz JS-a; dijalog ih i dalje
     // dozvoljava promijeniti.
     class PrintBridge {
-        @JavascriptInterface
         public void print(String jobName, String format) {
             runOnUiThread(() -> {
                 try {
@@ -1227,7 +1237,7 @@ public class MainActivity extends Activity {
     }
 
     class DeviceBridge {
-        @JavascriptInterface public String status() {
+        public String status() {
             try {
                 PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
                 ActivityManager am = (ActivityManager) getSystemService(ACTIVITY_SERVICE);
@@ -1253,19 +1263,31 @@ public class MainActivity extends Activity {
                 return c.hasTransport(android.net.NetworkCapabilities.TRANSPORT_CELLULAR) ? "mobilna" : "";
             } catch (RuntimeException e) { return ""; }
         }
-        @JavascriptInterface public void ekranUpaljen(boolean da) {
+        public String zaostalaSlika() {
+            File f = zaostala;
+            zaostala = null;
+            if (f == null || !f.isFile() || f.length() > 30L * 1024 * 1024) return "";
+            try (InputStream in = new FileInputStream(f)) {
+                ByteArrayOutputStream out = new ByteArrayOutputStream((int) f.length());
+                byte[] b = new byte[65536];
+                int n;
+                while ((n = in.read(b)) > 0) out.write(b, 0, n);
+                return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
+            } catch (Exception | OutOfMemoryError e) { return ""; }
+        }
+        public void ekranUpaljen(boolean da) {
             runOnUiThread(() -> {
                 if (da) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
                 else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
             });
         }
-        @JavascriptInterface public void openBattery() {
+        public void openBattery() {
             runOnUiThread(() -> open(DeviceSettings.batteryIntents(MainActivity.this)));
         }
-        @JavascriptInterface public void openAutostart() {
+        public void openAutostart() {
             runOnUiThread(() -> open(DeviceSettings.autostartIntents(MainActivity.this, Build.MANUFACTURER)));
         }
-        @JavascriptInterface public void openAppSettings() {
+        public void openAppSettings() {
             runOnUiThread(() -> open(java.util.Collections.singletonList(DeviceSettings.appDetails(MainActivity.this))));
         }
         private void open(java.util.List<Intent> intents) {
@@ -1296,19 +1318,20 @@ public class MainActivity extends Activity {
     }
 
     class GpsBridge {
-        @JavascriptInterface
         public void startRecording(String title) {
             isRecordingActive = true;
             requestBackgroundLocationIfNeeded();
             pokreniGpsServis(title != null ? title : "GPS Snimanje");
         }
 
-        @JavascriptInterface
         public void stopRecording() {
             isRecordingActive = false;
             cekaDozvoluGps = null;
             Intent intent = new Intent(MainActivity.this, GpsService.class);
             intent.setAction("stop");
+            // Snimanje je već završeno u aplikaciji. Javljanje nazad stigne sa zakašnjenjem i
+            // zaustavilo bi snimanje koje je korisnik u međuvremenu započeo.
+            intent.putExtra("bezJavljanja", true);
             try { startService(intent); } catch (RuntimeException e) { stopService(intent); }
             // Ako je OVA Activity već uništena (korisnik je zatvorio/swipe-ovao app
             // dok je snimanje trajalo — WebView je bio namjerno pošteđen u onDestroy,
@@ -1319,15 +1342,11 @@ public class MainActivity extends Activity {
                 runOnUiThread(() -> {
                     if (webView != null) { webView.destroy(); }
                     if (sWebView == webView) sWebView = null;
-                    if (recActionReceiver != null) {
-                        try { unregisterReceiver(recActionReceiver); } catch (Exception ignored) {}
-                    }
-                    sRecActionReceiver = null;
+                    odjaviRecReceiver();
                 });
             }
         }
 
-        @JavascriptInterface
         public void updateNotification(String title, String body) {
             Intent intent = new Intent(MainActivity.this, GpsService.class);
             intent.setAction("update");
@@ -1336,10 +1355,8 @@ public class MainActivity extends Activity {
             try { startService(intent); } catch (RuntimeException ignored) {}
         }
 
-        @JavascriptInterface
         public void radiUPozadini(boolean da) { radiUPozadini = da; }
 
-        @JavascriptInterface
         public boolean hasBackgroundLocation() {
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return true;
             return ContextCompat.checkSelfPermission(MainActivity.this,
@@ -1355,14 +1372,12 @@ public class MainActivity extends Activity {
         // proces umre, umre i native bafer. Izuzeće od Doze/App Standby (stock Android
         // API) je jedina prenosiva odbrana; OEM-specifične "autostart/protected apps"
         // postavke se ne mogu tražiti programski, samo standardnim Android putem.
-        @JavascriptInterface
         public boolean hasBatteryOptExemption() {
             PowerManager pm = (PowerManager) getSystemService(POWER_SERVICE);
             if (pm == null) return true;
             return pm.isIgnoringBatteryOptimizations(getPackageName());
         }
 
-        @JavascriptInterface
         public void requestBatteryOptExemption() {
             try {
                 Intent intent = new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS);
@@ -1383,7 +1398,6 @@ public class MainActivity extends Activity {
         // GpsService.BUFFER_LOCK). Čitanje rotira fajl u pending; briše ga tek
         // zaseban ack nakon trajnog JS journala. Metoda ima povratnu vrijednost
         // pa je WebView poziva sinhrono i odmah dobija JSON paket.
-        @JavascriptInterface
         public String readNativeBuffer() {
             try {
                 String[] batch = new NativeGpsBuffer(getFilesDir()).read();
@@ -1391,7 +1405,6 @@ public class MainActivity extends Activity {
             } catch (Exception e) { return ""; } // no ack, file remains intact
         }
 
-        @JavascriptInterface
         public boolean ackNativeBuffer(String token) {
             try { return new NativeGpsBuffer(getFilesDir()).ack(token); }
             catch (IOException e) { return false; }
@@ -1399,36 +1412,33 @@ public class MainActivity extends Activity {
 
     }
 
+    // Registruje se na APLIKACIJU, ne na prozor: Android sve što je prozor registrovao odjavi kad se
+    // prozor uništi, pa Pauza/Stop iz obavijesti ne bi radili poslije izbacivanja iz pokrenutih aplikacija.
     @SuppressLint("UnspecifiedRegisterReceiverFlag")
     private void registerRecActionReceiver() {
-        if (sRecActionReceiver != null) {
-            // Već registrovan (preživio iz prethodne Activity instance dok je
-            // snimanje trajalo) — reuse, ne registruj drugi. onReceive ionako
-            // uvijek čita TRENUTNI webView field, pa ostaje ispravan.
-            recActionReceiver = sRecActionReceiver;
-            return;
-        }
-        recActionReceiver = new BroadcastReceiver() {
+        if (sRecActionReceiver != null) return;
+        sRecActionReceiver = new BroadcastReceiver() {
             @Override
             public void onReceive(Context context, Intent intent) {
                 String action = intent.getStringExtra("action");
-                if (action != null && webView != null) {
-                    runOnUiThread(() -> {
-                        // Renderer je mogao pasti između provjere i izvršenja.
-                        if (webView != null) webView.evaluateJavascript(
-                            "if(typeof _nativeRecAction==='function')_nativeRecAction('" + action + "')",
-                            null);
-                    });
-                }
+                WebView w = sWebView;   // onReceive je na glavnoj niti
+                if (action != null && w != null) w.evaluateJavascript(
+                        "if(typeof _nativeRecAction==='function')_nativeRecAction('" + action + "')", null);
             }
         };
-        sRecActionReceiver = recActionReceiver;
         IntentFilter filter = new IntentFilter("ba.spd.uss.vlake.REC_ACTION");
+        Context app = getApplicationContext();
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            registerReceiver(recActionReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
+            app.registerReceiver(sRecActionReceiver, filter, Context.RECEIVER_NOT_EXPORTED);
         } else {
-            registerReceiver(recActionReceiver, filter);
+            app.registerReceiver(sRecActionReceiver, filter);
         }
+    }
+
+    private void odjaviRecReceiver() {
+        if (sRecActionReceiver == null) return;
+        try { getApplicationContext().unregisterReceiver(sRecActionReceiver); } catch (Exception ignored) {}
+        sRecActionReceiver = null;
     }
 
     private void requestBackgroundLocationIfNeeded() {
@@ -1439,9 +1449,9 @@ public class MainActivity extends Activity {
         if (ContextCompat.checkSelfPermission(this,
                 Manifest.permission.ACCESS_FINE_LOCATION)
                 != PackageManager.PERMISSION_GRANTED) return;
-        ActivityCompat.requestPermissions(this,
+        runOnUiThread(() -> ActivityCompat.requestPermissions(this,
                 new String[]{Manifest.permission.ACCESS_BACKGROUND_LOCATION},
-                REQ_BG_LOC);
+                REQ_BG_LOC));
     }
 
     private void requestPermissions() {
@@ -1527,7 +1537,11 @@ public class MainActivity extends Activity {
             File file = pendingCaptureFile;
             pendingCaptureUri = null;
             pendingCaptureFile = null;
-            boolean ok = resultCode == RESULT_OK && uri != null && file != null && file.length() > 0;
+            boolean ok = resultCode == RESULT_OK && file != null && file.length() > 0;
+            // Telefon je ugasio aplikaciju dok je kamera bila otvorena: stranica koja je tražila sliku
+            // više ne postoji. Slika čeka da je nova stranica preuzme (DeviceBridge.zaostalaSlika).
+            if (ok && fileCallback == null) { zaostala = file; return; }
+            ok = ok && uri != null;
             deliverFileResult(ok ? new Uri[]{uri} : null);
             return;
         }
@@ -1554,7 +1568,7 @@ public class MainActivity extends Activity {
                     String name = "";
                     try (android.database.Cursor c = getContentResolver().query(uri,
                             new String[]{android.provider.OpenableColumns.DISPLAY_NAME}, null, null, null)) {
-                        if (c != null && c.moveToFirst()) name = c.getString(0);
+                            if (c != null && c.moveToFirst() && !c.isNull(0)) name = c.getString(0);
                     } catch (Exception ignored) {}
                     if (!name.toLowerCase(java.util.Locale.ROOT).matches(".*\\.(sqlitedb|mbtiles|sqlite|db|gpkg)$")) sqliteOnly = false;
                 }
@@ -1574,8 +1588,7 @@ public class MainActivity extends Activity {
                     }
                 }
             }
-            fileCallback.onReceiveValue(results);
-            fileCallback = null;
+            deliverFileResult(results);
         }
     }
 
@@ -1673,14 +1686,15 @@ public class MainActivity extends Activity {
         if (webView != null && webView.canGoBack()) {
             webView.goBack();
         } else {
-            super.onBackPressed();
+            // Ne zatvaraj prozor (Android do 11): nacrtano a nesačuvano bi nestalo.
+            moveTaskToBack(true);
         }
     }
 
     @Override
     protected void onSaveInstanceState(@NonNull Bundle outState) {
         super.onSaveInstanceState(outState);
-        if (webView != null) webView.saveState(outState);
+        if (pendingCaptureFile != null) outState.putString("slika", pendingCaptureFile.getPath());
     }
 
     private void zamijeniMrtviWebView(WebView mrtav, boolean pad) {
@@ -1710,6 +1724,7 @@ public class MainActivity extends Activity {
 
         webView = new WebView(this);
         sWebView = webView;
+        reusedWebView = false;
         webRoot.addView(webView, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         setupWebView();
@@ -1777,10 +1792,9 @@ public class MainActivity extends Activity {
         // Isto kao WebView ispod — dok snimanje traje, receiver MORA ostati
         // registrovan da Pauza/Stop dugmad na notifikaciji i dalje rade dok je
         // app zatvoren (vidi napomenu kod sRecActionReceiver).
-        if (recActionReceiver != null && !isRecordingActive) {
-            try { unregisterReceiver(recActionReceiver); } catch (Exception ignored) {}
-            sRecActionReceiver = null;
-        }
+        // Novi prozor je već otvoren i preuzeo je prikaz (brzo zatvaranje pa otvaranje): stari ga ne smije uništiti.
+        if (Mostovi.prozor != this) { super.onDestroy(); return; }
+        if (!isRecordingActive) odjaviRecReceiver();
         // Dok snimanje traje NAMJERNO ne uništavamo WebView (vidi napomenu kod
         // sWebView) — Activity se gasi (npr. swipe iz recent apps), ali proces
         // ostaje živ zbog GpsService foreground servisa, i JS/GPS watch treba
@@ -1790,7 +1804,7 @@ public class MainActivity extends Activity {
         // koji ponovo iskoristi isti WebView.
         if (webView != null && !isRecordingActive) {
             if (offlineMaps != null) offlineMaps.closeAll();
-            if (kmlDownloads != null) kmlDownloads.close();
+            if (kmlDownloads != null) { kmlDownloads.close(); kmlDownloads = null; }
             webView.destroy();
             sWebView = null;
         }

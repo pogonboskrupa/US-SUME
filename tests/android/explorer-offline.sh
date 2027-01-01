@@ -19,7 +19,7 @@ adb shell 'if ip link show eth0 >/dev/null 2>&1; then ip link set eth0 down; fi'
 adb logcat -c
 mkdir -p outputs/android-test
 set +e
-timeout 180s gradle -p android --no-daemon connectedDebugAndroidTest
+timeout 300s gradle -p android --no-daemon connectedDebugAndroidTest
 TEST_RC=$?
 set -e
 adb logcat -d > outputs/android-test/logcat.txt

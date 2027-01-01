@@ -28,7 +28,9 @@ public final class MapDownloadService extends Service {
     @Override public void onCreate(){
         super.onCreate();running=true;
         Notification n=notice(this,new JSONArray(),true);
-        if(Build.VERSION.SDK_INT>=29)startForeground(NOTICE,n,ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);else startForeground(NOTICE,n);
+        // Android 12+ zna odbiti prvi plan kad sam obnavlja servis u pozadini; neuhvaćeno bi rušilo aplikaciju.
+        try{if(Build.VERSION.SDK_INT>=29)startForeground(NOTICE,n,ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC);else startForeground(NOTICE,n);}
+        catch(RuntimeException e){android.util.Log.w("US-SUME","Servis preuzimanja odbijen: "+e);running=false;stopSelf();return;}
         worker.scheduleWithFixedDelay(this::tick,0,3,TimeUnit.SECONDS);
     }
     @Override public int onStartCommand(Intent i,int flags,int id){lastStartId=id;return START_STICKY;}
