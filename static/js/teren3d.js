@@ -1789,16 +1789,6 @@
     try { if (typeof _updFabVisibility === 'function') _updFabVisibility(); if (typeof _recBarSync === 'function') _recBarSync(); } catch (e) {}
   }
 
-  // Prsten (lat, lng) iz Leaflet sloja / GeoJSON-a; najveći prsten kod MultiPolygon-a
-  function prstenIz(gj) {
-    const g = gj && (gj.geometry || gj); if (!g) return null;
-    const lista = g.type === 'MultiPolygon' ? g.coordinates.map(p => p[0]) : g.type === 'Polygon' ? [g.coordinates[0]] : [];
-    if (!lista.length) return null;
-    const pov = r => { let a = 0; for (let i = 0; i < r.length - 1; i++) a += r[i][0] * r[i + 1][1] - r[i + 1][0] * r[i][1]; return Math.abs(a); };
-    lista.sort((a, b) => pov(b) - pov(a));
-    return lista[0].map(([lo, la]) => [la, lo]);
-  }
-
   // ── Štampa 3D pogleda: list A4/A3 sa naslovom, datumom, legendom, sjeverom i napomenom ──
   // Perspektiva nema jedinstveno mjerilo, pa list to izričito piše umjesto da lažno tvrdi razmjeru.
   const T3_LIST = { A4L: [297, 210, 'A4 ↔'], A4P: [210, 297, 'A4 ↕'], A3L: [420, 297, 'A3 ↔'], A3P: [297, 420, 'A3 ↕'] };
@@ -1889,6 +1879,6 @@
   };
   root.Teren3DStampa = Teren3DStampa;
 
-  root.USFTeren3D = { terPlocica, t3SloziList, otvori, zatvori, prstenIz, bbox, dimMreze, uPoligonu, popuniRupe, nagibi, nagibiZajednicki, normale, bojaVisine, bojaNagiba, boje, indeksi,
+  root.USFTeren3D = { terPlocica, t3SloziList, otvori, zatvori, bbox, dimMreze, uPoligonu, popuniRupe, nagibi, nagibiZajednicki, normale, bojaVisine, bojaNagiba, boje, indeksi,
     mul, perspektiva, lookAt, linijaGeom, _prikaz: () => _otvoren && _otvoren.pr, dvaPrsta, okoTacke, pomakCilja, inv4, smjerSunca, sjene, profilLinije, ESRI_URL, jeRacunar, preklapa, rubIndeksi, ugaoSjevera, udioUnutra, visinaMreze, traka, intervalIzohipsi, merkator, zoomTeksture, uvMreze, fs, ambijentalno, bojaRealno, glatkiReljef, horizontNebo, sunceNaEkranu, mjeriUdaljenost, mjeriPovrsinu, stranaPadine, udaljenostKadra, stepenDva, sljedecaKvaliteta, bilinearno, terPiksel };
 })(typeof window !== 'undefined' ? window : globalThis);

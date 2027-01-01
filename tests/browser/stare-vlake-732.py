@@ -28,6 +28,9 @@ async def main():
         await ev("()=>{switchTab('projekat')}"); await g.wait_for_timeout(500); assert await g.locator('#stv-proj').is_visible() and 'Stare vlake' in await g.locator('#stv-proj').inner_text(); m = await ev(MJERE, '#stv-proj'); assert not m, m; await snimak('2')
         OZ = "[...document.querySelectorAll('.stv-oz')].map(e=>e.textContent+(e.classList.contains('g')?'*':''))"
         await ev("()=>{switchTab('karta')}"); assert await ev(OZ) == ['stara T1', 'stara T2']; assert await ev("getComputedStyle(map.getPane('stareVlake')).pointerEvents") == 'none'
+        # Papir se odavde upali na karti i ugasi
+        await ev("()=>{switchTab('vlake')}"); await g.locator('#stv-vlake button', has_text='Papir na kartu').click(); await g.wait_for_function("RefKarta.karte().find(k=>k.crtano?.length).vis&&_activeTab==='karta'")
+        await ev("()=>{switchTab('vlake')}"); await g.locator('#stv-vlake button', has_text='Sakrij papir').click(); await g.wait_for_function("!RefKarta.karte().find(k=>k.crtano?.length).vis"); await ev("()=>{switchTab('karta')}")
         # 3) Snima se nova T1 uz staru T1: broj smije biti isti, traka kaže stranu, a gotova stara izblijedi
         await ev("""()=>{_dlgActions=async()=>0;_updFabVisibility();document.getElementById('brec').click();}"""); await g.wait_for_timeout(700); assert await ev('recOn'), await ev('T')
         HOD = """async([la0,lo0,dla,dlo,n])=>{_vlSig=null;const z=[];window.__t=window.__t||Date.now()-3e6;for(let i=0;i<n;i++){__t+=1000;_kret.dobar=0;lastP={la:la0+dla*i,lo:lo0+dlo*i,ac:5};_lastGpsFixTime=Date.now();_vlakaProcessGpsPoint(lastP.la,lastP.lo,5,300,1,__t);StareVlake.poz();z.push(document.getElementById('stara-info')?.hidden?null:document.getElementById('stara-info')?.textContent)}return z}"""

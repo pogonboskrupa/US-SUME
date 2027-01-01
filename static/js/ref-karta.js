@@ -62,7 +62,6 @@ globalThis.RefKarta = (() => {
       const t = performance.now(); this.H = H; this._brzo = t - (this._tH || -1e9) < 150; this._tH = t; this._zakazi();
       clearTimeout(this._puna); if (this._brzo) this._puna = setTimeout(() => { this._brzo = false; this.crtaj(); }, 160);
     },
-    setRez(prsten) { this.rez = prsten; this._zakazi(); },
     _zakazi() { if (this._map && !this._raf) this._raf = requestAnimationFrame(() => { this._raf = 0; this.crtaj(); }); },
     _z() { this._xf(this._map.getCenter(), this._map.getZoom()); }, _za(e) { this._xf(e.center, e.zoom); },
     _xf(c, z) { const d = this._d; if (!d) return; const s = this._map.getZoomScale(z, d.z), o = this._map._getNewPixelOrigin(c, z); L.DomUtil.setTransform(this._c, L.point(d.x * s - o.x, d.y * s - o.y), s); },

@@ -748,7 +748,6 @@
   }
   const uzorakStil = (v, t) => { const o = Object.assign({}, t, v); return 'background:' + rgba(o.btnBg || '#f1f5f9', Math.max(o.btnAlfa || 0, 6)) + ';border:' + o.rubPx + 'px solid ' + o.rub + ';border-radius:' + Math.min(o.radius, 16) + 'px;color:' + o.slova; };
   const oblikHtml = t => '<div class="uie-oblici">' + OBLICI.map(([n, v]) => '<button type="button" data-a="oblik" data-v="' + v + '" aria-pressed="' + (v === t.radius) + '"><i style="border-radius:' + Math.min(v, 14) + 'px"></i><span>' + n + '</span></button>').join('') + '</div>' + (t.radius >= 999 ? '' : klizac('radius', 'Zaobljenje', t.radius, 0, 30));
-  const oblikIme = r => (OBLICI.find(([, v]) => v === r) || [r + ' px'])[0];
 
   // Umanjena traka: tri dugmeta, srednje je otvoreni tab.
   const aktivnoMini = o => (o.aktivniStil === 'crta' ? 'box-shadow:inset 0 -2px 0 ' + o.linija : o.aktivniStil === 'obris' ? 'border:2px solid ' + o.linija : 'background:' + o.aktivna);

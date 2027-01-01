@@ -77,7 +77,7 @@ async def main():
   # Real own/colleague layers, labels, hit layer, project hide and list -> buffer.
   await page.evaluate('''async()=>{
     _applyVlakeRows([{id:'own1',nm:'T1',br:1,kr:0,projekt_id:'P',korisnik_id:sbUser.id,pts:[{la:44.9,lo:16},{la:44.901,lo:16.001}],boja:'#16a34a'}]);
-    await sbLoadKolegeVlake([{id:'col2',nm:'T2',br:2,kr:0,korisnik_id:'B',projektant_ime:'Amir Kolega',pts:[{la:44.9,lo:16.003},{la:44.902,lo:16.004}]}]);toggleProjektVlakeVisible('P');
+    await sbLoadKolegeVlake([{id:'col2',nm:'T2',br:2,kr:0,korisnik_id:'B',projektant_ime:'Amir Kolega',pts:[{la:44.9,lo:16.003},{la:44.902,lo:16.004}]}]);_projVlakePrikazi('P',_getHiddenProjektIds().has('P'));
   }''')
   assert await page.evaluate("!map.hasLayer(vlake[0].poly)&&!map.hasLayer(kolegeVlakeMap['B::T2'].poly)&&kolegeVlakeMap['B::T2'].labels.every(l=>!map.hasLayer(l))")
   await page.evaluate("switchTab('vlake');rndKolegeVlakeList()")
@@ -98,7 +98,7 @@ async def main():
   assert 'Amir Kolega' in await page.locator('#vp-info').inner_text()
   await page.locator('#vp-buffer').click();assert await page.evaluate('bufLayers.length>0')
   assert await page.evaluate("!_getHiddenProjektIds().has('P')&&map.hasLayer(kolegeVlakeMap['B::T2'].poly)")
-  await page.evaluate("clearBuffers();closeVlakaPopup();toggleProjektVlakeVisible('P');_patchKolegaVlaka({id:'col2',nm:'T2',korisnik_id:'B',pts:[{la:44.9,lo:16.003},{la:44.903,lo:16.004}]})")
+  await page.evaluate("clearBuffers();closeVlakaPopup();_projVlakePrikazi('P',_getHiddenProjektIds().has('P'));_patchKolegaVlaka({id:'col2',nm:'T2',korisnik_id:'B',pts:[{la:44.9,lo:16.003},{la:44.903,lo:16.004}]})")
   assert await page.evaluate("!map.hasLayer(kolegeVlakeMap['B::T2'].poly)&&kolegeVlakeMap['B::T2'].labels.every(l=>!map.hasLayer(l))&&kolegeLabels.length===kolegeVlakeMap['B::T2'].labels.length")
   # Previous project's peer cache cannot affect another department offline.
   assert await page.evaluate("""()=>{

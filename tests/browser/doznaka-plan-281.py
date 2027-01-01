@@ -52,6 +52,10 @@ async def main():
     await page.locator('#dp-result').scroll_into_view_if_needed();await page.screenshot(path=str(OUT/f'plan-result-{theme}-{w}.png'))
   await page.set_viewport_size({'width':390,'height':800});await page.locator('#dp-day').select_option('1');await page.locator('#dp-view').click();assert await page.locator('.dp-map-legend').is_visible()
   assert await page.evaluate("Object.values(map._layers).some(l=>l.options?.pane==='doznakaPlan'&&l.options.dashArray)")
+  # Dodir na dan u spisku bira taj dan; „Granica projekta" odbacuje ranije izabrane odsjeke i stari račun
+  q=await page.evaluate('''()=>{const P=DoznakaPlan;P.open();const pr=P.snapshot().prefs,g=pr.geometry,d=document.querySelector('#dp-days .dp-day-row');d.click();const a=[P.snapshot().prefs.day,document.querySelector('#dp-days .dp-day-row').getAttribute('aria-pressed')];P.snapshot().prefs.geometry={type:'Polygon',coordinates:[[[16,44.9],[16.001,44.9],[16.001,44.901],[16,44.9]]]};P.snapshot().prefs.count=1;document.querySelector('.dr-choose button[onclick*=boundaryFromProject]').click();const s=P.snapshot();a.push(s.prefs.geometry??null,s.prefs.count??null,s.result);return a}''')
+  assert q[0]==1 and q[1:]==['true',None,None,None],q
+  await page.locator('#dp-calculate').click();await page.wait_for_function('!DoznakaPlan.snapshot().busy&&!!DoznakaPlan.snapshot().result');await page.locator('#dp-view').click()
   await page.wait_for_timeout(150)
   assert await page.locator('.dp-band-label').evaluate_all('(els)=>{const b=els.map(e=>e.getBoundingClientRect());return b.every((p,i)=>b.slice(i+1).every(q=>p.right<=q.left||q.right<=p.left||p.bottom<=q.top||q.bottom<=p.top))}')
   for theme in ['day','dark']:

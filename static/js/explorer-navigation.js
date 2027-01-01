@@ -336,7 +336,7 @@ function create(options){
  const api={
   get enabledPreference(){return preference();},
   setPreference(on){try{root.localStorage.setItem(preferenceKey,String(!!on));}catch(e){}if(target)api.setExplorerEnabled(on);},
-  get active(){return !!target;},get following(){return !!target&&follow&&visible&&!blocked;},get angle(){return view.angle;},get destination(){return target;},get free(){return !!target?.free;},get session(){return session;},screenPoint:ll=>view.screenPoint(ll),
+  get active(){return !!target;},get following(){return !!target&&follow&&visible&&!blocked;},get angle(){return view.angle;},get destination(){return target;},get free(){return !!target?.free;},screenPoint:ll=>view.screenPoint(ll),
   start(t){
    if(!t||!finite(t.la)||!finite(t.lo)||Math.abs(t.la)>90||Math.abs(t.lo)>180)return false;
    stop();view.setPitch(savedTilt());document.body.classList.toggle('explorer-free',!!t.free);if(g('tnp-elev')){g('tnp-elev').style.display='none';g('tnp-elev').textContent='';}map.invalidateSize({animate:false,pan:false});target={...t};follow=preference();visible=true;lastView=0;session++;
@@ -369,7 +369,7 @@ function create(options){
   },
   compassTap(){if(yaw!==0){yaw=0;lastView=0;schedule();options.toast?.('Smjer karte vraćen na smjer kretanja.');return;}api.requestCompass();},
   tilt(){const T=tilts(),i=T.findIndex(v=>v>=view.pitchDeg-.5),n=T[(i+1)%T.length];view.setPitch(n);try{root.localStorage.setItem(tiltKey,String(n));}catch(e){}lastView=0;lastCamera=null;schedule();},
-  get yaw(){return yaw;},get tiltDeg(){return view.pitchDeg;},
+  get yaw(){return yaw;},
   zoom(d){map.setZoom(Math.max(14,Math.min(20,map.getZoom()+d)),{animate:false});lastView=0;render();},
   overview(){if(!target)return;if(target.free){inspect();return;}inspect();const p=options.getPosition();if(p&&finite(p.la)&&finite(p.lo))map.fitBounds(root.L.latLngBounds([[p.la,p.lo],[target.la,target.lo]]),{padding:[40,80],maxZoom:17});else map.setView([target.la,target.lo],17);},
   // Brda uključena/isključena ili drugo uvećanje

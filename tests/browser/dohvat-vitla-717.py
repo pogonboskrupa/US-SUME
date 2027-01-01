@@ -45,6 +45,10 @@ async def main():
             q = await ev("()=>{const c=map.latLngToContainerPoint(P(150,33*5)),b=map.getContainer().getBoundingClientRect();return [c.x+b.left,c.y+b.top]}")
             await page.mouse.click(*q); await page.wait_for_selector('.dv-pop'); t = await page.locator('.dv-pop').inner_text(); assert 'Van dohvata vitla' in t and '150 m do najbliže vlake' in t and 'Bukva' in t, t
             await ev("()=>{map.closePopup()}"); await page.get_by_label('Sljedeća grupa').click(); await page.wait_for_function("document.querySelector('#dv-kart').innerText.includes('grupa 1: 12')"); await slika('grupa')
+            # Dodir na broj grupe; za vrijeme zumiranja sloj ide za kartom, pa na kraju stoji na istom mjestu
+            tr = await ev("()=>{const z=map.getZoom();map.fire('zoomanim',{center:map.getCenter(),zoom:z+1});const t=[...document.querySelectorAll('.dv-canvas')].map(e=>e.style.transform);map.fire('moveend');return t}"); assert tr and all('scale(2)' in x for x in tr), tr
+            assert await ev("""()=>{const c=map.getSize();for(let y=60;y<c.y-60;y+=6)for(let x=20;x<c.x-20;x+=6){map.closePopup();if(Dohvat.klik(map.containerPointToLatLng([x,y]))&&/^Grupa 1/.test(document.querySelector('.dv-pop .dv-vt')?.textContent||''))return /12 stabala van dohvata/.test(document.querySelector('.dv-pop').textContent)}return 'nema'}""") is True
+            await ev("()=>{map.closePopup()}")
             # Kamionski put i drugi radijus (zajednički bafer)
             await ev("Dohvat.put(true)"); s = await st(); assert [s['u'], s['grupe']] == [28, [12]], s
             await page.locator('#dv-kart select').select_option('60'); assert await ev("[bufRadius,_dozBufRadius,Dohvat.stanje().R]") == [60, 60, 60]

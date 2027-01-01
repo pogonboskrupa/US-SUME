@@ -71,6 +71,11 @@ async def jedan(p, w, h, tema):
     await klik('Primijeni'); d1 = await duz(); assert await n() < n0 - 30 and await ev(SPOJ), (await n(), d1)
     assert await ev(f"{T1}.pts.some(p=>Math.abs((p.lo-16)*111195*Math.cos(44.9*Math.PI/180)+18)<2)")
     await page.locator('.vsd-undo').click(); assert await n() == n0
+    # Dvoklik završava precrtavanje
+    if not tel:
+        await klik('Izaberi dio'); await dodir(0, 240); await dodir(0, 320); await klik('Precrtaj dio'); await dodir(-18, 262)
+        q = await ev("()=>{const c=map.latLngToContainerPoint([44.9+300/111195,16-18/(111195*Math.cos(44.9*Math.PI/180))]),b=map.getContainer().getBoundingClientRect();return [c.x+b.left,c.y+b.top]}"); await page.mouse.dblclick(*q); await page.wait_for_timeout(200)
+        assert await n() < n0 - 30 and await ev(SPOJ); await page.locator('.vsd-undo').click(); assert await n() == n0
     # Preko čvorišta se ne precrtava ni ne skraćuje
     await klik('Izaberi dio'); await dodir(0, 150); await dodir(0, 260); await klik('Precrtaj dio'); assert 'T1.1' in await page.inner_text('#toast-msg') and await page.locator('text=Siva linija').count() == 0
     await ponisti(); await dodir(0, 100 if tel else 60); await klik('Odreži do kraja'); assert await n() == n0 and 'T1.1' in await page.inner_text('#toast-msg')

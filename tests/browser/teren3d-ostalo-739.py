@@ -9,7 +9,7 @@ src = T.read_text(encoding='utf8').split("  # ── uspravan telefon ──")[0
   await ev("""async m=>{window.__puna=0;const F={ts:77,la:44.9005,lo:16.0005,thumb:m,opis:'Visok <b> panj',ac:5};_locFotos.length=0;_locFotos.push(F);window._kmlcGet=async k=>{window.__puna++;return k==='fotofull:77'?m+'#puna':null};
    document.querySelector('#t3d .t3-x').click()}""",mala)
   await page.wait_for_timeout(300)
-  await ev("()=>{const d=.0045;Teren3D.otvoriPoligon([[44.9-d,16-d],[44.9-d,16+d],[44.9+d,16+d],[44.9+d,16-d],[44.9-d,16-d]],'Proba')}")
+  await ev("()=>{const d=.0045;Teren3D.otvoriPoligon([[44.9-d,16-d],[44.9-d,16+d],[44.9+d,16+d],[44.9+d,16-d],[44.9-d,16-d]],'Proba',{dodatni:[[[44.9-d/2,16+d],[44.9-d/2,16+d*1.3],[44.9+d/2,16+d*1.3]]]})}")
   await page.wait_for_function("document.querySelector('#t3d')&&!document.querySelector('#t3d .t3-ctl')?.hidden&&/z\\\\d/.test(document.getElementById('t3-pstat').textContent)",timeout=25000);await page.wait_for_timeout(400)
   slika="()=>document.querySelector('#t3d canvas').toDataURL().length"
   # Realno crta nešto drugo nego Visina, i nema brojki koje nisu tačne

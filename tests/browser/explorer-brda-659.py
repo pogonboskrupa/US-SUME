@@ -65,7 +65,16 @@ async def main():
         z = await ev('()=>map.getZoom()'); await pg.mouse.move(200, 400); await pg.mouse.down(); await pg.mouse.move(280, 400, steps=4); await pg.mouse.up(); await pg.mouse.wheel(0, 300); await pg.wait_for_timeout(400); assert await ev('()=>Explorer.yaw!==0&&map.getZoom()') == z
         await ev('()=>{_exReljef()}'); await pg.wait_for_timeout(500); assert await ev("()=>!Explorer.teren&&!!document.querySelector('.ex-world')&&!document.querySelector('.ext')")
         await ev('()=>{_exReljef()}'); await pg.wait_for_function('()=>!!Explorer.teren', timeout=25000)
-        await ev('()=>{Explorer.stop()}'); assert await ev("()=>!document.querySelector('.ext,.ex-world')&&map.dragging.enabled()&&getComputedStyle(map.getPane('tilePane')).visibility==='visible'&&Math.abs(map.getCenter().lat-44.9072)<.0004")
+        await ev(FIX, LA + .0072); await pg.wait_for_timeout(1700); await ev('()=>{Explorer.stop()}'); assert await ev("()=>!document.querySelector('.ext,.ex-world')&&map.dragging.enabled()&&getComputedStyle(map.getPane('tilePane')).visibility==='visible'&&Math.abs(map.getCenter().lat-44.9072)<.0004")
+        # Spor uređaj: dva prozora ispod ~33 slike u sekundi uključe laki prikaz i zapamte ga
+        await ev('()=>{Explorer.stop();DendroRender.state.lite=false;window.__raf=requestAnimationFrame;let t=performance.now();window.requestAnimationFrame=f=>setTimeout(()=>f(t+=40),4)}'); await start()
+        await pg.wait_for_function("()=>document.body.classList.contains('explorer-lite')", timeout=30000); assert await ev("()=>+localStorage.tvlake_explorer_lite_auto_v1>0&&Explorer.active")
+        await ev('()=>{window.requestAnimationFrame=__raf}')
+        # Telefon oduzme grafički prikaz: Explorer nastavlja na nagnutoj ravnoj karti
+        if not await ev('()=>!!Explorer.teren'): await ev('()=>{Explorer.stop()}'); await start(); await pg.wait_for_function('()=>!!Explorer.teren', timeout=25000)
+        await ev("()=>{document.querySelector('.ext canvas').dispatchEvent(new Event('webglcontextlost',{cancelable:true}))}"); await ev(FIX, LA + .0072); await pg.wait_for_timeout(600)
+        assert await ev("()=>Explorer.active&&!Explorer.teren&&!!document.querySelector('.ex-world')&&!document.querySelector('.ext')")
+        await ev('()=>{Explorer.stop()}'); assert await ev("()=>!document.querySelector('.ext,.ex-world')&&map.dragging.enabled()&&getComputedStyle(map.getPane('tilePane')).visibility==='visible'&&Math.abs(map.getCenter().lat-44.9072)<.003")
         # bez visina: nagnuta ravna karta kao i ranije, bez greške
         dem[0] = False; await ev("()=>{localStorage.removeItem('tvlake_ex_brda_ok');USFTeren3D.terPlocica=async()=>null}"); await start(); await pg.wait_for_timeout(1500); assert await ev("()=>!Explorer.teren&&!!document.querySelector('.ex-world')")
         assert not err, err; await b.close(); print('OK Explorer brda 6.5.9')

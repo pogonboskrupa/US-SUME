@@ -101,7 +101,7 @@ const VlakeTab = (() => {
   }
   function kartaKolege(v) {
     const kv = kolegeVlakeMap[v._kol]; if (!kv) return;
-    if (_getHiddenProjektIds().has(v.projektId)) { _setProjektVlakeHidden(v.projektId, false); _updVlakeMapVisibility(); _updPdVlakeBtn(v.projektId); }
+    if (_getHiddenProjektIds().has(v.projektId)) { _setProjektVlakeHidden(v.projektId, false); _updVlakeMapVisibility(); }
     switchTab('karta');
     const b = L.latLngBounds(kv.pts.map(p => [p.la, p.lo])); map.fitBounds(b, { padding: [40, 40], maxZoom: 18 });
     const s = kv.pts[kv.pts.length >> 1]; showKolegeVlakaInfo(v._kol, L.latLng(s.la, s.lo));

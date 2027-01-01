@@ -28,10 +28,10 @@ async def main():
 
         # ── „Uredi" u tabu Vlake: isti podtab kao iz prozora vlake ──
         r = await ev("()=>{switchTab('vlake');const i=vlake.findIndex(v=>v.projektId===_aktivniProjektId&&!v.kr&&v.pts.length>3);_vlUredi(i);const o=[_vsdOn,document.getElementById('edit-panel').style.display,_vsdSel===i];vlakeStudioClose();return o}"); assert r == [True, 'none', True], r
-        # ── Stari panel (vlaka van aktivnog projekta): brisanje tačke i uglačavanje ne otkače krak, Vrati vraća sve ──
+        # ── Stari panel uređivanja: brisanje tačke i uglačavanje ne otkače krak, Vrati vraća sve ──
         r = await ev("""async()=>{const pts=Array.from({length:40},(_,i)=>({la:44.95+i*2e-5,lo:16.05+(i%2)*3e-6,al:400,ac:5,t:1000+i}));_applyVlakeRows([...vlake.map(v=>({id:v.sbId,nm:v.nm,br:v.br,kr:v.kr,projekt_id:v.projektId,pts:v.pts,strana:v.strana})),{nm:'T90',br:90,kr:0,projekt_id:'X',pts},{nm:'T90.1',br:90,kr:1,strana:'L',projekt_id:'X',pts:[{la:pts[20].la,lo:pts[20].lo,al:0},{la:44.9504,lo:16.052,al:0}]}]);
-          const v=vlake.find(x=>x.nm==='T90'),k=vlake.find(x=>x.nm==='T90.1'),i=vlake.indexOf(v),kod=()=>{const q=v.pts[k.junctionOnParent];return q?Math.round(dst(q.la,q.lo,k.pts[0].la,k.pts[0].lo)):-1};k.junctionOnParent=20;selI(i);togEdit();const ruc=editOn;
-          for(let n=0;n<5;n++)deleteNode(i,2);stopActiveTool();const posle=[v.pts.length,k.junctionOnParent,kod()];selI(i);togEdit();const prije=v.pts.length;_smoothVlakaStart();_smoothVlakaApply();const ugl=[v.pts.length<prije,kod()<=6];_uglVrati();const vr=[v.pts.length===prije,kod()];stopActiveTool();return {ruc,posle,ugl,vr,vrijeme:v.pts.every(p=>p.t)}}""")
+          const v=vlake.find(x=>x.nm==='T90'),k=vlake.find(x=>x.nm==='T90.1'),i=vlake.indexOf(v),kod=()=>{const q=v.pts[k.junctionOnParent];return q?Math.round(dst(q.la,q.lo,k.pts[0].la,k.pts[0].lo)):-1};k.junctionOnParent=20;const ap=_aktivniProjektId;_aktivniProjektId='X';selI(i);togEdit();const ruc=editOn;
+          for(let n=0;n<5;n++)deleteNode(i,2);stopActiveTool();const posle=[v.pts.length,k.junctionOnParent,kod()];selI(i);togEdit();const prije=v.pts.length;_smoothVlakaStart();_smoothVlakaApply();const ugl=[v.pts.length<prije,kod()<=6];_uglVrati();const vr=[v.pts.length===prije,kod()];stopActiveTool();_aktivniProjektId=ap;return {ruc,posle,ugl,vr,vrijeme:v.pts.every(p=>p.t)}}""")
         assert r['ruc'] and r['posle'] == [35, 15, 0] and r['ugl'][0] and r['ugl'][1] and r['vr'] == [True, 0] and r['vrijeme'], r
 
         # ── Trag: naziv, boja, debljina, brisanje tačke, uglačavanje i povratak; sve i poslije ponovnog čitanja ──

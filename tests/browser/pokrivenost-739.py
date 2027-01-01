@@ -148,7 +148,7 @@ async def c_(p):
       _dozCreateGj='12';_dozCreateRenderOdjelField();const e=Q('#doz-create-odjel');if(e.tagName==='SELECT')e.value='78';else e.value='78';_dozCreateOnOdjelChange();return [__t[0],_dozCreateBoundary?.type,_dozCreateBoundary?.coordinates.length,_dozCreateAreaHa]}"""); assert '3 odsjeka' in r[0] and r[1:3] == ['MultiPolygon', 2] and 1.6 < r[3] < 1.9, r
     # Doznaka: vlake u granici, naziv, stabla van dohvata, zona na karti, QR pojas, odustajanje od zone
     r = await ev("""async()=>{const o=[],B={type:'Polygon',coordinates:[[[15.999,44.899],[16.004,44.899],[16.004,44.906],[15.999,44.906],[15.999,44.899]]]};const G=_dozGetBoundaryGeoJSON;_dozGetBoundaryGeoJSON=()=>({type:'Feature',properties:{},geometry:B});const i=_dozFindVlakeInBoundary({});_dozGetBoundaryGeoJSON=G;const n=i.map(x=>vlake[x].nm);o.push(n.includes('T1')&&!n.includes('T4'));
-      const t4=vlake.findIndex(v=>v.nm==='T4');_dlgPrompt=async()=>'T44';await _dozRenameVlaka(t4);o.push(vlake[t4].nm==='T44');const I=[],X=_izvozFajl;_izvozFajl=async(nm,bl)=>{I.push(await bl.text())};_dozTreePts=[{name:'B <1>',lat:44.9,lon:16,inReach:false},{name:'X',lat:44.9,lon:16,inReach:true}];dozTreesExportOut();await Z(20);_izvozFajl=X;_dozTreePts=[];const k=new DOMParser().parseFromString(I[0],'text/xml');o.push(k.querySelectorAll('Placemark').length===1&&k.querySelector('Placemark name').textContent==='B <1>');
+      const t4=vlake.findIndex(v=>v.nm==='T4');_dlgPrompt=async()=>'T44';await _dozRenameVlaka(t4);o.push(vlake[t4].nm==='T44');const I=[],X=_izvozFajl;_izvozFajl=async(nm,bl)=>{I.push(await bl.text())};_dozTreePts=[{name:'B <1>',lat:44.9,lon:16,inReach:false},{name:'X',lat:44.9,lon:16,inReach:true}];dozTreesExportOut();for(let w=0;w<100&&!I.length;w++)await Z(20);_izvozFajl=X;_dozTreePts=[];const k=new DOMParser().parseFromString(I[0],'text/xml');o.push(k.querySelectorAll('Placemark').length===1&&k.querySelector('Placemark name').textContent==='B <1>');
       dozTreesStyleChange();o.push(!!localStorage.getItem(_DOZ_TREES_STYLE_KEY));_dozMarkingLayerById={z:L.rectangle([[44.95,16.05],[44.951,16.051]]).bindPopup('z').addTo(map)};dozZoomMarking('z');o.push(Math.abs(map.getCenter().lat-44.9505)<.002);map.closePopup();localStorage.setItem(_DOZ_QR_KEY,JSON.stringify([{id:'q',pts:[[44.96,16.06],[44.961,16.061]]}]));if(_dozQrLoad().length){_dozQrZoom('q');o.push(Math.abs(map.getCenter().lat-44.9605)<.002)}
       const E=_dozEkipaPodaci;_dozEkipaPodaci=()=>[{uid:'k1',poz:{la:44.97,lo:16.07}},{uid:'k2',poz:null}];_dozEkipaIdi('k2');_dozEkipaIdi('k1');await Z(220);_dozEkipaPodaci=E;o.push(Math.abs(map.getCenter().lat-44.97)<.001);_dozPendingSavePolygon={};Q('#doz-save-modal').style.display='flex';dozCancelSave();o.push(_dozPendingSavePolygon===null&&Q('#doz-save-modal').style.display==='none');
       const A=dozAddDrawPoint;let n2=0;dozAddDrawPoint=()=>n2++;_dozDrawEnabled=true;_dozDrawType='x';_dozDragLastPt=null;_onDozDragMove();_onDozDragMove();map.panBy([200,0],{animate:false});_onDozDragMove();dozAddDrawPoint=A;_dozDrawEnabled=false;_dozDrawType=null;o.push(n2===2);return o}"""); assert all(r), r
@@ -279,7 +279,31 @@ async def h_(p):
     await kraj(b, pg, err, 'grupe')
 
 
-DIJELOVI = {'a': a, 'b': b_, 'c': c_, 'd': d_, 'f': f_, 'g': g_, 'h': h_}
+async def i_(p):
+    """Zadnjih petnaestak sitnih funkcija (v7.4.0): rezerve, stranice, obavijest, tastatura na računaru."""
+    b, pg, err = await otvori(p); ev = rok(pg)
+    # Slika kad telefon ne zna toBlob; SHP sa tačkama; veličina u Postavkama
+    r = await ev("""async()=>{const o=[];const TB=HTMLCanvasElement.prototype.toBlob,c=document.createElement('canvas');c.width=600;c.height=300;c.getContext('2d').fillRect(0,0,600,300);const f=await new Promise(r=>c.toBlob(r,'image/png'));HTMLCanvasElement.prototype.toBlob=k=>k(null);const d=await _resizeImg(new File([f],'a.png',{type:'image/png'}),200,.7);HTMLCanvasElement.prototype.toBlob=TB;o.push(/^data:image\\/jpeg/.test(String(d)));
+      const F=_fetchBucketFile,SR=shapefile.read;_fetchBucketFile=async(a,n,v)=>v==='text'?null:new ArrayBuffer(8);shapefile.read=async()=>({type:'FeatureCollection',features:[{type:'Feature',properties:{NAZIV:'Međa 4'},geometry:{type:'Point',coordinates:[16.001,44.901]}}]});const n0=kmlLs.length;await _loadOneShp('b',{name:'medje.shp',path:'x/medje.shp'},{color:'#22c55e'});_fetchBucketFile=F;shapefile.read=SR;let m=null;kmlLs.at(-1)?.grp.eachLayer(l=>(l.eachLayer?l.eachLayer.bind(l):k=>k(l))(x=>{m=x}));o.push(kmlLs.length===n0+1&&m instanceof L.CircleMarker&&m.options.radius===3&&Math.abs(m.getLatLng().lat-44.901)<1e-9);
+      const SW=_sqlWCall;_sqlWCall=async()=>({rows:[{name:'k',size:1.5*1073741824},{name:'m',size:3*1048576}]});Postavke.otvori('podaci');await Z(400);o.push(/2 · 1,5 GB/.test(Q('#pst-karte').textContent)||Q('#pst-karte').textContent);_sqlWCall=SW;Postavke.zatvori?.();
+      return o}"""); assert all(x is True for x in r), r
+    # Preglednik: druga stranica i polja uređivača; obavijest u pregledniku; prozor poruke → Odgovori
+    r = await ev("""async()=>{const o=[];_dozOzn=0;_tragRegistry.length=0;for(let i=0;i<55;i++)_tragRegistry.push({id:'z'+i,name:'Trag '+i,color:'#f00',vis:false,pts:[[44.9,16,0,1],[44.901,16,0,2]]});openOznakePanel();await Z(200);const br=()=>document.querySelectorAll('#oznake-panel .ml-item,#oznake-panel [data-action=edit]').length,a=br();_libraryMore();await Z(50);o.push(br()>a);[...document.querySelectorAll('#oznake-panel [data-action=edit]')].find(x=>x.dataset.key.includes('tracks')).click();await Z(100);o.push(['title','odjel','gj'].every(f=>!!Q('#oznake-panel .ml-fields [data-field='+f+']')));closeOznakePanel();
+      const por=[];Object.defineProperty(navigator,'serviceWorker',{configurable:true,value:{controller:{postMessage:x=>por.push(x)},addEventListener(){}}});window.Notification=class{};Notification.permission='granted';const AG=window.AndroidGps;_startRecNotification('T7','120 m');o.push(JSON.stringify(por.at(-1))===JSON.stringify({type:'show-rec-notification',nm:'T7',dist:'120 m'}));Notification.permission='default';Notification.requestPermission=async()=>'granted';_startRecNotification('T8','1 m');await Z(20);o.push(por.at(-1).nm==='T8');
+      _primljeniSpremi([{id:'pp1',naziv:'✉ hej',poruka:'hej',vrsta:'kml',od:'k1',odIme:'Kolega',t:Date.now()}]);_porukaPopup(_primljeniUcitaj()[0]);[...document.querySelectorAll('#por-pop-box button')].find(x=>/Odgovori/.test(x.textContent)).click();await Z(50);o.push(_primljeniUcitaj()[0].vidjeno===true&&!Q('#por-pop-box .por-pop')&&!!Q('#primljeni-panel'));Q('#primljeni-panel [aria-label="Zatvori primljene podatke"]').click();
+      openVlakaStyle();await Z(100);_vlakaStyleChoose('project','P');const s=Q('#project-arrow-route');s.value=[...s.options].find(x=>x.textContent.includes('T2')).value;Q('#project-arrow-edit').click();await Z(150);o.push(_activeTab==='karta'&&Q('#vp-nm').textContent.startsWith('T2')&&getComputedStyle(Q('#vlaka-popup')).display!=='none');closeVlakaPopup();return o}"""); assert all(r), r
+    await kraj(b, pg, err, 'rezerve, stranice, obavijest')
+    # Računar: + i − zumiraju, ? otvara prečice
+    b, pg, err = await otvori(p)
+    await pg.set_viewport_size({'width': 1440, 'height': 900}); await pg.wait_for_timeout(300); await pg.evaluate("switchTab('karta')")
+    if await pg.evaluate("Desktop.aktivan()"):
+        z = await pg.evaluate('map.getZoom()'); await pg.keyboard.press('+'); await pg.wait_for_timeout(500); z1 = await pg.evaluate('map.getZoom()'); await pg.keyboard.press('-'); await pg.wait_for_timeout(500); await pg.keyboard.press('?')
+        assert z1 > z and await pg.evaluate('map.getZoom()') == z and await pg.locator('#dsk-pom').is_visible()
+    else: raise AssertionError('desktop nije aktivan')
+    await kraj(b, pg, err, 'tastatura na računaru')
+
+
+DIJELOVI = {'a': a, 'b': b_, 'c': c_, 'd': d_, 'f': f_, 'g': g_, 'h': h_, 'i': i_}
 
 
 async def main():

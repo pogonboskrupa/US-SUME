@@ -102,6 +102,11 @@ async def main():
             await ev("dozSelectOdjel('d1')"); await page.wait_for_timeout(300); assert 'Predloži plan rada' in await page.locator('#doz-kretanje').inner_text()
             assert not await ev("!!map.getPane('doznakaKretanje').querySelector('.pk-br')")
             await ev("dozSelectOdjel('d0')"); await page.wait_for_function("DoznakaKretanje.stanje().d"); await vise.click(); assert 'Plan rada' in await page.locator('#doz-kretanje').inner_text()
+            # Telefon bez Workera: isti plan se izračuna u samoj aplikaciji
+            x = await ev("DoznakaKretanje.stanje().d.r.brPojaseva"); await ev("()=>{window.__W=Worker;window.Worker=class{constructor(){throw Error('nema')}}}")
+            sir = await ev("DoznakaKretanje.stanje().d.par.sirina")
+            await ev("DoznakaKretanje.korak('sirina',1)"); await page.wait_for_function(f"DoznakaKretanje.stanje().d.par.sirina>{sir}&&" + KRAJ)
+            assert 0 < await ev("DoznakaKretanje.stanje().d.r.brPojaseva") < x; await ev("()=>{window.Worker=__W}")
             assert not err, err; await b.close()
     print('PASS: Doznaka — obojeni tabovi, plan rada: redoslijed, promjene na karti, podjela, napredak, čuvanje')
 if __name__ == '__main__': asyncio.run(main())

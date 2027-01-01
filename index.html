@@ -4560,6 +4560,7 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         <div class="pr-nakarti" id="proj-na-karti" role="group" aria-label="Odjeli prikazani na karti" hidden></div>
         <div class="pr-zag"><div class="pr-naslov"><b id="pd-title">—</b><small id="pd-info"></small></div><button type="button" class="pr-svi" onclick="showProjektiList(true)">Svi projekti</button></div>
         <button type="button" class="pr-skica" id="proj-skica" onclick="zoomNaOdjel()" aria-label="Otvori odjel na karti" hidden></button>
+        <div id="pd-vlk"></div>
         <div class="proj-pregled" id="proj-pregled" aria-label="Pregled projekta"></div>
         <button type="button" class="btn b" id="pd-aktiviraj-btn" onclick="aktivirajProjekt()" hidden>Aktiviraj projekat</button>
         <nav class="workflow-nav proj-akcije" id="proj-akcije" aria-label="Radnje aktivnog projekta"><button type="button" class="pa-glavna" id="pr-snimi" onclick="_projQuickRec()"><svg class="ic"><use href="#ic-pocni"/></svg> <span>Snimi vlaku</span></button></nav>
@@ -4655,7 +4656,6 @@ table.ttm-tbl tfoot td.stick { z-index:4;color:#94a3b8;font-size:11px;font-weigh
         <div id="pd-stats-sec" style="display:none;"></div>
         <div class="pr-gr">Karta</div>
           <button type="button" class="pr-red" id="pd-zoom-odjel-btn" onclick="zoomNaOdjel()"><svg class="ic"><use href="#ic-karta"/></svg><span>Zumiraj na odjel</span></button>
-          <button type="button" class="pr-red" id="pd-vlake-btn" onclick="toggleProjektVlakeVisible(_pdProjektId)"><svg class="ic"><use href="#ic-sakrij"/></svg><span>Sakrij vlake</span></button>
           <button type="button" class="pr-red" id="pd-draw-vlaka-btn" onclick="startManualVlakaDraw()"><svg class="ic"><use href="#ic-crtaj"/></svg><span>Nacrtaj jednu vlaku nišanom</span></button>
         <div class="pr-gr">Podaci</div>
           <button type="button" class="pr-red" id="pd-uredi-btn" onclick="_projUredi()"><svg class="ic"><use href="#ic-postavke"/></svg><span>Uredi podatke odjela</span></button>
@@ -5393,7 +5393,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v7.3.9';
+const APP_VER = 'v7.4.0';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima

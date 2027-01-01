@@ -52,6 +52,8 @@ async def main():
             # Granica koju teren ne dopušta: kaže se, ne izmišlja trasa
             await ev("()=>{window._vsdVisina=(la,lo)=>la>44.903?900:400}"); await page.mouse.move(x + 40, y + 3); await page.wait_for_function("document.querySelector('.vsd-kur')?.innerText.includes('nema trase')")
             # Slobodna ruka: jedan potez, jedan korak za poništavanje, karta se ne pomjera
+            if not await page.locator('.vsd-pct select').count(): await page.keyboard.press('t')
+            await page.locator('.vsd-pct select').select_option(index=1); assert await ev("()=>localStorage.tvlake_vsd_trasa_pct===document.querySelector('.vsd-pct select').value&&document.activeElement===document.body")
             await page.keyboard.press('s'); c0 = await ev('map.getCenter().lat'); x, y = await px(44.9022, 16.002)
             await page.mouse.move(x, y); await page.mouse.down()
             for i in range(30): await page.mouse.move(x + i * 8, y - 40 * (i % 10) / 10 - i * 3)
