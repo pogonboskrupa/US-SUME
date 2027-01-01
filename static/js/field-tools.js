@@ -36,8 +36,10 @@ function _kopijaPlan(v) {
   spoji(_OL.QUEUE, 'stavki za slanje');
   // Projekti su omotani u {ts, data}: bez njih vraćena vlaka ne bi imala svoj odjel.
   const pr = t => { try { const o = JSON.parse(t || 'null'); return Array.isArray(o?.data) ? o.data : []; } catch (e) { return []; } };
-  const p = _kopijaSpoji(pr(localStorage.getItem(_OL.PROJEKTI)), pr(v[_OL.PROJEKTI]));
-  if (p.novo) { izmjene.set(_OL.PROJEKTI, JSON.stringify({ ts: Date.now(), data: p.svi })); broj.projekata = p.novo; }
+  for (const [k, ime] of [[_OL.PROJEKTI, 'projekata'], [_OL.DOZ_ODJELI, 'odjela doznake']]) {
+    const p = _kopijaSpoji(pr(localStorage.getItem(k)), pr(v[k]));
+    if (k && p.novo) { izmjene.set(k, JSON.stringify({ ts: Date.now(), data: p.svi })); broj[ime] = p.novo; }
+  }
   if (v.tvlake_log && !localStorage.getItem('tvlake_log')) { izmjene.set('tvlake_log', v.tvlake_log); broj['dnevnik'] = 1; }
   return { izmjene, broj };
 }

@@ -2132,6 +2132,7 @@ function _startupRestore() {
   // u jednom: sa nastavcima async koraka to je na srednjem Xiaomiju bio JEDAN blok od 1,2 s pri
   // pokretanju (ekran ne reaguje). Ovako se između koraka iscrta karta i prihvati dodir.
   const kriticni = [
+    ['popraviRed', () => { _OL.popraviRed?.(); }],   // prije učitavanja vlaka: ono neposlane vraća u red
     ['bufferStyle', () => { if(typeof _bufRestorePrefs==='function')_bufRestorePrefs(); }],
     ['visibility', () => { if(typeof _tvVisibilityRestore==='function')_tvVisibilityRestore(); }],
     ['switchTab',   () => switchTab('karta')],
@@ -3144,19 +3145,28 @@ async function _wipeAllLocalUserData() {
 
 }
 
-const _DEVICE_LAST_USER_KEY = 'tvlake_device_last_user';
+const _DEVICE_LAST_USER_KEY = 'tvlake_device_last_user', _NALOG_PRELAZ_KEY = 'tvlake_nalog_prelaz';
 // Detektuje promjenu korisnika NA OVOM UREĐAJU. Prvi login ikad (ili isti korisnik kao
 // prošli put) → ne dira ništa. Drugačiji korisnik → puno brisanje PRIJE nego showApp()
 // pokrene restore pozive (sprječava trku brisanje-vs-čitanje istih podataka).
 async function _checkDeviceUserSwitch(uid) {
   if (!uid) return;
   const last = localStorage.getItem(_DEVICE_LAST_USER_KEY);
+  // Oznaka da je arhiva računa `prelaz` potvrđena, a zamjena podataka još nije završena.
+  // Ako se aplikacija ugasi usred toga, na telefonu je prazno ili pola podataka: novo
+  // arhiviranje bi ispravnu arhivu prepisalo tom prazninom i rad bi bio trajno izgubljen.
+  const prelaz = localStorage.getItem(_NALOG_PRELAZ_KEY);
+  if (last === uid && prelaz === uid) await _restoreFieldData(uid);
   if (last && last !== uid) {
     // Arhiviranje/vraćanje podataka računa zna potrajati — bez poruke ekran izgleda zamrznuto.
     try { showToast('⏳ Pripremam podatke ovog računa…'); } catch (e) {}
     if (document.readyState === 'loading') await new Promise(resolve => document.addEventListener('DOMContentLoaded', resolve, {once:true}));
     // Arhiva se mora potvrditi PRIJE brisanja. Neuspjeh prekida promjenu naloga.
-    await _archiveFieldData(last);
+    if (prelaz !== last) await _archiveFieldData(last);
+    // Pri punoj memoriji prvo otpusti keš vlaka kolega (ionako se briše ispod i dolazi sa servera).
+    try { localStorage.setItem(_NALOG_PRELAZ_KEY, last); }
+    catch (e) { localStorage.removeItem(_KVC_KEY); localStorage.setItem(_NALOG_PRELAZ_KEY, last); }
+    _OL.popraviRed?.();
     const q = _OL.loadQueue(true);
     q.forEach(op => { if (!op._uid) op._uid = last; });
     try { localStorage.setItem(_OL.QUEUE, JSON.stringify(q)); } catch (e) {}
@@ -3165,7 +3175,8 @@ async function _checkDeviceUserSwitch(uid) {
     _aktivniProjektId=localStorage.getItem('tvlake_akt_proj')||null;
     showToast('🔄 Lokalni snimci prethodnog naloga sačuvani u njegovoj arhivi');
   }
-  try { localStorage.setItem(_DEVICE_LAST_USER_KEY, uid); } catch (e) {}
+  if (last !== uid) try { localStorage.setItem(_DEVICE_LAST_USER_KEY, uid); } catch (e) { if (last) throw e; }
+  localStorage.removeItem(_NALOG_PRELAZ_KEY);
 }
 
 function _fieldArchiveKeys() {
@@ -3177,7 +3188,7 @@ function _fieldArchiveKeys() {
     ...Object.values(_OL).filter(k => typeof k === 'string' && k !== _OL.PROFILE && k !== _OL.QUEUE)];
 }
 function _deviceKmlEntries() {
-  const stored=JSON.parse(localStorage.getItem(_LOCAL_KML_KEY)||'{}');
+  let stored={};try{stored=JSON.parse(localStorage.getItem(_LOCAL_KML_KEY)||'{}')||{};}catch(e){}
   return Object.fromEntries(Object.entries(stored).filter(([,data])=>String(data?._driveSource?.id||'').startsWith('github-kml-')));
 }
 function _fieldArchiveDb() {
@@ -3192,7 +3203,7 @@ async function _archiveFieldData(uid) {
   const values = {};
   for (const key of _fieldArchiveKeys()) values[key] = localStorage.getItem(key);
   // Sadržaj javnih slojeva i njihov prikaz dijele se na uređaju, bez dupliranja arhiva.
-  if(values[_LOCAL_KML_KEY])values[_LOCAL_KML_KEY]=JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(values[_LOCAL_KML_KEY])).filter(([,data])=>!String(data?._driveSource?.id||'').startsWith('github-kml-'))));
+  if(values[_LOCAL_KML_KEY])try{values[_LOCAL_KML_KEY]=JSON.stringify(Object.fromEntries(Object.entries(JSON.parse(values[_LOCAL_KML_KEY])).filter(([,data])=>!String(data?._driveSource?.id||'').startsWith('github-kml-'))));}catch(e){/* oštećen spisak ide u arhivu kakav jeste */}
   const db = await _fieldArchiveDb();
   try {
     await new Promise((resolve,reject) => {
@@ -3210,13 +3221,13 @@ async function _restoreFieldData(uid) {
       req.onsuccess = () => resolve(req.result || {}); req.onerror = () => reject(req.error);
     });
     // GPS outbox pripada svojim user_id vlasnicima; kombinuj, ne prepisuj tuđi.
-    const points = JSON.parse(localStorage.getItem(_DOZ_TRACK_BUF_KEY) || '[]');
+    const points = _lsNiz(_DOZ_TRACK_BUF_KEY);
     const archivedPoints = JSON.parse(values[_DOZ_TRACK_BUF_KEY] || '[]');
     const own = points.filter(pt => pt.user_id !== uid).concat(archivedPoints.filter(pt => pt.user_id === uid));
     for (const key of _fieldArchiveKeys()) {
       if (key === _DOZ_TRACK_BUF_KEY) continue;
       if(key===_LOCAL_KML_KEY){
-        const device=_deviceKmlEntries(),privateKml=JSON.parse(values[key]||'{}');
+        const device=_deviceKmlEntries(),privateKml=(()=>{try{return JSON.parse(values[key]||'{}')||{};}catch(e){return {};}})();
         // Ne vraćaj stare kopije javnih slojeva preko novijeg prikaza na uređaju.
         const own=Object.fromEntries(Object.entries(privateKml).filter(([,data])=>!String(data?._driveSource?.id||'').startsWith('github-kml-')));
         const merged={...device};
@@ -4325,6 +4336,7 @@ async function sbInitData() {
     try { _trnSharedRestore(); } catch(e) {}  // teren: vrati projekte učitane šifrom (localStorage keš)
     try { _dozQrRestore(); } catch(e) {}      // doznaka: vrati pojaseve primljene preko QR-a (localStorage keš)
     try { _updSyncBadge(); } catch(e) {}      // prikaži badge ako ima pending ops iz prošle sesije
+    _retryOrphanVlake().catch(() => {});      // neposlana vlaka koje nema u redu za slanje: samo lokalni upis u red
     setTimeout(_crashCheck, 1500);            // provjeri nedovršena snimanja (odgodi da se mapa inicijalizira)
   };
   try {
@@ -4349,7 +4361,6 @@ async function sbInitData() {
     dozLoadOdjeli().catch(()=>{});  // fire-and-forget — _dozOdjeli za realtime obavijesti
     autoLoadAllKmlBuckets();        // fire-and-forget (granice u pozadini)
     _processOfflineQueue(); // flush any queued ops from offline sessions (red sam odlučuje o vezi)
-    _retryOrphanVlake().catch(() => {}); // vlake bez sbId (npr. ranije trajno odbačene iz reda) — probaj opet
     if (sbProfile?.is_admin) _adminCheckPending().catch(() => {}); // badge+toast: registracije na čekanju
   } finally {
     lokalniOporavak();
@@ -7606,6 +7617,8 @@ function _redVeziId() {
   if (n) { try { localStorage.setItem(_OL.QUEUE, JSON.stringify(q)); } catch (e) {} }
 }
 function _applyVlakeRows(rows) {
+  // Jedan neispravan zapis ili tačka ne smije sakriti sve ostale vlake.
+  rows = (rows || []).filter(r => r && r.nm).map(r => Array.isArray(r.pts) && r.pts.some(p => !p || !Number.isFinite(+p.la) || !Number.isFinite(+p.lo)) ? { ...r, pts: r.pts.filter(p => p && Number.isFinite(+p.la) && Number.isFinite(+p.lo)) } : r);
   const pending = _OL.loadQueue().filter(op => op.type === 'upsert_vlaka' && (!op._uid || op._uid === sbUser?.id));
   // Obrisana na telefonu, brisanje još čeka slanje: red sa servera je ne smije vratiti.
   const brisanja = _OL.loadQueue().filter(op => op.type === 'delete_vlaka' && (!op._uid || op._uid === sbUser?.id)).map(op => op.payload || {});
@@ -9280,7 +9293,7 @@ function _saveTacke() {
 
 function _restoreTacke() {
   try {
-    const d = JSON.parse(localStorage.getItem(_TACKE_KEY) || '[]');
+    const d = _lsNiz(_TACKE_KEY, t => Number.isFinite(t.la) && Number.isFinite(t.lo));
     d.forEach(({la,lo,ts,nm}, i) => {
       const m = L.marker([la,lo], {icon: _tačkaIcon(i+1, nm)});
       if((typeof _tvCategoryOn!=='function'||_tvCategoryOn('points'))&&!_ozrSkriveno('tacke'))m.addTo(map);
@@ -9971,7 +9984,7 @@ function _saveFotos() {
 
 function _restoreFotos() {
   try {
-    const d = JSON.parse(localStorage.getItem(_FOTO_KEY) || '[]'),owner=sbUser?.id;
+    const d = _lsNiz(_FOTO_KEY, f => Number.isFinite(f.la) && Number.isFinite(f.lo)),owner=sbUser?.id;
     d.forEach(({la,lo,ts,thumb,shared,sharedWith,sbId,odjel,gj,opis,ac,rucno}, i) => {
       // Puna slika stiže iz IDB bez blokiranja pokretanja i bez mreže.
       const m = _buildFotoMarker(la, lo, thumb, thumb, i, ts, true, !!shared);
@@ -19983,7 +19996,7 @@ const _TRAG_COLORS = ['#f97316','#38bdf8','#4ade80','#a78bfa','#fb7185','#facc15
 
 function _tragSacuvajOstecen(raw) {
   if (!raw || localStorage.getItem('tvlake_tragovi_ostecen')) return;
-  try { localStorage.setItem('tvlake_tragovi_ostecen', raw); } catch (e) {}
+  try { _lsUpisi('tvlake_tragovi_ostecen', raw); } catch (e) {}
   try { showToast('⚠ Dio sačuvanih tragova je oštećen — original je zadržan na telefonu.'); } catch (e) {}
 }
 function _tragRegLoad() {
@@ -20008,6 +20021,7 @@ function _tragRegLoad() {
     // Prvi sljedeći upis bi prepisao oštećen original praznom listom — sačuvaj ga za spašavanje.
     try { _tragSacuvajOstecen(localStorage.getItem(_TRAG_REG_KEY)); } catch (e2) {}
     _tragRegistry = [];
+    try { _tragRegistry = _nizSpasi(localStorage.getItem(_TRAG_REG_KEY)).filter(t => t && Array.isArray(t.pts)); } catch (e2) {}
   }
   // Re-add map layers for all saved tragovi — jedan neispravan ne smije sakriti ostale
   _tragRegistry.forEach(t => { try { _tragRegAddLayer(t); } catch (e) { console.warn('Trag nije iscrtan', t && t.name, e); } });
@@ -26542,9 +26556,9 @@ function loadProj() {
     if (p.povrsina) document.getElementById('p-povrsina').value = p.povrsina;
     document.getElementById('p-datum').value = p.datum || todayStr();
     if (p.ime)      document.getElementById('p-ime').value      = p.ime;
-    kolege    = JSON.parse(localStorage.getItem('tvlake_kolege')||'[]');
-    dnevniLog = JSON.parse(localStorage.getItem('tvlake_log')||'[]');
   } catch(e) {}
+  // odvojeno: oštećen red iznad ne smije ostaviti prazan dnevnik koji bi sljedeći upis prepisao
+  kolege = _lsNiz('tvlake_kolege'); dnevniLog = _lsNiz('tvlake_log');
   rndKolege(); rndKolegeVlakeList(); rndLog(); updProjStats();
 }
 
@@ -29812,8 +29826,7 @@ let _msrRegistry   = [];
 
 function _msrRegLoad() {
   try {
-    const raw = localStorage.getItem(_MSR_REG_KEY);
-    if (raw) _msrRegistry = JSON.parse(raw);
+    _msrRegistry = _lsNiz(_MSR_REG_KEY, m => Array.isArray(m.pts));
   } catch(e) { _msrRegistry = []; }
   _msrRegRender();
   _msrDrawAllSaved();
@@ -35630,6 +35643,12 @@ function showToast(msg) {
       transition:opacity 0.4s;`;
     document.body.appendChild(t);
   }
+  // „Nije sačuvano" mora ostati vidljivo: „✓ Sačuvano" koje stigne odmah iza njega ga je
+  // prekrivalo, pa je uz punu memoriju izgledalo da je rad sačuvan.
+  const vazno = /NEMA MJESTA|Premalo prostora|nije sačuvan|upis nije uspio/i.test(msg);
+  if (!vazno && Date.now() < (t._drzi || 0) && !/^⚠/.test(msg)) return;
+  t._drzi = vazno ? Date.now() + 6000 : 0;
+  t.style.background = vazno ? '#fee2e2' : '#fff'; t.style.color = vazno ? '#991b1b' : '#1e293b';
   t.textContent = msg;
   try { t.style.bottom = _toastDno() + 'px'; } catch(e) {}
   t.style.opacity = '1';
@@ -35638,7 +35657,7 @@ function showToast(msg) {
   // lokacije otvoren sekundu poslije "Offline pristup") — inače ga prekrije.
   clearInterval(t._pr);
   t._pr = setInterval(() => { try { t.style.bottom = _toastDno() + 'px'; } catch(e) {} }, 300);
-  t._to = setTimeout(() => { t.style.opacity = '0'; clearInterval(t._pr); }, 2500);
+  t._to = setTimeout(() => { t.style.opacity = '0'; clearInterval(t._pr); }, vazno ? 6000 : 2500);
 }
 
 // ─── Custom dialog system (replaces all native alert/confirm/prompt) ─────────

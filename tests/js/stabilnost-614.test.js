@@ -41,16 +41,18 @@ t('brisanje usred računa ne ostavlja zone na karti', async () => {
   o.api.drawBuffers(); o.api.clearBuffers(); await new Promise(r => setTimeout(r, 200));
   assert.deepEqual(o.api.sve(), { b: 0, d: 0 });
 });
+const _SPASI = (() => { const o = fs.readFileSync(path.join(ROOT, 'static/js/offline-layer.js'), 'utf8'), a = o.indexOf('function _nizSpasi('); return o.slice(a, o.indexOf('\n}\n', a) + 3); })();
 function tragovi(raw) {
   const m = new Map([['K', raw]]), poruke = [], nacrtano = [];
   const r = new Function('localStorage', 'showToast', '_tragRegAddLayer', '_tragRegSave', 'setTimeout', 'console',
-    'const _TRAG_REG_KEY="K";let _tragRegistry=[];' + fn('_tragSacuvajOstecen') + fn('_tragRegLoad') + '_tragRegLoad();return _tragRegistry;')(
+    'const _TRAG_REG_KEY="K",_lsUpisi=(k,v)=>localStorage.setItem(k,v);let _tragRegistry=[];' + _SPASI + fn('_tragSacuvajOstecen') + fn('_tragRegLoad') + '_tragRegLoad();return _tragRegistry;')(
     { getItem: k => (m.has(k) ? m.get(k) : null), setItem: (k, v) => m.set(k, v) }, x => poruke.push(x),
     t => { if (t.name === 'los') throw new Error('x'); nacrtano.push(t.name); }, () => true, () => 0, { warn() {} });
   return { r, m, poruke, nacrtano };
 }
 t('oštećena lista tragova: original se čuva, korisnik obaviješten', () => {
   const x = tragovi('[{"name":"a","pts":[[1,2'); assert.deepEqual(x.r, []);
+  assert.deepEqual(tragovi('[{"name":"ci}o","pts":[[1,2]]},{"name":"a","pts":[[1,2').r.map(t => t.name), ['ci}o']);
   assert.equal(x.m.get('tvlake_tragovi_ostecen'), '[{"name":"a","pts":[[1,2'); assert.equal(x.poruke.length, 1);
 });
 t('jedan neispravan trag ne sakrije ostale; koordinate na 7 decimala', () => {

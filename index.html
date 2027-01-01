@@ -5478,7 +5478,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v7.3.2';
+const APP_VER = 'v7.3.3';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -5691,8 +5691,7 @@ function _saveLocalVlake() {
 }
 
 function _loadLocalVlake() {
-  try { return JSON.parse(localStorage.getItem(LOCAL_VLAKE_KEY) || '[]'); }
-  catch(e) { return []; }
+  return _lsNiz(LOCAL_VLAKE_KEY, v => v.nm && Array.isArray(v.pts));
 }
 
 // ─── OFFLINE DATA LAYER ───────────────────────────────────────────────────────

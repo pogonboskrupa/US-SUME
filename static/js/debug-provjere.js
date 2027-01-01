@@ -80,9 +80,9 @@ const DebugProvjere = (() => {
     } },
     { gr: 'Podaci', ime: 'Ispravnost sačuvanih podataka', f() {
       const lose = osteceni(_fieldArchiveKeys().concat(_OL.QUEUE), ls);
-      const zadrzan = !!ls('tvlake_tragovi_ostecen');
+      const orig = Object.keys(localStorage).filter(k => k.endsWith('_ostecen')), zadrzan = orig.length > 0;
       if (!lose.length && !zadrzan) return ['ok', 'Svi zapisi se mogu pročitati.'];
-      return ['kvar', (lose.length ? 'Ne može se pročitati: ' + imena(lose) + '. ' : '') + (zadrzan ? 'Zadržan je oštećen original tragova. ' : '') + 'Ne briši aplikaciju — prvo sačuvaj kopiju.', 'Sačuvaj sirovu kopiju', () => sirovaKopija(lose.concat(zadrzan ? 'tvlake_tragovi_ostecen' : []))];
+      return ['kvar', (lose.length ? 'Ne može se pročitati: ' + imena(lose) + '. ' : '') + (zadrzan ? 'Zadržan je oštećen original: ' + imena(orig) + '. ' : '') + 'Ne briši aplikaciju — prvo sačuvaj kopiju.', 'Sačuvaj sirovu kopiju', () => sirovaKopija(lose.concat(orig))];
     } },
     { gr: 'Podaci', ime: 'Rezervna kopija', f() {
       const n = (typeof _tragRegistry !== 'undefined' ? _tragRegistry.length : 0), f = (typeof _locFotos !== 'undefined' ? _locFotos.length : 0);

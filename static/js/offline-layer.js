@@ -45,6 +45,39 @@ function _lsUpisi(key, vrijednost) {
   }
 }
 
+// Spisak sa telefona koji se djelimično ne može pročitati: vraća sve ispravno, a original
+// zadržava pod `<ključ>_ostecen`. Bez toga jedan loš zapis sakrije sve ostale, a prvi
+// sljedeći upis ih trajno prepiše onim što je u memoriji.
+function _lsNiz(key, dobar) {
+  const raw = localStorage.getItem(key);
+  if (!raw) return [];
+  let l = null, cio = true;
+  try { l = JSON.parse(raw); } catch (e) { cio = false; l = _nizSpasi(raw); }
+  if (!Array.isArray(l)) { cio = false; l = []; }
+  const ok = l.filter(x => { try { return !!x && typeof x === 'object' && (!dobar || !!dobar(x)); } catch (e) { return false; } });
+  if (!cio || ok.length !== l.length) _lsZadrzi(key, raw);
+  return ok;
+}
+// Odsječen niz: uzmi sve članove koji su cijeli.
+function _nizSpasi(raw) {
+  if (raw[0] !== '[') return [];
+  const out = [];
+  let d = 0, od = -1, str = false;
+  for (let i = 1; i < raw.length; i++) {
+    const c = raw[i];
+    if (str) { if (c === '\\') i++; else if (c === '"') str = false; continue; }
+    if (c === '"') str = true;
+    else if (c === '{' || c === '[') { if (!d++) od = i; }
+    else if ((c === '}' || c === ']') && d && !--d) { try { out.push(JSON.parse(raw.slice(od, i + 1))); } catch (e) {} }
+  }
+  return out;
+}
+function _lsZadrzi(key, raw) {
+  const k = key + '_ostecen';
+  try { if (localStorage.getItem(k)) return; _lsUpisi(k, raw); } catch (e) {}
+  try { showToast('⚠ Dio sačuvanih podataka je oštećen — ispravno je vraćeno, original je zadržan na telefonu.'); } catch (e) {}
+}
+
 const _DOZ_TRACK_BUF_KEY = 'tvlake_doz_track_buf';
 const _OL = {
   VLAKE:    'tvlake_ol_vlake',
@@ -66,7 +99,7 @@ const _OL = {
   },
 
   load(key) {
-    try { const v = JSON.parse(localStorage.getItem(key)); return v?.data ?? null; }
+    try { const v = JSON.parse(localStorage.getItem(key))?.data ?? null; return Array.isArray(v) ? v.filter(x => x != null) : v; }
     catch { return null; }
   },
 
@@ -175,12 +208,22 @@ const _OL = {
     try {
       const q = JSON.parse(localStorage.getItem(this.QUEUE) || '[]');
       if (!Array.isArray(q)) throw new Error('Oštećen offline red');
-      return q;
+      return q.every(o => o && o.type) ? q : q.filter(o => o && o.type);
     } catch(e) {
       // Nikad ne prepisuj oštećen original praznim redom.
       if (strict) throw e;
       return [];
     }
+  },
+
+  // Red koji se ne može pročitati zaustavi SVAKO buduće slanje. Pri pokretanju se
+  // original zadrži sa strane, a nastavlja se sa stavkama koje su cijele.
+  popraviRed() {
+    try { this.loadQueue(true); return 0; } catch (e) {}
+    const q = _lsNiz(this.QUEUE, o => o.type);
+    if (!localStorage.getItem(this.QUEUE + '_ostecen')) return 0;   // original nije spašen: ne diraj ga
+    try { localStorage.setItem(this.QUEUE, JSON.stringify(q)); } catch (e) { return 0; }
+    return q.length + 1;
   },
 
   removeFromQueue(key) {
@@ -271,5 +314,5 @@ const _OL = {
 
 // Node (testovi) — u browseru je `module` undefined pa se preskače.
 if (typeof module !== 'undefined' && module.exports) {
-  module.exports = { _OL, _genUUID, _DOZ_TRACK_BUF_KEY };
+  module.exports = { _lsNiz, _nizSpasi, _OL, _genUUID, _DOZ_TRACK_BUF_KEY };
 }
