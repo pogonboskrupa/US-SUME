@@ -104,7 +104,7 @@ function mk(opts) {
 // "Na karti" drugi put ne pravi novu kopiju sloja; Sakrij umjesto Kopiraj u popupu; tačka centra ispod popupa
 (function () {
   const f = src.slice(src.indexOf('async function _primljeniNaKarti'), src.indexOf('async function _primljeniPreimenuj'));
-  assert(/x\.lokalno && kmlLs\.find/.test(f) && /x\.lokalno = ime; _primljeniSpremi\(lista\)/.test(f), 'primljeni: bez duplih kopija');
+  assert(/x\.lokalno && kmlLs\.find/.test(f) && /_primljeniIzmijeni\(id, snimanje \? \{ lokalno: ime/.test(f), 'primljeni: bez duplih kopija');
   assert(f.indexOf('kmlLs.find') < f.indexOf('_localLayerKml('), 'provjera prije uvoza');
   const le = require('fs').readFileSync(__dirname + '/../../static/js/layer-editor.js', 'utf8');
   assert(/btn\('_kmlPopSakrij','sakrij','Sakrij'\)/.test(le) && !/_kmlPopKopiraj/.test(le) && /function _kmlPopSakrij/.test(le), 'popup: Sakrij');

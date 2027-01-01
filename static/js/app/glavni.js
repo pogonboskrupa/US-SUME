@@ -2160,7 +2160,7 @@ function _startupRestore() {
     korak('geojsonOdjeli', () => geojsonOdjeliRestore());
     korak('tragReg',       () => _tragRegLoad());
     korak('gjSpisak',      () => { _gjSrvUcitaj(); });
-    korak('pratiKretanje', () => { _followObnovi(); _followIzUrla(); });
+    korak('pratiKretanje', () => { _sharePrekinuto(); _followObnovi(); _followIzUrla(); });
     // Flush tragova koji nisu dospjeli na server (offline pri snimanju)
     if (_mrezaProbaj() && sbUser && sbProfile) {
   // v1.9.6: stavke koje više ne idu na server (tragovi, dnevnik, oznake) izbaci
@@ -2941,6 +2941,19 @@ async function doLogout() {
   // ostajala nedovršena i korisnik bi ostao u aplikaciji bez ikakve poruke
   // ("odjava ne radi offline"). Isti Promise.race obrazac koristi i showApp().
 
+  // Snimanje se prvo završi i sačuva. Ranije je odjava praznila spiskove u radnoj memoriji dok snimanje teče,
+  // pa je „Završi“ iz obavijesti poslije toga upisao samo novi trag preko svih ranije sačuvanih.
+  const snima = [recOn && 'vlaka', _tragOn && 'trag', _dozGpsOn && 'pojas doznake'].filter(Boolean);
+  if (snima.length) {
+    if (!await _dlgConfirm('Snimanje još traje (' + snima.join(', ') + '). Završiti ga i sačuvati, pa se odjaviti?', { title: 'Odjava', okLabel: 'Završi i odjavi se' })) return;
+    if (recOn) stopRec();
+    if (_tragOn) fabSnimTrag();
+    if (_dozGpsOn) await dozStopGPS();
+    if (recOn || _tragOn || _dozGpsOn) return;   // upis nije uspio: poruka je već na ekranu, ništa se ne dira
+    try { _tqmClose(); } catch (e) {}
+    await new Promise(r => setTimeout(r, 600));  // upis vlake teče poslije završetka
+  }
+
   // v1.9.5: slanje je ručno (v1.9.4), pa je raniji tihi pokušaj slanja ovdje
   // udarao u zatvorenu kapiju i odjava je ostavljala sve neposlano BEZ riječi.
   // Sad korisnik bira. Red je vezan za korisnika (_uid) i preživljava odjavu i
@@ -3008,6 +3021,8 @@ async function doLogout() {
 
   if(typeof _accessTrialStop!=='undefined'&&_accessTrialStop){_accessTrialStop();_accessTrialStop=null;}
   if(typeof closeVlakaStyle==='function')closeVlakaStyle();
+  // Dijeljenje i praćenje pripadaju ovom nalogu: bez gašenja bi se dalje slala pozicija sljedećeg korisnika telefona.
+  try { _stopShareLive(); _shareNotified = {}; Object.keys(_follow).forEach(k => { try { _follow[k].ch && sb.removeChannel(_follow[k].ch); } catch (e) {} }); _follow = {}; } catch (e) {}
   sbUser = null; sbProfile = null;
   _startupRestore._done = false; _startupRestore._pokrenut = false;
   _startupRestore._generation = (_startupRestore._generation || 0) + 1;
@@ -9288,6 +9303,7 @@ function deleteTacka(idx) {
 // a tačke obilježene na terenu bi tiho ostale nesačuvane. Ide kroz isti
 // zajednički put kao tragovi/mjerenja/doznaka (v1.4.7/v1.4.9) i vraća bool.
 function _saveTacke() {
+  if (typeof _appEntered !== 'undefined' && !_appEntered) return false;   // odjavljen (vidi _tragRegSave)
   return _localSetKriticno(_TACKE_KEY,
     JSON.stringify(_tacke.map(({la,lo,ts,nm})=>({la,lo,ts,nm}))),
     'Tačke na karti');
@@ -9895,7 +9911,13 @@ function deleteFoto(tsKey) {
   if (f.sbId) sbDeleteFoto(f.sbId);
   _locFotos.splice(idx, 1);
   _saveFotos();
+  _fotoPunaObrisi(tsKey);
   map.closePopup();
+}
+// Puna slika (stotine KB) odlazi tek kad je ne treba ni spisak fotografija ni ijedan trag.
+function _fotoPunaObrisi(ts) {
+  if (_locFotos.some(f => f.ts === ts) || (_tragLiveMeta?.fotos || []).some(f => f.ts === ts) || _tragRegistry.some(t => (t.fotos || []).some(f => f.ts === ts))) return;
+  _kmlcDelete('fotofull:' + ts).catch(() => {});
 }
 
 // ─ Dismiss dijeljene slike (samo za primatelja) ─
@@ -9994,6 +10016,7 @@ async function _resizeImg(file, maxPx, q) {
 
 // ─ Persistencija ─
 function _saveFotos() {
+  if (typeof _appEntered !== 'undefined' && !_appEntered) return;   // odjavljen (vidi _tragRegSave)
   // Ne spremat full (base64 slika) — preveliko za localStorage, može prekoračiti kvotu
   // Puna slika je u IndexedDB; server je rezerva za podijeljene fotografije.
   try {
@@ -10304,6 +10327,7 @@ function _shareNoviSid() {
 }
 function _shareSync() {
   _shareLiveOn = _shareKolegeOn || _shareKodOn;
+  try { _shareLiveOn ? localStorage.setItem('tvlake_share_tece', String(Date.now())) : localStorage.removeItem('tvlake_share_tece'); } catch (e) {}
   try { window.AndroidGps?.radiUPozadini?.(_shareLiveOn); } catch (e) {}   // dijeli se i sa ugašenim ekranom
   if (_shareLiveOn && !_shareLiveTimer) {
     _shareLiveTimer = setInterval(_sendLivePos, 5000);
@@ -10373,6 +10397,9 @@ function _shareObnoviRt() {
 function _sendLivePos() {
   if (!lastP || !sbUser) return;
   const base = { uid: sbUser.id, la: lastP.la, lo: lastP.lo, al: lastP.al, ac: lastP.ac, t: Date.now(), sid: _shareSid };
+  // Bez GPS-a se šalje zadnja poznata pozicija; kolega mora znati koliko je stara.
+  const star = Math.round((Date.now() - (_lastGpsFixTime || 0)) / 1000);
+  if (star >= 60) base.star = star;
   if (_shareKolegeOn) {
     const to = _shareCiljevi();
     if (to.length) {
@@ -10474,7 +10501,7 @@ function _sharePratimOsvjezi() {
 // sesiji pošiljaoca (sid) — marker nestaje poslije 30 s tišine pa bi se bez
 // toga "dijeli kretanje" ponavljalo na svaki prekid veze.
 function _shareDolazna(p, info, kanal) {
-  _showSharedLocMarker(p.uid, p.la, p.lo, info, true, p.al);
+  _showSharedLocMarker(p.uid, p.la, p.lo, info, true, p.al, p.star);
   const sid = p.sid || '-';
   if (_shareNotified[p.uid] === sid) return;
   _shareNotified[p.uid] = sid;
@@ -10599,9 +10626,10 @@ function _followPokreni(kod) {
 }
 function _followPrimi(kod, p) {
   const st = _follow[kod];
-  if (!st || !p || !p.uid || p.uid === sbUser?.id) return;
-  st.uid = p.uid; st.zadnje = Date.now(); st.ime = p.ime || st.ime || 'Korisnik';
-  _shareDolazna(p, { ime: st.ime, color: p.boja || '#3b82f6' }, 'kod');
+  // Poruku na kanalu šifre može poslati svako ko ima šifru: ime i boja se ne uzimaju kakvi stignu.
+  if (!st || !p || !p.uid || p.uid === sbUser?.id || !Number.isFinite(p.la) || !Number.isFinite(p.lo)) return;
+  st.uid = p.uid; st.zadnje = Date.now(); st.ime = String(p.ime || st.ime || 'Korisnik').replace(/[<>&"]/g, '').slice(0, 60);
+  _shareDolazna(p, { ime: st.ime, color: /^#[0-9a-f]{6}$/i.test(p.boja || '') ? p.boja : '#3b82f6' }, 'kod');
   if (p.sid && st.ackSid !== p.sid && st.ch) {
     st.ackSid = p.sid;
     try { st.ch.send({ type: 'broadcast', event: 'loc-ack', payload: { uid: sbUser?.id, sid: p.sid, ime: _shareMojeIme() } }); } catch (e) {}
@@ -10627,6 +10655,11 @@ function _followPrekini(kod) {
   }
   _followSpremi(_followLista().filter(e => e.kod !== kod));
   _shareSheetRender();
+}
+// Dijeljenje ne preživi gašenje aplikacije. Korisnik mora znati da ga kolege više ne vide.
+function _sharePrekinuto() {
+  let t = 0; try { t = Number(localStorage.getItem('tvlake_share_tece')) || 0; localStorage.removeItem('tvlake_share_tece'); } catch (e) {}
+  if (t && Date.now() - t < 12 * 3600000) setTimeout(() => showToast('⚠ Dijeljenje kretanja je prekinuto jer se aplikacija ugasila — kolege te ne vide. Uključi ga ponovo u Meniju.'), 2500);
 }
 function _followObnovi() { _followLista().forEach(e => _followPokreni(e.kod)); }
 
@@ -10761,7 +10794,7 @@ const _shareNorm = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f
 function _shareUzivo() {
   return Object.entries(_sharedLocMarkers).filter(([, e]) => e.live).map(([uid, e]) => {
     const p = e.mk.getLatLng();
-    return { uid, ime: e.ime, boja: e.boja, m: lastP ? dst(lastP.la, lastP.lo, p.lat, p.lng) : null };
+    return { uid, ime: e.ime, boja: e.boja, star: e.star,  m: lastP ? dst(lastP.la, lastP.lo, p.lat, p.lng) : null };
   }).sort((a, b) => (a.m ?? Infinity) - (b.m ?? Infinity));
 }
 function sharePokazi(uid) { shareSheetClose(); _sharePrikaziNaKarti(uid, lastP?.la || 0, lastP?.lo || 0); }
@@ -10818,11 +10851,11 @@ function _shareSheetRender() {
   } else {
     const red = (boja, naziv, opis, uid, dodatno) => '<div class="shr-row"><span class="shr-dot" style="background:' + _escHtml(boja) + '"></span><span class="shr-name"><b>' + _escHtml(naziv) + '</b><small>' + opis + '</small></span>'
       + (uid ? '<button type="button" class="shr-kk" onclick="sharePokazi(\'' + _jsAttr(uid) + '\')">Na karti</button>' : '') + (dodatno || '') + '</div>';
-    let lista = uzivo.filter(u => !poKodu.has(u.uid)).map(u => red(u.boja || '#22c55e', u.ime, 'uživo' + (u.m == null ? '' : ' · ' + _shareDaljina(u.m)), u.uid)).join('');
+    let lista = uzivo.filter(u => !poKodu.has(u.uid)).map(u => red(u.boja || '#22c55e', u.ime, (_shareStaroTxt(u.star) || 'uživo') + (u.m == null ? '' : ' · ' + _shareDaljina(u.m)), u.uid)).join('');
     lista += pr.map(e => {
       const st = _follow[e.kod], u = st?.uid && uzivo.find(x => x.uid === st.uid);
       const s0 = st?.zadnje ? Math.round((Date.now() - st.zadnje) / 1000) : null;
-      const opis = u ? 'uživo' + (u.m == null ? '' : ' · ' + _shareDaljina(u.m)) : s0 != null ? 'zadnje prije ' + (s0 < 120 ? s0 + ' s' : Math.round(s0 / 60) + ' min') : 'čeka da počne dijeliti';
+      const opis = u ? (_shareStaroTxt(u.star) || 'uživo') + (u.m == null ? '' : ' · ' + _shareDaljina(u.m)) : s0 != null ? 'zadnje prije ' + (s0 < 120 ? s0 + ' s' : Math.round(s0 / 60) + ' min') : 'čeka da počne dijeliti';
       return red(u ? '#22c55e' : '#64748b', e.ime || 'Šifra ' + e.kod, opis, u ? u.uid : '', '<button type="button" class="shr-x" aria-label="Prestani pratiti ' + _escHtml(e.ime || e.kod) + '" onclick="_followPrekini(\'' + _jsAttr(e.kod) + '\')">✕</button>');
     }).join('');
     h += '<section class="shr-card"><h4>Vidiš uživo</h4>' + (lista || '<p class="shr-muted">Trenutno niko ne dijeli kretanje s tobom. Kad kolega počne, pojavi se ovdje i na karti.</p>') + '</section>'
@@ -10837,12 +10870,12 @@ function _shareSheetRender() {
   if (_shareKodOn && _shareKod && _shareTab !== 'pratim') _shareQrNacrtaj();
 }
 
-function _showSharedLocMarker(uid, la, lo, info, isLive, al) {
+function _showSharedLocMarker(uid, la, lo, info, isLive, al, star) {
   const existing = _sharedLocMarkers[uid];
   if (existing) {
     existing.mk.setLatLng([la, lo]);
     if (existing.circle) existing.circle.setLatLng([la, lo]);
-    existing.mk.setPopupContent(_sharedLocPopup(info, la, lo, al, isLive));
+    existing.mk.setPopupContent(_sharedLocPopup(info, la, lo, al, isLive, star));
     clearTimeout(existing.timer);
   } else {
     const color = info.color || '#3b82f6';
@@ -10856,19 +10889,21 @@ function _showSharedLocMarker(uid, la, lo, info, isLive, al) {
       </svg>`
     });
     const mk = L.marker([la, lo], { icon: ico, zIndexOffset: 900 }).addTo(map);
-    mk.bindPopup(_sharedLocPopup(info, la, lo, al, isLive), { className: 'share-loc-popup' });
+    mk.bindPopup(_sharedLocPopup(info, la, lo, al, isLive, star), { className: 'share-loc-popup' });
     _sharedLocMarkers[uid] = { mk, circle: null, timer: null };
   }
   // Auto-remove after 2 min for point shares, 30s stale for live
   const timeout = isLive ? 30000 : 120000;
-  Object.assign(_sharedLocMarkers[uid], { live: !!isLive, ime: info.ime, boja: info.color });
+  Object.assign(_sharedLocMarkers[uid], { live: !!isLive, ime: info.ime, boja: info.color, star: star > 0 ? star : 0 });
+  try { _sharedLocMarkers[uid].mk.setOpacity(star > 0 ? 0.55 : 1); } catch (e) {}
   _sharedLocMarkers[uid].timer = setTimeout(() => { _removeSharedLocMarker(uid); _sharePratimOsvjezi(); }, timeout);
 }
 
-function _sharedLocPopup(info, la, lo, al, isLive) {
-  const name = info.ime;
+const _shareStaroTxt = s => s > 0 ? 'pozicija stara ' + (s < 120 ? Math.round(s) + ' s' : Math.round(s / 60) + ' min') : '';
+function _sharedLocPopup(info, la, lo, al, isLive, star) {
+  const name = _escHtml(info.ime);
   const alt = al ? ` · ${Math.round(al)} m n.v.` : '';
-  const mode = isLive ? '🔴 Uživo' : '📍 Tačka';
+  const mode = star > 0 ? '⚠ Nema GPS-a, ' + _shareStaroTxt(star) : isLive ? '🔴 Uživo' : '📍 Tačka';
   return `<div style="font-size:13px;line-height:1.5;min-width:140px;">
     <b style="color:#0f172a;font-size:14px;">${name}</b><br>
     <span style="color:#64748b;">${mode}${alt}</span><br>
@@ -20066,6 +20101,7 @@ function _tragRegLoad() {
 }
 
 function _tragRegSave() {
+  if (typeof _appEntered !== 'undefined' && !_appEntered) return false;   // odjavljen: spisak u memoriji je prazan i ne smije prepisati sačuvani
   // Snimljen trag je nepovratan — tiho progutan neuspjeh znači izgubljen
   // terenski dan bez ijednog znaka korisniku (vidi _localSetKriticno).
   return _localSetKriticno(_TRAG_REG_KEY, JSON.stringify(_tragRegistry), 'Snimljeni tragovi');
@@ -20669,6 +20705,7 @@ function _tragRegDelete(id) {
   if (_tragLenMk[id]) { try { map.removeLayer(_tragLenMk[id]); } catch(e) {} delete _tragLenMk[id]; }
   _tragRegistry = _tragRegistry.filter(x => x.id !== id);
   _tragRegSave();
+  if (typeof _fotoPunaObrisi === 'function') (t.fotos || []).forEach(f => _fotoPunaObrisi(f.ts));
   _tragRegRender();
   _tragoviRender();
 }
@@ -29656,7 +29693,24 @@ function msrStart() {
   _msrUpdGlavni();
   _msrKrizic();
 }
+// Nezavršeno mjerenje: ako telefon ugasi aplikaciju usred obilaska, tačke se pri pokretanju vrate kao mjerenje.
+const _MSR_NACRT = 'tvlake_msr_nacrt';
+function _msrNacrt(brisi) {
+  try {
+    if (brisi || _msrPts.length < 3) localStorage.removeItem(_MSR_NACRT);
+    else localStorage.setItem(_MSR_NACRT, JSON.stringify({ u: sbUser?.id || '', t: Date.now(), mode: _msrMode, color: _msrColor, pts: _msrPts }));
+  } catch (e) {}
+}
+function _msrNacrtVrati() {
+  let n = null; try { n = JSON.parse(localStorage.getItem(_MSR_NACRT) || 'null'); } catch (e) {}
+  if (!n || n.u !== (sbUser?.id || '') || !Array.isArray(n.pts) || n.pts.length < 3) return;
+  _msrRegistry.unshift({ id: 'mr_' + n.t, projektId: null, name: 'Nezavršeno ' + fmtDateShort(new Date(n.t).toISOString()), date: new Date(n.t).toISOString(), gj: '', odjel: '', pts: n.pts, color: n.color, mode: n.mode, fillOpacity: 0.18 });
+  if (!_msrRegSave()) { _msrRegistry.shift(); return; }
+  _msrNacrt(true);
+  setTimeout(() => showToast('📐 Mjerenje prekinuto gašenjem aplikacije je sačuvano kao „Nezavršeno“ (' + n.pts.length + ' tačaka)'), 1500);
+}
 function _msrSyncRegistry() {
+  if (!_mqmId && typeof _msrNacrt === 'function') _msrNacrt();
   if (!_mqmId || (typeof _msrRupa !== 'undefined' && _msrRupa)) return;
   const m = _msrRegistry.find(x => x.id === _mqmId);
   if (m) { m.pts = _msrPts.slice(); _msrRegSave(); }
@@ -29704,6 +29758,7 @@ function msrStop(skipSave) {
   }
 }
 function msrClear() {
+  if (typeof _msrNacrt === 'function') _msrNacrt(true);
   _msrRupa = null;
   msrStop(true);
   _msrPts = [];
@@ -29767,7 +29822,7 @@ function _mqmOpen() {
   };
   _msrRegistry.unshift(entry);
   _mqmId = entry.id;
-  _msrRegSave();
+  if (_msrRegSave() && typeof _msrNacrt === 'function') _msrNacrt(true);
   _msrRegRender();
   // Popuni select
   const sel = document.getElementById('mqm-gj-sel');
@@ -29902,10 +29957,12 @@ function _msrRegLoad() {
   try {
     _msrRegistry = _lsNiz(_MSR_REG_KEY, m => Array.isArray(m.pts));
   } catch(e) { _msrRegistry = []; }
+  if (typeof _msrNacrtVrati === 'function') _msrNacrtVrati();
   _msrRegRender();
   _msrDrawAllSaved();
 }
 function _msrRegSave() {
+  if (typeof _appEntered !== 'undefined' && !_appEntered) return false;   // odjavljen (vidi _tragRegSave)
   return _localSetKriticno(_MSR_REG_KEY, JSON.stringify(_msrRegistry), 'Sačuvana mjerenja');
 }
 
@@ -40630,7 +40687,15 @@ let _primljeniBusy = false, _primljeniZadnji = 0;
 const _PRIM_MAX_BAJTA = 2800000;
 function _primKljuc() { return 'tvlake_primljeni_v1:' + (sbUser?.id || ''); }
 function _primljeniUcitaj() {
-  try { const a = JSON.parse(localStorage.getItem(_primKljuc()) || '[]'); return Array.isArray(a) ? a : []; } catch (e) { return []; }
+  try { return typeof _lsNiz === 'function' ? _lsNiz(_primKljuc(), x => x.id) : JSON.parse(localStorage.getItem(_primKljuc()) || '[]'); } catch (e) { return []; }
+}
+// Izmjena jedne stavke nad SVJEŽIM spiskom. Spisak pročitan prije čekanja (dijalog, učitavanje na kartu) bi
+// prebrisao ono što je u međuvremenu stiglo, a to je sa servera već obrisano.
+function _primljeniIzmijeni(id, patch) {
+  const l = _primljeniUcitaj(), x = l.find(a => a.id === id);
+  if (!x) return false;
+  Object.assign(x, patch);
+  return _primljeniSpremi(l);
 }
 function _primljeniSpremi(a) {
   return typeof _localSetKriticno === 'function'
@@ -41313,8 +41378,7 @@ let _odlBusy = false;
 function _odlKljuc() { return 'tvlake_odlazno_v1:' + (sbUser?.id || ''); }
 function _odlUcitaj() {
   try {
-    const a = JSON.parse(localStorage.getItem(_odlKljuc()) || '[]');
-    if (!Array.isArray(a)) return [];
+    const a = typeof _lsNiz === 'function' ? _lsNiz(_odlKljuc(), x => x.oid) : JSON.parse(localStorage.getItem(_odlKljuc()) || '[]');
     if (!_odlBusy) a.forEach(x => { if (x.status === 'salje') x.status = 'nepoznato'; });   // aplikacija je stala usred slanja
     return a;
   } catch (e) { return []; }
@@ -42330,7 +42394,7 @@ function _primFotoAlbum(id) {
   return { stavke, i: Math.max(0, foto.findIndex(a => a.id === id)) };
 }
 async function _primFotoOtvori(id, album) {
-  const lista = _primljeniUcitaj(), x = lista.find(a => a.id === id);
+  const x = _primljeniUcitaj().find(a => a.id === id);
   if (!x) return;
   const kml = await _kmlcGet('primljeno:' + id);
   const f = typeof kml === 'string' ? _primFotoIzKml(kml) : null;
@@ -42340,14 +42404,14 @@ async function _primFotoOtvori(id, album) {
     if (album && typeof _fotoAlbum !== 'undefined' && _fotoAlbum.stavke === album.stavke) { _fotoAlbum.i = Math.max(0, Math.min(_fotoAlbum.stavke.length - 1, _fotoAlbumPrikazani)); _fotoAlbumUI(); }
     return;
   }
-  if (!x.vidjeno) { x.vidjeno = true; _primljeniSpremi(lista); try { _primljeniBadge(); if (document.getElementById('primljeni-panel')) _primljeniRender(); } catch (e) {} }
+  if (!x.vidjeno) { _primljeniIzmijeni(id, { vidjeno: true }); try { _primljeniBadge(); if (document.getElementById('primljeni-panel')) _primljeniRender(); } catch (e) {} }
   const meta = [x.odIme ? 'od ' + x.odIme : '', f.vrijeme, f.odjel ? 'odjel ' + f.odjel : ''].filter(Boolean).join(' · ');
   _fotoAlbumPrikazani = album ? album.i : _primFotoAlbum(id).i;
   _fotoPrikaziSrc(f.slika, meta || x.naziv, null, f.opis, album || _primFotoAlbum(id));
 }
 let _fotoAlbumPrikazani = 0;
 async function _primljeniNaKarti(id) {
-  const lista = _primljeniUcitaj(), x = lista.find(a => a.id === id);
+  const x = _primljeniUcitaj().find(a => a.id === id);
   if (!x) return;
   // Već uvezen (i nije obrisan sa uređaja): samo ga prikaži. Ranije je svaki klik pravio NOVU
   // kopiju sloja ("… (2).kml", "… (3).kml").
@@ -42355,7 +42419,7 @@ async function _primljeniNaKarti(id) {
   // Izvještaj snimanja učitan starijom verzijom ima vlake i sirovi GPS u jednom sloju: učitaj ga ponovo.
   // lokalno se prazni prije brisanja, da delK ne ukloni i sam zapis iz Pošte.
   const snimanje = typeof IzvjestajSnimanja !== 'undefined' && IzvjestajSnimanja.je(x);
-  if (vec && snimanje && !x.razdvojen) { x.lokalno = ''; _primljeniSpremi(lista); delK(kmlLs.indexOf(vec)); }
+  if (vec && snimanje && !x.razdvojen) { _primljeniIzmijeni(id, { lokalno: '' }); delK(kmlLs.indexOf(vec)); }
   else if (vec) {
     const i = kmlLs.indexOf(vec);
     if (vec.vis === false && typeof togK === 'function') togK(i);
@@ -42368,14 +42432,13 @@ async function _primljeniNaKarti(id) {
   const sadrzaj = await _kmlcGet('primljeno:' + id);
   if (typeof sadrzaj !== 'string') { showToast('Sadržaj nije pronađen na telefonu'); return; }
   // Papirna karta od kolege ide u Referentne karte, sa slikom i poravnanjem
-  if (typeof RefKarta !== 'undefined' && RefKarta.je(x)) { try { if (await RefKarta.izKml(sadrzaj, x.odIme)) { x.vidjeno = true; _primljeniSpremi(lista); return; } } catch (e) { showToast('⚠ ' + e.message); return; } }
+  if (typeof RefKarta !== 'undefined' && RefKarta.je(x)) { try { if (await RefKarta.izKml(sadrzaj, x.odIme)) { _primljeniIzmijeni(id, { vidjeno: true }); return; } } catch (e) { showToast('⚠ ' + e.message); return; } }
   showToast('⏳ Učitavam na kartu…');
   await new Promise(r => setTimeout(r, 80));   // da se poruka iscrta prije teškog parsiranja
   const _t0 = performance.now();
   try {
     const ime = await _localLayerKml(x.naziv.replace(/\.kml$/i, '') + ' (od ' + x.odIme + ').kml', sadrzaj, sbUser.id);
-    if (snimanje) x.razdvojen = 1;
-    x.lokalno = ime; _primljeniSpremi(lista);
+    _primljeniIzmijeni(id, snimanje ? { lokalno: ime, razdvojen: 1 } : { lokalno: ime });
     _primljeniZatvori();
     switchTab('karta');
     showToast('✓ Prikazano na karti: ' + ime + ' — uređuješ ga u Dodaj fajl na kartu → Na ovom uređaju');
@@ -42383,12 +42446,11 @@ async function _primljeniNaKarti(id) {
   } catch (e) { _primLog('na karti', false, performance.now() - _t0, e && e.message || String(e), x.kb); showToast('⚠ ' + (e.message || 'Prikaz nije uspio')); }
 }
 async function _primljeniPreimenuj(id) {
-  const lista = _primljeniUcitaj(), x = lista.find(a => a.id === id);
+  const x = _primljeniUcitaj().find(a => a.id === id);
   if (!x) return;
   const n = await _dlgPrompt('Novi naziv:', x.naziv, { title: 'Preimenuj primljeni podatak' });
   if (!n || !n.trim()) return;
-  x.naziv = n.trim().slice(0, 120);
-  _primljeniSpremi(lista); _primljeniRender();
+  _primljeniIzmijeni(id, { naziv: n.trim().slice(0, 120) }); _primljeniRender();
 }
 async function _primljeniDalje(id) {
   const x = _primljeniUcitaj().find(a => a.id === id);

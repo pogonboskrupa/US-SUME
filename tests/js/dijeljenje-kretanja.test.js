@@ -34,7 +34,7 @@ function mk(opts = {}) {
   });
   const env = {
     _LIVE_BASE: 'https://x.test/App/',
-    localStorage: { getItem: k => (k in ls ? ls[k] : null), setItem: (k, v) => { ls[k] = String(v); } },
+    localStorage: { getItem: k => (k in ls ? ls[k] : null), setItem: (k, v) => { ls[k] = String(v); }, removeItem: k => { delete ls[k]; } },
     sbProfile: { sumarija: opts.sumarija ?? 'Cazin', ime: 'Ana', prezime: 'Anić', boja: '#123456' },
     sbUser: { id: opts.me ?? 'me' },
     kolegeMap: opts.kolege ?? {
@@ -43,7 +43,7 @@ function mk(opts = {}) {
       c: { ime: 'Strani Radnik', color: '#333', sumarija: 'Bihać' },
     },
     isSpdField: () => !!opts.teren,
-    lastP: { la: 44.9, lo: 16.1, al: 300, ac: 5 },
+    lastP: { la: 44.9, lo: 16.1, al: 300, ac: 5 }, _lastGpsFixTime: Date.now(),
     showToast: m => log.toasts.push(m),
     _escHtml: s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'),
     _jsAttr: s => String(s),
