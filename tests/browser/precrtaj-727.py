@@ -79,7 +79,7 @@ async def main():
         await g.click('#rq-mala'); r = await ev(KUT, '#rq'); assert r[0] >= 3 and r[2] <= 357
         # vraćeno blizu zadanog mjesta opet prati kolonu
         x, y = r[0] + 30, r[1] + 15; await dodir('touchStart', [[x, y]]); await dodir('touchMove', [[x + 20, y - 40]]); await dodir('touchMove', [[x + q[0] - r[0] + 5, y + q[1] - r[1] + 5]]); await dodir('touchEnd', [], 200); assert '"x"' not in await ev("localStorage.getItem('tvlake_refbtn_v1')")
-        await g.click('#rq-x'); await g.wait_for_timeout(300); assert not await g.locator('#rq').is_visible() and await ev("RefKarta.karte().every(k=>!k.vis)&&!document.querySelector('.rk-slika')&&RefKarta.karte().length===1")
+        await g.click('#rq-x'); await g.wait_for_timeout(300); assert await g.locator('#rq').is_visible() and not await g.locator('#rq-x').is_visible() and 'Prikaži' in await g.inner_text('#rq-tx') and await ev("RefKarta.karte().every(k=>!k.vis)&&!document.querySelector('.rk-slika')&&RefKarta.karte().length===1")
         assert not err, err
         await b.close()
 

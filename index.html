@@ -5393,7 +5393,7 @@ window.addEventListener('unhandledrejection', function(ev) {
   console.error('Neuhvaćeno odbijeno obećanje:', ev.reason);
   _sigurnosnaMrezaPokusaj();
 });
-const APP_VER = 'v7.4.0';
+const APP_VER = 'v7.4.1';
 // Prikaži verziju na login ekranu (footer je već parsiran iznad ovog scripta).
 // I gornja statusna traka nosi verziju — ranije je tu bilo hardkodovano "v2.4"
 // koje se nikad nije ažuriralo uz stvarne izmjene, pa je login ekran mjesecima
@@ -6573,7 +6573,7 @@ function _loadLocalVlake() {
 <section id="rk-traka" aria-label="Rad na referentnoj karti" hidden>
   <div class="rk-th"><b id="rk-tr-nv"></b><span id="rk-gr" data-m="por" role="status"></span><span id="rk-n" data-m="vlake"></span><button type="button" onclick="RefKarta.kraj()" aria-label="Zatvori rad na karti"><svg class="ic"><use href="#ic-zatvori"/></svg></button></div>
   <div data-m="por"><div class="rk-hr"><p id="rk-hint" aria-live="polite"></p><button type="button" id="rk-tac-obr" onclick="RefKarta.obrisiTacku()" hidden></button></div>
-    <div class="rk-tr rk-alat" role="group" aria-label="Šta prst radi"><button type="button" data-al="papir" onclick="RefKarta.alat('papir')" aria-pressed="false">Veličina</button><button type="button" data-al="tacka" id="rk-tacka" onclick="RefKarta.alat('tacka')" aria-pressed="true">Tačke</button><button type="button" data-al="karta" onclick="RefKarta.alat('karta')" aria-pressed="false">Karta</button></div>
+    <div class="rk-tr rk-alat" role="group" aria-label="Šta prst radi"><button type="button" data-al="papir" onclick="RefKarta.alat('papir')" aria-pressed="false">Veličina</button><button type="button" data-al="tacka" id="rk-tacka" onclick="RefKarta.alat('tacka')" aria-pressed="true">Tačke</button><button type="button" data-al="karta" onclick="RefKarta.alat('karta')" aria-pressed="false">Karta</button><button type="button" data-al="prozor" id="rk-prozor" onclick="RefKarta.alat('prozor')" aria-pressed="false">◯ Prozor</button></div>
     <div class="rk-tr"><button type="button" id="rk-vrati" onclick="RefKarta.vrati()">↶ Vrati</button><button type="button" onclick="RefKarta.ocrtaj()">✂ Izrez</button><button type="button" id="rk-gotovo" class="g" onclick="RefKarta.kraj()">Gotovo</button></div></div>
   <div data-m="pored"><div class="rk-tr"><button type="button" data-pn="crta" onclick="RefKarta.poredNacin('crta')">Crta</button><button type="button" data-pn="prov" onclick="RefKarta.poredNacin('prov')">Providno</button><button type="button" id="rk-drzi">Drži da vidiš</button></div>
     <label class="rk-kl" id="rk-opa-red" hidden><span>Providnost</span><input type="range" id="rk-opa" min="10" max="100" oninput="RefKarta.opa(RefKarta.aktivna().id,this.value)"></label>

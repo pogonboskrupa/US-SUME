@@ -92,6 +92,12 @@ globalThis.RefKarta = (() => {
       if (Math.abs(M[6]) * this.w + Math.abs(M[7]) * this.h < 1e-6) { x.setTransform(M[0], M[3], M[1], M[4], M[2], M[5]); x.drawImage(this.img, 0, 0, this.w, this.h); }
       else this._koso(x, M, P, W, V);
       x.restore();
+      if (this.rupa) {
+        const t = this.rupa.map(p => { const q = R.uSvijet(p[0], p[1]); return [(q[0] * e - d.x) * g, (q[1] * e - d.y) * g]; });
+        x.save(); x.setTransform(1, 0, 0, 1, 0, 0); x.beginPath(); t.forEach((q, i) => i ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1])); x.closePath();
+        x.globalCompositeOperation = 'destination-out'; x.fillStyle = '#000'; x.fill();
+        x.globalCompositeOperation = 'source-over'; x.setLineDash([6 * g, 5 * g]); x.lineWidth = 1.5 * g; x.strokeStyle = '#b3006b'; x.stroke(); x.restore();
+      }
     },
     // Papir uslikan ukoso: platno ne zna perspektivu, pa ide polje po polje, svako sa svojim nagibom (greška ispod pola piksela)
     _koso(x, M, P, W, V) {
@@ -121,6 +127,8 @@ globalThis.RefKarta = (() => {
   }
   const H = k => (k.id === zivo.id && zivo.H) || (k._H ||= racun(k).H);
   const zivo = { id: null, H: null };   // dok se tačka vuče
+  // Prozor u papiru (samo dok se poravnava): unutar zaokruženog dijela vidi se karta ispod. Stoji na terenu, pa papir klizi oko njega.
+  let rupa = null, prijeProzora = 'tacka';
   const cijela = k => [[0, 0], [k.w, 0], [k.w, k.h], [0, k.h]];
   const naKartu = (k, px) => { const h = H(k); return px.map(p => { const q = R.primijeni(h, p[0], p[1]); return R.izSvijeta(q[0], q[1]); }); };
   // Papir odjela aktivnog projekta: prvo onaj sa precrtanim vlakama, pa namješten
@@ -163,6 +171,7 @@ globalThis.RefKarta = (() => {
       if (!o) continue;
       if (!o.sloj) o.sloj = new Sloj(o.img, k.w, k.h, H(k), .6);
       o.sloj.setOpacity(mod === 'pored' && poredi === 'crta' && k.id === akt ? 1 : k.opa / 100);
+      o.sloj.rupa = mod === 'por' && k.id === akt ? rupa : null;
       o.sloj.rez = k.samo ? granica(k) : null; const oko = okoZa(k); o.sloj.oko = oko > 0 ? oko / R.mPoPx(sirina(k)) : 0; o.sloj.izr = !k.izrez || oko < 0 ? null : oko ? k.izrez : R.prosiri(k.izrez, Math.max(k.w, k.h) * .005); o.sloj.setH(H(k));
       if (k.vis && (!mod || k.id === akt)) { if (!map.hasLayer(o.sloj)) o.sloj.addTo(map); } else if (map.hasLayer(o.sloj)) map.removeLayer(o.sloj);
     }
@@ -386,7 +395,7 @@ globalThis.RefKarta = (() => {
   }
   function kraj(tiho) {
     if (!mod) return; const k = nadji(akt); koloKraj();
-    const vl = mod === 'vlake' || mod === 'prst'; if (gesta) otkaziGestu(); mod = null; ReferenceVlake.sakrij(vl); if (vl) globalThis.StareVlake?.odmah(); prsti.clear(); crta(false); granicaCrtaj(false); oznake(false); document.body.classList.remove('rk-rad', 'rk-vuce'); $('rk-traka').hidden = true;
+    const vl = mod === 'vlake' || mod === 'prst'; if (gesta) otkaziGestu(); mod = null; rupa = null; ReferenceVlake.sakrij(vl); if (vl) globalThis.StareVlake?.odmah(); prsti.clear(); crta(false); granicaCrtaj(false); oznake(false); document.body.classList.remove('rk-rad', 'rk-vuce'); $('rk-traka').hidden = true;
     mapaRadi(true); map.doubleClickZoom.enable(); if (map.getPane('refKarte')) map.getPane('refKarte').style.visibility = ''; $('rk-crtez').replaceChildren();
     uskladi(); if (k) spremi(k); if (!tiho) openRefKartaPanel();
   }
@@ -395,7 +404,7 @@ globalThis.RefKarta = (() => {
   let istorija = [], markeri = null;
   async function poravnaj(id) {
     if (!smije()) return; const k = await pocni('por', id); if (!k) return;
-    istorija = []; odabrana = null; map.doubleClickZoom.disable();
+    istorija = []; odabrana = null; rupa = null; prozorDugme(); map.doubleClickZoom.disable();
     const bez = !k.tacke.length, g = granicaCrtaj(true);
     if (bez && g && !k.rucno) { k.baza = mjesto(k); delete k._H; await uskladi(); }
     postaviAlat(bez ? 'papir' : 'tacka');
@@ -409,6 +418,11 @@ globalThis.RefKarta = (() => {
   function postaviAlat(a) { alat = a; mapaRadi(a === 'karta', a !== 'papir'); document.querySelectorAll('#rk-traka [data-al]').forEach(b => b.setAttribute('aria-pressed', b.dataset.al === a)); }
   async function izaberiAlat(a) {
     const k = nadji(akt); if (mod !== 'por' || !k || gesta) return;
+    if (a === 'prozor') {
+      if (rupa) { postaviProzor(null); return; }
+      if (alat === 'prozor') { postaviAlat(prijeProzora); porTekst(); return; }
+      prijeProzora = alat;
+    }
     if (a === 'papir' && k.tacke.length) {   // tačke drže papir: dok su tu, ručna veličina bi im pokvarila tačnost
       if (k.tacke.length > 1 && !await _dlgConfirm('Papir sada drže tačke (' + k.tacke.length + '). Da ga ponovo namjestiš rukom, tačke se brišu. ↶ Vrati ih vraća.', { title: 'Nova veličina', okLabel: 'Namjesti rukom' })) return;
       if (mod !== 'por') return;
@@ -416,6 +430,8 @@ globalThis.RefKarta = (() => {
     }
     postaviAlat(a); porTekst();
   }
+  const prozorDugme = () => { const b = $('rk-prozor'); if (b) b.textContent = rupa ? '✕ Prozor' : '◯ Prozor'; };
+  function postaviProzor(t) { rupa = t; prozorDugme(); uskladi(); porTekst(); }
   async function ocrtaj(k) {
     k = k || nadji(akt); if (!k) return; let o; try { o = await slikaZa(k); } catch (e) { showToast('⚠ ' + e.message); return; }
     const r = await RefIzrez.otvori({ img: o.img, w: k.w, h: k.h, tacke: k.izrez, naslov: k.naziv, sirok: k.sirok, oko: okoOd(k.oko) }); if (!r || !nadji(k.id)) { if (!k.vis && k.id !== akt) otpusti(k.id); return; }
@@ -437,7 +453,7 @@ globalThis.RefKarta = (() => {
     m.textContent = r.greska == null ? '' : '± ' + Math.max(1, Math.round(r.greska)) + ' m'; m.className = r.greska > DOBRO_M ? 'z' : 'd';
     const sta = g ? 'Povuci ugao odjela sa papira na isti ugao plave granice.' : 'Povuci poznato mjesto sa papira (raskrsnica, ugao) na isto mjesto na karti.';
     const mis = matchMedia('(hover:hover) and (pointer:fine)').matches, cilj = g ? 'sa plavom granicom' : 'sa kartom';
-    h.textContent = alat === 'karta' ? 'Pomjeraš i zumiraš kartu. Papir stoji na njoj.' : alat === 'papir' ? (k.oblik != null && k.oblik < LICI && !k.rucno ? 'Papir je složen po obliku odjela. Dotjeraj ga: ' : 'Izjednači papir ' + cilj + ': ') + (mis ? 'vuci mišem, točkić mijenja veličinu, Shift + točkić okreće.' : 'jedan prst pomjera, dva uvećavaju i okreću.') : odabrana != null ? 'Tačka ' + (odabrana + 1) + ' je izabrana.' : r.najgora ? 'Najviše griješi tačka ' + (r.najgora.i + 1) + ' (' + Math.round(r.najgora.m) + ' m). Povuci je ili obriši.'
+    h.textContent = alat === 'prozor' ? 'Zaokruži prstom dio papira kroz koji želiš vidjeti kartu.' : rupa && alat !== 'karta' ? 'U prozoru je karta. Izjednači izohipse, puteve i potoke na rubu prozora' + (alat === 'papir' ? ' (pomjeraj papir).' : ' (povuci tačku).') : alat === 'karta' ? 'Pomjeraš i zumiraš kartu. Papir stoji na njoj.' : alat === 'papir' ? (k.oblik != null && k.oblik < LICI && !k.rucno ? 'Papir je složen po obliku odjela. Dotjeraj ga: ' : 'Izjednači papir ' + cilj + ': ') + (mis ? 'vuci mišem, točkić mijenja veličinu, Shift + točkić okreće.' : 'jedan prst pomjera, dva uvećavaju i okreću.') : odabrana != null ? 'Tačka ' + (odabrana + 1) + ' je izabrana.' : r.najgora ? 'Najviše griješi tačka ' + (r.najgora.i + 1) + ' (' + Math.round(r.najgora.m) + ' m). Povuci je ili obriši.'
       : n < 3 ? sta + (n ? ' Još ' + (3 - n) + '.' : '') : r.greska == null ? 'Papir je namješten. Još jedna tačka pokazuje kolika je greška.' : r.greska > DOBRO_M ? (n < 5 ? 'Greška je velika. Još jedna tačka pokazuje koja ne valja.' : 'Greška je velika. Provjeri tačke redom.') : 'Dobro je poravnato. Još tačaka daje bolju procjenu.';
     const b = $('rk-tac-obr'), i = odabrana ?? r.najgora?.i; b.hidden = i == null; b.textContent = 'Obriši ' + ((i ?? 0) + 1); b.dataset.i = i ?? '';
     $('rk-vrati').disabled = !istorija.length; $('rk-gotovo').textContent = 'Gotovo';
@@ -462,6 +478,7 @@ globalThis.RefKarta = (() => {
     prsti.set(e.pointerId, mjestoP(e)); if (mod === 'por' && alat === 'papir') { papirOd(); return; }
     if (prsti.size > 1) { if (gesta) otkaziGestu(); return; }
     const p = mjestoP(e), k = nadji(akt);
+    if (mod === 'por' && alat === 'prozor') { gesta = { vrsta: 'prozor', id: e.pointerId, t: [p] }; document.body.classList.add('rk-vuce'); return; }
     if (mod === 'prst') { gesta = { vrsta: 'linija', id: e.pointerId, t: [p] }; document.body.classList.add('rk-vuce'); lupa(p, uSv(p)); return; }
     let i = -1, d0 = 26; k.tacke.forEach((t, j) => { const q = map.latLngToContainerPoint([t.lat, t.lng]), d = Math.hypot(q.x - p[0], q.y - p[1]); if (d < d0) { d0 = d; i = j; } });
     if (i < 0 && alat !== 'tacka') return;
@@ -497,7 +514,7 @@ globalThis.RefKarta = (() => {
     if (gesta?.vrsta === 'papir') { if (!prsti.has(e.pointerId)) return; e.preventDefault(); prsti.set(e.pointerId, mjestoP(e)); gesta.raf ||= requestAnimationFrame(() => { if (gesta?.vrsta === 'papir') papirDo(); }); return; }
     if (!gesta || e.pointerId !== gesta.id) return; e.preventDefault(); gesta.e = e;
     if (gesta.raf) return; const g = gesta;
-    g.raf = requestAnimationFrame(() => { g.raf = 0; if (gesta !== g) return; const p = mjestoP(g.e); if (g.vrsta === 'tacka') vuci(p); else { const z = g.t.at(-1); if (Math.hypot(p[0] - z[0], p[1] - z[1]) > 3) { g.t.push(p); crtez(g.t); } lupa(p, uSv(p)); } });
+    g.raf = requestAnimationFrame(() => { g.raf = 0; if (gesta !== g) return; const p = mjestoP(g.e); if (g.vrsta === 'tacka') vuci(p); else { const z = g.t.at(-1); if (Math.hypot(p[0] - z[0], p[1] - z[1]) > 3) { g.t.push(p); crtez(g.t); } if (g.vrsta === 'linija') lupa(p, uSv(p)); } });
   }
   function gore(e) {
     if (gesta?.vrsta === 'papir' && prsti.has(e.pointerId)) {
@@ -508,6 +525,11 @@ globalThis.RefKarta = (() => {
     if (e.type === 'pointercancel') { otkaziGestu(); return; }
     const p = mjestoP(e); cancelAnimationFrame(g.raf);
     if (g.vrsta === 'linija') { g.t.push(p); otkaziGestu(); linija(g.t); return; }
+    if (g.vrsta === 'prozor') {
+      g.t.push(p); otkaziGestu(); const X = g.t.map(q => q[0]), Y = g.t.map(q => q[1]);
+      if (g.t.length < 4 || Math.max(...X) - Math.min(...X) < 30 || Math.max(...Y) - Math.min(...Y) < 30) { showToast('Zaokruži veći dio'); return; }
+      postaviAlat(prijeProzora); postaviProzor(g.t.map(q => { const l = map.containerPointToLatLng(q); return [l.lat, l.lng]; })); return;
+    }
     vuci(p); const t = g.t, pomaknuta = g.pom_, i = g.i; otkaziGestu();
     if (i >= 0 && !pomaknuta) { odabrana = odabrana === i ? null : i; oznake(true); porTekst(); return; }
     odabrana = null; promijeni(t);
@@ -531,7 +553,7 @@ globalThis.RefKarta = (() => {
     document.querySelectorAll('.leaflet-tile-pane img.leaflet-tile,.leaflet-tile-pane canvas.leaflet-tile').forEach(e => { const r = e.getBoundingClientRect(), l = (r.left - m.left) * sk, t = (r.top - m.top) * sk, w = r.width * sk, h = r.height * sk; if (l > q[0] + pola || t > q[1] + pola || l + w < q[0] - pola || t + h < q[1] - pola || e.complete === false) return; try { x.drawImage(e, l, t, w, h); } catch (z) {} });
     // Papir oko jedne tačke: perspektiva je tu praktično ravna
     const h = H(k), inv = R.inverz(h), u = inv && R.primijeni(inv, cilj[0], cilj[1]);
-    if (u && o) { const a = R.primijeni(h, u[0], u[1]), b = R.primijeni(h, u[0] + 1, u[1]), e = R.primijeni(h, u[0], u[1] + 1), s = 2 ** (map.getZoom() - R.Z); x.save(); x.transform((b[0] - a[0]) * s, (b[1] - a[1]) * s, (e[0] - a[0]) * s, (e[1] - a[1]) * s, q[0], q[1]); x.translate(-u[0], -u[1]); x.globalAlpha = .72; x.drawImage(o.img, 0, 0, k.w, k.h); x.restore(); }
+    if (u && o) { const a = R.primijeni(h, u[0], u[1]), b = R.primijeni(h, u[0] + 1, u[1]), e = R.primijeni(h, u[0], u[1] + 1), s = 2 ** (map.getZoom() - R.Z); x.save(); if (rupa) { x.beginPath(); x.rect(q[0] - d, q[1] - d, 2 * d, 2 * d); rupa.forEach((t, i) => { const z = map.latLngToContainerPoint(t); i ? x.lineTo(z.x, z.y) : x.moveTo(z.x, z.y); }); x.closePath(); x.clip('evenodd'); } x.transform((b[0] - a[0]) * s, (b[1] - a[1]) * s, (e[0] - a[0]) * s, (e[1] - a[1]) * s, q[0], q[1]); x.translate(-u[0], -u[1]); x.globalAlpha = .72; x.drawImage(o.img, 0, 0, k.w, k.h); x.restore(); }
     const g = grSloj && granica(k); if (g) { x.beginPath(); g.forEach((t, i) => { const z = map.latLngToContainerPoint(t); i ? x.lineTo(z.x, z.y) : x.moveTo(z.x, z.y); }); x.closePath(); x.strokeStyle = 'rgba(2,132,199,.75)'; x.lineWidth = 2.4; x.stroke(); }
     if (trag) { x.beginPath(); trag.forEach((t, i) => i ? x.lineTo(t.x, t.y) : x.moveTo(t.x, t.y)); x.strokeStyle = '#ea580c'; x.lineWidth = 1.4; x.stroke(); }
     x.restore(); x.beginPath(); x.moveTo(d / 2 - 15, d / 2); x.lineTo(d / 2 + 15, d / 2); x.moveTo(d / 2, d / 2 - 15); x.lineTo(d / 2, d / 2 + 15); x.strokeStyle = '#fff'; x.lineWidth = 4; x.stroke(); x.strokeStyle = uhv ? '#15803d' : '#ea580c'; x.lineWidth = 2; x.stroke(); c.dataset.uhv = !!uhv;
@@ -573,7 +595,14 @@ globalThis.RefKarta = (() => {
   }
 
   /* ── Vraćanje pri pokretanju ── */
-  async function vrati0() { await ucitajSve(); if (karte.some(k => k.vis)) { await uskladi(); } }
+  async function vrati0() { await ucitajSve(); if (karte.some(k => k.vis)) await uskladi(); else ReferenceVlake.refreshQuick(); }
+  // Dugme „Ref. · Prikaži“: vraća ono što je sklonjeno, inače papir aktivnog odjela, inače najnoviji
+  async function prikazi() {
+    await ucitajSve(); let l = karte.filter(k => k.bio); if (!l.length) l = [zaProjekat() || karte[0]].filter(Boolean); if (!l.length) return;
+    for (const k of l) { k.vis = true; k.bio = false; spremi(k); } ReferenceVlake.showQuick(); await uskladi(); lista();
+    if (!l.some(k => map.getBounds().intersects(okvir(k)))) pokazi(l[0]);
+  }
+  const ima = () => uid === kor() && karte.length > 0;
   document.addEventListener('DOMContentLoaded', () => {
     const e = $('rk-crta'); if (typeof map === 'undefined' || !e) return; map.on('move zoom zoomend resize viewreset', crtaPostavi); let v = false; e.addEventListener('pointerdown', x => { v = true; e.setPointerCapture(x.pointerId); x.stopPropagation(); x.preventDefault(); });
     e.addEventListener('pointermove', x => { if (!v) return; dio = Math.max(.03, Math.min(.97, mjestoP(x)[0] / map.getSize().x)); crtaPostavi(); }); for (const n of ['pointerup', 'pointercancel']) e.addEventListener(n, () => { v = false; });
@@ -588,10 +617,10 @@ globalThis.RefKarta = (() => {
   }
   async function zaCrtanje(id) { const k = nadji(id); if (!k) return; k.vis = true; ReferenceVlake.showQuick(); spremi(k); await izaberi(id); if (k.vis && !map.getBounds().intersects(okvir(k))) pokazi(k); }
   // Crveni X na dugmetu: papir se skine sa karte, a ostaje sačuvan u Meniju
-  async function skloni() { karte.forEach(k => { if (k.vis) { k.vis = false; spremi(k); } }); await uskladi(); lista(); window.StudioP?.provjeri(); }
+  async function skloni() { karte.forEach(k => { k.bio = !!k.vis; if (k.vis) { k.vis = false; spremi(k); } }); await uskladi(); lista(); window.StudioP?.provjeri(); }
   async function otvori() { await ucitajSve(); lista(); if (!server && !serverT && navigator.onLine !== false) serverUcitaj(); }
   // Piksel slike ↔ karta za prepoznavanje vlaka
   const uPiksel = ll => { const k = nadji(akt), i = k && R.inverz(H(k)); if (!i) return null; const q = R.primijeni(i, ...R.uSvijet(ll.lat, ll.lng)); return { imgX: q[0], imgY: q[1] }; };
   const izPiksela = (x, y) => { const q = R.primijeni(H(nadji(akt)), x, y); return R.izSvijeta(q[0], q[1]); };
-  return { zaProjekat, naKartu, stoji: namjesten, projekti: k => projekti(k || nadji(akt)), nazivProj, zapisi: k => spremi(k), maska, zaPrecrtavanje, spremi: zaCrtanje, skloni, lupa: (p, trag) => lupa(p && [p.x, p.y], p && uSv(p), false, trag), ucitaj, otvori, lista, vidi, idi, opa, vise, poravnaj, pored, poredNacin, samo, vlake, prstom, vrati, obrisiTacku, alat: izaberiAlat, ocrtaj: () => ocrtaj(), kraj, serverUcitaj, preuzmi, srvObrisi, je, izKml, granica, uPiksel, izPiksela, pokreni: vrati0, dodaj, izaberi, karte: () => karte, racun: () => racun(nadji(akt)), aktivna: () => nadji(akt), mod: () => mod };
+  return { prikazi, ima, zaProjekat, naKartu, stoji: namjesten, projekti: k => projekti(k || nadji(akt)), nazivProj, zapisi: k => spremi(k), maska, zaPrecrtavanje, spremi: zaCrtanje, skloni, lupa: (p, trag) => lupa(p && [p.x, p.y], p && uSv(p), false, trag), ucitaj, otvori, lista, vidi, idi, opa, vise, poravnaj, pored, poredNacin, samo, vlake, prstom, vrati, obrisiTacku, alat: izaberiAlat, ocrtaj: () => ocrtaj(), kraj, serverUcitaj, preuzmi, srvObrisi, je, izKml, granica, uPiksel, izPiksela, pokreni: vrati0, dodaj, izaberi, karte: () => karte, racun: () => racun(nadji(akt)), aktivna: () => nadji(akt), mod: () => mod };
 })();

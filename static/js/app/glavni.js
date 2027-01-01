@@ -7605,6 +7605,7 @@ function _applyVlakeRows(rows) {
 // Pokaži/sakrij polyline-ove vlaka prema aktivnom projektu
 // ── Vidljivost vlaka po projektu (localStorage, klijentska preferencija) ─────
 const _HIDDEN_PROJ_KEY = 'tvlake_hidden_projekti';
+var _stpSamo = null;   // štampa „Samo aktivni projekat“: dok traje pregled, na karti su samo njegove vlake
 
 function _getHiddenProjektIds() {
   try { return new Set(JSON.parse(localStorage.getItem(_HIDDEN_PROJ_KEY) || '[]')); }
@@ -7653,7 +7654,7 @@ function _updVlakeMapVisibility() {
     // br-podudaranje samo za vlake BEZ projekta (legacy zapisi vezani brojem) —
     // inače skrivanje projekta A sakrije i istobrojnu vlaku vidljivog projekta B.
     const brHidden = !v.projektId && hiddenBrs.has(v.br);
-    const show = !projHidden && !brHidden;
+    const show = !projHidden && !brHidden && (!_stpSamo || v.projektId === _stpSamo);
     if (show && !v.labelMk && !v.extraLabels?.length && v.pts?.length && typeof updateVlakaLabel === 'function') updateVlakaLabel(vi);   // dok su bile skrivene, oznake se ne prave
     const layers = [v.poly, ...(v.wpts || []), v.labelMk, v.lagerMk, ...(v.extraLabels || [])].filter(Boolean);
     layers.forEach(l => {
@@ -7664,7 +7665,7 @@ function _updVlakeMapVisibility() {
     });
   });
   for(const kv of Object.values(kolegeVlakeMap||{})){
-    const show=(!kv.projektId || kv.projektId === _aktivniProjektId) && !hidden.has(kv.projektId);
+    const show=(!kv.projektId || kv.projektId === _aktivniProjektId) && !hidden.has(kv.projektId) && (!_stpSamo || kv.projektId === _stpSamo);
     for(const layer of [kv.poly,...(kv.labels||[])].filter(Boolean)){
       if(show){if(!map.hasLayer(layer))map.addLayer(layer);}
       else if(map.hasLayer(layer))map.removeLayer(layer);
@@ -26470,7 +26471,7 @@ let _pmKartaGrp = null, _pmZadnji = null;
 function _pmKartaUskladi() {
   if (!_pmKartaGrp) return;
   const nacrtan = Object.values(kolegeVlakeMap || {}).some(v => v.projektId === _aktivniProjektId);
-  _pmKartaSet.forEach((e, id) => { if (id === _aktivniProjektId && nacrtan || _getHiddenProjektIds().has(id)) _pmKartaGrp.removeLayer(e.grp); else _pmKartaGrp.addLayer(e.grp); });
+  _pmKartaSet.forEach((e, id) => { if (id === _aktivniProjektId && nacrtan || _getHiddenProjektIds().has(id) || _stpSamo && id !== _stpSamo) _pmKartaGrp.removeLayer(e.grp); else _pmKartaGrp.addLayer(e.grp); });
 }
 async function _pmKartaVlake(p) {
   let rows = [], stiglo = false;
@@ -30725,9 +30726,20 @@ function _stpRaspored() {
 }
 
 // Sve vlake na karti (aktivan projekat ako ga ima, inače sve učitane)
+// Šta ide na list: sve, samo vlake aktivnog projekta, ili samo karta (bez ijedne linije i oznake).
+function _stpSta(v) {
+  if (!_stp || !['sve', 'aktivni', 'prazno'].includes(v)) return;
+  if (v === 'aktivni' && !_stpAktivniProjekat()) { showToast('Nema aktivnog projekta. Prvo ga aktiviraj u tabu Projekat.'); return; }
+  _stp.sta = v; _stpStilVrati();
+  _stpSamo = v === 'aktivni' ? _aktivniProjektId : null;
+  document.body.classList.toggle('stampa-prazno', v === 'prazno');
+  _updVlakeMapVisibility(); _stpStilPrimijeni(); _stpCbPrimijeni();
+  if (_stp.okvirVlake && _stpVlakeBounds()) _stpUkadriraj(_stpVlakeBounds());
+  _stpKontroleRender(); _stpRaspored(); _stpOverlays();
+}
 function _stpVlakeBounds() {
   try {
-    const ap = _stpAktivniProjekat(), sve = vlake.filter(v => (v.pts || []).length > 1), moje = ap ? sve.filter(v => v.projektId === ap.id) : [];
+    const ap = _stpAktivniProjekat(), sve = vlake.filter(v => (v.pts || []).length > 1 && (!_stpSamo || v.projektId === _stpSamo)), moje = ap ? sve.filter(v => v.projektId === ap.id) : [];
     let pts = (moje.length ? moje : sve).flatMap(v => v.pts.map(p => [p.la, p.lo]));
     // Admin i vodeći štampaju odjel prikazan iz nadzora, bez vlastitih vlaka i aktivnog projekta.
     if (!moje.length) try { const n = [..._pmKartaSet.values()].filter(e => _pmKartaGrp.hasLayer(e.grp)).flatMap(e => (e.rows || []).flatMap(r => (r.pts || []).map(p => [p.la, p.lo]))); if (n.length) pts = n; } catch (e) {}
@@ -30748,14 +30760,14 @@ function _stpNeStaje() {
   try {
     const m = map.getBounds(), o = _stpOdjelBounds(), v = _stpVlakeBounds();
     if (o && !m.contains(o)) return 'odjel ne staje cijeli na list';
-    if (v && !m.contains(v)) return 'dio vlaka je van lista';
+    if (v && _stp.sta !== 'prazno' && !m.contains(v)) return 'dio vlaka je van lista';
   } catch (e) {}
   return '';
 }
 function _stpStanje() {
   const el = document.getElementById('stk-stanje');
   if (!el || !_stp) return;
-  const n = _stpNeStaje(), bez = typeof StampaOznake === 'undefined' ? [] : StampaOznake.stanje().bezMjesta;
+  const n = _stpNeStaje(), bez = typeof StampaOznake === 'undefined' || _stp.sta === 'prazno' ? [] : StampaOznake.stanje().bezMjesta;
   el.textContent = n ? '⚠ ' + n : bez.length ? '⚠ broj nije stao: ' + bez.slice(0, 3).join(', ') + (bez.length > 3 ? ' i još ' + (bez.length - 3) : '') + '. Uzmi krupnije mjerilo' : 'List pokriva ' + _stpPokrivaTxt();
   el.title = n ? '' : bez.join(', ');
   el.classList.toggle('upoz', !!(n || bez.length));
@@ -30796,6 +30808,7 @@ function stampaOtvori() {
     okv: { odjel: String(ap?.odjel || '').trim(), gj: String(ap?.gj || '').trim() },
     mjerilo: 10000,
     okvirOdjel: false,
+    sta: 'sve',
     uredi: false,
     sazeto: false,
     styles: {}, roles: {}, originalStyles: new Map(),
@@ -30891,6 +30904,8 @@ function _stpZatvoriInterno() {
   if (!_stp) return;
   const p = _stp.prev;
   _stpStilVrati();
+  document.body.classList.remove('stampa-prazno');
+  if (_stpSamo) { _stpSamo = null; _updVlakeMapVisibility(); }
   if (typeof StampaOznake !== 'undefined') StampaOznake.skloni();
   if (p.retina === false) L.Browser.retina = false;
   if(typeof PrintSlope!=='undefined')PrintSlope.stop();
@@ -31085,7 +31100,7 @@ function _stpKontroleRender() {
       </div>
     </div>`;
   el.innerHTML = `
-    <div class="stk-head"><div><b>${_STP_FORMATI[_stp.fmt].ime.slice(0, 2)} · ${mjTxt(_stp.mjerilo)}</b><small id="stk-stanje"></small></div><button type="button" class="stk-chip" aria-expanded="${!_stp.sazeto}" onclick="_stpPregled()">${_stp.sazeto ? 'Postavke ▴' : 'Veći pregled ▾'}</button></div>
+    <div class="stk-head"><div><b>${_STP_FORMATI[_stp.fmt].ime.slice(0, 2)} · ${mjTxt(_stp.mjerilo)}</b><small id="stk-stanje"></small></div><select id="stk-sta" class="${_stp.sta === 'sve' ? '' : 'sel'}" aria-label="Šta se štampa" onchange="_stpSta(this.value);this.value=_stp.sta">${[['sve', 'Sve na karti'], ['aktivni', 'Aktivni projekat'], ['prazno', 'Prazna karta']].map(([k, t]) => `<option value="${k}" ${_stp.sta === k ? 'selected' : ''}>${t}</option>`).join('')}</select><button type="button" class="stk-chip" aria-expanded="${!_stp.sazeto}" onclick="_stpPregled()">${_stp.sazeto ? 'Postavke ▴' : 'Veći pregled ▾'}</button></div>
     ${_stp.sazeto ? '' : `
     <div class="stk-red stk-papir" role="group" aria-label="Papir i naslov">${papir}${_stp.naslov ? `<input type="text" id="stk-odjel" aria-label="Odjel (obavezno za naslov)" placeholder="Odjel *" maxlength="80" value="${_escHtml(_stp.odjel)}" oninput="_stpPolje('odjel',this.value);this.classList.remove('fali')"><input type="text" id="stk-gj" aria-label="Gospodarska jedinica" placeholder="G.J." maxlength="80" value="${_escHtml(_stp.gj)}" oninput="_stpPolje('gj',this.value)">` : ''}</div>
     <div class="stk-red stk-mjr" role="group" aria-label="Mjerilo">${mj}</div>

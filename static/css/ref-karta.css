@@ -105,3 +105,6 @@ html #reference-quick-controls #rq #refkarta-quick{padding:0 9px;white-space:now
 html body.vsd-precrt #map{touch-action:none!important}html body.vsd-vuce #vsd-panel{opacity:.4;pointer-events:none}
 /* Dugme pripada karti: u ostalim tabovima je na telefonu prekrivalo filtere vlaka i skicu odjela (v7.3.0) */
 @media not all and (min-width:1000px) and (hover:hover) and (pointer:fine){body:not(.tb-karta) #reference-quick-controls{display:none}}
+
+html #reference-quick-controls #rq #rq-x[hidden]{display:none}
+#rk-traka .rk-tr.rk-alat{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}#rk-traka .rk-alat button{padding:0 2px}@media(max-width:339px){#rk-traka .rk-alat button{font-size:11.5px}}

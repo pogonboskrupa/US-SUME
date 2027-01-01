@@ -4559,3 +4559,22 @@ html body .uie-cilj:not(#uie1):not(#uie2):not(#uie3){outline:3px solid #ffd75e!i
 #pd-vlk .pr-vlk{border:1px solid var(--field-border);border-radius:12px;background:var(--field-card)}
 html #projekti-list .proj-card{flex-wrap:wrap}
 #projekti-list .pr-vlk{flex:1 0 100%;box-sizing:border-box;border-top:1px solid var(--field-border);font-size:13px}
+
+/* Štampa „Prazna karta": ostaju samo pločice karte (i naslov, razmjernik, sjever). */
+html body.stampa-prazno #map .leaflet-map-pane>.leaflet-pane:not(.leaflet-tile-pane),html body.stampa-prazno #print-legend{display:none!important}
+@media (max-width:899px),(hover:none){
+html body.stampa-on #stampa-kontrole .stk-head{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;column-gap:6px;row-gap:2px;margin-bottom:6px}
+html body.stampa-on #stampa-kontrole .stk-head>div{display:contents}
+html body.stampa-on #stampa-kontrole .stk-head b{grid-area:1/1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body.stampa-on #stampa-kontrole .stk-head small{grid-area:2/1/3/-1;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+html body.stampa-on #stampa-kontrole .stk-head .stk-chip{grid-area:1/3;padding:0 9px}
+}
+html body.stampa-on #stampa-kontrole #stk-sta{grid-area:1/2;min-width:0;width:11em;max-width:46vw;min-height:44px;padding:0 6px;border-radius:18px;border:1px solid var(--field-border,#475569);background:var(--field-bg,#111c30);color:var(--field-ink,#f1f5f9);font:600 12.5px system-ui}
+html body.stampa-on #stampa-kontrole #stk-sta.sel{background:#1e40af;border-color:#60a5fa;color:#fff}
+/* Uži telefoni: veličina papira i mjerilo već pišu na dugmadima ispod, pa izbor dobija mjesto naslova. */
+@media (max-width:379px){
+html body.stampa-on #stampa-kontrole .stk-head{grid-template-columns:minmax(0,1fr) auto}
+html body.stampa-on #stampa-kontrole .stk-head b{display:none}
+html body.stampa-on #stampa-kontrole #stk-sta{grid-area:1/1;width:100%;max-width:none}
+html body.stampa-on #stampa-kontrole .stk-head .stk-chip{grid-area:1/2}
+}

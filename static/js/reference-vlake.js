@@ -57,8 +57,8 @@ function quickLoad(){const uid=typeof sbUser!=='undefined'?sbUser?.id||'guest':'
 function quickSave(){try{localStorage.setItem('tvlake_reference_hidden_'+quickScope,quickHidden?'1':'0');}catch(e){say('Prikaz je promijenjen; izbor nije sačuvan.');}}
 function refreshQuick(){
  quickLoad();
- const button=$('refkarta-quick');if(!button)return;const all=[_refOverlay,...Object.values(_refRepoOverlays)].filter(Boolean),naKarti=all.some(l=>map.hasLayer(l)),visible=naKarti&&!quickHidden;button.hidden=!naKarti;
- $('rq').hidden=!naKarti;$('rq-tx').textContent=visible?'Ref. · Sakrij':'Ref. · Prikaži';button.setAttribute('aria-label',visible?'Sakrij referentnu kartu':'Prikaži referentnu kartu');button.setAttribute('aria-pressed',String(visible));button.title=visible?'Sakrij referentne slike':'Prikaži referentne slike';
+ const button=$('refkarta-quick');if(!button)return;const all=[_refOverlay,...Object.values(_refRepoOverlays)].filter(Boolean),naKarti=all.some(l=>map.hasLayer(l)),visible=naKarti&&!quickHidden,ima=naKarti||!!globalThis.RefKarta?.ima?.();button.hidden=!ima;
+ $('rq').hidden=!ima;$('rq-x').hidden=!naKarti;$('rq-tx').textContent=visible?'Ref. · Sakrij':'Ref. · Prikaži';button.setAttribute('aria-label',visible?'Sakrij referentnu kartu':'Prikaži referentnu kartu');button.setAttribute('aria-pressed',String(visible));button.title=visible?'Sakrij referentne slike':'Prikaži referentne slike';
  if(map.getPane('refKarte'))map.getPane('refKarte').style.visibility=quickHidden?'hidden':'';
  quickPokreni();quickMjesto();
 }
@@ -77,8 +77,8 @@ function quickPokreni(){const e=$('reference-quick-controls');if(!e||typeof map=
  addEventListener('pointerup',kraj);addEventListener('pointercancel',kraj);e.addEventListener('click',x=>{if(Date.now()-vukao<350){x.stopImmediatePropagation();x.preventDefault();}},true);
  addEventListener('resize',quickMjesto);if(typeof ResizeObserver==='function'){const o=new ResizeObserver(quickMjesto),c=$('map-layer-btns');o.observe(map.getContainer());if(c)o.observe(c);}
  const b=$('rq-mala'),mala=!!quickStanje().mala;b.setAttribute('aria-label',mala?'Raširi dugme':'Smanji dugme');b.setAttribute('aria-expanded',String(!mala));quickMjesto();}
-async function closeQuick(){stopMark();await RefKarta.skloni();refreshQuick();say('Referentna karta je sklonjena. Vraćaš je u Meni → Referentna karta.');}
-function toggleQuick(){quickLoad();const visible=[_refOverlay,...Object.values(_refRepoOverlays)].filter(Boolean).some(l=>map.hasLayer(l))&&!quickHidden;quickHidden=visible;quickSave();if(quickHidden)stopMark();refreshQuick();}
+async function closeQuick(){stopMark();await RefKarta.skloni();refreshQuick();say('Referentna karta je sklonjena. Vraćaš je dugmetom „Ref. · Prikaži“.');}
+function toggleQuick(){quickLoad();const naKarti=[_refOverlay,...Object.values(_refRepoOverlays)].filter(Boolean).some(l=>map.hasLayer(l));if(!naKarti)return RefKarta.prikazi();const visible=!quickHidden;quickHidden=visible;quickSave();if(quickHidden)stopMark();refreshQuick();}
 function showQuick(){quickLoad();quickHidden=false;quickSave();refreshQuick();}
 function selectRow(id,on){const row=rows[Number(id)];if(!row||row.conflict)return;if(on){for(const r of rows)if(r!==row&&(r.nm===row.nm||r.index===row.index))r.selected=false;}row.selected=!!on;for(const r of rows)if(r.c)r.c.ne=!r.selected;if(row.c)zapisi();render();}
 // Dužina i nagib iz istog računa kao tab Vlake; visine stižu naknadno, pa se prikaz dopuni.
