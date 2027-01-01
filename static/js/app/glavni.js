@@ -7654,7 +7654,7 @@ function _updVlakeMapVisibility() {
     // br-podudaranje samo za vlake BEZ projekta (legacy zapisi vezani brojem) —
     // inače skrivanje projekta A sakrije i istobrojnu vlaku vidljivog projekta B.
     const brHidden = !v.projektId && hiddenBrs.has(v.br);
-    const show = !projHidden && !brHidden && (!_stpSamo || v.projektId === _stpSamo);
+    const show = !projHidden && !brHidden && (!globalThis._stpSamo || v.projektId === globalThis._stpSamo);
     if (show && !v.labelMk && !v.extraLabels?.length && v.pts?.length && typeof updateVlakaLabel === 'function') updateVlakaLabel(vi);   // dok su bile skrivene, oznake se ne prave
     const layers = [v.poly, ...(v.wpts || []), v.labelMk, v.lagerMk, ...(v.extraLabels || [])].filter(Boolean);
     layers.forEach(l => {
@@ -7665,7 +7665,7 @@ function _updVlakeMapVisibility() {
     });
   });
   for(const kv of Object.values(kolegeVlakeMap||{})){
-    const show=(!kv.projektId || kv.projektId === _aktivniProjektId) && !hidden.has(kv.projektId) && (!_stpSamo || kv.projektId === _stpSamo);
+    const show=(!kv.projektId || kv.projektId === _aktivniProjektId) && !hidden.has(kv.projektId) && (!globalThis._stpSamo || kv.projektId === globalThis._stpSamo);
     for(const layer of [kv.poly,...(kv.labels||[])].filter(Boolean)){
       if(show){if(!map.hasLayer(layer))map.addLayer(layer);}
       else if(map.hasLayer(layer))map.removeLayer(layer);
@@ -26471,7 +26471,7 @@ let _pmKartaGrp = null, _pmZadnji = null;
 function _pmKartaUskladi() {
   if (!_pmKartaGrp) return;
   const nacrtan = Object.values(kolegeVlakeMap || {}).some(v => v.projektId === _aktivniProjektId);
-  _pmKartaSet.forEach((e, id) => { if (id === _aktivniProjektId && nacrtan || _getHiddenProjektIds().has(id) || _stpSamo && id !== _stpSamo) _pmKartaGrp.removeLayer(e.grp); else _pmKartaGrp.addLayer(e.grp); });
+  _pmKartaSet.forEach((e, id) => { if (id === _aktivniProjektId && nacrtan || _getHiddenProjektIds().has(id) || globalThis._stpSamo && id !== globalThis._stpSamo) _pmKartaGrp.removeLayer(e.grp); else _pmKartaGrp.addLayer(e.grp); });
 }
 async function _pmKartaVlake(p) {
   let rows = [], stiglo = false;
@@ -30739,7 +30739,7 @@ function _stpSta(v) {
 }
 function _stpVlakeBounds() {
   try {
-    const ap = _stpAktivniProjekat(), sve = vlake.filter(v => (v.pts || []).length > 1 && (!_stpSamo || v.projektId === _stpSamo)), moje = ap ? sve.filter(v => v.projektId === ap.id) : [];
+    const ap = _stpAktivniProjekat(), sve = vlake.filter(v => (v.pts || []).length > 1 && (!globalThis._stpSamo || v.projektId === globalThis._stpSamo)), moje = ap ? sve.filter(v => v.projektId === ap.id) : [];
     let pts = (moje.length ? moje : sve).flatMap(v => v.pts.map(p => [p.la, p.lo]));
     // Admin i vodeći štampaju odjel prikazan iz nadzora, bez vlastitih vlaka i aktivnog projekta.
     if (!moje.length) try { const n = [..._pmKartaSet.values()].filter(e => _pmKartaGrp.hasLayer(e.grp)).flatMap(e => (e.rows || []).flatMap(r => (r.pts || []).map(p => [p.la, p.lo]))); if (n.length) pts = n; } catch (e) {}
@@ -30905,7 +30905,7 @@ function _stpZatvoriInterno() {
   const p = _stp.prev;
   _stpStilVrati();
   document.body.classList.remove('stampa-prazno');
-  if (_stpSamo) { _stpSamo = null; _updVlakeMapVisibility(); }
+  if (globalThis._stpSamo) { _stpSamo = null; _updVlakeMapVisibility(); }
   if (typeof StampaOznake !== 'undefined') StampaOznake.skloni();
   if (p.retina === false) L.Browser.retina = false;
   if(typeof PrintSlope!=='undefined')PrintSlope.stop();

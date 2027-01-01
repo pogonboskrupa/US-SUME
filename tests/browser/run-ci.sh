@@ -165,7 +165,8 @@ PARALELNO=(
   tests/browser/ekrani-podaci-738.py
   tests/browser/pokrivenost-738.py
   tests/browser/pokrivenost-739.py
-  tests/browser/prikazi-vlake-740 stampa-prozor-741.py
+  tests/browser/prikazi-vlake-740.py
+  tests/browser/stampa-prozor-741.py
   tests/browser/teren3d-ostalo-739.py
   tests/browser/dva-telefona-732.py
   tests/browser/nova-krak-729.py
