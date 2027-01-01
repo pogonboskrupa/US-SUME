@@ -7,8 +7,8 @@ kvarove koji se na terenu dešavaju, greška se prvo ponovi, pa popravi, i ostaj
 |---|---|---|---|
 | 1 | Podaci na telefonu | promjena naloga, gašenje usred upisa, oštećen zapis, puna memorija, rezervna kopija | v7.3.3 |
 | 2 | Android dio (Java) | GPS servis i dozvole, kamera, izbor fajla, štampa, dijeljenje, preuzimanje karata, ažuriranje | v7.3.4 |
-| 3 | Doznaka | pojas, zone, granica, plan rada, stabla, dva telefona na istom odjelu, slanje | slijedi |
-| 4 | Karte i slojevi | offline karte, uvoz KML/SHP/GPKG, granice, tematska, teren i 3D, loš i velik fajl | |
+| 3 | Doznaka | pojas, zone, granica, plan rada, stabla, dva telefona na istom odjelu, slanje | v7.3.5 |
+| 4 | Karte i slojevi | offline karte, uvoz KML/SHP/GPKG, granice, tematska, teren i 3D, loš i velik fajl | slijedi |
 | 5 | Ostali terenski alati | mjerenja, tragovi, tačke, slike, Pošta, dijeljenje kretanja, štampa, izvještaji | |
 | 6 | Svi ekrani i brzina | svako dugme za tri uloge, telefon i računar, dan/noć, širok font, admin, spor telefon | |
 

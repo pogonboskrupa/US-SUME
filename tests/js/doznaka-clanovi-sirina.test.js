@@ -11,7 +11,7 @@ t('pola širine ide u bafer: 20 m ukupno = 10 m po strani',()=>{
 });
 t('bafer i DozBands dobijaju polovinu, ne punu vrijednost',()=>{
   assert(/DozBands\.build\(userTracks,bndFeat,_dozPojasPolovina\(\),turf\)/.test(src));
-  assert(/let bufDist = _dozPojasPolovina\(\);/.test(src));
+  assert(/turf\.buffer\(t\.line, _dozPojasPolovina\(\), \{ units/.test(src));
   assert(!/bufDist = _DOZ_BAND_OUTER_M/.test(src));
 });
 t('izbor širine kaže ukupno i po strani, zadano 20 (10+10)',()=>{

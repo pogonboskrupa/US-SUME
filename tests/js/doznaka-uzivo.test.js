@@ -32,7 +32,7 @@ t('_dozLiveUkloni briše trag kolege',()=>{
 t('slanje i prijem su vezani za kanal odjela, a stop se šalje pri završetku',()=>{
   assert(/sb\.channel\('doz-live-' \+ projectId/.test(src));
   assert(/_dozLiveSalji\(lat, lng, acc\)/.test(src));
-  assert(/function dozStopGPS[\s\S]{0,900}_dozLiveStop\(\)/.test(src));
+  assert(/function dozStopGPS[\s\S]{0,1400}_dozLiveStop\(\)/.test(src));
 });
 t('stabilizacija: može se smanjiti, tok se ne prekida, pilula se čisti pri završetku',()=>{
   assert(/function _gpsStabMin\(on\)/.test(src));
