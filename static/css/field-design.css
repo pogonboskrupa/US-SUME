@@ -4547,3 +4547,4 @@ html[data-field-theme=day] body:not(#k1):not(#k2):not(#k3) #tab-bar #admin-tab-b
 #uie-bg .uie-chips+.uie-chips{margin-top:8px}
 html body .uie-cilj:not(#uie1):not(#uie2):not(#uie3){outline:3px solid #ffd75e!important;outline-offset:2px}
 @media (max-width:350px){#uie-bg .uie-oko[data-a=visina]{display:none}#uie-bg .uie-seg button{font-size:11.5px;padding:0 1px}#uie-bg .uie-f{grid-template-columns:42px 42px 1fr 1fr}#uie-bg .uie-podovi button{font-size:11.5px;padding:0 3px}#uie-bg .uie-tabs button{font-size:12px}}
+@media(max-width:340px){#department-report .dr-brzo{gap:5px}#department-report .dr-brzo>button{font-size:12px;padding:0 2px}}

@@ -27,6 +27,8 @@ async def main():
             await page.goto('http://vl.test/')
             await page.wait_for_function('window._startupTiming', timeout=60000)
             await page.evaluate("""() => {
+              // Pokretanje neposlane vlake samo vraća u red za slanje; ovdje se gleda samo spisak.
+              sbFlushVlaka = async () => {}; localStorage.removeItem(_OL.QUEUE);
               _projekti = [{id:'P1', odjel:'12', gj:'GJ Test', povrsina:40}]; _aktivniProjektId = 'P1';
               const mk = (nm, kr, ac, lager) => {
                 const pts = []; for (let i = 0; i < 20; i++) pts.push({la:44.9 + i*0.00005, lo:16.1, al:800 + i, ac});
