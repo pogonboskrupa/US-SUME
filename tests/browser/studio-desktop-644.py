@@ -16,7 +16,10 @@ async def main(slike=None):
         T1, K = await i('T1'), await i('T1.1')
         # Desni klik na vlaku nudi uređivanje.
         px = lambda la, lo: ev("([a,b])=>{const c=map.latLngToContainerPoint([a,b]),r=map.getContainer().getBoundingClientRect();return [c.x+r.left,c.y+r.top]}", [la, lo])
-        x, y = await px(44.90225, 16.0002); await page.mouse.click(x, y, button='right')
+        # Karta se poslije otvaranja taba zna još pomjeriti, a pomak zatvara meni: mjesto se zato mjeri ponovo.
+        for _ in range(10):
+            x, y = await px(44.90225, 16.0002); await page.mouse.click(x, y, button='right'); await page.wait_for_timeout(300)
+            if await page.get_by_role('menuitem', name='Uredi u Studiju').is_visible(): break
         await page.get_by_role('menuitem', name='Uredi u Studiju').click(); await page.wait_for_timeout(900)
         assert await ev('_vsdOn&&vlake[_vsdSel].nm') == 'T1'
         # Sa karte se ulazi pravo u Uredi; lista stoji uz crtanje, panel ne prekriva statusnu traku.

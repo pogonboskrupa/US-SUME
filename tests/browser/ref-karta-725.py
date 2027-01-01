@@ -128,7 +128,8 @@ async def main():
         await g.locator('#rk-nadji>summary').click(); await g.locator('.rk-napredno>summary').click(); await mjere('#rk-traka'); await snimak('13-nadji')
         await g.click('#refkarta-import-btn'); await g.wait_for_timeout(300)
         assert await ev("(()=>{const v=vlake.find(v=>v.nm==='T4');return v&&v.projektId==='P1'&&v.pts.every(p=>!p.t&&!p.ac&&!p.al)})()"), await ev('T.slice(-3)')
-        assert await ev("ReferenceVlake.dodajLiniju('T4',[[44.9,16.2],[44.901,16.201]])") is False
+        # Stara vlaka smije imati broj koji je u projektu zauzet; dvije iste na papiru ne smiju.
+        assert await ev("(()=>{const d=()=>ReferenceVlake.dodajLiniju('T4',[[44.9,16.2],[44.901,16.201]]);const r=[d(),d()];ReferenceVlake.ukloniZadnju();return r})()") == [True, False]
         await g.keyboard.press('Escape'); assert await ev("RefKarta.mod()===null&&document.getElementById('refkarta-modal').classList.contains('show')")
 
         # 6) Kolegi: paket stane u Poštu, a kod njega je ista karta, jednom
