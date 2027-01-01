@@ -71,6 +71,12 @@ function _layerCrs(prj,mode,sample) {
   if(Math.abs(sample[0])<=180 && Math.abs(sample[1])<=90)return null;
   throw Error('Dodaj .prj fajl ili izaberi projekciju za ove koordinate');
 }
+// Bez .cpg fajla: UTF-8 ako podaci to jesu, inače windows-1250 (windows-1252 od č, ć, đ pravi è, æ, ð).
+function _layerDbfKod(b){
+  if(!b||typeof TextDecoder==='undefined')return 'windows-1250';
+  const u=new Uint8Array(b),z=u[8]|u[9]<<8,n=z+Math.floor(4e6/Math.max(1,u[10]|u[11]<<8))*(u[10]|u[11]<<8);
+  try{new TextDecoder('utf-8',{fatal:true}).decode(u.subarray(z,Math.min(u.length,n)));return 'utf-8';}catch(e){return 'windows-1250';}
+}
 async function _layerReadShp(files,mode='auto') {
   if(typeof shapefile==='undefined' || typeof proj4==='undefined')throw Error('Biblioteka za SHP nije dostupna');
   const byName = new Map();
@@ -88,7 +94,7 @@ async function _layerReadShp(files,mode='auto') {
     const dbf=comp('.dbf'),prj=comp('.prj'),cpg=comp('.cpg');
     const [shpBuf,dbfBuf,prjText,cpgText]=await Promise.all([shp.arrayBuffer(),dbf?dbf.arrayBuffer():undefined,prj?prj.text():'',cpg?cpg.text():'']);
     const code=cpgText.trim().replace(/\s/g,'');
-    const encoding=!code?'windows-1252':/^(65001|utf-?8)$/i.test(code)?'utf-8':/^\d+$/.test(code)?'windows-'+code:code;
+    const encoding=!code?_layerDbfKod(dbfBuf):/^(65001|utf-?8)$/i.test(code)?'utf-8':/^\d+$/.test(code)?'windows-'+code:code;
     const source=await shapefile.open(shpBuf,dbfBuf,{encoding});
     const placemarks=[];let crs,seen=0;
     while(true) {
@@ -119,7 +125,18 @@ function _layerSnimanjeDijelovi(content) {
   const kml=p=>'<?xml version="1.0" encoding="UTF-8"?><kml xmlns="http://www.opengis.net/kml/2.2"><Document>'+p.join('')+'</Document></kml>';
   return {vlake:kml(vlake),gps:kml(gps)};
 }
+// Fajlovi drugih programa: prefiks „kml:“ na oznakama i razmak iza zareza u koordinatama („16.1, 44.9“).
+// Bez ovoga se cijeli fajl odbije, a Google Earth ga otvara uredno.
+function _layerKmlSredi(k){
+  const p=/<([A-Za-z_][\w.-]*):Placemark[\s>]/.exec(k);
+  if(p&&p[1]!=='gx')k=k.replace(new RegExp('(</?)'+p[1]+':','g'),'$1').replace(new RegExp('xmlns:'+p[1]+'\\s*=','g'),/<kml[^>]*\sxmlns\s*=/.test(k)?'data-ns=':'xmlns=');
+  return k.replace(/(<coordinates>)([^<]*)/g,(m,a,c)=>{
+    if(!/,\s|\s,/.test(c)||c.trim().split(/\s+/).every(t=>/^[-+\d.eE]+,[-+\d.eE]+(,[-+\d.eE]*)?,?$/.test(t)))return m;
+    return a+c.replace(/\s*,\s*/g,',');
+  });
+}
 function _localLayerKml(name,content,owner=sbUser?.id,driveSource=null,fmt='') {
+  content=_layerKmlSredi(content);
   const operation=_layerCommitTail.catch(()=>{}).then(async()=>{
     const d=_layerSnimanjeDijelovi(content);
     if(!d)return _localLayerKmlImpl(name,content,owner,driveSource,fmt);
@@ -199,7 +216,9 @@ async function _layerKmzKml(buf){
 function _layerKmlTekst(buf){
   const u=new Uint8Array(buf);let enc=u[0]===255&&u[1]===254?'utf-16le':u[0]===254&&u[1]===255?'utf-16be':'';
   if(!enc)enc=/^[^>]*encoding\s*=\s*["']([\w-]+)["']/i.exec(String.fromCharCode.apply(null,u.subarray(0,200)))?.[1]||'utf-8';
-  let t;try{t=new TextDecoder(enc).decode(u);}catch(e){t=new TextDecoder().decode(u);}
+  let t='';
+  // Oznaka kodiranja zna nedostajati ili biti netačna: kad tekst nije ispravan UTF-8, čita se kao windows-1250.
+  for(const k of [enc,'utf-8','windows-1250'])try{t=new TextDecoder(k,{fatal:/^utf-?8$/i.test(k)}).decode(u);break;}catch(e){}
   return t.replace(/^(\s*<\?xml[^>]*?)\s+encoding\s*=\s*["'][\w-]+["']/i,'$1 encoding="UTF-8"');
 }
 // gx:Track (snimljen trag iz GPS aplikacija) nema LineString, pa bi se fajl odbio kao prazan
@@ -222,12 +241,17 @@ async function layerImportFiles(input,type) {
   _layerImportBusy=true;status.hidden=false;status.dataset.ton='rad';status.textContent='Učitavam i pripremam sloj…';
   document.querySelectorAll('#layer-import-modal .layer-pick').forEach(b=>b.disabled=true);
   try {
-    const rows=type==='shp'?await _layerReadShp(files,document.getElementById('layer-shp-crs').value):await Promise.all(files.map(_layerFajlKml));
-    if(sbUser?.id!==owner)throw Error('Nalog je promijenjen; uvoz je prekinut');
-    for(const row of rows)await _localLayerKml(row.name,row.content,owner,null,type==='shp'?'shp':'');
-    status.dataset.ton='ok';
-    status.textContent='✓ '+_layerBrojRijec(rows.length,'sloj učitan','sloja učitana','slojeva učitano')+' — prikazano na karti i sačuvano za offline rad.';
-    showToast('✓ Slojevi su učitani i sačuvani na telefonu');
+    // Jedan neispravan fajl ne smije zaustaviti ostale iz istog izbora
+    const shp=type==='shp',rows=shp?await _layerReadShp(files,document.getElementById('layer-shp-crs').value):files,losi=[];let n=0;
+    for(const row of rows){
+      if(sbUser?.id!==owner)throw Error('Nalog je promijenjen; uvoz je prekinut');
+      try{const r=shp?row:await _layerFajlKml(row);await _localLayerKml(r.name,r.content,owner,null,shp?'shp':'');n++;}
+      catch(e){if(rows.length===1||sbUser?.id!==owner)throw e;losi.push(row.name+': '+e.message);}
+    }
+    if(!n)throw Error(losi.join(' · '));
+    status.dataset.ton=losi.length?'greska':'ok';
+    status.textContent='✓ '+_layerBrojRijec(n,'sloj učitan','sloja učitana','slojeva učitano')+' — prikazano na karti i sačuvano za offline rad.'+(losi.length?' ⚠ Nije učitano — '+losi.join(' · '):'');
+    showToast(losi.length?'⚠ Učitano '+n+' od '+rows.length+' fajlova':'✓ Slojevi su učitani i sačuvani na telefonu');
   } catch(e) {status.dataset.ton='greska';status.textContent='⚠ '+e.message;showToast('⚠ Uvoz nije završen: '+e.message);}
   finally {_layerImportBusy=false;document.querySelectorAll('#layer-import-modal .layer-pick').forEach(b=>b.disabled=false);layerImportRenderList();}
 }
@@ -286,9 +310,10 @@ async function layerImportMeni(i){
   if(r===0)layerImportStil(j);else if(r===1)_layerPosalji(j);else if(r===2)layerImportDelete(j);
 }
 function layerImportToggle(i){if(typeof togK==='function'&&kmlLs[i])togK(i);layerImportRenderList();}
-function layerImportZoom(i){
+async function layerImportZoom(i){
   const k=kmlLs[i];if(!k||!k.grp)return;
   if(!k.vis&&typeof togK==='function')togK(i);
+  if(k._lijeno&&typeof _kmlLijenoUcitaj==='function')await _kmlLijenoUcitaj(k,true);   // sakriven sloj se pri pokretanju ne učitava
   try{const b=k.grp.getBounds();if(b.isValid())map.fitBounds(b,{padding:[30,30]});}catch(e){}
   closeLayerImport();
 }

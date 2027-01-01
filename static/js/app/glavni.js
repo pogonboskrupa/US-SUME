@@ -11937,9 +11937,11 @@ async function _nvDemPreuzmi(plocice, onNapredak) {
     try{img=await createImageBitmap(await r.clone().blob());return img.width===256&&img.height===256&&_terrariumDecodeTile(img).some(Number.isFinite);}
     catch(e){return false;}finally{if(img?.close)img.close();}
   };
-  let i = 0;
+  let i = 0, zaredom = 0;
   for (const t of plocice) {
     i++;
+    // Veza je nestala: bez ovoga bi svaka preostala pločica čekala svojih 15 s (stotine pločica = sati).
+    if (zaredom >= 5) { rez.gresaka += plocice.length - i + 1; rez.prekid = true; break; }
     const url = `https://s3.amazonaws.com/elevation-tiles-prod/terrarium/${t.z}/${t.x}/${t.y}.png`;
     try {
       const old=await cache.match(url);
@@ -11948,13 +11950,14 @@ async function _nvDemPreuzmi(plocice, onNapredak) {
         if(old){try{await cache.delete(url);}catch(e){}}
         const r = await _fetchT(url, 15000, { mode: 'cors' });
         const ct = (r && r.headers && r.headers.get && r.headers.get('Content-Type')) || '';
-        if (!r || !r.ok || (ct && !/^image\//i.test(ct)) || !await validImage(r)) rez.gresaka++;
+        if (!r || !r.ok || (ct && !/^image\//i.test(ct)) || !await validImage(r)) { rez.gresaka++; zaredom++; }
         else {
+          zaredom = 0;
           try { await cache.put(url, r); rez.novih++; }
           catch (qe) { rez.gresaka++; if (qe && qe.name === 'QuotaExceededError') { rez.kvota = true; break; } }
         }
       }
-    } catch (e) { rez.gresaka++; }
+    } catch (e) { rez.gresaka++; zaredom++; }
     if (onNapredak) { try { onNapredak(i, plocice.length); } catch (e) {} }
   }
   _nvDemNema.clear();   // N.V. odmah proba ponovo, ne čeka 30 s pauzu neuspjeha
@@ -12018,6 +12021,7 @@ async function nvDemPreuzmiUi() {
   try {
     const r = await _nvDemPreuzmi(o.plocice, (k, n) => { if (k % 5 === 0 || k === n) showToast('⏳ Preuzimam teren: ' + k + ' / ' + n); });
     showToast(r.kvota ? '⚠ Nema više prostora — preuzeto ' + r.novih + ' pločica terena'
+      : r.prekid ? '⚠ Veza je prekinuta — spremno ' + (r.novih + r.vec) + ' / ' + r.ukupno + '. Pokreni ponovo kad bude signala, nastavlja gdje je stalo.'
       : r.gresaka ? '⚠ Teren: ' + (r.novih + r.vec) + ' / ' + r.ukupno + ' spremno, ' + r.gresaka + ' nije uspjelo — pokreni ponovo da dopuniš'
       : '✅ Teren spreman za offline (' + r.ukupno + ' pločica' + (r.vec ? ', ' + r.vec + ' već postojalo' : '') + ')');
     // DEM slojevi (Nagib/Konture...) ne znaju da su pločice stigle — osvježi ih.
@@ -24542,7 +24546,7 @@ function pcs(s) {
     if (i >= n) break;
     let j = i; while (j < n && !_pcsRazmak(s.charCodeAt(j))) j++;
     const k1 = s.indexOf(',', i);
-    if (k1 >= 0 && k1 < j) { let k2 = s.indexOf(',', k1 + 1); if (k2 < 0 || k2 > j) k2 = j; out.push([parseFloat(s.slice(k1 + 1, k2)), parseFloat(s.slice(i, k1))]); }
+    if (k1 >= 0 && k1 < j) { let k2 = s.indexOf(',', k1 + 1); if (k2 < 0 || k2 > j) k2 = j; const la = parseFloat(s.slice(k1 + 1, k2)), lo = parseFloat(s.slice(i, k1)); if (la === la && lo === lo) out.push([la, lo]); }   // neispravna tačka ne smije oboriti cijeli fajl
     i = j;
   }
   return out;
@@ -25537,8 +25541,19 @@ function _kmlLijenoPozadina(k) {
   }, 15000);
 }
 
+// Oštećen registar slojeva: cijeli zapisi se vade iz teksta (sadržaj je u IndexedDB), original ostaje sa strane.
+function _localKmlPopravi() {
+  const t = localStorage.getItem(_LOCAL_KML_KEY); if (!t) return;
+  try { const o = JSON.parse(t); if (o && typeof o === 'object' && !Array.isArray(o)) return; } catch (e) {}
+  const s = {}; let n = 0;
+  for (const m of t.matchAll(/("(?:[^"\\]|\\.)*"):\x7b"cacheKey":"(local-kml:[\w:-]+)"/g)) { try { s[JSON.parse(m[1])] = { cacheKey: m[2], vis: true }; n++; } catch (e) {} }
+  try { localStorage.setItem(_LOCAL_KML_KEY + '_ostecen', t); } catch (e) {}
+  localStorage.setItem(_LOCAL_KML_KEY, JSON.stringify(s));
+  if (typeof _debugUpsert === 'function') _debugUpsert('kml-registar', 'Oštećen spisak slojeva', { problem: 'Spisak uvezenih slojeva nije bio čitljiv; vraćeno ' + n });
+}
 async function _localKmlRestore() {
   try {
+    _localKmlPopravi();
     const store = JSON.parse(localStorage.getItem(_LOCAL_KML_KEY) || '{}');
     if (!Object.keys(store).length) return;
     const owner=sbUser?.id;
@@ -25547,7 +25562,7 @@ async function _localKmlRestore() {
     // zamrzavao pri svakom pokretanju i ne bi se dalo ni odjaviti ni ažurirati.
     const _ZAPELO_KEY = 'tvlake_kml_start_u_toku';
     let zapelo = false; try { zapelo = !!localStorage.getItem(_ZAPELO_KEY); localStorage.setItem(_ZAPELO_KEY, String(Date.now())); } catch(e) {}
-    const sakriveni = [];
+    const sakriveni = [], neuspjeli = [];
     for(const [origName,data] of Object.entries(store)) {
       if (kmlLs.find(k => (k._origName || k.name) === origName && !k._key)) continue;
       try {
@@ -25599,8 +25614,9 @@ async function _localKmlRestore() {
         if (zapelo && layer.vis && content.length >= _KML_PO_DIJELOVIMA_MIN) { layer.vis = false; sakriveni.push(layer.name); }
         if(layer.vis&&(!layer.onlyPolygon||globalThis.GithubLayers?.selecting()))grp.addTo(map);
         applyKmlStyle(kmlLs.length - 1);
-      } catch(e) { console.warn('KML restore greška:', origName, e); }
+      } catch(e) { console.warn('KML restore greška:', origName, e); neuspjeli.push(data?.displayName || origName); }
     }
+    if (neuspjeli.length) showToast('⚠ Sloj se ne može otvoriti: ' + neuspjeli.join(', ') + '. Učitaj ga ponovo iz fajla.');
     if (sakriveni.length) showToast('⚠ Prošli start je zapeo — veliki sloj sakriven: ' + sakriveni.join(', ') + '. Uključi ga u Slojevima kad želiš.');
     // Start je uspio ako app 20 s poslije i dalje radi (tajmer ne opali u zamrznutoj/ugašenoj app).
     setTimeout(() => { try { localStorage.removeItem(_ZAPELO_KEY); } catch(e) {} }, 20000);
@@ -32421,7 +32437,7 @@ class MiniSqlite {
       const tp=await this._pg(this.tilesRoot);const tt=tp[this.tilesRoot===1?100:0];
       this.noRowId=(tt===2||tt===10);
     }
-    let minz=0, maxz=18; const extraMeta={};
+    let minz=0, maxz=18, imaZum=false; const extraMeta={};
     if(metaRoot>0){
       const mz={};
       await this._scanLeaves(metaRoot,(rid,r)=>{
@@ -32432,7 +32448,9 @@ class MiniSqlite {
         }
       });
       if(mz.minzoom!=null)minz=mz.minzoom; if(mz.maxzoom!=null)maxz=mz.maxzoom;
-    } else {
+      imaZum=mz.minzoom!=null&&mz.maxzoom!=null;
+    }
+    if(!imaZum) {
       // Derive zoom range from sorted B-tree (index or noRowId primary)
       const scanRoot=this.noRowId?this.tilesRoot:this.idxRoot;
       if(scanRoot>0){
@@ -32520,7 +32538,8 @@ class MiniSqlite {
           if(Number.isInteger(z)&&z>=0&&z<=22)extraMeta._preview=[z,x,this.fmt==='mbtiles'?(1<<z)-1-y:y];}
       }
     }catch(e){}
-    return{fmt:this.fmt,meta:{minzoom:minz,maxzoom:maxz,...extraMeta}};
+    // Bez tabele pločica ovo nije karta (npr. baza druge aplikacije): ne smije se prikazati kao prazna podloga.
+    return{fmt:this.tilesRoot>0?this.fmt:null,meta:{minzoom:minz,maxzoom:maxz,...extraMeta}};
   }
   async _firstIdxEntry(root,keysOnly=false) {
     let n=root!=null?root:this.idxRoot;
@@ -32773,7 +32792,7 @@ function _stmtQuery(stmt, a, b, c) {
   return null;
 }
 async function queryTile(name, z, x, y) {
-  const inst = dbs[name]; if (!inst) return null;
+  const inst = dbs[name]; if (!inst) throw new Error('nije-otvorena');
   const {engine,db,fmt} = inst;
   try {
     if (engine==='custom') {
@@ -32823,7 +32842,7 @@ async function queryTile(name, z, x, y) {
       }
     }
     return td ? new Uint8Array(td) : null;
-  } catch(e) { return null; }
+  } catch(e) { throw e; }   // greška čitanja nije isto što i „pločice nema“ (to se trajno pamti)
 }
 
 self.onmessage = async ({data:msg}) => {
@@ -33193,8 +33212,20 @@ function _sqlWorkerEnsure() {
     console.error('SQL Worker error:', e.message);
     _sqlmapStatus('❌ Worker greška: ' + (e.message||'nepoznato'));
     Object.values(_sqlWCbs).forEach(cb=>cb({ok:false,error:'worker-error'}));
+    try { _sqlW?.terminate(); } catch (x) {}   // pušta i zaključane fajlove karata
     _sqlWCbs = {}; _sqlW = null;
+    setTimeout(() => _sqlRadnikVrati().catch(() => {}), 300);
   };
+}
+// Novi radnik ne zna za karte koje je stari držao otvorene: bez ovoga karta ostaje prazna do ponovnog pokretanja.
+async function _sqlRadnikVrati() {
+  if (Date.now() - (_sqlRadnikVrati.t || 0) < 10000) return;
+  _sqlRadnikVrati.t = Date.now();
+  for (const sl of _sqlLayers.slice().sort((a, b) => b.visible - a.visible)) {
+    if (!sl.saved || sl.meta?._nativeId || _mainMiniDbs[sl.name]) continue;
+    const r = await _sqlWCall(sl.opfs ? { type: 'load-opfs', name: sl.name, path: '/' + (sl.opfsName || sl.name + '.sqlmap'), fmt: sl.fmt, meta: sl.meta } : { type: 'load-idb', name: sl.name, meta: sl.meta });
+    if (r?.ok && _sqlLayers.includes(sl)) { _sqlTileNegOcisti(sl.name); if (map.hasLayer(sl.layer)) sl.layer.redraw(); }
+  }
 }
 function _sqlWCall(msg, transfers, timeoutMs) {
   const native=window.NativeOfflineMaps?.handle(msg);if(native)return native;
@@ -33512,14 +33543,25 @@ async function sqlmapLoadFile(file) {
   const name = file.name.replace(/\.[^.]+$/, '');
   const isLarge = file.size > _SQL_LARGE;
   await _sqlImportCancel(name);
-  let remembered=false;
+  let remembered=false,prije=null;
+
+  // Fajl se provjeri PRIJE nego što se dirne postojeća karta istog imena: neispravan fajl je ranije obrisao ispravnu.
+  try {
+    const PROBA = ' proba';
+    const proba = await _sqlWCall(isLarge ? {type:'load-file', name:PROBA, file} : {type:'load-buf', name:PROBA, buffer:await file.arrayBuffer(), save:false});
+    if (proba.ok) await _sqlWCall({type:'close', name:PROBA});
+    else if (!isLarge || proba.error === 'unknown-format') throw new Error(proba.error);
+  } catch (e) {
+    _sqlmapStatus('❌ „' + file.name + '“ nije karta koju aplikacija može prikazati (treba MBTiles, SQLiteDB ili GeoPackage sa slikama).' + (_sqlLayers.some(l => l.name === name) ? ' Postojeća karta je ostala.' : ''));
+    console.warn('sqlmapLoadFile', e); return false;
+  }
 
   const ex = _sqlLayers.findIndex(l => l.name === name);
+  if (!isLarge) prije = (await _sqlWCall({type:'idb-meta', name}))?.entry || null;
   if (ex !== -1) {
     map.removeLayer(_sqlLayers[ex].layer);
     await _sqlWCall({type:'close', name});
     delete _mainMiniDbs[name];
-    if (!isLarge) {if (_sqlLayers[ex].opfs) await _sqlImportDeleteFile(_sqlLayers[ex].opfsName || name+'.sqlmap');await _sqlIdbDeleteDirect(name).catch(()=>{});}
     _sqlLayers.splice(ex, 1);
   }
 
@@ -33546,6 +33588,9 @@ async function sqlmapLoadFile(file) {
       _sqlmapStatus('⏳ Otvaranje baze...');
       const r = await _sqlWCall({type:'load-buf', name, buffer:buf, save:true}, [buf]);
       if (!r.ok) throw new Error(r.error);
+      // Nova je sačuvana (isti zapis prepisan); tek sada odlazi fajl stare.
+      if (prije?.opfs) await _sqlImportDeleteFile(prije.opfsName || name+'.sqlmap').catch(()=>{});
+      if (prije?.meta?._nativeId) await window.NativeOfflineMaps?.remove(prije.meta._nativeId).catch(()=>{});
       const layer = _sqlmapCreateLayerW(name, r.fmt, r.meta);
       _sqlLayers.push({name, fmt:r.fmt, layer, visible:false, meta:r.meta, saved:true, opfs:false});
       setLayerSqlite(_sqlLayers.length-1);
@@ -33562,9 +33607,12 @@ async function sqlmapLoadFile(file) {
     const fi = document.getElementById('sqlmap-file-input');
     if (fi) fi.value = '';
     _sqlmapWarnIfVector(name);   // Step 3: jasna poruka ako je MBTiles vektorska (PBF)
+    return true;
   } catch(e) {
-    _sqlmapStatus('❌ Greška: ' + (e.message||e));
     console.error('sqlmapLoadFile', e);
+    if (ex !== -1 && !_sqlLayers.some(l => l.name === name)) await sqlmapRetryOne(name).catch(()=>{});
+    _sqlmapStatus('❌ Karta nije učitana: ' + (e.name === 'QuotaExceededError' || /quota/i.test(e.message||'') ? 'nema dovoljno mjesta na telefonu' : (e.message||e)));
+    return false;
   }
 }
 
@@ -34968,13 +35016,12 @@ async function loadmapConfirmLoad() {
     _loadmapStatus('⏳ Učitavam ' + (i + 1) + '/' + files.length + ': ' + files[i].name + '…');
     try {
       const name=files[i].name.replace(/\.[^.]+$/,'');
-      await sqlmapLoadFile(files[i]);
-      if(!_sqlLayers.some(sl=>sl.name===name))throw Error('Karta nije otvorena');
+      if(await sqlmapLoadFile(files[i])===false||!_sqlLayers.some(sl=>sl.name===name))throw Error('Karta nije otvorena');
       ok++;
       _loadmapThumb(name,true);
     } catch (e) { fail++; console.error('loadmap load', e); }
   }
-  _loadmapStatus((ok ? '✅ Učitano ' + ok : '❌ Nijedna karta nije učitana') + (fail ? (' · ' + fail + ' neuspjelo') : ''));
+  _loadmapStatus((ok ? '✅ Učitano ' + ok : '❌ Nijedna karta nije učitana') + (fail ? (' · ' + fail + ' neuspjelo' + (fail === 1 ? ' — ' + (document.getElementById('sqlmap-status')?.textContent || '').replace(/^❌\s*/, '') : '')) : ''));
   if(ok)_loadmapTab('maps');
  
   _loadmapRenderManage();

@@ -42,7 +42,7 @@ t('jedna geometrija ili Placemark bez MultiGeometry se ne dijeli', () => {
   assert.equal(env._kmlRazbijPm(pm(poly(1)), 10), null);
 });
 
-const pcsOld = s => { if (!s) return []; return s.trim().split(/\s+/).map(c => { const p = c.split(','); return p.length >= 2 ? [parseFloat(p[1]), parseFloat(p[0])] : null; }).filter(Boolean); };
+const pcsOld = s => { if (!s) return []; return s.trim().split(/\s+/).map(c => { const p = c.split(','); return p.length >= 2 ? [parseFloat(p[1]), parseFloat(p[0])] : null; }).filter(p => p && !p.some(Number.isNaN)); };   // neispravna tačka se preskače (v7.3.6)
 t('pcs daje isti rezultat kao stari kod (i za neispravne/rubne ulaze)', () => {
   let c = ''; for (let k = 0; k < 2000; k++) c += (16.3 + k * 1e-5).toFixed(7) + ',' + (44.9 - k * 1e-5).toFixed(7) + ',0 ';
   for (const s of [c, '\n  ' + c + '\n', ' 16,44 16.1,44.1,5 x 1,2,3,4 ,5 5, \t\n16.5,44.5', '', '   ', '16,44', 'a,b', '16 44', '1,2 3,4', '16,44\r\n16.1,44.1', null, undefined])

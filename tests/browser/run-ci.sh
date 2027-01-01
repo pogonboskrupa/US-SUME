@@ -158,6 +158,7 @@ PARALELNO=(
   tests/browser/zaostala-slika-734.py
   tests/browser/doznaka-dva-telefona-735.py
   tests/browser/doznaka-pojas-735.py
+  tests/browser/karte-736.py
   tests/browser/dva-telefona-732.py
   tests/browser/nova-krak-729.py
   tests/browser/project-arrows-226.py

@@ -388,6 +388,18 @@ function _gpkgLoadFiles(files) {
   return _temQueue;
 }
 
+// Kolone iz CREATE TABLE: nazivi u navodnicima smiju imati razmak i zarez, a tip zagradu sa zarezom (DECIMAL(10,2)).
+function _temKolone(sql) {
+  const p = sql.indexOf('('), t = p < 0 ? '' : sql.slice(p + 1, sql.lastIndexOf(')')), d = []; let z = 0, q = '', s = '';
+  for (const c of t) {
+    if (q) { if (c === q) q = ''; } else if (c === '"' || c === '`' || c === "'") q = c; else if (c === '[') q = ']';
+    else if (c === '(') z++; else if (c === ')') z--; else if (c === ',' && !z) { d.push(s); s = ''; continue; }
+    s += c;
+  }
+  d.push(s);
+  return d.map(x => { const m = /^\s*(?:"([^"]*)"|`([^`]*)`|\[([^\]]*)\]|'([^']*)'|(\S+))\s*(\S*)/.exec(x) || []; return { ime: (m[1] ?? m[2] ?? m[3] ?? m[4] ?? m[5] ?? '').toLowerCase(), tip: (m[6] || '').toUpperCase() }; });
+}
+
 // Parsira buf i registruje novu kartu. `saved` = zapis iz registra (restore poslije
 // restarta: id/theme/visible/styles se zadržavaju). Vraća entry ili null.
 async function _gpkgParseBuf(buf, name, opts, saved) {
@@ -405,8 +417,7 @@ async function _gpkgParseBuf(buf, name, opts, saved) {
   const srsDefs = {};
   const srsT = tables['gpkg_spatial_ref_sys'];
   if (srsT) {
-    const srsCols = (srsT.sql.match(/\(([^)]+)\)/)?.[1] || '').split(',')
-      .map(c => c.trim().split(/\s+/)[0].toLowerCase().replace(/["'`]/g, ''));
+    const srsCols = _temKolone(srsT.sql).map(k => k.ime);
     const iId = srsCols.indexOf('srs_id'), iDef = srsCols.indexOf('definition');
     if (iId >= 0 && iDef >= 0) {
       try { await mini._scanLeaves(srsT.root, (rid, r) => { if (r[iId] != null && r[iDef]) srsDefs[r[iId]] = r[iDef]; }); } catch(e) {}
@@ -422,7 +433,8 @@ async function _gpkgParseBuf(buf, name, opts, saved) {
     let found = -1, probed = 0;
     try {
       await mini._scanLeaves(t.root, (rid, r) => {
-        for (let j = 0; j < r.length; j++) { if (_isGpBlob(r[j])) { found = j; throw { stop: 1 }; } }
+        // Sloj tačaka ili linija ima isti oblik zapisa; traži se sloj koji stvarno nosi poligone.
+        for (let j = 0; j < r.length; j++) { if (_isGpBlob(r[j]) && _parseGpkgGeom(r[j])?.polys.length) { found = j; throw { stop: 1 }; } }
         if (++probed >= 50) throw { stop: 1 };
       });
     } catch(e) { if (!e.stop) throw e; }
@@ -431,9 +443,7 @@ async function _gpkgParseBuf(buf, name, opts, saved) {
   if (!ft) { showToast('⚠ U GPKG fajlu nije nađena tabela s poligonima'); return null; }
 
   // 4. Imena kolona + offset (rowid-alias može pomjeriti payload — isti obrazac kao odsjeci)
-  const colDefs = (ft.sql.match(/\(([\s\S]+)\)/)?.[1] || '').split(',').map(c => c.trim().split(/\s+/));
-  const colNames = colDefs.map(d => (d[0] || '').toLowerCase().replace(/["'`]/g, ''));
-  const colTypes = colDefs.map(d => (d[1] || '').toUpperCase());
+  const colDefs = _temKolone(ft.sql), colNames = colDefs.map(d => d.ime), colTypes = colDefs.map(d => d.tip);
   const declaredGeom = colNames.findIndex(n => /geom|shape/.test(n));
   const colOffset = declaredGeom >= 0 ? (declaredGeom - geomIdx) : 0;
   const attrName = j => colNames[j + colOffset] || ('kolona_' + j);
